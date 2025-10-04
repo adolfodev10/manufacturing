@@ -1,10 +1,7 @@
-import { Heart } from "lucide-react";
-
 export const Logo = () => {
   return (
-    <div className="flex items-center font-bold text-xl gap-2">
-      <Heart className="h-11 text-blue-600" />
-      <h1 className="text-gray-700">Encontra.me</h1>
+    <div className="flex items-center gap-2">
+      <h1 className="font-bold text-lg">EKO</h1>
     </div>
   );
 };

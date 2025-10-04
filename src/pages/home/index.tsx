@@ -7,8 +7,8 @@ interface CardProps {
 
 export const Home = () => {
   return (
-    <section className="h-screen w-full p-4 -mt-52 flex items-center m-auto justify-center">
-      <article className="grid lg:grid-cols-4 w-full md:grid-cols-3 sm:grid-cols-2 justify-between py-2 px-3 gap-2 m-auto items-center">
+    <section className="h-screen w-full p-2 flex -mt-44">
+      <article className="grid grid-cols-2 flex w-full justify-between py-2 px-3 gap-2 m-auto items-center">
         <StatCard
           title="Casos Ativos"
           value={127}

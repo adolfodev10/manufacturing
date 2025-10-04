@@ -1,22 +1,22 @@
 import { Logo } from "@/components/logo";
+import { Button } from "@/components/ui/button";
+import { Bell } from "lucide-react";
 
 export const Navbar = () => {
   return (
-    <header className="flex w-full h-16 px-4 border-b items-center justify-between bg-white">
-      <div className="flex items-center gap-3">
+    <header className="flex w-full h-16 px-3 items-center justify-between">
+      <div className="flex items-center">
         <Logo />
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center">
+        <Button className="m-5 w-1/2 p-2 bg-black">
+          <Bell />
+        </Button>
         <img
-          src="/logo.png"
-          alt="Avatar"
-          className="w-10 h-10 border rounded-full object-cover"
+          src="https://avatars.githubusercontent.com/u/181166117?v=4"
+          className="w-11 h-8 object-cover bg-cover rounded-md"
         />
-        <div className="hidden sm:flex flex-col leading-tight">
-          <h1 className="text-sm font-semibold">Jairo Domingos</h1>
-          <span className="text-xs text-gray-400">Entidade Policial</span>
-        </div>
       </div>
     </header>
   );

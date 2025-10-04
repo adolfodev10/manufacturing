@@ -2,7 +2,7 @@ import { ArrowDownUp, MapPin, Timer, Users } from "lucide-react";
 
 export const Statistics = () => {
   return (
-    <section className="bg-gray-100 px-4 p-20 w-full">
+    <section className="bg-gray-100 px-4 p-11 w-full">
       <h2 className="text-lg md:text-xl font-semibold text-center text-gray-800">
         Estatísticas da Plataforma
       </h2>
