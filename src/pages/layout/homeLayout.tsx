@@ -8,7 +8,7 @@ export const HomeLayout = () => {
       <Navbar />
       <div className="flex flex-1">
       <Sidebar />
-      <main className="flex-1 p-4 overflow-y-auto">
+      <main className="flex-1 p-3 overflow-y-auto">
         <Outlet />
       </main>
       </div>

@@ -1,41 +1,59 @@
 import {
   BarChart3,
+  Database,
+  FileText,
   LayoutDashboard,
   LineChart,
+  Settings,
   ShieldCheck,
   ShoppingCart,
-  Store,
+  Users,
 } from "lucide-react";
 
 export const menuItems = [
   {
     icon: <LayoutDashboard className="size-4" />,
     name: "Dashboard",
-    path: "/Dashboard",
+    path: "/home",
   },
   {
-    icon: <ShieldCheck className="size-4" />,
-    key: "permission",
-    label: "Permissões",
-  },
-  {
-    icon: <Store className="size-4" />,
-    key: "cases",
-    label: "Storage",
+    icon: <Users className="size-4" />,
+    name: "Usuários",
+    path: "/usuarios",
   },
   {
     icon: <ShoppingCart className="size-4" />,
-    key: "sightings",
-    label: "Produtos",
+    name: "Produtos",
+    path: "/produtos",
   },
   {
     icon: <LineChart className="size-4" />,
-    key: "sales",
-    label: "Sales",
+    name: "Estoque",
+    path: "/estoque",
   },
   {
     icon: <BarChart3 className="size-4" />,
-    key: "reports",
-    label: "Reports",
+    name: "Relatórios",
+    path: "/relatorios",
+  },
+  {
+    icon: <FileText className="size-4" />,
+    name: "Logs de Sistema",
+    path: "/logs",
+  },
+  {
+    icon: <Database className="size-4" />,
+    name: "Backups",
+    path: "/backups",
+  },
+  {
+    icon: <ShieldCheck className="size-4" />,
+    name: "Permissões",
+    path: "/permissoes",
+  },
+  {
+    icon: <Settings className="size-4" />,
+    name: "Configurações",
+    path: "/settings",
   },
 ];

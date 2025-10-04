@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Heart } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 export const Register = () => {
@@ -13,11 +12,10 @@ export const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-gray-50 to-white px-4">
-      <div className="w-full max-w-md bg-white shadow-lg rounded-2xl p-8">
-        <Heart className="size-9 text-blue-600 flex m-auto" />
-        <h1 className="font-bold text-2xl text-center text-gray-800">
-          Crie sua conta
+    <div className="min-h-screen flex items-center justify-center px-4">
+      <div className="w-full max-w-md border rounded-xl p-8">
+        <h1 className="flex items-center justify-center gap-3 m-auto font-bold text-xl text-center">
+          Crie uma conta EKO
         </h1>
         <p className="text-gray-500 text-center mt-2 mb-6">
           Preencha o formulário para começar
@@ -53,7 +51,7 @@ export const Register = () => {
 
           <Button
             type="submit"
-            className="w-full mt-6 bg-blue-600 text-white hover:bg-blue-700"
+            className="w-full mt-6 bg-black text-white p-5"
             disabled={loading}
           >
             {loading ? "Cadastrando..." : "Cadastrar"}
@@ -62,7 +60,7 @@ export const Register = () => {
 
         <p className="text-center text-sm text-gray-500 mt-4">
           Já tem uma conta?{" "}
-          <Link to="/auth/login" className="text-blue-600 hover:underline">
+          <Link to="/auth/login" className="text-black hover:underline">
             Entrar
           </Link>
         </p>

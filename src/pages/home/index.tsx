@@ -1,3 +1,5 @@
+import { ChartBar } from "lucide-react";
+
 interface CardProps {
   title: string;
   value: string | number;
@@ -7,42 +9,44 @@ interface CardProps {
 
 export const Home = () => {
   return (
-    <section className="h-screen w-full p-2 flex -mt-44">
-      <article className="grid grid-cols-2 flex w-full justify-between py-2 px-3 gap-2 m-auto items-center">
+    <section className="h-screen w-full p-2 flex -mt-38">
+      <div className="gap-5 grid grid-cols-2 -mt-1 py-8 lg:w-full w-full w-full m-auto justify-between  px-3 items-center">
         <StatCard
-          title="Casos Ativos"
+          title="Total de Clientes"
           value={127}
-          subtitle="+12 Semanas"
-          borderColor="#2563EB"
-        />
-        <StatCard
-          title="Avistamentos"
-          value={342}
-          subtitle="+28 Hoje"
+          subtitle="Todos os clientes cadastrados"
           borderColor="#B032E7"
         />
         <StatCard
-          title="Pessoas Encontradas"
-          value={89}
-          subtitle="+7 este mês"
-          borderColor="#4CAF50"
+          title="Total de Funcionários"
+          value={342}
+          subtitle="Todos que trabalham na empresa"
+          borderColor="#B032E7"
         />
         <StatCard
-          title="Casos Urgentes"
+          title="Total de Produtos"
+          value={89}
+          subtitle="+7 este mês"
+        />
+        <StatCard
+          title="Produtos em Estoque"
           value={15}
           subtitle="Requer atenção imediata"
-          borderColor="#FC4850"
         />
-      </article>
+      </div>
     </section>
   );
 };
 
 const StatCard = ({ title, value, subtitle, borderColor }: CardProps) => (
-  <div className={`border p-5 rounded-lg w-full `} style={{ borderColor }}>
-    <h2 className="-mt-2 mb-2 text-sm font-semibold">{title}</h2>
-    <h1 className="text-2xl font-bold mb-1">{value}</h1>
+ <article className="w-full m-auto items-center justify-center">
+ <div className={`shadow shadow-[0px_0px_1px_gray] bg-[${borderColor}] text-white p-11 rounded-lg`}>
+    <h2 className="mb-2 text-xl font-semibold text-black">{title}</h2>
+    <div className="flex justify-between gap-5">
+    <h1 className="text-xl font-bold mb-1 text-[#B032E7]">{value}</h1>
+    <ChartBar className="text-[#B032E7]" />
+    </div>
     <span className="text-xs text-black">{subtitle}</span>
-    <hr className="border-2 w-[75%]" style={{ borderColor }} />
   </div>
+ </article>
 );
