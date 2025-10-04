@@ -1,14 +1,20 @@
 import { Home } from "@/pages/home";
 import { HomeLayout } from "@/pages/layout/homeLayout";
+import { Produtos } from "@/pages/produtos";
 
 export const HomesRoutes: IRouteProps = {
-  path: "/home",
+  path: "/",
   element: HomeLayout,
   visibility: "private",
   children: [
     {
-      path: "/home",
+      path: "/",
       element: Home,
+      visibility: "private",
+    },
+    {
+      path: "/produtos",
+      element: Produtos,
       visibility: "private",
     },
   ],

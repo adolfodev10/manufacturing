@@ -14,7 +14,7 @@ export const menuItems = [
   {
     icon: <LayoutDashboard className="size-4" />,
     name: "Dashboard",
-    path: "/home",
+    path: "/",
   },
   {
     icon: <Users className="size-4" />,
