@@ -8,10 +8,9 @@ export default function Sidebar() {
   const handleLogout = () => {
     navigate("/auth/login");
   };
-
   return (
     <>
-      <section className="lg:w-full overflow-y-hidden w-40 md:w-52 sm:w-44 xl:w-60 h-screen">
+      <section className="overflow-y-hidden overflow-hidden w-40 md:w-52 sm:w-44 xl:w-60 h-screen">
         {menuItems.map((i) => {
           const isActive = location.pathname === i.path;
           return (

@@ -9,8 +9,8 @@ interface CardProps {
 
 export const Home = () => {
   return (
-    <section className="h-screen w-full p-2 flex -mt-38">
-      <div className="gap-5 grid grid-cols-2 -mt-1 py-8 lg:w-full w-full w-full m-auto justify-between  px-3 items-center">
+    <section className="h-full w-full p-2 flex -mt-38">
+      <div className="gap-3 md:grid-cols-2 sm:grid-cols-1 grid-cols-1 lg:grid grid-cols-2 -mt-1 py-8 lg:w-full w-full w-full m-auto justify-between  px-3 items-center">
         <StatCard
           title="Total de Clientes"
           value={127}
@@ -39,7 +39,7 @@ export const Home = () => {
 };
 
 const StatCard = ({ title, value, subtitle, borderColor }: CardProps) => (
- <article className="w-full m-auto items-center justify-center">
+ <article className="w-full mb-3 m-auto items-center justify-center">
  <div className={`shadow shadow-[0px_0px_1px_gray] bg-[${borderColor}] text-white p-11 rounded-lg`}>
     <h2 className="mb-2 text-xl font-semibold text-black">{title}</h2>
     <div className="flex justify-between gap-5">

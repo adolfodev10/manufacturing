@@ -1,6 +1,13 @@
+import { Backups } from "@/pages/backups";
+import { Configuracoes } from "@/pages/configuracoes";
+import { Estoque } from "@/pages/estoque";
 import { Home } from "@/pages/home";
 import { HomeLayout } from "@/pages/layout/homeLayout";
+import { Logs } from "@/pages/logs";
+import { Permissoes } from "@/pages/permissoes";
 import { Produtos } from "@/pages/produtos";
+import { Relatorios } from "@/pages/relatorios";
+import { Usuarios } from "@/pages/usuarios";
 
 export const HomesRoutes: IRouteProps = {
   path: "/",
@@ -15,6 +22,42 @@ export const HomesRoutes: IRouteProps = {
     {
       path: "/produtos",
       element: Produtos,
+      visibility: "private",
+    },
+    {
+      path: "/usuarios",
+      element: Usuarios,
+      visibility: "private",
+    },
+    {
+      path: "/estoque",
+      element: Estoque,
+      visibility: "private",
+    },
+    {
+      path: "/relatorios",
+      element: Relatorios,
+      visibility: "private",
+    },
+    {
+      path: "/logs",
+      element: Logs,
+      visibility: "private",
+    },
+    {
+      path: "/backups",
+      element: Backups,
+      visibility: "private",
+    },
+
+    {
+      path: "/permissoes",
+      element: Permissoes,
+      visibility: "private",
+    },
+    {
+      path: "/settings",
+      element: Configuracoes,
       visibility: "private",
     },
   ],
