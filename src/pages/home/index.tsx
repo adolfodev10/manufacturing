@@ -23,11 +23,7 @@ export const Home = () => {
           subtitle="Todos que trabalham na empresa"
           borderColor="#B032E7"
         />
-        <StatCard
-          title="Total de Produtos"
-          value={89}
-          subtitle="+7 este mês"
-        />
+        <StatCard title="Total de Produtos" value={89} subtitle="+7 este mês" />
         <StatCard
           title="Produtos em Estoque"
           value={15}
@@ -39,14 +35,16 @@ export const Home = () => {
 };
 
 const StatCard = ({ title, value, subtitle, borderColor }: CardProps) => (
- <article className="w-full mb-3 m-auto items-center justify-center">
- <div className={`shadow shadow-[0px_0px_1px_gray] bg-[${borderColor}] text-white p-11 rounded-lg`}>
-    <h2 className="mb-2 text-xl font-semibold text-black">{title}</h2>
-    <div className="flex justify-between gap-5">
-    <h1 className="text-xl font-bold mb-1 text-[#B032E7]">{value}</h1>
-    <ChartBar className="text-[#B032E7]" />
+  <article className="w-full mb-3 m-auto items-center justify-center">
+    <div
+      className={`shadow shadow-[0px_0px_1px_gray] bg-[${borderColor}] text-white p-11 rounded-lg`}
+    >
+      <h2 className="mb-2 text-xl font-semibold text-black">{title}</h2>
+      <div className="flex justify-between gap-5">
+        <h1 className="text-xl font-bold mb-1 text-[#B032E7]">{value}</h1>
+        <ChartBar className="text-[#B032E7]" />
+      </div>
+      <span className="text-xs text-black">{subtitle}</span>
     </div>
-    <span className="text-xs text-black">{subtitle}</span>
-  </div>
- </article>
+  </article>
 );
