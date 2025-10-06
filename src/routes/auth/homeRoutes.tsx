@@ -49,7 +49,6 @@ export const HomesRoutes: IRouteProps = {
       element: Backups,
       visibility: "private",
     },
-
     {
       path: "/permissoes",
       element: Permissoes,
