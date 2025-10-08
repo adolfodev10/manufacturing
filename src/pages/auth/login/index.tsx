@@ -1,11 +1,41 @@
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { authRoute } from "@/modules/services/api/auth";
+import { funcaoRoutes } from "@/modules/services/api/funcao";
+import { useAuthStore } from "@/modules/services/store/auth-store";
+import type { LoginSchema } from "@/modules/validation/login";
+import { useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 export const Login = () => {
-  const [loading, setLoading] = useState(false);
+  const { logout, login } = useAuthStore();
+  const navigate = useNavigate();
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const onLoad = async (values: LoginSchema) => {
+    const response = await authRoute.login(values);
+    const { user, token } = response;
+
+    const entity = await funcaoRoutes.getById(user.id_funcao);
+    if (!user || (!token && !entity)) {
+      toast.error("Credenciais inválidas.");
+      return;
+    }
+    const rota = entity.name_funcao === "ADMINISTRADOR" ? "/home" : "/";
+    login(user, token);
+    navigate(rota);
+  };
+
+  useEffect(()=> {
+    const timer = setTimeout(()=> {
+      logout();
+      navigate("/auth/login");
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [logout, navigate, onLoad]);
+  
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
