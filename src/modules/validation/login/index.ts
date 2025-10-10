@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { noSpaces } from "../noSpace";
+
 export const loginSchema = z.object({
     email: z.string({
-        required_error: "Introduza o seu email!"
+        error: "Introduza o seu email!",
     }).email({
         message: "Digite um email válido!"
     })
@@ -10,7 +11,7 @@ export const loginSchema = z.object({
         .transform((val) => val.trim()),
 
     password: z.string({
-        required_error: "Introduza a sua senha!"
+        error: "Introduza a sua senha!",
     })
         .min(8, {
             message: "A senha deve ter no mínimo 8 caracteres! "

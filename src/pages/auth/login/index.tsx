@@ -1,12 +1,15 @@
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Input } from "@/components/ui/input";
 import { mapUser } from "@/lib/mapUser";
 import { authRoute } from "@/modules/services/api/auth";
 import { funcaoRoutes } from "@/modules/services/api/funcao";
 import { useAuthStore } from "@/modules/services/store/auth-store";
-import type { LoginSchema } from "@/modules/validation/login";
+import { loginSchema, type LoginSchema } from "@/modules/validation/login";
 import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -14,6 +17,14 @@ export const Login = () => {
   const { logout, login } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+
+  const form = useForm<LoginSchema>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+  },
+  });
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const onLoad = async (values: LoginSchema) => {
@@ -57,6 +68,7 @@ export const Login = () => {
         <p className="text-gray-500 text-center mb-6">
           Acesse sua conta para continuar
         </p>
+<Form {...form}>
 
         <form onSubmit={handleLogin} className="space-y-4">
           <Input
@@ -80,7 +92,7 @@ export const Login = () => {
             {loading ? "Entrando..." : "Entrar"}
           </Button>
         </form>
-
+</Form>
         <p className="text-center text-sm text-gray-500 mt-4">
           Não tem uma conta?{" "}
           <Link to="/auth/register" className="text-black hover:underline">
