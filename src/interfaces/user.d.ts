@@ -17,6 +17,6 @@ interface UserAuth {
         phone_number: string,
         avatar: string | null,
         born: string,
-        id_funcao: string,
+        role: "ADMINISTRADOR" | "OPERADOR",
     }
 }

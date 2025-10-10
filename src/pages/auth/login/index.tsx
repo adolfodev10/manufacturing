@@ -11,7 +11,6 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Input } from "@/components/ui/input";
 import { authRoute } from "@/modules/services/api/auth";
-import { funcaoRoutes } from "@/modules/services/api/funcao";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { loginSchema, type LoginSchema } from "@/modules/validation/login";
 import { useState } from "react";
@@ -49,13 +48,18 @@ export const Login = () => {
       const response = await authRoute.login(values);
       const { user, token } = response;
 
-      const funcao = await funcaoRoutes.getById(user.id_funcao);
       const expirationDate = new Date();
       expirationDate.setDate(expirationDate.getDate() + 1);
-      Cookies.set("manufacturing-role", funcao.name_funcao);
+      Cookies.set("manufacturing-token", token, { expires: expirationDate });
       toast.success("Login realizado com sucesso!");
       login(mapUser(user), token);
-      const rota = funcao.name_funcao === "ADMINISTRADOR" ? "/" : "/home";
+
+      const role = user.role || "OPERADOR";
+      let rota = "/home";
+
+      if(role === "ADMINISTRADOR") rota = "/admin";
+      if(role === "OPERADOR") rota = "/home";
+
       navigate(rota);
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars

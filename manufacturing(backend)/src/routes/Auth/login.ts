@@ -12,12 +12,13 @@ export const Login = async (app: FastifyInstance) => {
         email: z.string().email(),
         password: z.string(),
       }),
+      params: z.object({}),
     },
   },
     async (request, reply) => {
       const { email, password } = request.body;
 
-      const user = await prisma.users.findUnique({
+      const user = await prisma.users.findFirst({
         where: {
           email,
           user_status: "ACTIVO"
@@ -47,7 +48,7 @@ export const Login = async (app: FastifyInstance) => {
         email: user.email,
         phone_number: user.phone_number,
         born: user.born,
-        id_funcao: user.funcao_id
+        role: user.role,
       }
       return { user: userWithoutPassword, token };
     }
