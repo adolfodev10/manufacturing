@@ -27,7 +27,7 @@ export const Login = () => {
   const login = useAuthStore((state) => state.login);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [isModalErrorOpen, setIsModalErrorOpen] = useState(false);
+  const [isModalErrorOpen,] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const navigate = useNavigate();
@@ -60,8 +60,11 @@ export const Login = () => {
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (error: any) {
-      toast.error(error.response?.data?.message || "Erro ao fazer login");
-      setIsModalErrorOpen(true);
+      console.log(error.response?.data);
+
+      if(error || error.response?.data?.error === "User not found") {
+      toast.error("Credenciais inválidas! Tente novamente.");
+      }
       setErrorMessage(error.response?.data?.message || "Erro ao fazer login");
     } finally {
       setIsLoading(false);
