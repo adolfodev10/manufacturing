@@ -31,7 +31,7 @@ export const Navbar = () => {
             <li key={item.path}>
               <a
                 href={item.path}
-                className="text-gray-600 hover:text-blue-500 transition-colors"
+                className="text-gray-600 hover:text-blac transition-colors"
               >
                 {item.label}
               </a>

@@ -42,7 +42,7 @@ export const DashLayout = () => {
       <div className="flex flex-col flex-1 overflow-y-auto">
         <div className="flex items-center justify-between p-4 border-b">
           <button
-            className="lg:hidden cursor-pointer text-teal-700"
+            className="lg:hidden cursor-pointer text-black"
             onClick={() => setSidebarOpen(true)}
           >
             <Menu size={28} />

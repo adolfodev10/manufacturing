@@ -1,6 +1,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { element, elementAdmin } from "./element";
+import { useAuthStore } from "@/modules/services/store/auth-store";
 
 interface ElementSideBarProps {
   isHovered: boolean;
@@ -9,9 +10,11 @@ interface ElementSideBarProps {
 export const ElementSideBar: React.FC<ElementSideBarProps> = ({
   isHovered,
 }) => {
+
+  const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
   const location = useLocation();
-  const role = "ADMINISTRADOR";
+  const role = user?.role === "ADMINISTRADOR";
 
   const menu = role ? elementAdmin : element;
 

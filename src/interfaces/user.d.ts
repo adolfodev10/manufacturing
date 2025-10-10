@@ -5,7 +5,7 @@ interface User {
     telefone: string;
     avatar: string | null;
     data_nascimento: string;
-    id_funcao: string;
+    role: "ADMINISTRADOR" | "OPERADOR";
 }
 
 interface UserAuth {

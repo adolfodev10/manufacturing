@@ -9,13 +9,13 @@ export const Navbar = () => {
         <Logo />
       </div>
 
-      <div className="flex items-center">
-        <Button className="m-5 w-1/2 p-2 bg-black">
-          <Bell />
+      <div className="flex items-center gap-2">
+        <Button className="bg-transparent shadow-none">
+          <Bell  className="text-black" size={24}/>
         </Button>
         <img
           src="https://avatars.githubusercontent.com/u/181166117?v=4"
-          className="w-11 h-8 object-cover bg-cover rounded-md"
+          className="w-8 h-8 object-cover rounded-full"
         />
       </div>
     </header>

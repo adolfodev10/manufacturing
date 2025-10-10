@@ -26,7 +26,7 @@ export const Login = () => {
   const login = useAuthStore((state) => state.login);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [isModalErrorOpen,] = useState(false);
+  const [isModalErrorOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   const navigate = useNavigate();
@@ -54,11 +54,9 @@ export const Login = () => {
       toast.success("Login realizado com sucesso!");
       login(mapUser(user), token);
 
-      const role = user.role || "OPERADOR";
-      let rota = "/home";
+      console.log("User: ", user);
 
-      if(role === "ADMINISTRADOR") rota = "/admin";
-      if(role === "OPERADOR") rota = "/home";
+      let rota = "/home";
 
       navigate(rota);
 
@@ -66,8 +64,8 @@ export const Login = () => {
     } catch (error: any) {
       console.log(error.response?.data);
 
-      if(error || error.response?.data?.error === "User not found") {
-      toast.error("Credenciais inválidas! Tente novamente.");
+      if (error || error.response?.data?.error === "User not found") {
+        toast.error("Credenciais inválidas! Tente novamente.");
       }
       setErrorMessage(error.response?.data?.message || "Erro ao fazer login");
     } finally {
