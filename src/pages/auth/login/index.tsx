@@ -1,21 +1,35 @@
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
-import { Form } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Input } from "@/components/ui/input";
-import { mapUser } from "@/lib/mapUser";
 import { authRoute } from "@/modules/services/api/auth";
 import { funcaoRoutes } from "@/modules/services/api/funcao";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { loginSchema, type LoginSchema } from "@/modules/validation/login";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import Cookies from "js-cookie";
+import { Eye, EyeOff } from "lucide-react";
+import { AlertDialogErrorMessage } from "@/components/alert-dialog";
+import { mapUser } from "@/lib/mapUser";
 
 export const Login = () => {
-  const { logout, login } = useAuthStore();
-  const [loading, setLoading] = useState(false);
+  const login = useAuthStore((state) => state.login);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isModalErrorOpen, setIsModalErrorOpen] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
   const navigate = useNavigate();
 
   const form = useForm<LoginSchema>({
@@ -23,37 +37,39 @@ export const Login = () => {
     defaultValues: {
       email: "",
       password: "",
-  },
+    },
   });
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const onLoad = async (values: LoginSchema) => {
-    const response = await authRoute.login(values);
-    const { user, token } = response;
+  const onSubmit = async (values: LoginSchema) => {
+    setIsLoading(true);
+    setErrorMessage("");
 
-    const entity = await funcaoRoutes.getById(user.id_funcao);
-    if (!user || (!token && !entity)) {
-      toast.error("Credenciais inválidas.");
-      return;
+    try {
+      const response = await authRoute.login(values);
+      const { user, token } = response;
+
+      const funcao = await funcaoRoutes.getById(user.id_funcao);
+      const expirationDate = new Date();
+      expirationDate.setDate(expirationDate.getDate() + 1);
+      Cookies.set("manufacturing-role", funcao.name_funcao);
+      toast.success("Login realizado com sucesso!");
+      login(mapUser(user), token);
+      const rota = funcao.name_funcao === "ADMINISTRADOR" ? "/" : "/home";
+      navigate(rota);
+
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || "Erro ao fazer login");
+      setIsModalErrorOpen(true);
+      setErrorMessage(error.response?.data?.message || "Erro ao fazer login");
+    } finally {
+      setIsLoading(false);
     }
-    const rota = entity.name_funcao === "ADMINISTRADOR" ? "/home" : "/";
-    login(mapUser(user), token);
-    navigate(rota);
   };
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      logout();
-      navigate("/auth/login");
-    }, 500);
-
-    return () => clearTimeout(timer);
-  }, [logout, navigate, onLoad]);
-
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setTimeout(() => setLoading(false), 2000);
+  const handleCloseErrorModal = () => {
+    setErrorMessage("");
   };
 
   return (
@@ -68,31 +84,79 @@ export const Login = () => {
         <p className="text-gray-500 text-center mb-6">
           Acesse sua conta para continuar
         </p>
-<Form {...form}>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-black">Email</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="email"
+                      placeholder="Email"
+                      className="border-gray-300 focus:border-blue-500"
+                      {...field}
+                      aria-label="Email"
+                      autoComplete="off"
+                      disabled={isLoading}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          <Input
-            type="email"
-            placeholder="Email"
-            className="border-gray-300 focus:border-blue-500"
-            required
-          />
-          <Input
-            type="password"
-            placeholder="Senha"
-            className="border-gray-300 focus:border-blue-500"
-            required
-          />
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-black">Senha</FormLabel>
+                  <FormControl>
+                    <div>
+                      <Input
+                        type={showPassword ? "text" : "password"}
+                        placeholder="Senha"
+                        className="border-gray-300 focus:border-blue-500"
+                        {...field}
+                        aria-label="Senha"
+                        autoComplete="off"
+                        disabled={isLoading}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                      >
+                        {showPassword ? (
+                          <Eye className="size-5" />
+                        ) : (
+                          <EyeOff className="size-5" />
+                        )}
+                      </button>
+                    </div>
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
-          <Button
-            type="submit"
-            className="w-full mt-6 bg-black p-5 text-white"
-            disabled={loading}
-          >
-            {loading ? "Entrando..." : "Entrar"}
-          </Button>
-        </form>
-</Form>
+            <AlertDialogErrorMessage
+              isOpen={isModalErrorOpen}
+              message={errorMessage}
+              onClose={handleCloseErrorModal}
+            />
+
+            <Button
+              type="submit"
+              className="w-full mt-6 bg-black p-5 text-white"
+              disabled={isLoading}
+            >
+              {isLoading ? "Entrando..." : "Entrar"}
+            </Button>
+          </form>
+        </Form>
         <p className="text-center text-sm text-gray-500 mt-4">
           Não tem uma conta?{" "}
           <Link to="/auth/register" className="text-black hover:underline">
