@@ -1,12 +1,8 @@
 import { Button } from "@/components/ui/button";
-import { useAuthStore } from "@/modules/services/store/auth-store";
+// import { useAuthStore } from "@/modules/services/store/auth-store";
 import { Eye, PencilIcon, PlusCircle, Printer } from "lucide-react";
 export const Produtos = () => {
-  const { user } = useAuthStore();
-
-  const role = user?.role;
-
-  console.log("Role: ", role);
+  // const { user } = useAuthStore();
 
   return (
     <>
