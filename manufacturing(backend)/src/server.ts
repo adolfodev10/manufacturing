@@ -8,25 +8,21 @@ import { UpdateClient } from './routes/Client/update';
 import { GetClient } from "./routes/Client/get";
 import { CreateUser } from "./routes/User/create";
 import { GetUser } from "./routes/User/get";
-import { CreateFuncao } from "./routes/Funcao/create";
-import { GetAllFuncao, GetAllFuncaoNotAdmin } from "./routes/Funcao/get";
 import { Login } from "./routes/Auth/login";
 import { ValidationToken } from "./routes/Auth/validation";
-import { GetFuncaoById } from "./routes/Funcao/getFuncaoById";
-import { GetFuncaoByName } from "./routes/Funcao/getFuncaoByName";
 import { GetAllProduct, GetAllProductTheVenda, GetProfitByMonth } from "./routes/Product/get";
 import multipart from "@fastify/multipart";
 import { GetUserById } from "./routes/User/getUserById";
-import { GetAllVenda } from "./routes/Venda/get";
+// import { GetAllVenda } from "./routes/Venda/get";
 import { CreateProduct } from "./routes/Product/create";
-import { CreateVenda } from "./routes/Venda/create";
-import { deleteProduct } from "./routes/Stock/delete";
-import { CreateStockProduct } from "./routes/Stock/create";
+// import { CreateVenda } from "./routes/Venda/create";
+// import { deleteProduct } from "./routes/Stock/delete";
+// import { CreateStockProduct } from "./routes/Stock/create";
 import { DeleteProduct } from "./routes/Product/delete";
 import { EditProduct } from "./routes/Product/update";
-import { EditStock } from "./routes/Stock/update";
+// import { EditStock } from "./routes/Stock/update";
 import { UpdateUser } from "./routes/User/update";
-import { GetAllProductStock } from "./routes/Stock/get";
+// import { GetAllProductStock } from "./routes/Stock/get";
 import { DeleteUser } from "./routes/User/delete";
 import { CreateInvoice } from "./routes/Invoices/create";
 import { GetAllInvoice } from "./routes/Invoices/get";
@@ -81,14 +77,6 @@ app.register(socketPlugin);
 
 app.register(RootRoute);
 
-
-//Funcao
-app.register(CreateFuncao);
-app.register(GetAllFuncao);
-app.register(GetFuncaoById);
-app.register(GetFuncaoByName);
-app.register(GetAllFuncaoNotAdmin);
-
 //User
 app.register(CreateUser);
 app.register(GetUser);
@@ -110,14 +98,14 @@ app.register(EditProduct);
 app.register(GetProfitByMonth)
 
 //Stock
-app.register(deleteProduct);
-app.register(CreateStockProduct);
-app.register(EditStock);
-app.register(GetAllProductStock);
+// app.register(deleteProduct);
+// app.register(CreateStockProduct);
+// app.register(EditStock);
+// app.register(GetAllProductStock);
 
 //Venda
-app.register(GetAllVenda);
-app.register(CreateVenda)
+// app.register(GetAllVenda);
+// app.register(CreateVenda)
 
 //Client
 app.register(CreateClient);

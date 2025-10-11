@@ -15,13 +15,13 @@ export const UpdateUser = async (app: FastifyInstance) => {
                 phone_number: z.string(),
                 avatar: z.string().optional(),
                 user_status: z.string(),
-                funcao_id: z.string(),
+                role: z.enum(["ADMINISTRADOR", "OPERADOR"]),
             })
         },
     },
         async (req, res) => {
             const { id } = req.params;
-            const { name, email, phone_number, avatar, user_status, funcao_id } = req.body;
+            const { name, email, phone_number, avatar, user_status, role } = req.body;
 
             if (!id) {
                 return res.status(400).send({ message: "O campo id é obrigatório" });
@@ -47,7 +47,7 @@ export const UpdateUser = async (app: FastifyInstance) => {
                     phone_number,
                     avatar,
                     user_status: user_status as any,
-                    funcao_id,
+                    role,
                 },
             });
 

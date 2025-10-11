@@ -20,3 +20,23 @@ interface UserAuth {
         role: "ADMINISTRADOR" | "OPERADOR",
     }
 }
+
+interface UserToCreate {
+    name: string,
+    email: string,
+    phone_number: string,
+    password: string,
+    avatar?: string,
+    born: Date,
+    role: "ADMINISTRADOR" | "OPERADOR",
+}
+
+interface UserToEdit {
+    name?: string,
+    email?: string,
+    password?: string,
+    phone_number?: string,
+    role?: "ADMINISTRADOR" | "OPERADOR",
+    avatar?: string,
+    born?: string,
+}

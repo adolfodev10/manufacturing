@@ -12,7 +12,7 @@ export const CreateUser = async (app: FastifyInstance) => {
         },
     },
         async (req, res) => {
-            const { name, email, senha, phone_number, avatar, born, funcao_id } = req.body;
+            const { name, email, senha, phone_number, avatar, born, role } = req.body;
 
             const userExists = await prisma.users.findFirst({
                 where: {
@@ -31,15 +31,6 @@ export const CreateUser = async (app: FastifyInstance) => {
                 return res.status(400).send({ error: 'Email or Phone Number already exists' });
             }
 
-            const funcao = await prisma.funcao.findUnique({
-                where: {
-                    id_funcao: funcao_id,
-                },
-            });
-
-            if (!funcao) {
-                return res.status(404).send({ error: 'Funcao not found' });
-            }
             const hashedPassword = await hashPassword(senha);
 
             const user = await prisma.users.create({
@@ -50,8 +41,7 @@ export const CreateUser = async (app: FastifyInstance) => {
                     phone_number,
                     avatar,
                     born,
-                    funcao_id,
-                    user_status: 'ACTIVO',
+                    role: 'OPERADOR',
                 },
             });
             return res.status(201).send(user);

@@ -11,8 +11,8 @@ export const createUserSchema = z.object({
         .min(6, { message: "Password must be at least 6 characters long" })
         .refine((value) => value.trim() !== "", { message: "Password must not be empty" }),
     phone_number: z.string()
-    .min(9, { message: "Phone number must be at least 9 characters long" }),
+        .min(9, { message: "Phone number must be at least 9 characters long" }),
     avatar: z.string().optional(),
-    born: z.coerce.date({errorMap: () => ({ message: "Invalid date format" }) }),
-    funcao_id: z.string().uuid({ message: "Invalid function ID" }),
+    born: z.coerce.date({ errorMap: () => ({ message: "Invalid date format" }) }),
+    role: z.enum(["ADMINSTRADOR", "OPERADOR"])
 });

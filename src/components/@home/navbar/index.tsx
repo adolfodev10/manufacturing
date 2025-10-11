@@ -4,7 +4,7 @@ import { Bell } from "lucide-react";
 
 export const Navbar = () => {
   return (
-    <header className="flex w-full h-16 px-3 items-center justify-between">
+    <header className="flex w-full h-8 px-3  items-center justify-between">
       <div className="flex items-center">
         <Logo />
       </div>

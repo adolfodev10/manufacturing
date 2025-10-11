@@ -46,7 +46,7 @@ export const ValidationToken = async (app: FastifyInstance) => {
             phone_number: findUser.phone_number,
             avatar: findUser.avatar,
             born: findUser.born,
-            id_funcao: findUser.funcao_id
+            role: findUser.role
         }
 
         reply.status(200).send({ message: 'Token is valid', user: userWithoutPassword });

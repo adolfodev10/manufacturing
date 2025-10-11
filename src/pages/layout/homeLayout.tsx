@@ -1,14 +1,20 @@
 import { Navbar } from "@/components/@home/navbar";
 import Sidebar from "@/components/@home/sidebar";
-import { Menu, X } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
 
 export const HomeLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
   return (
-    <div className="flex flex-col h-screen overflow-hidden">
-      <div className="flex items-center justify-between p-2 bg-white z-50">
+    <div className="flex h-screen overflow-hidden">
+      <div className="hidden lg:block w-64">
+        <Sidebar />
+      </div>
+
+      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="flex items-center justify-between p-3 z-50">
         <Navbar />
         <button
           className="lg:hidden text-black"
@@ -17,6 +23,10 @@ export const HomeLayout = () => {
           <Menu size={28} />
         </button>
       </div>
+
+       <main className="flex-1 p-4 overflow-auto">
+        <Outlet />
+      </main>
 
       <div
         className={`fixed inset-0 z-40 bg-black/50 transition-opacity lg:hidden 
@@ -34,19 +44,10 @@ export const HomeLayout = () => {
           }`}
           onClick={(e) => e.stopPropagation()}
         >
-          <button
-            className="absolute top-4 right-4 text-white"
-            onClick={() => setSidebarOpen(false)}
-          >
-            <X size={24} />
-          </button>
           <Sidebar isMobile />
+          </div>
         </div>
       </div>
-
-      <main className="flex-1 p-4 overflow-y-auto bg-gray-50">
-        <Outlet />
-      </main>
     </div>
   );
 };

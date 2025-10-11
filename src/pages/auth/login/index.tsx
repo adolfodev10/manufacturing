@@ -50,6 +50,7 @@ export const Login = () => {
 
       const expirationDate = new Date();
       expirationDate.setDate(expirationDate.getDate() + 1);
+      Cookies.set("manufacturing-role", user.role);
       Cookies.set("manufacturing-token", token, { expires: expirationDate });
       toast.success("Login realizado com sucesso!");
       login(mapUser(user), token);
