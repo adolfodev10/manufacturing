@@ -39,7 +39,6 @@ export const Login = () => {
     },
   });
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const onSubmit = async (values: LoginSchema) => {
     setIsLoading(true);
     setErrorMessage("");
@@ -57,7 +56,7 @@ export const Login = () => {
 
       console.log("User: ", user);
 
-      let rota = "/home";
+      let rota = user.role === "ADMINISTRADOR" ? "/home" : "/";
 
       navigate(rota);
 

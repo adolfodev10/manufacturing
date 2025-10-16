@@ -1,5 +1,4 @@
-import Sidebar from "@/components/@home/sidebar";
-import { SideBar } from "@/components/@home/sidebar/sidebar";
+import { SideBar } from "@/components/@home/sidebar";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
@@ -10,7 +9,7 @@ export const DashLayout = () => {
   return (
     <div className="flex h-screen overflow-hidden">
       <div className="hidden lg:block w-64 text-black">
-        <Sidebar />
+        <SideBar />
       </div>
       <div
         className={`fixed inset-0 z-40 bg-[#00000091] bg-opacity-50 transition-opacity lg:hidden ${

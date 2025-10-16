@@ -42,7 +42,6 @@ export const Produtos = () => {
               </th>
             </tr>
           </thead>
-
           <tbody className="text-xs">
             <tr>
               <td></td>

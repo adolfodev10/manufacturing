@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 export const Register = () => {
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();

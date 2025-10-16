@@ -6,5 +6,5 @@ export const mapUser = (apiUser: any): User => ({
     telefone: apiUser.phone_number,
     data_nascimento: apiUser.born,
     avatar: apiUser.avatar,
-    id_funcao: apiUser.id_funcao,
+    role: apiUser.role,
 });

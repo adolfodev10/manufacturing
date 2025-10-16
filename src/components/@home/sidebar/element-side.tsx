@@ -10,13 +10,11 @@ interface ElementSideBarProps {
 export const ElementSideBar: React.FC<ElementSideBarProps> = ({
   isHovered,
 }) => {
-
   const user = useAuthStore((state) => state.user);
   const navigate = useNavigate();
   const location = useLocation();
-  const role = user?.role === "ADMINISTRADOR";
-
-  const menu = role ? elementAdmin : element;
+  const role = user?.role;
+  const menu = role === "ADMINISTRADOR" ? elementAdmin : element;
 
   const handleLogout = () => {
     navigate("/auth/login");

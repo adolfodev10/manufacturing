@@ -9,6 +9,7 @@ import {
   Settings,
   ShieldCheck,
   ShoppingCart,
+  Store,
   Users,
 } from "lucide-react";
 
@@ -19,9 +20,14 @@ export const element = [
     path: "/",
   },
   {
+    icon: <Store className="size-4" />,
+    name: "Vender",
+    path: "/venda",
+  },
+  {
     icon: <Users className="size-4" />,
-    name: "Usuários",
-    path: "/usuarios",
+    name: "Clientes",
+    path: "/clientes",
   },
   {
     icon: <ShoppingCart className="size-4" />,
@@ -29,34 +35,14 @@ export const element = [
     path: "/produtos",
   },
   {
-    icon: <LineChart className="size-4" />,
+    icon: <Package className="size-4" />,
     name: "Estoque",
     path: "/estoque",
   },
   {
-    icon: <BarChart3 className="size-4" />,
+    icon: <LineChart className="size-4" />,
     name: "Relatórios",
     path: "/relatorios",
-  },
-  {
-    icon: <FileText className="size-4" />,
-    name: "Logs de Sistema",
-    path: "/logs",
-  },
-  {
-    icon: <Database className="size-4" />,
-    name: "Backups",
-    path: "/backups",
-  },
-  {
-    icon: <ShieldCheck className="size-4" />,
-    name: "Permissões",
-    path: "/permissoes",
-  },
-  {
-    icon: <Settings className="size-4" />,
-    name: "Configurações",
-    path: "/settings",
   },
 ];
 
