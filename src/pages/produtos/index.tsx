@@ -72,8 +72,64 @@ export const Produtos = () => {
   };
 
   const role = user?.role.toUpperCase();
+
   const handlePrint = () => {
     if (!getAllProducts || getAllProducts.length === 0) return;
+
+    const total = getAllProducts?.reduce((acc: number, p: ProductTotal) => {
+      const price: number = parseFloat(p.price) || 0;
+      const quantity: number = parseFloat(p.quantity) || 0;
+      return acc + price * quantity;
+    }, 0);
+
+    const content = printRef.current?.innerHTML || "";
+    const printWindow = window.open("EKO", "EKO", "width=1000,height=700");
+
+    if (printWindow) {
+      printWindow.document.write(`
+      <html>
+      <head>
+      <title>Lista de Produtos</title>
+      <style>
+      table {
+              width: 100%;
+              border-collapse: collapse;
+            }
+              th, td {
+              border: 1px solid black;
+              padding: 8px;
+              font-size: 12px;
+              }
+              #acao{
+              display:none;
+              }
+              th {
+              background-color: #f0f0f0;
+              }
+              .total-container {
+                margin-top: 20px;
+                font-size: 14px;
+                font-weight: bold;
+              }
+      </style>
+      </head>
+       <body>
+          <h2>Lista de Produtos</h2>
+            ${content}
+            <div class="total-container">
+             Total Geral (Preco x Quantidade): ${total.toLocaleString("pt-PT", {
+               style: "currency",
+               currency: "AOA",
+             })}
+            </div>
+          </body>
+      </html>
+      `);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+      printWindow.close();
+    }
   };
 
   const handleEdit = (p: Product) => {

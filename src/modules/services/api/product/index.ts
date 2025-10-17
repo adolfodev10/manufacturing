@@ -11,6 +11,11 @@ class ProductRoutes {
         return data;
     }
 
+    async getAllProductTheVenda() {
+        const { data } = await api.get<IProduct[]>("/product/getAllProductTheVenda");
+        return data;
+    }
+
     async updateProduct(productId: string, product: IProducts) {
         const { data } = await api.put<IProduct>(`/product/edit/${productId}`, product);
         return data;
