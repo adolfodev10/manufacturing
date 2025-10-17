@@ -48,47 +48,47 @@ export const element = [
 
 export const elementAdmin = [
   {
-    icon: <Home className="" />,
+    icon: <Home className="size-4" />,
     name: "Painel",
     path: "/home",
   },
   {
-    icon: <Users className="" />,
+    icon: <Users className="size-4" />,
     name: "Usuários",
     path: "/usuarios",
   },
   {
-    icon: <ShoppingCart className="" />,
+    icon: <ShoppingCart className="size-4" />,
     name: "Produtos",
     path: "/produtos",
   },
   {
-    icon: <Package className="" />,
+    icon: <Package className="size-4" />,
     name: "Estoque",
     path: "/estoque",
   },
   {
-    icon: <BarChart3 className="" />,
+    icon: <BarChart3 className="size-4" />,
     name: "Relatórios",
     path: "/relatorios",
   },
   {
-    icon: <FileText className="" />,
+    icon: <FileText className="size-4" />,
     name: "Logs do Sistema",
     path: "/logs",
   },
   {
-    icon: <Database className="" />,
+    icon: <Database className="size-4" />,
     name: "Backups",
     path: "/backups",
   },
   {
-    icon: <ShieldCheck className="" />,
+    icon: <ShieldCheck className="size-4" />,
     name: "Permissões",
     path: "/permissoes",
   },
   {
-    icon: <Settings className="" />,
+    icon: <Settings className="size-4" />,
     name: "Configurações",
     path: "/configuracoes",
   },

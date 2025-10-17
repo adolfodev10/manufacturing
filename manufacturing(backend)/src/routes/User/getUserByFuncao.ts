@@ -1,26 +1,25 @@
-// import { FastifyInstance } from "fastify";
-// import { ZodTypeProvider } from "fastify-type-provider-zod";
-// import { z } from "zod";
-// import { prisma } from "../../lib/prismaclient";
+import { FastifyInstance } from "fastify";
+import { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
+import { prisma } from "../../lib/prismaclient";
 
-// export const GetUserByFuncao = async (app:FastifyInstance) => {
-//     app.withTypeProvider<ZodTypeProvider>().get('/user/funcao/:funcao', {
-//         schema:{
-//             body:z.object({
-//                 name_funcao: z.string(),
-//             })
-//         }
-//     },
-//     async(req, res) => {
-//         const {name_funcao} = req.body;
+export const GetUserByFuncao = async (app: FastifyInstance) => {
+    app.withTypeProvider<ZodTypeProvider>().get('/user/getUserByRole', {
+        schema: {
+            body: z.object({
+                role: z.enum(["ADMINISTRADOR", "OPERADOR"]),
+            })
+        }
+    },
+        async (req) => {
+            const { role } = req.body;
 
-//         const user = await prisma.users.findUnique({
-//             where:{
-//                 funcao:{
-//                     name_funcao : "FARMACÊUTICO(A)"
-//                 },
-//             }
-//         })
-//     }
-// )
-// }
+            const roles = await prisma.users.findMany({
+                where: {
+                    role
+                }
+            });
+            return roles;
+        }
+    )
+}

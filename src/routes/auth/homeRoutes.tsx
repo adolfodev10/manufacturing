@@ -4,6 +4,7 @@ import { Estoque } from "@/pages/estoque";
 import { Home } from "@/pages/home";
 import { HomeLayout } from "@/pages/layout/homeLayout";
 import { Logs } from "@/pages/logs";
+import { NotFound } from "@/pages/not-found";
 import { Permissoes } from "@/pages/permissoes";
 import { Produtos } from "@/pages/produtos";
 import { Relatorios } from "@/pages/relatorios";
@@ -59,5 +60,10 @@ export const HomesRoutes: IRouteProps = {
       element: Configuracoes,
       visibility: "private",
     },
+    {
+      path:"*",
+      element:NotFound,
+      visibility:"public"
+    }
   ],
 };

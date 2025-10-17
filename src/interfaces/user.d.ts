@@ -8,6 +8,17 @@ interface User {
     role: "ADMINISTRADOR" | "OPERADOR";
 }
 
+interface IUser {
+    id: string;
+    name: string;
+    email: string;
+    born: string;
+    password?: string;
+    role: string;
+    telefone: string;
+    status: string;
+}
+
 interface UserAuth {
     token: string;
     user: {
@@ -36,7 +47,8 @@ interface UserToEdit {
     email?: string,
     password?: string,
     phone_number?: string,
-    role?: "ADMINISTRADOR" | "OPERADOR",
+    role?: string,
     avatar?: string,
+    user_status?: "ACTIVO" | "INACTIVO",
     born?: string,
 }

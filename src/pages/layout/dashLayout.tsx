@@ -1,45 +1,23 @@
+import { Navbar } from "@/components/@home/navbar";
 import { SideBar } from "@/components/@home/sidebar";
-import { Menu, X } from "lucide-react";
+import { Menu } from "lucide-react";
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
+import { Toaster } from "sonner";
 
 export const DashLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <div className="hidden lg:block w-64 text-black">
+      <Toaster position="top-right" richColors />
+      <div className="hidden lg:block w-64">
         <SideBar />
       </div>
-      <div
-        className={`fixed inset-0 z-40 bg-[#00000091] bg-opacity-50 transition-opacity lg:hidden ${
-          sidebarOpen
-            ? "opacity-100 pointer-events-auto"
-            : "opacity-0 pointer-events-none"
-        }`}
-        onClick={() => setSidebarOpen(false)}
-      >
-        <div
-          className={`relative h-full w-64 text-white transform transition-transform ${
-            sidebarOpen ? "translate-x-0" : "-translate-x-full"
-          }`}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            className="absolute top-4 left-11 lg:hidden text-white"
-            onClick={() => setSidebarOpen(false)}
-          >
-            <X size={24} />
-          </button>
 
-          <div>
-            <SideBar isMobile />
-          </div>
-        </div>
-      </div>
-
-      <div className="flex flex-col flex-1 overflow-y-auto">
-        <div className="flex items-center justify-between p-4 border-b">
+      <div className="flex flex-col flex-1 overflow-hidden">
+        <div className="flex items-center justify-between p-3 z-50">
+          <Navbar />
           <button
             className="lg:hidden cursor-pointer text-black"
             onClick={() => setSidebarOpen(true)}
@@ -47,11 +25,29 @@ export const DashLayout = () => {
             <Menu size={28} />
           </button>
         </div>
-        <main>
 
-      <Outlet />
+        <main className="flex-1 p-4 overflow-auto">
+          <Outlet />
         </main>
-    </div>
+
+        <div
+          className={`fixed inset-0 z-40 bg-[#00000091] bg-opacity-50 transition-opacity lg:hidden ${
+            sidebarOpen
+              ? "opacity-100 pointer-events-auto"
+              : "opacity-0 pointer-events-none"
+          }`}
+          onClick={() => setSidebarOpen(false)}
+        >
+          <div
+            className={`relative h-full w-64 text-white transform transition-transform ${
+              sidebarOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <SideBar isMobile />
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

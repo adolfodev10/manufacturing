@@ -20,6 +20,7 @@ export const useAuthStore = create<AuthState>()(
         },
         logout: () => {
             Cookies.remove("manufacturing-role");
+            Cookies.remove("manufacturing-token");
             Cookies.remove("authManufacturing-token");
             Cookies.remove("authManufacturing-user");
             set({

@@ -10,19 +10,20 @@ interface ElementSideBarProps {
 export const ElementSideBar: React.FC<ElementSideBarProps> = ({
   isHovered,
 }) => {
-  const user = useAuthStore((state) => state.user);
+  const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
   const role = user?.role;
   const menu = role === "ADMINISTRADOR" ? elementAdmin : element;
 
   const handleLogout = () => {
+    logout();
     navigate("/auth/login");
   };
 
   return (
     <div className="flex flex-col gap-32 w-full max-h-max justify-between">
-      <div className="flex flex-col text-sm gap-3 w-full font-normal mt-16">
+      <div className="flex flex-col text-sm gap-3 w-full font-normal mt-11">
         {menu.map((e) => {
           const isActive = location.pathname === e.path;
 
@@ -49,7 +50,7 @@ export const ElementSideBar: React.FC<ElementSideBarProps> = ({
           } w-full text-[13px] cursor-pointer`}
         >
           <span className="flex gap-6">
-            <LogOut className="stroke-1.5 stroke-current" />
+            <LogOut className="stroke-1.5 stroke-current size-4" />
             {isHovered && <span className="flex truncate">Sair</span>}
           </span>
         </div>

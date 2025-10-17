@@ -54,8 +54,6 @@ export const Login = () => {
       toast.success("Login realizado com sucesso!");
       login(mapUser(user), token);
 
-      console.log("User: ", user);
-
       let rota = user.role === "ADMINISTRADOR" ? "/home" : "/";
 
       navigate(rota);
@@ -117,7 +115,7 @@ export const Login = () => {
               control={form.control}
               name="password"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="relative">
                   <FormLabel className="text-black">Senha</FormLabel>
                   <FormControl>
                     <div>
@@ -132,6 +130,7 @@ export const Login = () => {
                       />
                       <button
                         type="button"
+                        className="absolute right-4 top-[53px] transform -translate-y-1/2"
                         onClick={() => setShowPassword(!showPassword)}
                       >
                         {showPassword ? (

@@ -22,6 +22,7 @@ import { CreateInvoice } from "./routes/Invoices/create";
 import { GetAllInvoice } from "./routes/Invoices/get";
 import { AddProductInStock } from "./routes/Product/add";
 import socketPlugin from "./plugins/socket";
+// import { GetUserByFuncao } from "./routes/User/getUserByFuncao";
 
 const app = fastify;
 const port = Number(process.env.PORT) || 3300;
@@ -76,6 +77,7 @@ app.register(GetUser);
 app.register(GetUserById);
 app.register(UpdateUser);
 app.register(DeleteUser);
+// app.register(GetUserByFuncao);
 
 //Auth
 app.register(Login);

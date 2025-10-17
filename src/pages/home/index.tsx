@@ -9,7 +9,7 @@ interface CardProps {
 
 export const Home = () => {
   return (
-    <section className="h-full w-full p-2 flex -mt-38">
+    <main className="w-full justify-between overflow-hidden bg-fixed bg-cover bg-center m-auto p-2">
       <div className="gap-3 md:grid-cols-2 sm:grid-cols-1 lg:grid grid-cols-2 -mt-1 py-8 lg:w-full w-full m-auto justify-between  px-3 items-center">
         <StatCard
           title="Total de Clientes"
@@ -30,7 +30,7 @@ export const Home = () => {
           subtitle="Requer atenção imediata"
         />
       </div>
-    </section>
+    </main>
   );
 };
 

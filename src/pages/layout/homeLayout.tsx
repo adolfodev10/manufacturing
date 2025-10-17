@@ -1,6 +1,5 @@
 import { Navbar } from "@/components/@home/navbar";
 import { SideBar } from "@/components/@home/sidebar";
-import { useAuthStore } from "@/modules/services/store/auth-store";
 import { Menu } from "lucide-react";
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
@@ -8,8 +7,6 @@ import { Toaster } from "sonner";
 
 export const HomeLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user } = useAuthStore();
-  console.log("user:", user);
 
   return (
     <div className="flex h-screen overflow-hidden">
