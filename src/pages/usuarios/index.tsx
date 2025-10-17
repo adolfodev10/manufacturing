@@ -350,7 +350,7 @@ export const Usuarios = () => {
           </div>
 
           <AlertDialogFooter>
-            <AlertDialogCancel className="bg-black text-white">
+            <AlertDialogCancel className="border-black">
               Cancelar
             </AlertDialogCancel>
             <Button
