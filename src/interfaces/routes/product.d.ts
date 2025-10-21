@@ -11,21 +11,33 @@ interface IProduct {
     price: string;
     quantity: string;
     user_id?: string;
-    status: "NAO_VENDIDO" | "VENDIDO" | "EXPIRADO" | "VENDENDO";
+    estado: "NAO_VENDIDO" | "VENDIDO" | "EXPIRADO" | "VENDENDO";
 }
 
 interface Product {
     id_product: string;
     name_product: string;
     description: string;
+    user_id: string;
     price: string;
     quantity: string;
     date_validate: Date;
-    date_venda?: Date;
-    logo: string | null;
-    status: "VENDIDO" | "NAO_VENDIDO";
+    estado: "NAO_VENDIDO" | "VENDIDO" | "EXPIRADO" | "VENDENDO";
     created_at: string;
     updated_at: string;
+    logo?: string | null;
+    vendas?: {
+        id_venda: string;
+        name_venda: string;
+        quantity: string;
+        date_validate: string;
+        price: string;
+        description: string;
+        user_id: string;
+        product_id: string;
+        created_at: string;
+        updated_at: string;
+    }[];
 }
 
 interface IProducts {
@@ -35,8 +47,8 @@ interface IProducts {
     quantity: string;
     date_validate: Date;
     date_venda?: Date;
-    logo: string | null;
-    status: "NAO_VENDIDO" | "VENDIDO" | "EXPIRADO" | "VENDENDO";
+    logo?: string | null;
+    estado: "NAO_VENDIDO" | "VENDIDO" | "EXPIRADO" | "VENDENDO";
     created_at: string;
     updated_at: string;
 
@@ -63,8 +75,8 @@ interface IProductToCreate {
 
 
 interface ModalCreateProductProps {
-  open: boolean;
-  onClose: () => void;
+    open: boolean;
+    onClose: () => void;
 }
 
 

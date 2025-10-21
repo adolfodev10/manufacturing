@@ -167,10 +167,11 @@ export const Produtos = () => {
       price: data.price,
       quantity: data.quantity,
       created_at: new Date().toISOString(),
-      status: "NAO_VENDIDO",
+      estado: "NAO_VENDIDO",
       updated_at: new Date().toISOString(),
       date_validate: data.date_validade,
       logo: null,
+      user_id: "",
     });
   };
 
@@ -243,7 +244,7 @@ export const Produtos = () => {
                           .toLocaleString("pt-PT")
                           ?.slice(0, 10)}
                       </TableCell>
-                      <TableCell>{p.status}</TableCell>
+                      <TableCell>{p.estado}</TableCell>
                       <TableCell>
                         {new Date(p.created_at)
                           .toLocaleString("pt-PT")

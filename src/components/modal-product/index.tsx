@@ -14,10 +14,10 @@ import { z } from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
-import type { FC } from "react";
 import { productRoutes } from "@/modules/services/api/product";
+import type { FC } from "react";
 
-const schemas = z.object({
+const schema = z.object({
   user_id: z.string().uuid().optional(),
   name_product: z.string().min(3),
   descriprion: z.string().min(4),
@@ -26,10 +26,9 @@ const schemas = z.object({
   date_validade: z.coerce.date(),
 });
 
-type CreateProductFormValue = z.infer<typeof schemas>;
+type CreateProductFormValue = z.infer<typeof schema>;
 
-
-interface IProducts {
+interface Product {
   user_id?: string;
   name_product: string;
   description: string;
@@ -48,7 +47,7 @@ export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({
     reset,
     formState: { errors },
   } = useForm<CreateProductFormValue>({
-    resolver: zodResolver(schemas),
+    resolver: zodResolver(schema),
   });
 
   const queryClient = useQueryClient();
@@ -58,7 +57,7 @@ export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({
   const createProductMutation = useMutation({
     mutationFn: async (data: CreateProductFormValue) => {
       // @ts-ignore
-      const productPayload: IProducts = {
+      const productPayload: Product = {
         user_id: user.user?.id_user,
         name_product: data.name_product,
         description: data.descriprion,
@@ -161,10 +160,10 @@ export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({
               </p>
             )}
           </div>
-          <AlertDialogFooter>
+          <AlertDialogFooter className="mt-2">
             <AlertDialogCancel
               onClick={onClose}
-              className="bg-red-500 hover:bg-red-600 text-white hover:text-white"
+              className="border border-red-600 text-red-600 hover:text-red-600"
             >
               Cancelar
             </AlertDialogCancel>

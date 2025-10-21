@@ -61,9 +61,9 @@ export const HomesRoutes: IRouteProps = {
       visibility: "private",
     },
     {
-      path:"*",
-      element:NotFound,
-      visibility:"public"
-    }
+      path: "*",
+      element: NotFound,
+      visibility: "public",
+    },
   ],
 };

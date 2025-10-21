@@ -30,5 +30,10 @@ class ProductRoutes {
         const response = await api.get(`/product/${productId}`);
         return response.data;
     }
+
+    async getProfitByMonth() {
+        const { data } = await api.get(`/product/getProfitByMonth`);
+        return data;
+    }
 }
 export const productRoutes = new ProductRoutes();

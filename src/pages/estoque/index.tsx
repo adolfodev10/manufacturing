@@ -1,5 +1,7 @@
+import { ModalCreateProductEKO } from "@/components/modal-product";
 import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -10,25 +12,45 @@ import {
 } from "@/components/ui/table";
 import { schema } from "@/lib/schema";
 import { estoqueRoutes } from "@/modules/services/api/estoque";
+import { addProductRoutes } from "@/modules/services/api/product/add";
 import { useAuthStore } from "@/modules/services/store/auth-store";
+import { queryClient } from "@/query-provider";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   PencilIcon,
   PlusCircle,
-  PlusSquareIcon,
+  PlusIcon,
   Printer,
   Trash2,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 
 export const Estoque = () => {
   const printRef = useRef<HTMLDivElement>(null);
   const { user } = useAuthStore();
+  const [, setEstoqueToEdit] = useState<Estoque | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isModalProductOpen, setIsModalProductOpen] = useState(false);
 
   const role = user?.role;
+
+  const onSubmit = async (data: CreateProductFormValues) => {
+    handleSaveEdit.mutate({
+      id_product: data.id_stock!,
+      name_product: data.name,
+      description: data.description,
+      price: data.price,
+      quantity: data.quantity,
+      date_validate: data.date_validate,
+      created_at: new Date().toISOString(),
+      estado: "NAO_VENDIDO",
+      updated_at: new Date().toISOString(),
+      user_id: data.user_id ?? "",
+    });
+  };
 
   const {
     register,
@@ -48,11 +70,73 @@ export const Estoque = () => {
     refetchInterval: 3000,
   });
 
-  console.log("Estoque: ", estoque);
-
   const handleRegisterProduct = () => {
     setIsModalProductOpen(true);
   };
+
+  const totalEntrada =
+    estoque?.reduce((acc: number, s: Estoque) => {
+      const price = Number(s.price) || 0;
+      const quantity = Number(s.quantity) || 0;
+      const quantityOut = Number(s.quantity_out ?? "0") || 0;
+      return acc + price * (quantity - quantityOut);
+    }, 0) ?? 0;
+
+  const totalSaida =
+    estoque?.reduce((acc: number, s: Estoque) => {
+      const price = Number(s.price) || 0;
+      const quantityOut = parseFloat(s.quantity_out ?? "0") || 0;
+      return acc + price * quantityOut;
+    }, 0) ?? 0;
+
+  const total = estoque?.reduce((acc: number, s: EstoqueTotal) => {
+    const price: number = parseFloat(s.price) || 0;
+    const quantity: number = parseFloat(s.quantity) || 0;
+    return acc + price * quantity;
+  }, 0);
+
+  function mapEstoqueToProduct(estoque: Estoque): Product {
+    const expired = new Date(estoque.date_validate) < new Date();
+    return {
+      id_product: estoque.id_estoque ?? "",
+      name_product: estoque.name,
+      description: estoque.description ?? "",
+      price: String(estoque.price),
+      quantity: String(estoque.quantity),
+      user_id: estoque.user_id ?? "",
+      date_validate: new Date(estoque.date_validate),
+      estado: expired ? "EXPIRADO" : "VENDENDO",
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+  }
+
+  const handleEdit = (e: Estoque) => {
+    setEstoqueToEdit(e);
+    setValue("id_estoque", e.id_estoque);
+    setValue("name", e.name);
+    setValue("description", e.description ?? "Sem Descrição");
+    setValue("price", e.price);
+    setValue("quantity", e.quantity);
+    setValue("date_validate", e.date_validate);
+    setIsEditModalOpen(true);
+  };
+
+  const handleSaveEdit = useMutation({
+    mutationFn: async (p: Product) => {
+      const { id_product, ...data } = p;
+      return await estoqueRoutes.updateProduct(id_product, data);
+    },
+    onSuccess: async () => {
+      toast.success("Produto editado com sucesso!");
+      await queryClient.invalidateQueries();
+      setIsEditModalOpen(false);
+    },
+    onError: (error) => {
+      console.log("Erro: ", error);
+      toast.error("Erro ao editar produto e estoque");
+    },
+  });
 
   const handlePrint = () => {
     if (!estoque || estoque.length === 0) return;
@@ -113,6 +197,38 @@ export const Estoque = () => {
     }
   };
 
+  const handleDelete = async (id_estoque: string) => {
+    try {
+      await estoqueRoutes.deleteProduct(id_estoque);
+      toast.success("Produto eliminado do estoque com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["estoque"] });
+    } catch (error: any) {
+      const message = error?.response?.data?.error || "Erro desconhecido";
+      toast.error(message);
+      console.error("Erro ao apagar produto do estoque", error);
+    }
+  };
+
+  const deletedProduct = async (p: string) => {
+    const response = await estoqueRoutes.deleteProduct(p);
+    return response;
+  };
+
+  const handleAddInVenda = async (s: Estoque) => {
+    try {
+      const product = mapEstoqueToProduct(s);
+      const response = await addProductRoutes.AddProduct(product);
+      if (response) {
+        toast.success("Produto adicionado à venda com sucesso!");
+        deletedProduct(s.id_estoque);
+        await queryClient.invalidateQueries({ queryKey: ["estoque"] });
+      }
+    } catch (error) {
+      console.error("Erro ao adicionar produto à venda:", error);
+      toast.error("Erro ao adicionar produto à venda.");
+    }
+  };
+
   return (
     <>
       {role === "ADMINISTRADOR" && (
@@ -146,10 +262,10 @@ export const Estoque = () => {
                 <TableHead className="text-xs">Descrição</TableHead>
                 <TableHead className="text-xs">Preço</TableHead>
                 <TableHead className="text-xs">Quantidade</TableHead>
-                <TableHead className="text-xs">Data de Validade</TableHead>
-                <TableHead className="text-xs">Status</TableHead>
-                <TableHead className="text-xs">Data de Criação</TableHead>
-                <TableHead className="text-xs">Data de Atualização</TableHead>
+                <TableHead className="text-xs">Expiração</TableHead>
+                <TableHead className="text-xs">Estado</TableHead>
+                <TableHead className="text-xs">Criação</TableHead>
+                <TableHead className="text-xs">Atualização</TableHead>
                 {role === "ADMINISTRADOR" && (
                   <TableHead id="acao" className="text-xs">
                     Acções
@@ -158,54 +274,222 @@ export const Estoque = () => {
               </TableRow>
             </TableHeader>
             <TableBody className="text-xs">
-              <TableRow>
-                <TableCell></TableCell>
-                <TableCell></TableCell>
-                <TableCell></TableCell>
-                <TableCell></TableCell>
-                <TableCell></TableCell>
-                <TableCell>
-                  {new Date().toLocaleDateString("pt-PT")?.slice(0, 10)}
-                </TableCell>
-                <TableCell>{}</TableCell>
-                <TableCell>
-                  {new Date().toLocaleDateString("pt-PT")?.slice(0, 10)}
-                </TableCell>
-                <TableCell>
-                  {new Date().toLocaleDateString("pt-PT")?.slice(0, 10)}
-                </TableCell>
-                {role === "ADMINISTRADOR" && (
-                  <TableCell id="acao" className="flex gap-3">
-                    <Button
-                      onClick={() => ""}
-                      title={`Editar`}
-                      className="bg-yellow-500 text-white p-1 rounded-md text-sm"
-                    >
-                      <PencilIcon className="size-5" />
-                    </Button>
-                    <Button
-                      onClick={() => ""}
-                      title={`Eliminar`}
-                      className="bg-red-500 text-white p-1 rounded-md text-sm"
-                    >
-                      <Trash2 className="size-5" />
-                    </Button>
-                    <Button
-                      type="submit"
-                      title={`Adicionar na loja`}
-                      onClick={() => ""}
-                      className="bg-black text-white p-1 rounded-md text-sm"
-                    >
-                      <PlusSquareIcon className="size-5" />
-                    </Button>
+              {estoque?.map((e: Estoque, index: number) => (
+                <TableRow key={e.id_estoque}>
+                  <TableCell>{index + 1}</TableCell>
+                  <TableCell>{e.name}</TableCell>
+                  <TableCell>{e.description}</TableCell>
+                  <TableCell>{e.price}</TableCell>
+                  <TableCell>{e.quantity}</TableCell>
+                  <TableCell>
+                    {new Date().toLocaleDateString("pt-PT")?.slice(0, 10)}
                   </TableCell>
-                )}
-              </TableRow>
+                  <TableCell>{e.estado}</TableCell>
+                  <TableCell>
+                    {new Date().toLocaleDateString("pt-PT")?.slice(0, 10)}
+                  </TableCell>
+                  <TableCell>
+                    {new Date().toLocaleDateString("pt-PT")?.slice(0, 10)}
+                  </TableCell>
+                  {role === "ADMINISTRADOR" && (
+                    <TableCell id="acao" className="flex gap-3">
+                      <Button
+                        onClick={() => handleEdit(e)}
+                        title={`Editar ${e.name}`}
+                        className="items-center border-yellow-700 border w-2 shadow-none bg-transparent"
+                      >
+                        <PencilIcon className="size-2 text-yellow-700" />
+                      </Button>
+                      <Button
+                        onClick={() => handleDelete(e.id_estoque)}
+                        title={`Eliminar ${e.name}`}
+                        className="items-center border-red-500 bg-transparent border  w-2 shadow-none"
+                      >
+                        <Trash2 className="size-2 text-red-500" />
+                      </Button>
+                      <Button
+                        type="submit"
+                        title={`Adicionar na loja`}
+                        onClick={() => handleAddInVenda(e)}
+                        className="items-center border-black border bg-transparent w-2 shadow-none"
+                      >
+                        <PlusIcon className="size-2 text-black" />
+                      </Button>
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </>
       </div>
       <Pagination currentPage={1} totalPages={5} onPageChange={() => 2} />
+
+      {role === "ADMINISTRADOR" && (
+        <div className="bg-white p-4">
+          <h2 className="text-lg font-semibold mb-4">Resumo do Estoque</h2>
+          <section className="flex gap-2 justify-between p-2">
+            <div className="flex flex-col justify-between">
+              <div className="text-sm mb-3 font-thin text-gray-900">
+                Total de Produtos Cadastrados:
+                <span className="font-bold ml-1">{estoque?.length}</span>
+              </div>
+              <div className="text-sm mb-3 font-thin text-gray-900">
+                Valor Total do Estoque:
+                <span className="font-bold ml-1">
+                  {total?.toLocaleString("pt-PT", {
+                    style: "currency",
+                    currency: "AOA",
+                  })}
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-col justify-between">
+              <div className="text-sm mb-3 font-thin text-gray-900">
+                Entradas:
+                <span className="font-bold ml-1">
+                  {totalEntrada?.toLocaleString("pt-PT", {
+                    style: "currency",
+                    currency: "AOA",
+                  })}
+                </span>
+              </div>
+              <div className="text-sm mb-3 font-thin text-gray-900">
+                Saídas:
+                <span className="font-bold ml-1">
+                  {totalSaida?.toLocaleString("pt-PT", {
+                    style: "currency",
+                    currency: "AOA",
+                  })}
+                </span>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {isModalProductOpen && (
+        <ModalCreateProductEKO
+          open
+          onClose={() => setIsModalProductOpen(false)}
+        />
+      )}
+
+      {isEditModalOpen && (
+        <div className="fixed inset-0 flex items-center justify-center bg-gray-500 bg-opacity-50">
+          <div className="bg-white p-6 rounded-lg shadow-lg w-11/12 max-w-md">
+            <h2 className="text-lg font-semibold mb-4">Editar Produto</h2>
+            <form onSubmit={handleSubmit(onSubmit)}>
+              <div className="mb-4">
+                <label
+                  htmlFor="editName"
+                  className="block text-sm font-medium text-gray-700"
+                >
+                  Nome
+                </label>
+                <Input
+                  id="editName"
+                  {...register("name")}
+                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                />
+                {errors.name && (
+                  <p className="text-red-500 text-sm">{errors.name.message}</p>
+                )}
+              </div>
+              <div className="mb-4">
+                <label
+                  htmlFor="editDescricao"
+                  className="block text-sm font-medium text-gray-700"
+                >
+                  Descrição
+                </label>
+                <Input
+                  id="editDescricao"
+                  type="text"
+                  {...register("description")}
+                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                />
+                {errors.description && (
+                  <p className="text-red-500 text-sm">
+                    {errors.description.message}
+                  </p>
+                )}
+              </div>
+              <div className="mb-4">
+                <label
+                  htmlFor="editPreco"
+                  className="block text-sm font-medium text-gray-700"
+                >
+                  Preço
+                </label>
+                <Input
+                  id="editPreco"
+                  {...register("price")}
+                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                />
+                {errors.price && (
+                  <p className="text-red-500 text-sm">{errors.price.message}</p>
+                )}
+              </div>
+              <div className="mb-4">
+                <label
+                  htmlFor="editQuantidade"
+                  className="block text-sm font-medium text-gray-700"
+                >
+                  Quantidade
+                </label>
+                <Input
+                  id="editQuantidade"
+                  {...register("quantity")}
+                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                />
+                {errors.quantity && (
+                  <p className="text-red-500 text-sm">
+                    {errors.quantity.message}
+                  </p>
+                )}
+              </div>
+              <div className="mb-4">
+                <label
+                  htmlFor="editDate"
+                  className="block text-sm font-medium text-gray-700"
+                >
+                  Data de Validade
+                </label>
+                <p className="block text-xs font-thin text-gray-800 ">
+                  * Coloque a data correcta!
+                </p>
+                <Input
+                  type="date"
+                  id="editDate"
+                  {...register("date_validate")}
+                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                />
+                {errors.date_validate && (
+                  <p className="text-red-500 text-sm">
+                    {errors.date_validate.message}
+                  </p>
+                )}
+              </div>
+              <div className="flex justify-end space-x-2">
+                <Button
+                  type="button"
+                  onClick={() => setIsEditModalOpen(false)}
+                  className="inline-flex text-black border-black justify-center py-2 px-4 border bg-transparent shadow-sm text-sm font-medium rounded-md"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-black"
+                >
+                  {handleSaveEdit.isPending ? "Salvando..." : "Salvar"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
 };
