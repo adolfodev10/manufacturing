@@ -28,7 +28,7 @@ export const Home = () => {
         />
         <StatCard
           title="Total de Funcionários"
-          value={totalFuncionarios?.toString() ?? "0"}
+          value={(totalFuncionarios?.length ?? 0).toString()}
           subtitle="Todos que trabalham na empresa"
           borderColor="#B032E7"
         />

@@ -48,6 +48,18 @@ model Products {
     Invoices      Invoices[]
 }
 
+model Estoque {
+    id_estoque  String  @id @default(uuid())
+    name        String  
+    description String?
+    created_at  DateTime    @default(now())
+    updated_at  DateTime    @updatedAt
+    date_validate   String
+    price       String
+    quantity    String
+    estado      EstoqueEstado   @default(NAO_VENDIDO)
+}
+
 model Clients {
     id_client  String     @id @default(uuid())
     name       String
@@ -79,6 +91,11 @@ enum Role {
 enum UserStatus {
     ACTIVO
     INATIVO
+}
+
+enum EstoqueEstado {
+    NAO_VENDIDO
+    EXPIRADO
 }
 
 enum ProductStatus {

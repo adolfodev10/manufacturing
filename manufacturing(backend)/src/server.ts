@@ -22,6 +22,10 @@ import { CreateInvoice } from "./routes/Invoices/create";
 import { GetAllInvoice } from "./routes/Invoices/get";
 import { AddProductInStock } from "./routes/Product/add";
 import socketPlugin from "./plugins/socket";
+import { deleteProduct } from "./routes/Stock/delete";
+import { CreateStockProduct } from "./routes/Stock/create";
+import { EditStock } from "./routes/Stock/update";
+import { GetAllProductStock } from "./routes/Stock/get";
 // import { GetUserByFuncao } from "./routes/User/getUserByFuncao";
 
 const app = fastify;
@@ -93,10 +97,10 @@ app.register(EditProduct);
 app.register(GetProfitByMonth)
 
 //Stock
-// app.register(deleteProduct);
-// app.register(CreateStockProduct);
-// app.register(EditStock);
-// app.register(GetAllProductStock);
+app.register(deleteProduct);
+app.register(CreateStockProduct);
+app.register(EditStock);
+app.register(GetAllProductStock);
 
 //Venda
 // app.register(GetAllVenda);
