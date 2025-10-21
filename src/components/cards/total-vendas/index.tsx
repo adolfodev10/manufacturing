@@ -5,19 +5,28 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Label,
+  PolarGrid,
+  PolarRadiusAxis,
+  RadialBar,
+  RadialBarChart,
+} from "recharts";
+
 import { productRoutes } from "@/modules/services/api/product";
 import { useQuery } from "@tanstack/react-query";
 import { TrendingUp } from "lucide-react";
+import { ChartContainer } from "@/components/ui/chart";
 
-// const chartConfig = {
-//     vendas: {
-//         label: "Vendas",
-//     },
-//     venda: {
-//         label: "Venda",
-//         color: "#0f766e",
-//     },
-// } satisfies ChartConfig;
+const chartConfig = {
+  vendas: {
+    label: "Vendas",
+  },
+  venda: {
+    label: "Venda",
+    color: "#0f766e",
+  },
+};
 
 export default function CardTotalVendas() {
   const { data, isLoading } = useQuery({
@@ -56,49 +65,63 @@ export default function CardTotalVendas() {
             A processar...
           </div>
         ) : (
-          <div className="flex items-center justify-center mt-8 w-full max-w-[320px] aspect-square">
-            {chartData.map((e) => e.venda)} {" - "}
-            <div>
-              <div>
-                <div>
-                  {/* <Label
-                        content={({ viewBox }:any)=> {
-                            if(viewBox && "cx" in viewBox && "cy" in viewBox){
-                                return(
-                                    <text
-                                    x={viewBox.cx}
-                                    y={viewBox.cy}
-                                    textAnchor="middle"
-                                    dominantBaseline="middle"
-                                    >
-                                        <tspan 
-                                        x={viewBox.cx}
-                                        y={viewBox.cy}
-                                        className="fill-foreground text-3xl font-bold"
-                                        >
-                                            10
-                                        </tspan>
+          <ChartContainer
+            config={chartConfig}
+            className="flex items-center justify-center mt-8 w-full max-w-[320px] aspect-square"
+          >
+            <RadialBarChart
+              data={chartData}
+              startAngle={0}
+              endAngle={250}
+              innerRadius={80}
+              outerRadius={110}
+              width={320}
+              height={320}
+            >
+              <PolarGrid
+                gridType="circle"
+                radialLines={false}
+                stroke="none"
+                polarRadius={[86, 74]}
+              />
+              <RadialBar dataKey="venda" background cornerRadius={10} />
+              <PolarRadiusAxis>
+                <Label
+                  content={({ viewBox }) => {
+                    if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                      return (
+                        <text
+                          x={viewBox.cx}
+                          y={viewBox.cy}
+                          textAnchor="middle"
+                          dominantBaseline="middle"
+                        >
+                          <tspan
+                            x={viewBox.cx}
+                            y={viewBox.cy}
+                            className="fill-foreground text-3xl font-bold"
+                          >
+                            {vendaCount.toLocaleString()}
+                          </tspan>
 
-                                           <tspan 
-                                        x={viewBox.cx}
-                                        y={(viewBox.cy || 0) + 24}
-                                        className="fill-muted-foreground"
-                                        >
-                                            10 Produtos
-                                        </tspan>
-                                    </text>
-                                );
-                            }
-                            return null;
-                        }}
-                        /> */}
-                  {vendaCount === 1
-                    ? " - Produto a venda"
-                    : " - Produtos a venda"}
-                </div>
-              </div>
-            </div>
-          </div>
+                          <tspan
+                            x={viewBox.cx}
+                            y={(viewBox.cy || 0) + 24}
+                            className="fill-muted-foreground"
+                          >
+                            {vendaCount === 1
+                              ? "Produto a venda"
+                              : "Produtos a venda"}
+                          </tspan>
+                        </text>
+                      );
+                    }
+                    return null;
+                  }}
+                />
+              </PolarRadiusAxis>
+            </RadialBarChart>
+          </ChartContainer>
         )}
       </CardContent>
 
