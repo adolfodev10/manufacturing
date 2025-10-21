@@ -2,7 +2,7 @@ interface IProduct {
     // eslint-disabled-next-line @typescript-eslint/no-explicity-any
     id_product: string;
     name_product?: string;
-    description?: string;
+    category?: string;
     logo?: string | null;
     created_at: string;
     updated_at: string;
@@ -17,7 +17,7 @@ interface IProduct {
 interface Product {
     id_product: string;
     name_product: string;
-    description: string;
+    category: string;
     user_id: string;
     price: string;
     quantity: string;
@@ -32,7 +32,7 @@ interface Product {
         quantity: string;
         date_validate: string;
         price: string;
-        description: string;
+        category: string;
         user_id: string;
         product_id: string;
         created_at: string;
@@ -42,7 +42,7 @@ interface Product {
 
 interface IProducts {
     name_product?: string;
-    description: string;
+    category: string;
     price: string;
     quantity: string;
     date_validate: Date;
@@ -63,7 +63,7 @@ interface IProductToCreate {
     category_id: string
     subctegory_id: string
     name_product?: string
-    description: string
+    category: string
     quantity: string
     image: string
     price: string

@@ -11,7 +11,7 @@ export const EditStock = async (app: FastifyInstance) => {
             }),
             body: z.object({
                 name: z.string().optional(),
-                description: z.string().optional(),
+                category: z.string().optional(),
                 price: z.string().optional(),
                 quantity: z.string().optional(),
                 date_validate: z.string(),
@@ -19,7 +19,7 @@ export const EditStock = async (app: FastifyInstance) => {
         },
     }, async (req, reply) => {
         const { id_estoque } = req.params;
-        const { name, description, price, quantity, date_validate } = req.body;
+        const { name, category, price, quantity, date_validate } = req.body;
         if (!id_estoque) {
             return reply.status(400).send({ message: "O campo id é obrigatório" });
         }
@@ -38,7 +38,7 @@ export const EditStock = async (app: FastifyInstance) => {
             },
             data: {
                 name,
-                description,
+                category,
                 price,
                 quantity,
                 date_validate,

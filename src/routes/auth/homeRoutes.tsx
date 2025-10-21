@@ -9,6 +9,7 @@ import { Permissoes } from "@/pages/permissoes";
 import { Produtos } from "@/pages/produtos";
 import { Relatorios } from "@/pages/relatorios";
 import { Usuarios } from "@/pages/usuarios";
+import { Vendas } from "@/pages/venda";
 
 export const HomesRoutes: IRouteProps = {
   path: "/",
@@ -18,6 +19,11 @@ export const HomesRoutes: IRouteProps = {
     {
       path: "/",
       element: Home,
+      visibility: "private",
+    },
+    {
+      path: "/venda",
+      element: Vendas,
       visibility: "private",
     },
     {

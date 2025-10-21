@@ -1,9 +1,7 @@
 import * as React from "react";
 import { TrendingUp } from "lucide-react";
 import { Cell, Label, Pie, PieChart } from "recharts";
-
 import { useQuery } from "@tanstack/react-query";
-import { productRoutes } from "@/modules/services/api/product";
 import {
   Card,
   CardContent,
@@ -11,18 +9,25 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@/components/ui/chart";
+import { invoiceRoutes } from "@/modules/services/api/invoices";
 
-// const chartConfig = {
-//   visitors: {
-//     label: "Visitors",
-//   },
-// } satisfies ChartConfig;
+const chartConfig = {
+  visitors: {
+    label: "Visitors",
+  },
+} satisfies ChartConfig;
 
 export default function CardTotalDividas() {
   const { data } = useQuery({
     queryKey: ["totalDividas"],
     queryFn: async () => {
-      const response = await productRoutes.getAll();
+      const response = await invoiceRoutes.getAll();
       return response;
     },
   });
@@ -36,15 +41,15 @@ export default function CardTotalDividas() {
     };
 
     data?.invoices.forEach((d: any) => {
-      if (d.approval === "PAGA") counts.PAGAS += 1;
+      if (d.approval === "PAGAS") counts.PAGAS += 1;
       else counts.NAO_PAGAS += 1;
     });
 
     return [
       {
-        divida: "PAGA",
+        divida: "PAGAS",
         visitors: counts.PAGAS,
-        fill: "teal",
+        fill: "#6d28d9",
       },
       {
         divida: "NAO_PAGAS",
@@ -72,7 +77,7 @@ export default function CardTotalDividas() {
         <CardTitle className="text-xl">Dividas na Farmácia</CardTitle>
       </CardHeader>
       <CardContent className="flex-1 pb-0">
-        {/* <ChartContainer
+        <ChartContainer
           config={chartConfig}
           className="
               flex items-center mt-10 
@@ -84,56 +89,56 @@ export default function CardTotalDividas() {
               lg:max-h-[235px]
             "
           style={{ width: "100%" }}
-        > */}
-        <PieChart width={300} height={300}>
-          {/* <ChartTooltip
+        >
+          <PieChart width={300} height={300}>
+            <ChartTooltip
               cursor={false}
               content={<ChartTooltipContent hideLabel />}
-            /> */}
-          <Pie
-            data={chartData}
-            dataKey="visitors"
-            nameKey="divida"
-            innerRadius={60}
-            strokeWidth={5}
-            fill="var(--color-desktop)" // fallback
-          >
-            {chartData.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={entry.fill} />
-            ))}
-            <Label
-              content={({ viewBox }) => {
-                if (viewBox && "cx" in viewBox && "cy" in viewBox) {
-                  return (
-                    <text
-                      x={viewBox.cx}
-                      y={viewBox.cy}
-                      textAnchor="middle"
-                      dominantBaseline="middle"
-                    >
-                      <tspan
+            />
+            <Pie
+              data={chartData}
+              dataKey="visitors"
+              nameKey="divida"
+              innerRadius={60}
+              strokeWidth={5}
+              fill="var(--color-desktop)"
+            >
+              {chartData.map((entry, index) => (
+                <Cell key={`cell-${index}`} fill={entry.fill} />
+              ))}
+              <Label
+                content={({ viewBox }) => {
+                  if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                    return (
+                      <text
                         x={viewBox.cx}
                         y={viewBox.cy}
-                        className="fill-foreground text-3xl font-bold"
+                        textAnchor="middle"
+                        dominantBaseline="middle"
                       >
-                        {totalDividas}
-                      </tspan>
-                      <tspan
-                        x={viewBox.cx}
-                        y={(viewBox.cy || 0) + 24}
-                        className="fill-muted-foreground"
-                      >
-                        {totalDividas <= 0 ? "Dívida" : "Dívidas"}
-                      </tspan>
-                    </text>
-                  );
-                }
-                return null;
-              }}
-            />
-          </Pie>
-        </PieChart>
-        {/* </ChartContainer> */}
+                        <tspan
+                          x={viewBox.cx}
+                          y={viewBox.cy}
+                          className="fill-foreground text-3xl font-bold"
+                        >
+                          {totalDividas}
+                        </tspan>
+                        <tspan
+                          x={viewBox.cx}
+                          y={(viewBox.cy || 0) + 24}
+                          className="fill-muted-foreground"
+                        >
+                          {totalDividas <= 0 ? "Dívida" : "Dívidas"}
+                        </tspan>
+                      </text>
+                    );
+                  }
+                  return null;
+                }}
+              />
+            </Pie>
+          </PieChart>
+        </ChartContainer>
       </CardContent>
       <CardFooter className="flex-col gap-2 text-sm">
         <div className="flex gap-2 leading-none">

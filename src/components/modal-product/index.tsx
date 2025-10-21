@@ -20,7 +20,7 @@ import type { FC } from "react";
 const schema = z.object({
   user_id: z.string().uuid().optional(),
   name_product: z.string().min(3),
-  descriprion: z.string().min(4),
+  category: z.string().min(4),
   price: z.coerce.number(),
   quantity: z.coerce.number(),
   date_validade: z.coerce.date(),
@@ -31,7 +31,7 @@ type CreateProductFormValue = z.infer<typeof schema>;
 interface Product {
   user_id?: string;
   name_product: string;
-  description: string;
+  category: string;
   price: string;
   quantity: string;
   date_validate: Date;
@@ -60,7 +60,7 @@ export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({
       const productPayload: Product = {
         user_id: user.user?.id_user,
         name_product: data.name_product,
-        description: data.descriprion,
+        category: data.category,
         price: String(data.price) || "",
         quantity: String(data.quantity) || "",
         ...(data.date_validade && { date_validate: data.date_validade }),
@@ -120,12 +120,10 @@ export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({
               id="descricao"
               placeholder="Descrição"
               className="my-6"
-              {...register("descriprion")}
+              {...register("category")}
             />
-            {errors.descriprion && (
-              <p className="text-red-500 text-sm">
-                {errors.descriprion.message}
-              </p>
+            {errors.category && (
+              <p className="text-red-500 text-sm">{errors.category.message}</p>
             )}
             <label htmlFor="preco">Preço do Produto</label>
             <Input

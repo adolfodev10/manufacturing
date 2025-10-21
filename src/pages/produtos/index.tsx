@@ -138,7 +138,7 @@ export const Produtos = () => {
     setValue("name", p.name_product);
     setValue("price", p.price);
     setValue("quantity", p.quantity);
-    setValue("description", p.description);
+    setValue("category", p.category);
     setValue("date_validate", p.date_validate);
     setIsEditModalOpen(true);
   };
@@ -163,7 +163,7 @@ export const Produtos = () => {
     handleSaveEdit.mutate({
       id_product: data.id_product!,
       name_product: data.name,
-      description: data.description,
+      category: data.category,
       price: data.price,
       quantity: data.quantity,
       created_at: new Date().toISOString(),
@@ -209,7 +209,7 @@ export const Produtos = () => {
                 <TableRow className="font-bold">
                   <TableHead className="text-xs">Nº</TableHead>
                   <TableHead className="text-xs">Nome</TableHead>
-                  <TableHead className="text-xs">Descrição</TableHead>
+                  <TableHead className="text-xs">Categoria</TableHead>
                   <TableHead className="text-xs">Preço</TableHead>
                   <TableHead className="w-[100px] text-xs">
                     Quantidade
@@ -236,7 +236,7 @@ export const Produtos = () => {
                         {(currentPage - 1) * itemsPerPage + index + 1}
                       </TableCell>
                       <TableCell>{p.name_product}</TableCell>
-                      <TableCell>{p.description}</TableCell>
+                      <TableCell>{p.category}</TableCell>
                       <TableCell>{p.price}</TableCell>
                       <TableCell>{p.quantity}</TableCell>
                       <TableCell>
@@ -392,14 +392,14 @@ export const Produtos = () => {
                     Descrição
                   </Label>
                   <Input
-                    id="editDescription"
+                    id="editcategory"
                     type="text"
-                    {...register("description")}
+                    {...register("category")}
                     className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
-                  {errors.description && (
+                  {errors.category && (
                     <p className="text-red-500 text-sm">
-                      {errors.description.message}
+                      {errors.category.message}
                     </p>
                   )}
                 </div>

@@ -26,6 +26,8 @@ import { deleteProduct } from "./routes/Stock/delete";
 import { CreateStockProduct } from "./routes/Stock/create";
 import { EditStock } from "./routes/Stock/update";
 import { GetAllProductStock } from "./routes/Stock/get";
+import { GetAllVenda } from "./routes/Venda/get";
+import { CreateVenda } from "./routes/Venda/create";
 // import { GetUserByFuncao } from "./routes/User/getUserByFuncao";
 
 const app = fastify;
@@ -102,9 +104,9 @@ app.register(CreateStockProduct);
 app.register(EditStock);
 app.register(GetAllProductStock);
 
-//Venda
-// app.register(GetAllVenda);
-// app.register(CreateVenda)
+// Venda
+app.register(GetAllVenda);
+app.register(CreateVenda)
 
 //Client
 app.register(CreateClient);

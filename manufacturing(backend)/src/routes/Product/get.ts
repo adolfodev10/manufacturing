@@ -16,7 +16,7 @@ export const GetAllProductTheVenda = async (app: FastifyInstance) => {
         async (req, reply) => {
             const products = await prisma.products.findMany({
                 where: {
-                    status: "NAO_VENDIDO"
+                    estado: "NAO_VENDIDO"
                 }
             });
             return reply.status(200).send(products);
@@ -29,7 +29,7 @@ export const GetProfitByMonth = async (app: FastifyInstance) => {
         const fiveMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 4, 1)
         const result = await prisma.products.findMany({
             where: {
-                status: "NAO_VENDIDO",
+                estado: "NAO_VENDIDO",
                 updated_at: {
                     gte: fiveMonthsAgo,
                 },

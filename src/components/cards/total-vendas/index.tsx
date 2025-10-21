@@ -49,7 +49,7 @@ export default function CardTotalVendas() {
     {
       vendas: "venda",
       venda: vendaCount,
-      fill: "black",
+      fill: "#6d28d9",
     },
   ];
 

@@ -10,11 +10,11 @@ export const AddProductInStock = async (app: FastifyInstance) => {
         },
     },
         async (req, reply) => {
-            const { name_product, price, quantity, date_validate, description, user_id } = req.body;
+            const { name_product, price, quantity, date_validate, category, user_id } = req.body;
             const addProduct = await prisma.products.create({
                 data: {
                     name_product: name_product ?? "",
-                    description,
+                    category,
                     date_validate: date_validate ?? "",
                     price,
                     quantity

@@ -10,7 +10,7 @@ export const CreateStockProduct = async (app: FastifyInstance) => {
         },
     },
         async (request, reply) => {
-            const { name_product, price, description, quantity, date_validate } = request.body;
+            const { name_product, price, category, quantity, date_validate } = request.body;
             const productExists = await prisma.estoque.findFirst({
                 where: {
                     OR: [
@@ -25,7 +25,7 @@ export const CreateStockProduct = async (app: FastifyInstance) => {
                 data: {
                     name: name_product ?? "",
                     price,
-                    description: description,
+                    category: category,
                     date_validate: date_validate,
                     quantity: quantity,
                 }

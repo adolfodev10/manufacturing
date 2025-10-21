@@ -1,3 +1,6 @@
+import { clientRoutes } from "@/modules/services/api/clients";
+import { estoqueRoutes } from "@/modules/services/api/estoque";
+import { productRoutes } from "@/modules/services/api/product";
 import { userRoutes } from "@/modules/services/api/user";
 import { useQuery } from "@tanstack/react-query";
 import { ChartBar } from "lucide-react";
@@ -10,10 +13,33 @@ interface CardProps {
 }
 
 export const Home = () => {
+  const { data: totalClientes } = useQuery({
+    queryKey: ["total-clientes"],
+    queryFn: async () => {
+      const response = await clientRoutes.getAll();
+      return response;
+    },
+  });
   const { data: totalFuncionarios } = useQuery({
     queryKey: ["total-funcionarios"],
     queryFn: async () => {
       const response = await userRoutes.getAllUser();
+      return response;
+    },
+  });
+
+   const { data: totalProdutos } = useQuery({
+    queryKey: ["total-produtos"],
+    queryFn: async () => {
+      const response = await productRoutes.getAll();
+      return response;
+    },
+  });
+
+   const { data: totalEstoque } = useQuery({
+    queryKey: ["total-estoque"],
+    queryFn: async () => {
+      const response = await estoqueRoutes.getAll();
       return response;
     },
   });
@@ -22,7 +48,7 @@ export const Home = () => {
       <div className="gap-3 md:grid-cols-2 sm:grid-cols-1 lg:grid grid-cols-2 -mt-1 py-8 lg:w-full w-full m-auto justify-between  px-3 items-center">
         <StatCard
           title="Total de Clientes"
-          value={"127"}
+          value={(totalClientes?.length ?? 0).toString()}
           subtitle="Todos os clientes cadastrados"
           borderColor="#B032E7"
         />
@@ -34,12 +60,12 @@ export const Home = () => {
         />
         <StatCard
           title="Total de Produtos"
-          value={"89"}
+          value={totalProdutos?.length}
           subtitle="+7 este mês"
         />
         <StatCard
           title="Produtos em Estoque"
-          value={"15"}
+          value={totalEstoque?.length}
           subtitle="Requer atenção imediata"
         />
       </div>

@@ -41,7 +41,7 @@ export const Estoque = () => {
     handleSaveEdit.mutate({
       id_product: data.id_stock!,
       name_product: data.name,
-      description: data.description,
+      category: data.category,
       price: data.price,
       quantity: data.quantity,
       date_validate: data.date_validate,
@@ -100,7 +100,7 @@ export const Estoque = () => {
     return {
       id_product: estoque.id_estoque ?? "",
       name_product: estoque.name,
-      description: estoque.description ?? "",
+      category: estoque.category ?? "",
       price: String(estoque.price),
       quantity: String(estoque.quantity),
       user_id: estoque.user_id ?? "",
@@ -115,7 +115,7 @@ export const Estoque = () => {
     setEstoqueToEdit(e);
     setValue("id_estoque", e.id_estoque);
     setValue("name", e.name);
-    setValue("description", e.description ?? "Sem Descrição");
+    setValue("category", e.category ?? "Sem Descrição");
     setValue("price", e.price);
     setValue("quantity", e.quantity);
     setValue("date_validate", e.date_validate);
@@ -278,7 +278,7 @@ export const Estoque = () => {
                 <TableRow key={e.id_estoque}>
                   <TableCell>{index + 1}</TableCell>
                   <TableCell>{e.name}</TableCell>
-                  <TableCell>{e.description}</TableCell>
+                  <TableCell>{e.category}</TableCell>
                   <TableCell>{e.price}</TableCell>
                   <TableCell>{e.quantity}</TableCell>
                   <TableCell>
@@ -406,12 +406,12 @@ export const Estoque = () => {
                 <Input
                   id="editDescricao"
                   type="text"
-                  {...register("description")}
+                  {...register("category")}
                   className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                 />
-                {errors.description && (
+                {errors.category && (
                   <p className="text-red-500 text-sm">
-                    {errors.description.message}
+                    {errors.category.message}
                   </p>
                 )}
               </div>
