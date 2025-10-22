@@ -6,5 +6,5 @@ export const schema = z.object({
     category: z.string().min(4),
     price: z.string(),
     quantity: z.string(),
-    date_validade: z.coerce.date(),
+    date_validate: z.string().min(1, "Data de validade é obrigatória"),
 })

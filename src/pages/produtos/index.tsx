@@ -139,7 +139,10 @@ export const Produtos = () => {
     setValue("price", p.price);
     setValue("quantity", p.quantity);
     setValue("category", p.category);
-    setValue("date_validate", p.date_validate);
+    setValue(
+      "date_validate",
+      p.date_validate ? new Date(p.date_validate).toISOString().split("T")[0] : ""
+    );
     setIsEditModalOpen(true);
   };
 
@@ -160,6 +163,7 @@ export const Produtos = () => {
   });
 
   const onSubmit = async (data: CreateProductFormValues) => {
+
     handleSaveEdit.mutate({
       id_product: data.id_product!,
       name_product: data.name,
@@ -169,7 +173,7 @@ export const Produtos = () => {
       created_at: new Date().toISOString(),
       estado: "NAO_VENDIDO",
       updated_at: new Date().toISOString(),
-      date_validate: data.date_validade,
+      date_validate: data.date_validate,
       logo: null,
       user_id: "",
     });
@@ -328,8 +332,8 @@ export const Produtos = () => {
       )}
 
       {isEditModalOpen && (
-          <Card className="fixed inset-0 flex items-center justify-center bg-gray-500 bg-opacity-50">
-            <div className="bg-white p-6 rounded-lg shadow-lg w-11/12 max-w-md">
+          <div className="fixed inset-0 flex items-center justify-center bg-gray-500 bg-opacity-50">
+            <div className="bg-white px-3 py-1 rounded-lg shadow-lg w-11/12 max-w-md">
               <h2 className="text-lg font-semibold mb-4">
                 Editar Produto
               </h2>
@@ -409,7 +413,7 @@ export const Produtos = () => {
                   <Input
                     id="editDateValidate"
                     type="date"
-                    {...register("date_validade")}
+                    {...register("date_validate")}
                     className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                   {errors.date_validade && (
@@ -435,7 +439,7 @@ export const Produtos = () => {
                 </div>
               </form>
             </div>
-          </Card>
+          </div>
       )}
     </>
   );

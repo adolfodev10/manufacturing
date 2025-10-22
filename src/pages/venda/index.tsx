@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { clientRoutes } from "@/modules/services/api/clients";
 import { productRoutes } from "@/modules/services/api/product";
 import { vendaRoutes } from "@/modules/services/api/vendas";
+import { useAuthStore } from "@/modules/services/store/auth-store";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
@@ -27,6 +28,7 @@ import { toast } from "sonner";
 // import { format } from "date-fns";
 
 export const Vendas = () => {
+  const user = useAuthStore()
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -328,67 +330,90 @@ export const Vendas = () => {
     const iva = subtotal * 0.14;
     const total = subtotal + iva;
     const invoiceNumber = getNextInvoiceNumber();
-
-    const nomeClient = cliente.name;
+    const nomeClient = cliente.name ?? "Consumidor Final"
+    const nifClient = cliente.nif ?? "Consumidor Final";
 
     const content = `
       <html>
         <head>
-          <title>Fatura - Judy Farma</title>
+          <title>FATURA-RECIBO</title>
            <style>
             body {
               font-family: Arial, sans-serif;
-              font-size: 10px;
+              font-size: 11px;
+              color: #000;
               padding: 10px;
               margin:auto;
-              text-align:center;
-              background-color:red;
+              width:80mm;
             }
-            .center {
-              text-align: center;
-              margin-bottom: 10px;
-            }
-            .line {
-              border-top: 1px dashed #000;
-              margin: 5px 0;
-            }
-            .table {
-              width: 100%;
-              border-colapse:colapsed;
-            }
-            .table td {
-              padding: 2px 0;
-            }
+            .center {text-align: center;}
+            .line {border-top: 1px dashed #000;margin: 5px 0;}
+            table {width: 100%;border-colapse:colapsed;}
+            td, th {padding: 4px; text-align: left;}
+            .right {text-align: right;}
+            .bold {font-weight: bold;}
           </style>
         </head>
         <body>
           <div class="center">
-          <strong>JUDY FARMA</strong><br>
-          <small>Luanda - Angola</small> <br>
-          <small>Telefone: +244 931 441 242</small><br>
+          <strong>EKO - COMÉRCIO GERAL (SU), LDA</strong><br>
+          Rua Bairro Tala Hady, Nº A<br>
+          Município do Cazenga - LUANDA, ANGOLA<br> 
+          NIF: 5003862524 <br />
           <div class="line"></div>
-          <div>
-          <strong>Cliente:${nomeClient}</strong>
-          <strong>Fatura Nº: ${invoiceNumber}</strong><br>
-          <strong>Data:</strong> ${new Date().toLocaleDateString("pt-AO")}
+          <strong>FATURA-RECIBO Nº FR ${invoiceNumber}</strong><br>
+          <small>Data: ${new Date().toLocaleDateString("pt-AO")} &nbsp;&nbsp; Hora: ${new Date().toLocaleTimeString()}</small><br>
+          <div class="line"></div>
           </div>
-          <div class="line"></div>
-          <table class="table">
-            <tr><td>Produto:</td><td>${product.name_product}</td></tr>
-            <tr><td>Preço:</td><td>${price.toFixed(2)} Kz</td></tr>
-            <tr><td>Quantidade:</td><td>${quantity}</td></tr>
-            <tr><td>Subtotal:</td><td>${subtotal.toFixed(2)} Kz</td></tr>
-            <tr><td>IVA (14%):</td><td>${iva.toFixed(2)} Kz</td></tr>
-            <tr><td><strong>Total:</strong></td><td><strong>${total.toFixed(
-              2
-            )} Kz</strong></td></tr>
+
+          <p>
+          <strong>Cliente:</strong> ${nomeClient} <br />
+          <strong>NIF:</strong> ${nifClient}
+          </p>
+
+          <table>
+          <thead>
+          <tr>
+          <th>Qtd</th>
+          <th>Descrição</th>
+          <th class="right">P.Unit</th>
+          <th class="right">Valor</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr>
+          <td>${quantity}</td>
+          <td>${product.name_product}</td>
+          <td class="right">${price.toLocaleString("pt-AO", {minimumFractionDigits: 2})}</td>
+          <td class="right">${subtotal.toLocaleString("pt-AO", {minimumFractionDigits: 2})}</td>
+          </tr>
+          </tbody>
           </table>
-           <div class="line"></div>
-          <div class="center">
-            Obrigado pela preferência!<br/>
-            Volte sempre!
-          </div>
-        </body>
+          
+          <div class="line"></div>
+          
+          <table>
+          <tr>
+            <td colspan="3">IVA (14%)</td>
+            <td class="right">${iva.toLocaleString("pt-AO", {minimumFractionDigits:2})}</td>
+          </tr>
+          <tr>
+            <td colspan="3" class="bold">TOTAL (AKZ)</td>
+            <td class="right bold">${total.toLocaleString("pt-AO", {minimumFractionDigits:2})}</td>
+          </tr>
+        </table>
+
+        <div class="line"></div>
+        <p><strong>Forma de Pagamento:</strong> ${selectedPayment ?? "Dinheiro"}</p>
+        <p><strong>Operador:</strong>${user?.user?.name}</p>
+        <div class="line"></div>
+
+        <div class="center">
+          <strong>Documento processado por computador.</strong><br>
+          A Fatura-Recibo é válida como recibo de pagamento.<br>
+          Obrigado pela preferência! Volte sempre!
+        </div>
+      </body>
       </html>`;
 
     const printWindow = window.open("", "_blank", "width=800,height=600");
