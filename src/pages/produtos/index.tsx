@@ -328,24 +328,23 @@ export const Produtos = () => {
       )}
 
       {isEditModalOpen && (
-        <>
           <Card className="fixed inset-0 flex items-center justify-center bg-gray-500 bg-opacity-50">
-            <CardContent className="bg-white p-6 rounded-lg shadow-lg w-11/12 max-w-md">
-              <CardTitle className="text-lg font-semibold mb-4">
+            <div className="bg-white p-6 rounded-lg shadow-lg w-11/12 max-w-md">
+              <h2 className="text-lg font-semibold mb-4">
                 Editar Produto
-              </CardTitle>
+              </h2>
               <form onSubmit={handleSubmit(onSubmit)}>
                 <div className="mb-4">
                   <Label
                     htmlFor="editName"
-                    className="block text-sm font-medium text-black"
+                    className="block text-sm font-medium text-gray-800"
                   >
                     Nome
                   </Label>
                   <Input
                     id="editName"
                     {...register("name")}
-                    className="mt-1 block w-full"
+                    className="mt-1 block  w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                   />
                   {errors.name && (
                     <p className="text-red-500 text-sm">
@@ -435,9 +434,8 @@ export const Produtos = () => {
                   </Button>
                 </div>
               </form>
-            </CardContent>
+            </div>
           </Card>
-        </>
       )}
     </>
   );

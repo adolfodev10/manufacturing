@@ -11,8 +11,10 @@ interface IProduct {
     price: string;
     quantity: string;
     user_id?: string;
+    methodPayment?: "MULTICAIXA_EXPRESS" | "CACHE" | "TPA";
     estado: "NAO_VENDIDO" | "VENDIDO" | "EXPIRADO" | "VENDENDO";
 }
+
 
 interface Product {
     id_product: string;

@@ -8,7 +8,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { clientRoutes } from "@/modules/services/api/clients";
 import { productRoutes } from "@/modules/services/api/product";
@@ -18,27 +25,6 @@ import { Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 // import { format } from "date-fns";
-
-interface IProduct {
-  id_product: string;
-  name_product?: string;
-  category?: string;
-  logo: string | null;
-  created_at: Date;
-  updated_at?: string;
-  date_validate: Date;
-  date_venda?: Date;
-  price: string;
-  quantity: string;
-  methodPayment: "MULTICAIXA_EXPRESS" | "CACHE" | "TPA";
-  estado: "NAO_VENDIDO" | "VENDIDO" | "EXPIRADO" | "VENDENDO";
-}
-
-interface IClient {
-  id: string;
-  name: string;
-  telefone: string;
-}
 
 export const Vendas = () => {
   const queryClient = useQueryClient();
@@ -56,30 +42,25 @@ export const Vendas = () => {
     quantity: number;
     cliente: IClient;
   } | null>(null);
+  const [selectedPayment, setSelectedPayment] = useState<
+    "CACHE" | "TPA" | "MULTICAIXA_EXPRESS" | null
+  >(null);
 
-  const { data: clients } = useQuery({
+  const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
-    queryFn: async () => {
-      const response = await clientRoutes.getAll();
-      return response;
-    },
+    queryFn: async () => clientRoutes.getAll(),
   });
 
-  const { data: methodPayment } = useQuery({
-    queryKey: ["methodPayment"],
-    queryFn: async () => {
-      const response = await productRoutes.getAll();
-      return response;
-    },
-  });
-
-  const { data: products } = useQuery({
+  const { data: products = [] } = useQuery({
     queryKey: ["produtos-vendidos"],
-    queryFn: async () => {
-      const response = await productRoutes.getAll();
-      return response;
-    },
+    queryFn: async () => productRoutes.getAll(),
   });
+
+  const paymentMethods = [
+    { value: "CACHE", label: "Dinheiro" },
+    { value: "TPA", label: "TPA" },
+    { value: "MULTICAIXA_EXPRESS", label: "Multicaixa Express" },
+  ];
 
   const toggleProduct = (p: IProduct, checked: boolean) => {
     setSelectedProducts((prev) =>
@@ -107,6 +88,7 @@ export const Vendas = () => {
   };
 
   const getNextInvoiceNumber = () => {
+    if (typeof window === "undefined") return "001";
     const today = new Date().toLocaleDateString("pt-AO", {
       day: "2-digit",
       month: "2-digit",
@@ -117,6 +99,54 @@ export const Vendas = () => {
     const next = current + 1;
     localStorage.setItem(key, next.toString());
     return String(next).padStart(3, "0");
+  };
+
+  const handleSellProduct = async (
+    product: IProduct,
+    quantity: number,
+    cliente: IClient
+  ) => {
+    const availableQty = Number(product.quantity);
+    if (quantity <= 0 || quantity > availableQty) {
+      toast.error("Quantidade inválida ou insuficiente!");
+      return;
+    }
+    try {
+      const newQuantity = availableQty - quantity;
+      await productRoutes.updateProduct(product.id_product, {
+        ...product,
+        quantity: newQuantity.toString(),
+        estado:
+          newQuantity === 0
+            ? "VENDIDO"
+            : newQuantity < availableQty
+            ? "VENDENDO"
+            : product.estado,
+        category: product.category ?? "Sem categoria",
+        created_at: new Date(product.created_at).toISOString(),
+        updated_at: new Date().toISOString(),
+      });
+      await vendaRoutes.createVenda({
+        id: product.id_product ?? "",
+        name_product: product.name_product,
+        category: product.category ?? "Sem categoria",
+        methodPayment: selectedPayment ?? "CACHE",
+        date_validate: product.date_validate,
+        price: product.price,
+        quantity: String(quantity),
+        estado: newQuantity === 0 ? "VENDIDO" : "VENDENDO",
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        date_venda: new Date(),
+      });
+      setSelectedClient(cliente);
+      setSelectedProduct(product);
+      toast.success("Produto vendido com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+    } catch (error) {
+      toast.error("Erro ao vender produto!");
+      console.error(error);
+    }
   };
 
   const handleSell = async (v: IProduct) => {
@@ -140,10 +170,7 @@ export const Vendas = () => {
             ? p.estado
             : "VENDENDO",
         category: p.category ?? "Sem categoria",
-        created_at:
-          p.created_at instanceof Date
-            ? p.created_at.toISOString()
-            : p.created_at,
+        created_at: new Date(p.created_at).toISOString(),
         updated_at: p.updated_at ?? new Date().toISOString(),
       });
 
@@ -179,66 +206,6 @@ export const Vendas = () => {
     toast.success("Fatura gerada com sucesso e estoque atualizado!");
     setIsPrinting(false);
     setSelectedProducts([]);
-  };
-
-  const isAnySwitchChecked = selectedProducts.length > 0;
-  const filteredProducts = products
-    ?.filter((product: IProduct) =>
-      product.name_product?.toLowerCase().includes(searchTerm?.toLowerCase())
-    )
-    ?.filter((product: IProduct) => Number(product.quantity) > 0);
-
-  const handleSellProduct = async (
-    product: IProduct,
-    quantity: number,
-    cliente: IClient
-  ) => {
-    const availableQty = Number(product.quantity);
-
-    if (quantity <= 0 || quantity > availableQty) {
-      toast.error("Quantidade inválida ou insuficiente!");
-      return;
-    }
-    try {
-      const newQuantity = availableQty - quantity;
-      await productRoutes.updateProduct(product.id_product, {
-        ...product,
-        quantity: newQuantity.toString(),
-        estado:
-          newQuantity === 0
-            ? "VENDIDO"
-            : Number(product.quantity) === newQuantity
-            ? product.estado
-            : "VENDENDO",
-        category: product.category ?? "Sem categoria",
-        created_at:
-          product.created_at instanceof Date
-            ? product.created_at.toISOString()
-            : String(product.created_at),
-        updated_at: product.updated_at
-          ? String(product.updated_at)
-          : new Date().toISOString(),
-      });
-
-      await vendaRoutes.createVenda({
-        id: product.id_product ?? "",
-        name_product: product.name_product,
-        date_validate: product.date_validate,
-        price: product.price,
-        category: product.category ?? "Sem categoria",
-        quantity: product.quantity,
-        estado: Number(product.quantity) === 0 ? "VENDIDO" : "NAO_VENDIDO",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
-      setSelectedClient(cliente);
-      setSelectedProduct(product);
-      toast.success("Produto vendido com sucesso!");
-      queryClient.invalidateQueries();
-    } catch (error) {
-      toast.error("Erro ao vender produto!");
-      console.error(error);
-    }
   };
 
   const printInvoiceAll = () => {
@@ -425,21 +392,22 @@ export const Vendas = () => {
       </html>`;
 
     const printWindow = window.open("", "_blank", "width=800,height=600");
-    if (!printWindow?.document.open()) {
-      console.log(window.close());
-      return window.close();
-    } else {
-      if (printWindow) {
-        printWindow.document.open();
-        printWindow.document.write(content);
-        printWindow.document.close();
-        printWindow.focus();
-        printWindow.print();
-      }
+    if (printWindow) {
+      printWindow.document.open();
+      printWindow.document.write(content);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
     }
   };
 
-  if (products?.length === 0 || products === undefined) {
+  const filteredProducts = products
+    ?.filter((product: IProduct) =>
+      product.name_product?.toLowerCase().includes(searchTerm?.toLowerCase())
+    )
+    ?.filter((product: IProduct) => Number(product.quantity) > 0);
+
+  if (!products?.length) {
     return (
       <div className="p-4 w-full">
         <p className="text-center text-sm text-red-500">
@@ -448,6 +416,8 @@ export const Vendas = () => {
       </div>
     );
   }
+
+  const isAnySwitchChecked = selectedProducts.length > 0;
 
   return (
     <div className="bg-white w-full max-w-screen overflow-x-auto p-4 rounded-lg mb-6">
@@ -499,8 +469,16 @@ export const Vendas = () => {
                   <TableCell>{e.price + " Kz"}</TableCell>
                   <TableCell>{e.quantity}</TableCell>
                   <TableCell>{e.category || "Sem categoria"}</TableCell>
-                  <TableCell>{new Date(e.created_at).toLocaleString("PT-pt")?.slice(0,10)}</TableCell>
-                  <TableCell>{new Date(e.date_validate).toLocaleString("PT-pt")?.slice(0,10)}</TableCell>
+                  <TableCell>
+                    {new Date(e.created_at)
+                      .toLocaleString("PT-pt")
+                      ?.slice(0, 10)}
+                  </TableCell>
+                  <TableCell>
+                    {new Date(e.date_validate)
+                      .toLocaleString("PT-pt")
+                      ?.slice(0, 10)}
+                  </TableCell>
                   <TableCell>
                     <span
                       className={cn(
@@ -546,38 +524,35 @@ export const Vendas = () => {
               Detalhe da Venda
             </h2>
             <label htmlFor="" className="text-gray-800 text-sm">
-              Cliente
+              Forma de Pagamento
             </label>
             <Select
-              onValueChange={(value) => {
-                const product = methodPayment.find(
-                  (p: IProduct) => p.name_product === value
-                );
-                if (product) setSelectedProduct(product);
-              }}
+              onValueChange={(value) =>
+                setSelectedPayment(
+                  value as "CACHE" | "TPA" | "MULTICAIXA_EXPRESS"
+                )
+              }
             >
               <SelectTrigger>
                 <SelectValue placeholder="Selecione um método de pagamento" />
               </SelectTrigger>
-              {methodPayment.map((p: IProduct) => (
+              {paymentMethods?.map((p) => (
                 <SelectContent>
-                  <SelectItem key={p.id_product} value={p.name_product ?? ""}>
-                    {p.methodPayment}
+                  <SelectItem key={p.value} value={p.value ?? ""}>
+                    {p.label}
                   </SelectItem>
                 </SelectContent>
               ))}
             </Select>
 
-            <label htmlFor="method" className="text-gray-800 text-sm">
-              Cliente
-            </label>
+            <label className="text-gray-800 text-sm">Cliente</label>
             <Select
               onValueChange={(value) => {
                 const client = clients.find((c: IClient) => c.name === value);
                 if (client) setSelectedClient(client);
               }}
             >
-              <SelectTrigger id="method">
+              <SelectTrigger>
                 <SelectValue placeholder="Selecione um Cliente" />
               </SelectTrigger>
               <SelectContent>
@@ -647,8 +622,14 @@ export const Vendas = () => {
                     toast.error("Quantidade inválida ou insuficiente!");
                     return;
                   }
-                  printInvoiceAll();
-                  handleSell(selectedProducts[0]);
+                  setPendingSale({
+                    product: selectedProducts[0],
+                    quantity:
+                      saleQuantities[selectedProducts[0].id_product] || 0,
+                    cliente: selectedClient!,
+                  });
+                  setIsModalOpen(false);
+                  setIsPrinting(true);
                 }}
               >
                 Confirmar
@@ -664,7 +645,7 @@ export const Vendas = () => {
             <h2 className="text-center text-sm">Imprimir Fatura</h2>
             <p className="text-center text-sm">Deseja imprimir a fatura?</p>
             <div className="mt-2 flex justify-center items-center space-x-2">
-              <button
+              <Button
                 onClick={async () => {
                   printInvoice(
                     pendingSale.product,
@@ -681,10 +662,10 @@ export const Vendas = () => {
                 }}
                 className="bg-teal-600 text-white px-4 py-2 rounded-md"
               >
-                Imprimir
-              </button>
+                Imprimir e Confirmar
+              </Button>
 
-              <button
+              <Button
                 onClick={async () => {
                   await handleSellProduct(
                     pendingSale.product,
@@ -696,18 +677,19 @@ export const Vendas = () => {
                 }}
                 className="bg-gray-300 text-gray-800 px-4 py-2 rounded-md"
               >
-                Não
-              </button>
+                Confirmar sem Imprimir
+              </Button>
 
-              <button
+              <Button
                 className="bg-red-500 text-white px-4 py-2 rounded-md"
                 onClick={() => {
                   setPendingSale(null);
                   setIsPrinting(false);
+                  toast.info("Venda cancelada.");
                 }}
               >
                 Cancelar
-              </button>
+              </Button>
             </div>
           </div>
         </div>
