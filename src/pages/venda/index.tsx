@@ -28,7 +28,7 @@ import { toast } from "sonner";
 // import { format } from "date-fns";
 
 export const Vendas = () => {
-  const user = useAuthStore()
+  const user = useAuthStore();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -129,7 +129,6 @@ export const Vendas = () => {
         updated_at: new Date().toISOString(),
       });
       await vendaRoutes.createVenda({
-        id: product.id_product ?? "",
         name_product: product.name_product,
         category: product.category ?? "Sem categoria",
         methodPayment: selectedPayment ?? "CACHE",
@@ -190,14 +189,13 @@ export const Vendas = () => {
       });
 
       await vendaRoutes.createVenda({
-        id: v.id_product ?? "",
         name_product: v.name_product,
         category: v.category ?? "Sem categoria",
-        methodPayment: v.methodPayment ? "CACHE" : "TPA",
+        methodPayment: selectedPayment ?? "CACHE",
         date_validate: v.date_validate,
         price: v.price,
-        quantity: newQ,
-        estado: Number(v.quantity) === 0 ? "NAO_VENDIDO" : "VENDIDO",
+        quantity: String(newQ),
+        estado: Number(v.quantity) === 0 ? "VENDIDO" : "VENDENDO",
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         date_venda: v.date_venda ?? new Date(),
@@ -330,7 +328,7 @@ export const Vendas = () => {
     const iva = subtotal * 0.14;
     const total = subtotal + iva;
     const invoiceNumber = getNextInvoiceNumber();
-    const nomeClient = cliente.name ?? "Consumidor Final"
+    const nomeClient = cliente.name ?? "Consumidor Final";
     const nifClient = cliente.nif ?? "Consumidor Final";
 
     const content = `
@@ -362,7 +360,9 @@ export const Vendas = () => {
           NIF: 5003862524 <br />
           <div class="line"></div>
           <strong>FATURA-RECIBO Nº FR ${invoiceNumber}</strong><br>
-          <small>Data: ${new Date().toLocaleDateString("pt-AO")} &nbsp;&nbsp; Hora: ${new Date().toLocaleTimeString()}</small><br>
+          <small>Data: ${new Date().toLocaleDateString(
+            "pt-AO"
+          )} &nbsp;&nbsp; Hora: ${new Date().toLocaleTimeString()}</small><br>
           <div class="line"></div>
           </div>
 
@@ -384,8 +384,12 @@ export const Vendas = () => {
           <tr>
           <td>${quantity}</td>
           <td>${product.name_product}</td>
-          <td class="right">${price.toLocaleString("pt-AO", {minimumFractionDigits: 2})}</td>
-          <td class="right">${subtotal.toLocaleString("pt-AO", {minimumFractionDigits: 2})}</td>
+          <td class="right">${price.toLocaleString("pt-AO", {
+            minimumFractionDigits: 2,
+          })}</td>
+          <td class="right">${subtotal.toLocaleString("pt-AO", {
+            minimumFractionDigits: 2,
+          })}</td>
           </tr>
           </tbody>
           </table>
@@ -395,16 +399,22 @@ export const Vendas = () => {
           <table>
           <tr>
             <td colspan="3">IVA (14%)</td>
-            <td class="right">${iva.toLocaleString("pt-AO", {minimumFractionDigits:2})}</td>
+            <td class="right">${iva.toLocaleString("pt-AO", {
+              minimumFractionDigits: 2,
+            })}</td>
           </tr>
           <tr>
             <td colspan="3" class="bold">TOTAL (AKZ)</td>
-            <td class="right bold">${total.toLocaleString("pt-AO", {minimumFractionDigits:2})}</td>
+            <td class="right bold">${total.toLocaleString("pt-AO", {
+              minimumFractionDigits: 2,
+            })}</td>
           </tr>
         </table>
 
         <div class="line"></div>
-        <p><strong>Forma de Pagamento:</strong> ${selectedPayment ?? "Dinheiro"}</p>
+        <p><strong>Forma de Pagamento:</strong> ${
+          selectedPayment ?? "Dinheiro"
+        }</p>
         <p><strong>Operador:</strong>${user?.user?.name}</p>
         <div class="line"></div>
 
@@ -561,13 +571,13 @@ export const Vendas = () => {
               <SelectTrigger>
                 <SelectValue placeholder="Selecione um método de pagamento" />
               </SelectTrigger>
-              {paymentMethods?.map((p) => (
-                <SelectContent>
+              <SelectContent>
+                {paymentMethods?.map((p) => (
                   <SelectItem key={p.value} value={p.value ?? ""}>
                     {p.label}
                   </SelectItem>
-                </SelectContent>
-              ))}
+                ))}
+              </SelectContent>
             </Select>
 
             <label className="text-gray-800 text-sm">Cliente</label>

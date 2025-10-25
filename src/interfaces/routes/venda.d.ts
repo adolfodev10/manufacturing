@@ -15,7 +15,7 @@ interface IVenda {
 interface IVendaToCreate {
     user_id?: string
     date_venda?: Date
-    id: string;
+    id?: string;
     name_product?: string;
     category?: string;
     methodPayment?: "MULTICAIXA_EXPRESS" | "CACHE" | "TPA";

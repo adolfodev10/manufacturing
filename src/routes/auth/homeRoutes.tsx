@@ -1,4 +1,5 @@
 import { Backups } from "@/pages/backups";
+import { Clientes } from "@/pages/clientes";
 import { Configuracoes } from "@/pages/configuracoes";
 import { Estoque } from "@/pages/estoque";
 import { Home } from "@/pages/home";
@@ -24,6 +25,11 @@ export const HomesRoutes: IRouteProps = {
     {
       path: "/venda",
       element: Vendas,
+      visibility: "private",
+    },
+    {
+        path: "/clientes",
+      element: Clientes,
       visibility: "private",
     },
     {

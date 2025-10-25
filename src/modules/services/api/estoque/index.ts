@@ -18,7 +18,7 @@ class EstoqueRoutes {
     }
 
     async updateProduct(estoqueId: string, e: IEstoque) {
-        const { data } = await api.put<IEstoque>(`/stock/update/${estoqueId}`, e);
+        const { data } = await api.put<IEstoque>(`/stock/edit/${estoqueId}`, e);
         return data;
     }
 }

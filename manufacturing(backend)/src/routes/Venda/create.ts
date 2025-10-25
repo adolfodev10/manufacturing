@@ -2,7 +2,6 @@ import { FastifyInstance } from "fastify";
 import { ZodTypeProvider } from "fastify-type-provider-zod";
 import { prisma } from "../../lib/prismaclient";
 import { createVendaSchema } from "../../modules/validations/venda/create-venda";
-// import { fastify } from "../../lib/fastify";
 
 export const CreateVenda = async (app: FastifyInstance) => {
     app.withTypeProvider<ZodTypeProvider>().post('/venda/create', {
@@ -11,28 +10,41 @@ export const CreateVenda = async (app: FastifyInstance) => {
         },
     },
         async (req, res) => {
-            const { id, category, estado, date_venda, methodPayment, price, date_validate, name_product, quantity, created_at, updated_at } = req.body;
+            try{
+            const { 
+                name_product, 
+                category, 
+                estado, 
+                date_venda, 
+                methodPayment, 
+                price, 
+                date_validate, 
+                quantity, 
+                created_at, 
+                updated_at
+             } = req.body;
             const venda = await prisma.venda.create({
                 data: {
-                    id,
                     name_product: name_product ?? "",
                     category: category ?? "",
                     estado:estado ?? "VENDIDO",
                     methodPayment,
-                    price: price ?? 0,
-                    date_validate: date_validate,
-                    quantity: quantity ?? "",
-                    date_venda: date_venda,
+                    price: String(price ?? "0"),
+                    date_validate:new Date(date_validate),
+                    quantity: quantity ?? "0",
+                    date_venda: date_venda ? new Date(date_venda) : new Date(),
                     created_at: new Date(created_at),
                     updated_at: new Date(updated_at),
-                }
+                },
             });
-            // fastify.io.emit("admin_notificatin", {
-            //     type: "venda",
-            //     title: "Produto Vendido",
-            //     message: `O produto ${vendaExists.name_product} foi vendido.`,
-            //     vendaId: vendaExists.id
-            // })
-            return res.status(200).send(venda);
-        })
+            return res.status(201).send(venda);
+        } catch (error) {
+            console.error("Erro ao criar venda:", error);
+            return res.status(500).send({
+                 message: "Erro interno ao criar venda",
+                error: error instanceof Error ? error.message : error,
+            });
+        }
+}
+    );
 }

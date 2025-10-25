@@ -1,4 +1,4 @@
-import { ModalCreateProductEKO } from "@/components/modal-product";
+import { ModalCreateProductEstoqueEKO } from "@/components/modal-estoque";
 import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,21 +37,6 @@ export const Estoque = () => {
 
   const role = user?.role;
 
-  const onSubmit = async (data: CreateProductFormValues) => {
-    handleSaveEdit.mutate({
-      id_product: data.id_stock!,
-      name_product: data.name,
-      category: data.category,
-      price: data.price,
-      quantity: data.quantity,
-      date_validate: data.date_validate,
-      created_at: new Date().toISOString(),
-      estado: "NAO_VENDIDO",
-      updated_at: new Date().toISOString(),
-      user_id: data.user_id ?? "",
-    });
-  };
-
   const {
     register,
     handleSubmit,
@@ -74,27 +59,6 @@ export const Estoque = () => {
     setIsModalProductOpen(true);
   };
 
-  const totalEntrada =
-    estoque?.reduce((acc: number, s: Estoque) => {
-      const price = Number(s.price) || 0;
-      const quantity = Number(s.quantity) || 0;
-      const quantityOut = Number(s.quantity_out ?? "0") || 0;
-      return acc + price * (quantity - quantityOut);
-    }, 0) ?? 0;
-
-  const totalSaida =
-    estoque?.reduce((acc: number, s: Estoque) => {
-      const price = Number(s.price) || 0;
-      const quantityOut = parseFloat(s.quantity_out ?? "0") || 0;
-      return acc + price * quantityOut;
-    }, 0) ?? 0;
-
-  const total = estoque?.reduce((acc: number, s: EstoqueTotal) => {
-    const price: number = parseFloat(s.price) || 0;
-    const quantity: number = parseFloat(s.quantity) || 0;
-    return acc + price * quantity;
-  }, 0);
-
   function mapEstoqueToProduct(estoque: Estoque): Product {
     const expired = new Date(estoque.date_validate) < new Date();
     return {
@@ -111,14 +75,87 @@ export const Estoque = () => {
     };
   }
 
+  const handleDelete = async (id_estoque: string) => {
+    try {
+      await estoqueRoutes.deleteProduct(id_estoque);
+      toast.success("Produto eliminado do estoque com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["estoque"] });
+    } catch (error: any) {
+      const message = error?.response?.data?.error || "Erro desconhecido";
+      toast.error(message);
+      console.error("Erro ao apagar produto do estoque", error);
+    }
+  };
+
+  const deletedProduct = async (p: string) => {
+    const response = await estoqueRoutes.deleteProduct(p);
+    return response;
+  };
+
+  const handleAddInVenda = async (s: Estoque) => {
+    try {
+      const product = mapEstoqueToProduct(s);
+      const response = await addProductRoutes.AddProduct(product);
+      if (response) {
+        toast.success("Produto adicionado à venda com sucesso!");
+        deletedProduct(s.id_estoque);
+        await queryClient.invalidateQueries({ queryKey: ["estoque"] });
+      }
+    } catch (error) {
+      console.error("Erro ao adicionar produto à venda:", error);
+      toast.error("Erro ao adicionar produto à venda.");
+    }
+  };
+
+  const totalEntrada =
+    estoque?.reduce((acc: number, s: Estoque) => {
+      const price = Number(s.price) || 0;
+      const quantity = Number(s.quantity) || 0;
+      return acc + price * quantity;
+    }, 0) ?? 0;
+
+  const totalSaida =
+    estoque?.reduce((acc: number, s: Estoque) => {
+      const price = Number(s.price) || 0;
+      // const quantityOut = parseFloat(s.quantity_out ?? "0") || 0;
+      // return acc + price * quantityOut;
+      return acc + price;
+    }, 0) ?? 0;
+
+  const total = totalEntrada + totalSaida;
+
+  const onSubmit = async (data: CreateProductFormValues) => {
+    const validateDate = new Date(data.date_validate);
+    const today = new Date();
+    const isExpired = validateDate < today;
+
+    handleSaveEdit.mutate({
+      id_product: data.id_estoque!,
+      name_product: data.name,
+      category: data.category,
+      price: data.price,
+      quantity: data.quantity,
+      date_validate: data.date_validate,
+      created_at: new Date().toISOString(),
+      estado: isExpired ? "EXPIRADO" : "NAO_VENDIDO",
+      updated_at: new Date().toISOString(),
+      user_id: data.user_id ?? "",
+    });
+  };
+
   const handleEdit = (e: Estoque) => {
     setEstoqueToEdit(e);
     setValue("id_estoque", e.id_estoque);
     setValue("name", e.name);
-    setValue("category", e.category ?? "Sem Descrição");
+    setValue("category", e.category ?? "Sem categoria");
     setValue("price", e.price);
     setValue("quantity", e.quantity);
-    setValue("date_validate", e.date_validate);
+    setValue(
+      "date_validate",
+      e.date_validate
+        ? new Date(e.date_validate).toISOString().split("T")[0]
+        : ""
+    );
     setIsEditModalOpen(true);
   };
 
@@ -197,38 +234,6 @@ export const Estoque = () => {
     }
   };
 
-  const handleDelete = async (id_estoque: string) => {
-    try {
-      await estoqueRoutes.deleteProduct(id_estoque);
-      toast.success("Produto eliminado do estoque com sucesso!");
-      queryClient.invalidateQueries({ queryKey: ["estoque"] });
-    } catch (error: any) {
-      const message = error?.response?.data?.error || "Erro desconhecido";
-      toast.error(message);
-      console.error("Erro ao apagar produto do estoque", error);
-    }
-  };
-
-  const deletedProduct = async (p: string) => {
-    const response = await estoqueRoutes.deleteProduct(p);
-    return response;
-  };
-
-  const handleAddInVenda = async (s: Estoque) => {
-    try {
-      const product = mapEstoqueToProduct(s);
-      const response = await addProductRoutes.AddProduct(product);
-      if (response) {
-        toast.success("Produto adicionado à venda com sucesso!");
-        deletedProduct(s.id_estoque);
-        await queryClient.invalidateQueries({ queryKey: ["estoque"] });
-      }
-    } catch (error) {
-      console.error("Erro ao adicionar produto à venda:", error);
-      toast.error("Erro ao adicionar produto à venda.");
-    }
-  };
-
   return (
     <>
       {role === "ADMINISTRADOR" && (
@@ -259,7 +264,7 @@ export const Estoque = () => {
               <TableRow className="font-bold">
                 <TableHead className="text-xs">Nº</TableHead>
                 <TableHead className="text-xs">Nome</TableHead>
-                <TableHead className="text-xs">Descrição</TableHead>
+                <TableHead className="text-xs">Categoria</TableHead>
                 <TableHead className="text-xs">Preço</TableHead>
                 <TableHead className="text-xs">Quantidade</TableHead>
                 <TableHead className="text-xs">Expiração</TableHead>
@@ -274,51 +279,97 @@ export const Estoque = () => {
               </TableRow>
             </TableHeader>
             <TableBody className="text-xs">
-              {estoque?.map((e: Estoque, index: number) => (
-                <TableRow key={e.id_estoque}>
-                  <TableCell>{index + 1}</TableCell>
-                  <TableCell>{e.name}</TableCell>
-                  <TableCell>{e.category}</TableCell>
-                  <TableCell>{e.price}</TableCell>
-                  <TableCell>{e.quantity}</TableCell>
-                  <TableCell>
-                    {new Date().toLocaleDateString("pt-PT")?.slice(0, 10)}
-                  </TableCell>
-                  <TableCell>{e.estado}</TableCell>
-                  <TableCell>
-                    {new Date().toLocaleDateString("pt-PT")?.slice(0, 10)}
-                  </TableCell>
-                  <TableCell>
-                    {new Date().toLocaleDateString("pt-PT")?.slice(0, 10)}
-                  </TableCell>
-                  {role === "ADMINISTRADOR" && (
-                    <TableCell id="acao" className="flex gap-3">
-                      <Button
-                        onClick={() => handleEdit(e)}
-                        title={`Editar ${e.name}`}
-                        className="items-center border-yellow-700 border w-2 shadow-none bg-transparent"
-                      >
-                        <PencilIcon className="size-2 text-yellow-700" />
-                      </Button>
-                      <Button
-                        onClick={() => handleDelete(e.id_estoque)}
-                        title={`Eliminar ${e.name}`}
-                        className="items-center border-red-500 bg-transparent border  w-2 shadow-none"
-                      >
-                        <Trash2 className="size-2 text-red-500" />
-                      </Button>
-                      <Button
-                        type="submit"
-                        title={`Adicionar na loja`}
-                        onClick={() => handleAddInVenda(e)}
-                        className="items-center border-black border bg-transparent w-2 shadow-none"
-                      >
-                        <PlusIcon className="size-2 text-black" />
-                      </Button>
+              {estoque?.map((e: Estoque, index: number) => {
+                const validateDate = new Date(e.date_validate);
+                const today = new Date();
+                const isExpired = validateDate < today;
+                return (
+                  <TableRow key={e.id_estoque}>
+                    <TableCell>{index + 1}</TableCell>
+                    <TableCell>{e.name}</TableCell>
+                    <TableCell>{e.category}</TableCell>
+                    <TableCell>{e.price}</TableCell>
+                    <TableCell>{e.quantity}</TableCell>
+                    <TableCell>
+                      {new Date(e.date_validate)
+                        .toLocaleDateString("pt-PT")
+                        ?.slice(0, 10)}
                     </TableCell>
-                  )}
-                </TableRow>
-              ))}
+                    <TableCell
+                      className={`${
+                        new Date(e.date_validate) < new Date()
+                          ? "font-semibold text-red-500"
+                          : "text-black"
+                      }`}
+                    >
+                      {new Date(e.date_validate) < new Date()
+                        ? "EXPIRADO"
+                        : "NAO_VENDIDO"}
+                    </TableCell>
+                    <TableCell>
+                      {new Date(e.created_at)
+                        .toLocaleDateString("pt-PT")
+                        ?.slice(0, 10)}
+                    </TableCell>
+                    <TableCell>
+                      {new Date(e.updated_at)
+                        .toLocaleDateString("pt-PT")
+                        ?.slice(0, 10)}
+                    </TableCell>
+
+                    {role === "ADMINISTRADOR" && (
+                      <TableCell id="acao" className="flex gap-3">
+                        {isExpired ? (
+                          <>
+                            <Button
+                              onClick={() => handleEdit(e)}
+                              title={`Editar ${e.name}`}
+                              className="items-center border-yellow-700 border w-2 shadow-none bg-transparent"
+                            >
+                              <PencilIcon className="size-2 text-yellow-700" />
+                            </Button>
+
+                            <Button
+                              onClick={() => handleDelete(e.id_estoque)}
+                              title={`Eliminar ${e.name}`}
+                              className="items-center border-red-500 bg-transparent border  w-2 shadow-none"
+                            >
+                              <Trash2 className="size-2 text-red-500" />
+                            </Button>
+                          </>
+                        ) : (
+                          <>
+                            <Button
+                              onClick={() => handleEdit(e)}
+                              title={`Editar ${e.name}`}
+                              className="items-center border-yellow-700 border w-2 shadow-none bg-transparent"
+                            >
+                              <PencilIcon className="size-2 text-yellow-700" />
+                            </Button>
+
+                            <Button
+                              onClick={() => handleDelete(e.id_estoque)}
+                              title={`Eliminar ${e.name}`}
+                              className="items-center border-red-500 bg-transparent border  w-2 shadow-none"
+                            >
+                              <Trash2 className="size-2 text-red-500" />
+                            </Button>
+
+                            <Button
+                              type="submit"
+                              title={`Adicionar na loja`}
+                              onClick={() => handleAddInVenda(e)}
+                              className="items-center border-black border bg-transparent w-2 shadow-none"
+                            >
+                              <PlusIcon className="size-2 text-black" />
+                            </Button>
+                          </>
+                        )}
+                      </TableCell>
+                    )}
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         </>
@@ -369,7 +420,7 @@ export const Estoque = () => {
       )}
 
       {isModalProductOpen && (
-        <ModalCreateProductEKO
+        <ModalCreateProductEstoqueEKO
           open
           onClose={() => setIsModalProductOpen(false)}
         />
@@ -465,9 +516,9 @@ export const Estoque = () => {
                   {...register("date_validate")}
                   className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                 />
-                {errors.date_validate && (
+                {errors.date_validade && (
                   <p className="text-red-500 text-sm">
-                    {errors.date_validate.message}
+                    {errors.date_validade.message}
                   </p>
                 )}
               </div>

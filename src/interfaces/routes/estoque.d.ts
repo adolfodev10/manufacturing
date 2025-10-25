@@ -19,7 +19,7 @@ interface EstoqueToCreate {
     quantity: string;
     price: string;
     date_validate: Date;
-    status?: string;
+    estado?: string;
     created_at: string;
     updated_at: string;
 }

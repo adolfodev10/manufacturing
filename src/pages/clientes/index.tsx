@@ -1,0 +1,365 @@
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { clientRoutes } from "@/modules/services/api/clients";
+import { invoiceRoutes } from "@/modules/services/api/invoices";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EyeIcon, PencilIcon, PlusCircle, Trash2Icon, X } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+
+export const Clientes = () => {
+  const queryClient = useQueryClient();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalInvoiceOpen, setIsModalInvoiceOpen] = useState(false);
+
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [, setClientToEdit] = useState<Client | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+    setValue,
+  } = useForm<ClientForm>();
+
+  const { data: localClients } = useQuery({
+    queryKey: ["localClients"],
+    queryFn: async () => {
+      const response = await clientRoutes.getAll();
+      return response;
+    },
+    refetchInterval: 3000,
+  });
+
+  const { data: invoice } = useQuery({
+    queryKey: ["invoices"],
+    queryFn: async () => {
+      const response = await invoiceRoutes.getAll();
+      return response;
+    },
+    refetchInterval: 3000,
+  });
+
+  const mutation = useMutation({
+    mutationFn: async (data: ClientForm) => {
+      const clientPayload: IClient = {
+        name: data.name,
+        ...(data.telefone && { telefone: data.telefone }),
+      };
+      const response = await clientRoutes.createClient(clientPayload as any);
+      return response;
+    },
+    onSuccess: () => {
+      toast.success("Cliente cadastrado com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      reset();
+      setIsModalOpen(false);
+    },
+    onError: (error: any) => {
+      const errorMessage =
+        error?.response?.data?.error || "Erro ao cadastrar cliente";
+      toast.error(errorMessage);
+      console.error("Erro ao cadastrar cliente", error);
+    },
+  });
+
+  const onSubmit = async (data: ClientForm) => {
+    await mutation.mutate(data);
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      await clientRoutes.deleteClient(id);
+      toast.success("Cliente eliminado com sucesso!");
+      queryClient.invalidateQueries();
+    } catch {
+      toast.error("Erro ao eliminar cliente!");
+    }
+  };
+
+  const handleDeleteInvoice = async (id: string) => {
+    try {
+      await invoiceRoutes.delete(id);
+      toast.success("Dívida eliminada com sucesso!");
+      queryClient.invalidateQueries();
+    } catch {
+      toast.error("Erro ao eliminar dívida!");
+    }
+  };
+
+  const handleEdit = (client: Client) => {
+    setClientToEdit(client);
+    setValue("name", client.name);
+    setValue("telefone", String(client.telefone));
+    setIsEditModalOpen(true);
+  };
+
+  const handleSaveEdit = useMutation({
+    mutationFn: async (client: Client) => {
+      const { id_client, ...data } = client;
+      return await clientRoutes.updateClient(id_client, data);
+    },
+    onSuccess: async () => {
+      toast.success("Produto editado com sucesso!");
+      await queryClient.invalidateQueries();
+      setIsEditModalOpen(false);
+    },
+    onError: (error) => {
+      console.error("Erro: ", error);
+      toast.error("Erro ao editar Clientes");
+    },
+  });
+
+  return (
+    <>
+      <header>
+        <Button
+          className="bg-black text-white font-thin flex items-center gap-2"
+          onClick={() => setIsModalOpen(true)}
+        >
+          <PlusCircle className="size-4" />
+          Cadastrar
+        </Button>
+      </header>
+
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="bg-white w-full max-w-md rounded-lg shadow-xl relative px-6 py-8">
+            <button
+              onClick={() => setIsModalOpen(false)}
+              className="absolute top-3 right-3 text-gray-500 hover:text-black"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <h2 className="text-center text-lg font-semibold mb-6">
+              Cadastrar Cliente
+            </h2>
+            <form
+              onSubmit={handleSubmit(onSubmit)}
+              className="flex flex-col gap-4"
+            >
+              <input
+                {...register("name", { required: "Nome é obrigatório" })}
+                type="text"
+                placeholder="Nome"
+                className="p-2 border text-sm border-gray-300 rounded-md outline-none w-full"
+              />
+              {errors.name && (
+                <span className="text-red-500">{errors.name.message}</span>
+              )}
+              <input
+                {...register("telefone")}
+                type="tel"
+                placeholder="Telefone (Opcional)"
+                className="p-2 border text-sm border-gray-300 rounded-md outline-none w-full"
+              />
+              <Button
+                type="submit"
+                className="bg-teal-500 hover:bg-teal-700 transition-colors text-white py-2 rounded-md mt-2 cursor-pointer"
+              >
+                {mutation.isPending ? "Cadastrando..." : "Cadastrar"}
+              </Button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <div className="p-5 mt-3 w-full max-w-4xl mx-auto rounded-md">
+        <div className="p-4 rounded-md">
+          <div className="overflow-x-auto">
+            {localClients?.length === 0 ? (
+              <p className="text-center text-gray-600">
+                Nenhum cliente cadastrado.
+              </p>
+            ) : (
+              <table className="min-w-full divide-y divide-gray-200">
+                <thead>
+                  <tr>
+                    <th className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
+                      Nome
+                    </th>
+                    <th className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
+                      Telefone
+                    </th>
+                    <th className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
+                      Ações
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="bg-white divide-y items-center text-center divide-gray-200">
+                  {localClients?.map((client: Client, index: any) => {
+                    return (
+                      <TableRow key={client.id_client || index}>
+                        <TableCell className="px-3  whitespace-nowrap text-sm font-medium text-gray-900">
+                          {client.name}
+                        </TableCell>
+                        <TableCell className="px-3 whitespace-nowrap text-sm text-gray-500">
+                          {client.telefone !== "0" && client.telefone !== ""
+                            ? client.telefone
+                            : "Não tem telefone"}
+                        </TableCell>
+                        <TableCell className="flex m-auto py-2 text-center justify-center items-center space-x-2">
+                          <Button
+                            className="border-yellow-500 bg-transparent border w-2 shadow-none text-sm"
+                            onClick={() => handleEdit(client)}
+                            title="Editar"
+                          >
+                            <PencilIcon className="size-2 text-yellow-500" />
+                          </Button>
+                          <Button
+                            type="button"
+                            className="border border-red-500 bg-transparent w-2 shadow-none text-sm"
+                            onClick={() => handleDelete(client.id_client)}
+                            title="Eliminar"
+                          >
+                            <Trash2Icon className="size-2 text-red-500" />
+                          </Button>
+                          <Button
+                            type="button"
+                            className="border border-blue-500 bg-transparent w-2 shadow-none text-sm"
+                            onClick={() => setIsModalInvoiceOpen(true)}
+                            title="Ver Histório de Compra"
+                          >
+                            <EyeIcon className="size-2 text-blue-500" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+
+            {isModalInvoiceOpen && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-500 bg-opacity-50">
+                <div className="bg-white w-full p-6 rounded-lg shadow-lg  max-w-md">
+                  <button onClick={() => setIsModalInvoiceOpen(false)}>
+                    <X className="h-5 w-5" />
+                  </button>
+                  <h2 className="text-center text-lg font-semibold mb-6">
+                    Dívidas de cada cliente!
+                  </h2>
+
+                  <div className="flex flex-col gap-2">
+                    <Table className="w-full divide-y divide-gray-200">
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
+                            Preço
+                          </TableHead>
+                          <TableHead className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
+                            Data da Dívida
+                          </TableHead>
+                          <TableHead className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
+                            Estado
+                          </TableHead>
+                          <TableHead className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
+                            Ações
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody className="divide-y items-center text-center divide-gray-200">
+                        {invoice?.invoices?.map((i: Invoice, index: any) => {
+                          return (
+                            <TableRow key={i.id_invoice || index}>
+                              <TableCell className="px-3 text-sm text-gray-500">
+                                {i.price}
+                              </TableCell>
+                              <TableCell className="px-3 text-sm text-gray-500">
+                                {i.date.slice(0,10)}
+                              </TableCell>
+                              <TableCell className="px-3  text-sm text-gray-500">
+                                {i.approval}
+                              </TableCell>
+                              <TableCell className="flex m-auto gap-4 py-2 text-center justify-center items-center space-x-2">
+                                <Switch />
+                                <Button
+                                  type="button"
+                                  className="border border-red-500 bg-transparent w-2 shadow-none text-sm"
+                                  onClick={() => handleDeleteInvoice(i.id_invoice)}
+                                  title="Eliminar"
+                                >
+                                  <Trash2Icon className="size-2 text-red-500" />
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {isEditModalOpen && (
+              <div className="fixed inset-0 flex items-center justify-center bg-gray-500 bg-opacity-50">
+                <div className="bg-white p-6 rounded-lg shadow-lg w-11/12 max-w-md">
+                  <h2 className="text-lg font-semibold mb-4">Editar Cliente</h2>
+                  <form onSubmit={handleSubmit(onSubmit)}>
+                    <div className="mb-4">
+                      <label
+                        htmlFor="editName"
+                        className="block text-sm font-medium text-gray-700"
+                      >
+                        Nome
+                      </label>
+                      <Input
+                        id="editName"
+                        {...register("name")}
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                      />
+                      {errors.name && (
+                        <p className="text-red-500 text-sm">
+                          {errors.name.message}
+                        </p>
+                      )}
+                    </div>
+                    <div className="mb-4">
+                      <label
+                        htmlFor="editTelefone"
+                        className="block text-sm font-medium text-gray-700"
+                      >
+                        Telefone
+                      </label>
+                      <Input
+                        id="editTelefone"
+                        type="text"
+                        {...register("telefone")}
+                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                      />
+                      {errors.telefone && (
+                        <p className="text-red-500 text-sm">
+                          {errors.telefone.message}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex justify-end space-x-2">
+                      <Button
+                        type="button"
+                        onClick={() => setIsEditModalOpen(false)}
+                        className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-gray-500 hover:bg-gray-600"
+                      >
+                        Cancelar
+                      </Button>
+                      <Button
+                        type="submit"
+                        className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600"
+                      >
+                        {handleSaveEdit.isPending ? "Salvando..." : "Salvar"}
+                      </Button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};

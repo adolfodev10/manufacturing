@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "../../lib/prismaclient";
 
 export const EditStock = async (app: FastifyInstance) => {
-    app.withTypeProvider<ZodTypeProvider>().put('/stock/update/:id_stock', {
+    app.withTypeProvider<ZodTypeProvider>().put('/stock/edit/:id_estoque', {
         schema: {
             params: z.object({
                 id_estoque: z.string().uuid(),
@@ -25,7 +25,7 @@ export const EditStock = async (app: FastifyInstance) => {
         }
         const stockExists = await prisma.estoque.findUnique({
             where: {
-                id_estoque: id_estoque,
+                id_estoque,
             },
         });
 
@@ -34,13 +34,13 @@ export const EditStock = async (app: FastifyInstance) => {
         }
         const stock = await prisma.estoque.update({
             where: {
-                id_estoque: stockExists.id_estoque,
+                id_estoque,
             },
             data: {
                 name,
                 category,
-                price,
-                quantity,
+                price: price || stockExists.price,
+                quantity: quantity || stockExists.quantity,
                 date_validate,
             },
         });
@@ -48,11 +48,11 @@ export const EditStock = async (app: FastifyInstance) => {
         if (Number(stock.quantity) <= 0) {
             await prisma.estoque.delete({
                 where: {
-                    id_estoque: stockExists.id_estoque,
+                    id_estoque,
                 },
             });
             return reply.status(200).send({ message: "Produto apagado com sucesso" });
         }
-        return reply.status(200).send({ message: "Produto atualizado com sucesso" });
+        return reply.status(200).send(stock);
     });
 }

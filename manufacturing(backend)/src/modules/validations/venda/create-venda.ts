@@ -1,15 +1,16 @@
 import { z } from "zod";
 
 export const createVendaSchema = z.object({
-    id: z.string().uuid(),
-    name_product:z.string().optional(),
-    category: z.string().optional(),
-    methodPayment: z.enum(["MULTICAIXA_EXPRESS", "CACHE", "TPA"]),
-    date_validate: z.string(),
-    price: z.string(),
-    quantity:z.string().optional(),
-    estado: z.enum(["VENDIDO", "VENDENDO", "NAO_VENDIDO", "EXPIRADO"]).optional(),
-    date_venda: z.string().optional(),
-    created_at: z.string(),
-    updated_at: z.string(),
+  name_product: z.string().min(1, "Nome do produto é obrigatório"),
+  category: z.string().optional(),
+  methodPayment: z.enum(["MULTICAIXA_EXPRESS", "CACHE", "TPA"]),
+  date_validate: z.string(),
+  price: z.string(),
+  quantity: z.string().optional(),
+  estado: z
+    .enum(["VENDIDO", "VENDENDO", "NAO_VENDIDO", "EXPIRADO"])
+    .optional(),
+  date_venda: z.string().optional(),
+  created_at: z.string(),
+  updated_at: z.string(),
 });

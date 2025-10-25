@@ -141,7 +141,9 @@ export const Produtos = () => {
     setValue("category", p.category);
     setValue(
       "date_validate",
-      p.date_validate ? new Date(p.date_validate).toISOString().split("T")[0] : ""
+      p.date_validate
+        ? new Date(p.date_validate).toISOString().split("T")[0]
+        : ""
     );
     setIsEditModalOpen(true);
   };
@@ -163,6 +165,9 @@ export const Produtos = () => {
   });
 
   const onSubmit = async (data: CreateProductFormValues) => {
+    const validateDate = new Date(data.date_validate);
+    const today = new Date();
+    const isExpired = validateDate < today;
 
     handleSaveEdit.mutate({
       id_product: data.id_product!,
@@ -171,7 +176,7 @@ export const Produtos = () => {
       price: data.price,
       quantity: data.quantity,
       created_at: new Date().toISOString(),
-      estado: "NAO_VENDIDO",
+      estado: isExpired ? "EXPIRADO" : "NAO_VENDIDO",
       updated_at: new Date().toISOString(),
       date_validate: data.date_validate,
       logo: null,
@@ -248,7 +253,17 @@ export const Produtos = () => {
                           .toLocaleString("pt-PT")
                           ?.slice(0, 10)}
                       </TableCell>
-                      <TableCell>{p.estado}</TableCell>
+                      <TableCell
+                        className={`${
+                          new Date(p.date_validate) < new Date() 
+                            ? "font-semibold text-red-500"
+                            : "text-black"
+                        }`}
+                      >
+                        {new Date(p.date_validate) < new Date()
+                          ? "EXPIRADO"
+                          : "NAO_VENDIDO"}
+                      </TableCell>
                       <TableCell>
                         {new Date(p.created_at)
                           .toLocaleString("pt-PT")
@@ -332,114 +347,108 @@ export const Produtos = () => {
       )}
 
       {isEditModalOpen && (
-          <div className="fixed inset-0 flex items-center justify-center bg-gray-500 bg-opacity-50">
-            <div className="bg-white px-3 py-1 rounded-lg shadow-lg w-11/12 max-w-md">
-              <h2 className="text-lg font-semibold mb-4">
-                Editar Produto
-              </h2>
-              <form onSubmit={handleSubmit(onSubmit)}>
-                <div className="mb-4">
-                  <Label
-                    htmlFor="editName"
-                    className="block text-sm font-medium text-gray-800"
-                  >
-                    Nome
-                  </Label>
-                  <Input
-                    id="editName"
-                    {...register("name")}
-                    className="mt-1 block  w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                  />
-                  {errors.name && (
-                    <p className="text-red-500 text-sm">
-                      {errors.name.message}
-                    </p>
-                  )}
-                </div>
+        <div className="fixed inset-0 flex items-center justify-center bg-gray-500 bg-opacity-50">
+          <div className="bg-white px-3 py-1 rounded-lg shadow-lg w-11/12 max-w-md">
+            <h2 className="text-lg font-semibold mb-4">Editar Produto</h2>
+            <form onSubmit={handleSubmit(onSubmit)}>
+              <div className="mb-4">
+                <Label
+                  htmlFor="editName"
+                  className="block text-sm font-medium text-gray-800"
+                >
+                  Nome
+                </Label>
+                <Input
+                  id="editName"
+                  {...register("name")}
+                  className="mt-1 block  w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                />
+                {errors.name && (
+                  <p className="text-red-500 text-sm">{errors.name.message}</p>
+                )}
+              </div>
 
-                <div className="mb-4">
-                  <Label
-                    htmlFor="editPrice"
-                    className="block text-sm font-medium text-gray-700"
-                  >
-                    Preço
-                  </Label>
-                  <Input
-                    id="editPrice"
-                    type="number"
-                    {...register("price")}
-                    className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                  />
-                  {errors.price && (
-                    <p className="text-red-500 text-sm">
-                      {errors.price.message}
-                    </p>
-                  )}
-                </div>
-                <div className="mb-4">
-                  <Label htmlFor="editQuantity">Quantidade</Label>
-                  <Input
-                    id="editQuantity"
-                    type="number"
-                    {...register("quantity")}
-                    className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                  />
-                  {errors.quantity && (
-                    <p className="text-red-500 text-sm">
-                      {errors.quantity.message}
-                    </p>
-                  )}
-                </div>
-                <div className="mb-4">
-                  <Label htmlFor="" className="">
-                    Descrição
-                  </Label>
-                  <Input
-                    id="editcategory"
-                    type="text"
-                    {...register("category")}
-                    className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                  />
-                  {errors.category && (
-                    <p className="text-red-500 text-sm">
-                      {errors.category.message}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <Label htmlFor="editDateValidade" className="">
-                    Data de Expiração
-                  </Label>
-                  <Input
-                    id="editDateValidate"
-                    type="date"
-                    {...register("date_validate")}
-                    className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                  />
-                  {errors.date_validade && (
-                    <p className="text-red-500 text-sm">
-                      {errors.date_validade.message}
-                    </p>
-                  )}
-                </div>
-                <div className="flex justify-end py-3 space-x-2">
-                  <Button
-                    type="button"
-                    onClick={() => setIsEditModalOpen(false)}
-                    className="items-center border shadow-none border-black inline-flex justify-center py-2 px-4 text-sm font-medium rounded-md bg-transparent text-black"
-                  >
-                    Cancelar
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white"
-                  >
-                    {handleSaveEdit.isPending ? "Salvando..." : "Salvar"}
-                  </Button>
-                </div>
-              </form>
-            </div>
+              <div className="mb-4">
+                <Label
+                  htmlFor="editPrice"
+                  className="block text-sm font-medium text-gray-700"
+                >
+                  Preço
+                </Label>
+                <Input
+                  id="editPrice"
+                  type="number"
+                  {...register("price")}
+                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                />
+                {errors.price && (
+                  <p className="text-red-500 text-sm">{errors.price.message}</p>
+                )}
+              </div>
+              <div className="mb-4">
+                <Label htmlFor="editQuantity">Quantidade</Label>
+                <Input
+                  id="editQuantity"
+                  type="number"
+                  {...register("quantity")}
+                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                />
+                {errors.quantity && (
+                  <p className="text-red-500 text-sm">
+                    {errors.quantity.message}
+                  </p>
+                )}
+              </div>
+              <div className="mb-4">
+                <Label htmlFor="" className="">
+                  Descrição
+                </Label>
+                <Input
+                  id="editcategory"
+                  type="text"
+                  {...register("category")}
+                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                />
+                {errors.category && (
+                  <p className="text-red-500 text-sm">
+                    {errors.category.message}
+                  </p>
+                )}
+              </div>
+              <div>
+                <Label htmlFor="editDateValidade" className="">
+                  Data de Expiração
+                </Label>
+                <Input
+                  id="editDateValidate"
+                  type="date"
+                  {...register("date_validate")}
+                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
+                />
+                {errors.date_validade && (
+                  <p className="text-red-500 text-sm">
+                    {errors.date_validade.message}
+                  </p>
+                )}
+              </div>
+              <div className="flex justify-end py-3 space-x-2">
+                <Button
+                  type="button"
+                  onClick={() => setIsEditModalOpen(false)}
+                  className="items-center border shadow-none border-black inline-flex justify-center py-2 px-4 text-sm font-medium rounded-md bg-transparent text-black"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white"
+                >
+                  {handleSaveEdit.isPending ? "Salvando..." : "Salvar"}
+                </Button>
+              </div>
+            </form>
           </div>
+        </div>
       )}
     </>
   );

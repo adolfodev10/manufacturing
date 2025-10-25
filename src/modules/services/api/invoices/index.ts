@@ -8,7 +8,11 @@ class InvoiceRoutes {
     async getAll() {
         const { data } = await api.get<Invoice>("/invoice/getAll");
         return data;
-    }   
+    }
+    async delete(id: string) {
+        const { data } = await api.delete<Invoice>(`/invoice/delete/${id}`);
+        return data;
+    }
 }
 
 export const invoiceRoutes = new InvoiceRoutes();

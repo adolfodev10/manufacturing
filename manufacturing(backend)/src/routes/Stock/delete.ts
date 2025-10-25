@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "../../lib/prismaclient";
 
 export const deleteProduct = async (app: FastifyInstance) => {
-    app.withTypeProvider<ZodTypeProvider>().delete("/stock/delete/:id_stock", {
+    app.withTypeProvider<ZodTypeProvider>().delete("/stock/delete/:id_estoque", {
         schema: {
             params: z.object({
                 id_estoque: z.string().nonempty("O Campo id é obrigatório."),
