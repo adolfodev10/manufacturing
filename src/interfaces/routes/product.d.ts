@@ -1,3 +1,5 @@
+import type { schema } from "@/lib/schema";
+
 interface IProduct {
     // eslint-disabled-next-line @typescript-eslint/no-explicity-any
     id_product: string;
@@ -17,6 +19,7 @@ interface IProduct {
 
 
 interface Product {
+    id_estoque?: string;
     id_product: string;
     name_product: string;
     category: string;

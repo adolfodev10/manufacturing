@@ -24,7 +24,7 @@ interface EstoqueToCreate {
     updated_at: string;
 }
 interface IEstoque {
-    id_estoque?: string;
+    id_estoque: string;
     name_product?: string;
     price: string;
     quantity: string;

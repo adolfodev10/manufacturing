@@ -10,6 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { CreateProductFormValues } from "@/interfaces/routes/product";
 import { schema } from "@/lib/schema";
 import { estoqueRoutes } from "@/modules/services/api/estoque";
 import { addProductRoutes } from "@/modules/services/api/product/add";
@@ -28,10 +29,33 @@ import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+type Product = {
+  id_product?: string;
+  id_estoque?: string;
+  name_product: string;
+  category?: string;
+  price: string;
+  quantity: string;
+  user_id?: string;
+  date_validate?: Date | string;
+  estado?: string;
+  created_at?: string;
+  updated_at?: string;
+} & ({ id_product: string } | { id_estoque: string });
+
+type CreateEstoqueFormValues = {
+  id_estoque?: string;
+  name: string;
+  category?: string;
+  price: string;
+  quantity: string;
+  date_validate?: string;
+  user_id?: string;
+};
+
 export const Estoque = () => {
   const printRef = useRef<HTMLDivElement>(null);
   const { user } = useAuthStore();
-  const [, setEstoqueToEdit] = useState<Estoque | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isModalProductOpen, setIsModalProductOpen] = useState(false);
 
@@ -117,20 +141,26 @@ export const Estoque = () => {
   const totalSaida =
     estoque?.reduce((acc: number, s: Estoque) => {
       const price = Number(s.price) || 0;
-      // const quantityOut = parseFloat(s.quantity_out ?? "0") || 0;
-      // return acc + price * quantityOut;
       return acc + price;
     }, 0) ?? 0;
 
   const total = totalEntrada + totalSaida;
 
-  const onSubmit = async (data: CreateProductFormValues) => {
-    const validateDate = new Date(data.date_validate);
+  const onSubmit = async (data: CreateEstoqueFormValues) => {
+    console.log("Dados do formulário:", data.id_estoque);
+    if (!data.id_estoque) {
+      toast.error("ID do estoque não encontrado.");
+      return;
+    }
+
+    const validateDate = data.date_validate
+      ? new Date(data.date_validate)
+      : null;
     const today = new Date();
-    const isExpired = validateDate < today;
+    const isExpired = validateDate ? validateDate < today : false;
 
     handleSaveEdit.mutate({
-      id_product: data.id_estoque!,
+      id_product: data.id_estoque,
       name_product: data.name,
       category: data.category,
       price: data.price,
@@ -144,25 +174,32 @@ export const Estoque = () => {
   };
 
   const handleEdit = (e: Estoque) => {
-    setEstoqueToEdit(e);
-    setValue("id_estoque", e.id_estoque);
-    setValue("name", e.name);
-    setValue("category", e.category ?? "Sem categoria");
-    setValue("price", e.price);
-    setValue("quantity", e.quantity);
-    setValue(
-      "date_validate",
-      e.date_validate
-        ? new Date(e.date_validate).toISOString().split("T")[0]
-        : ""
-    );
     setIsEditModalOpen(true);
+
+    setTimeout(() => {
+      setValue("id_estoque", e.id_estoque);
+      setValue("name", e.name);
+      setValue("category", e.category ?? "Sem categoria");
+      setValue("price", e.price);
+      setValue("quantity", e.quantity);
+      setValue(
+        "date_validate",
+        e.date_validate
+          ? new Date(e.date_validate).toISOString().split("T")[0]
+          : ""
+      );
+    }, 100);
   };
 
   const handleSaveEdit = useMutation({
     mutationFn: async (p: Product) => {
-      const { id_product, ...data } = p;
-      return await estoqueRoutes.updateProduct(id_product, data);
+      const id = p.id_product ?? p.id_estoque;
+      if (!id) {
+        throw new Error("ID do produto não encontrado para edição.");
+      }
+      const { id_product, id_estoque, ...data } = p;
+      const payload = { ...data, id_estoque: id };
+      return await estoqueRoutes.updateProduct(id as string, payload as any);
     },
     onSuccess: async () => {
       toast.success("Produto editado com sucesso!");
@@ -431,6 +468,7 @@ export const Estoque = () => {
           <div className="bg-white p-6 rounded-lg shadow-lg w-11/12 max-w-md">
             <h2 className="text-lg font-semibold mb-4">Editar Produto</h2>
             <form onSubmit={handleSubmit(onSubmit)}>
+              <input type="hidden" {...register("id_estoque")} />
               <div className="mb-4">
                 <label
                   htmlFor="editName"
@@ -516,9 +554,9 @@ export const Estoque = () => {
                   {...register("date_validate")}
                   className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
                 />
-                {errors.date_validade && (
+                {errors.date_validate && (
                   <p className="text-red-500 text-sm">
-                    {errors.date_validade.message}
+                    {errors.date_validate.message}
                   </p>
                 )}
               </div>
