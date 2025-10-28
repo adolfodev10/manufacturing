@@ -159,7 +159,8 @@ export const Usuarios = () => {
         await userRoutes.editUser(`${userToEdit.id}`, {
             name: editedName,
             email: editedEmail,
-            born: editedBorn ? new Date(editedBorn).toISOString() : undefined,
+            // send a Date object; if editedBorn is empty use the existing user's born value as Date fallback
+            born: editedBorn ? new Date(editedBorn) : new Date(userToEdit.born),
             role: editedRole,
             phone_number: editedTelefone,
             user_status: editedStatus as "ACTIVO" | "INACTIVO",
@@ -173,13 +174,13 @@ export const Usuarios = () => {
       }
     }
   };
-
   const handleSaveNewUser = async () => {
     try {
       await userRoutes.createUser({
         name: newUser.name,
         email: newUser.email,
-        born: newUser.born ? new Date(newUser.born).toISOString() : undefined,
+        // API expects a Date; provide a Date instance (fall back to current date if input is empty)
+        born: newUser.born ? new Date(newUser.born) : new Date(),
         role: newUser.role,
         phone_number: newUser.telefone,
         user_status: newUser.status as "ACTIVO" | "INACTIVO",
@@ -201,6 +202,7 @@ export const Usuarios = () => {
       console.error(error);
       toast.error("Erro ao adicionar usuário!");
     }
+  };
   };
    if (isLoading) {
     return (
