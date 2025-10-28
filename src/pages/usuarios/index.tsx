@@ -155,11 +155,18 @@ export const Usuarios = () => {
     if (!userToEdit) return;
 
     try {
+      const roleToSend =
+        (Array.isArray(fetchedAccountTypes)
+          ? fetchedAccountTypes.find((t) => t.label === editedRole)?.value
+          : editedRole) || editedRole;
+
       await userRoutes.editUser(`${userToEdit.id}`, {
         name: editedName,
         email: editedEmail,
-        born: editedBorn ? new Date(editedBorn) : new Date(userToEdit.born),
-        role: editedRole,
+        born: editedBorn
+          ? new Date(editedBorn).toISOString()
+          : new Date(userToEdit.born).toISOString(),
+        role: roleToSend,
         phone_number: editedTelefone,
         user_status: editedStatus as "ACTIVO" | "INACTIVO",
       });
@@ -180,7 +187,7 @@ export const Usuarios = () => {
         born: newUser.born ? new Date(newUser.born) : new Date(),
         role: newUser.role as "ADMINISTRADOR" | "OPERADOR",
         phone_number: newUser.telefone,
-        user_status: newUser.status as "ACTIVO" | "INACTIVO" ?? "ACTIVO",
+        user_status: (newUser.status as "ACTIVO" | "INACTIVO") ?? "ACTIVO",
         password: newUser.password,
       });
 
@@ -349,7 +356,10 @@ export const Usuarios = () => {
                   <SelectValue placeholder="Selecione a função" />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Array.isArray(fetchedAccountTypes) ? fetchedAccountTypes : []).map((t:any) => (
+                  {(Array.isArray(fetchedAccountTypes)
+                    ? fetchedAccountTypes
+                    : []
+                  ).map((t: any) => (
                     <SelectItem key={t.value} value={t.value}>
                       {t.label}
                     </SelectItem>
@@ -443,7 +453,10 @@ export const Usuarios = () => {
                   <SelectValue placeholder="Selecione a função" />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Array.isArray(fetchedAccountTypes) ? fetchedAccountTypes : []).map((t:any) => (
+                  {(Array.isArray(fetchedAccountTypes)
+                    ? fetchedAccountTypes
+                    : []
+                  ).map((t: any) => (
                     <SelectItem key={t.value} value={t.value}>
                       {t.label}
                     </SelectItem>

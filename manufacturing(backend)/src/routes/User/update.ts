@@ -12,6 +12,7 @@ export const UpdateUser = async (app: FastifyInstance) => {
             body: z.object({
                 name: z.string(),
                 email: z.string(),
+                born: z.string().optional(),
                 phone_number: z.string(),
                 avatar: z.string().optional(),
                 user_status: z.string(),
