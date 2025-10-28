@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { clientRoutes } from "@/modules/services/api/clients";
+import { invoiceRoutes } from "@/modules/services/api/invoices";
 import { userRoutes } from "@/modules/services/api/user";
 import { useQuery } from "@tanstack/react-query";
 
@@ -18,6 +19,14 @@ export const Dashboard = () => {
     queryKey: ["total-clients"],
     queryFn: async () => {
       const response = await clientRoutes.getAll();
+      return response;
+    },
+  });
+
+  const {data: totalDividas} = useQuery({
+    queryKey: ["total-dividas"],
+    queryFn: async () => {
+      const response = await invoiceRoutes.getAll();
       return response;
     },
   });
@@ -55,7 +64,7 @@ export const Dashboard = () => {
           </CardHeader>
           <CardContent>
             <h1 className="text-violet-700 text-2xl">
-              {"0"}
+              {totalDividas?.invoices?.length}
             </h1>
             <CardFooter>
               <p className="text-gray-700 text-sm font-normal">

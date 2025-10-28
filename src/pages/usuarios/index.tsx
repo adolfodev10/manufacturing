@@ -25,7 +25,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { userRoutes } from "@/modules/services/api/user";
-import { useAuthStore } from "@/modules/services/store/auth-store";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Eye,
@@ -36,16 +35,15 @@ import {
   Trash2Icon,
 } from "lucide-react";
 import type React from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { fetchAccountTypes } from "../auth/register/combox-account";
 import { toast } from "sonner";
 
 export const Usuarios = () => {
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
-  const [searchParams, setSearchParams] = useSearchParams();
-  const [showPassword, setShowPassword] = useState(false);
   const [isEditModalUserOpen, setIsEditModalUserOpen] = useState(false);
+
   const [userToEdit, setUserToEdit] = useState<IUser | null>(null);
   const [editedName, setEditedName] = useState("");
   const [editedEmail, setEditedEmail] = useState("");
@@ -53,15 +51,29 @@ export const Usuarios = () => {
   const [editedRole, setEditedRole] = useState("");
   const [editedTelefone, setEditedTelefone] = useState("");
   const [editedStatus, setEditedStatus] = useState("");
-
+  
+  
+  const [newUser, setNewUser] = useState({
+    name: "",
+    email: "",
+    telefone: "",
+    born: "",
+    role: "",
+    status: "",
+    password: "",
+  });
+  
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [showPassword, setShowPassword] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState<
     Record<string, boolean>
   >({});
-  const [, setAccountTypes] = useState<{ label: string; value: string }[]>([]);
-  const queryClient = useQueryClient();
-  const roleMapRef = useRef<Map<string, string>>(new Map());
+
   const search = searchParams.get("search") || "";
-  const { user } = useAuthStore();
+  const queryClient = useQueryClient();
+
+
+  const [, setAccountTypes] = useState<{ label: string; value: string }[]>([]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -77,22 +89,11 @@ export const Usuarios = () => {
 
   const handleAddUser = () => setIsAddUserOpen(true);
 
-  const role = Promise.all([user?.role]);
-
-  const { data: users } = useQuery({
+  const { data: users, isLoading } = useQuery({
     queryKey: ["users"],
     queryFn: async () => {
-      const [users, roles] = await Promise.all([userRoutes.getAllUser(), role]);
-
-      const roleMap = new Map<string, string>();
-      (Array.isArray(roles) ? roles : []).forEach((f: any) => {
-        roleMap.set(String(f.id_user), f.role);
-      });
-
-      return (users ?? []).map((user: any) => ({
-        ...user,
-        nome: roleMap.get(String(user.role)) ?? "Usuário Desconhecido",
-      }));
+      const response = await userRoutes.getAllUser();
+      return response ?? [];
     },
   });
 
@@ -108,13 +109,6 @@ export const Usuarios = () => {
     }
   }, [isSuccess, fetchedAccountTypes]);
 
-  const getRoleIdByName = (name: string) => {
-    for (const [id, nome] of roleMapRef.current.entries()) {
-      if (nome === name) return id;
-    }
-    return null;
-  };
-
   if (!users) {
     return (
       <LoaderCircle className="m-auto animate-spin flex items-center text-black size-11" />
@@ -126,8 +120,8 @@ export const Usuarios = () => {
       (user: any) =>
         `${user.name} ${user.email} ${user.phone_number}`
           .toLowerCase()
-          .includes(search.toLowerCase()) ?? null
-    ) ?? undefined;
+          .includes(search.toLowerCase()) 
+    ) ?? [];
 
   const handleEditUser = (user: IUser) => {
     setUserToEdit(user);
@@ -144,7 +138,7 @@ export const Usuarios = () => {
     try {
       await userRoutes.deleteUser(userId);
       toast.success("Usuário eliminado com sucesso!");
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
       console.error(error);
       toast.error("Erro ao apagar usuário.");
@@ -153,29 +147,59 @@ export const Usuarios = () => {
 
   const handleSaveEdit = async () => {
     if (userToEdit) {
-      const idRole = getRoleIdByName(editedRole);
-      if (!idRole) {
-        toast.error("Função inválida. Por favor selecione uma função válida.");
-        return;
-      }
-
       try {
         await userRoutes.editUser(`${userToEdit.id}`, {
-          name: editedName,
-          email: editedEmail,
-          born: editedBorn,
-          role: idRole,
-          phone_number: editedTelefone,
-          user_status: editedStatus as "ACTIVO" | "INACTIVO",
-        });
-        setIsEditModalUserOpen(false);
+            name: editedName,
+            email: editedEmail,
+            born: new Date(editedBorn).toISOString(),
+            role: editedRole,
+            phone_number: editedTelefone,
+            user_status: editedStatus as "ACTIVO" | "INACTIVO",
+          });
         toast.success("Usuário atualizado com sucesso!");
+        setIsEditModalUserOpen(false);
+        queryClient.invalidateQueries({ queryKey: ["users"] });
       } catch (error) {
         console.error(error);
         toast.error("Erro ao editar usuário!");
       }
     }
   };
+
+  const handleSaveNewUser = async () => {
+    try {
+      await userRoutes.createUser({
+        name: newUser.name,
+        email: newUser.email,
+        born: new Date(newUser.born).toISOString(),
+        role: newUser.role,
+        phone_number: newUser.telefone,
+        user_status: newUser.status as "ACTIVO" | "INACTIVO",
+        password: newUser.password,
+      });
+      toast.success("Usuário criado com sucesso!");
+      setIsAddUserOpen(false);
+      setNewUser({
+        name: "",
+        email: "",
+        telefone: "",
+        born: "",
+        role: "",
+        status: "",
+        password: "",
+      });
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro ao adicionar usuário!");
+    }
+  };
+   if (isLoading) {
+    return (
+      <LoaderCircle className="m-auto animate-spin flex items-center text-black size-11" />
+    );
+  }
+
 
   return (
     <>
@@ -320,15 +344,15 @@ export const Usuarios = () => {
             </div>
 
             <div>
-              <Label htmlFor="funcao">Função</Label>
+              <Label>Função</Label>
               <Select value={editedRole} onValueChange={setEditedRole}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecione a função" />
                 </SelectTrigger>
                 <SelectContent>
-                  {[...roleMapRef.current.entries()].map(([id_user, role]) => (
-                    <SelectItem key={id_user} value={role}>
-                      {role}
+                  {fetchedAccountTypes?.map((type) => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -374,34 +398,34 @@ export const Usuarios = () => {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <Label htmlFor="name">Nome</Label>
-              <Input id="name" />
+              <Input value={newUser.name} id="name" onChange={(e)=> setNewUser({...newUser, name: e.target.value})} />
             </div>
 
             <div>
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" />
+              <Input id="email" type="email" value={newUser.email} onChange={(e)=> setNewUser({...newUser, email: e.target.value})} />
             </div>
 
             <div>
               <Label htmlFor="telefone">Telefone</Label>
-              <Input id="telefone" />
+              <Input id="telefone" value={newUser.telefone} onChange={(e)=> setNewUser({...newUser, telefone: e.target.value})} />
             </div>
 
             <div>
               <Label htmlFor="born">Data de Nascimento</Label>
-              <Input id="born" type="date" />
+              <Input id="born" type="date" value={newUser.born} onChange={(e)=> setNewUser({...newUser, born: e.target.value})} />
             </div>
 
             <div>
               <Label htmlFor="role">Função</Label>
-              <Select>
+              <Select value={newUser.role} onValueChange={(value) => setNewUser({...newUser, role: value})}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecione a função" />
                 </SelectTrigger>
                 <SelectContent>
-                  {[...roleMapRef.current.entries()].map(([id, nome]) => (
-                    <SelectItem key={id} value={nome}>
-                      {nome}
+                  {fetchedAccountTypes?.map((type) => (
+                    <SelectItem key={type.value} value={type.value}>
+                      {type.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -410,9 +434,9 @@ export const Usuarios = () => {
 
             <div>
               <Label htmlFor="estados">Estado</Label>
-              <Select>
+              <Select value={newUser.status} onValueChange={(value) => setNewUser({...newUser, status: value})}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Selecione o status" />
+                  <SelectValue placeholder="Selecione o estado" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ACTIVO">Activado</SelectItem>
@@ -426,6 +450,8 @@ export const Usuarios = () => {
             <Input
               id="password"
               type={showPassword ? "text" : "password"}
+              value={newUser.password}
+              onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
               placeholder="Senha"
               className="text-black border dark:text-white"
             />
@@ -448,7 +474,7 @@ export const Usuarios = () => {
             </AlertDialogCancel>
             <Button
               type="button"
-              onClick={handleSaveEdit}
+              onClick={handleSaveNewUser}
               className="text-white"
             >
               Salvar
