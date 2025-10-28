@@ -48,12 +48,20 @@ export const Usuarios = () => {
   const [editedName, setEditedName] = useState("");
   const [editedEmail, setEditedEmail] = useState("");
   const [editedBorn, setEditedBorn] = useState("");
-  const [editedRole, setEditedRole] = useState("");
+  const [editedRole, setEditedRole] = useState<"ADMINISTRADOR" | "OPERADOR" | "">("");
   const [editedTelefone, setEditedTelefone] = useState("");
-  const [editedStatus, setEditedStatus] = useState("");
+  const [editedStatus, setEditedStatus] = useState<"ACTIVO" | "INACTIVO" | "">("");
   
   
-  const [newUser, setNewUser] = useState({
+  const [newUser, setNewUser] = useState<{
+    name: string;
+    email: string;
+    telefone: string;
+    born: string;
+    role: "ADMINISTRADOR" | "OPERADOR" | "";
+    status: "ACTIVO" | "INACTIVO" | "";
+    password: string;
+  }>({
     name: "",
     email: "",
     telefone: "",
@@ -151,7 +159,7 @@ export const Usuarios = () => {
         await userRoutes.editUser(`${userToEdit.id}`, {
             name: editedName,
             email: editedEmail,
-            born: new Date(editedBorn).toISOString(),
+            born: editedBorn ? new Date(editedBorn).toISOString() : undefined,
             role: editedRole,
             phone_number: editedTelefone,
             user_status: editedStatus as "ACTIVO" | "INACTIVO",
@@ -171,7 +179,7 @@ export const Usuarios = () => {
       await userRoutes.createUser({
         name: newUser.name,
         email: newUser.email,
-        born: new Date(newUser.born).toISOString(),
+        born: newUser.born ? new Date(newUser.born).toISOString() : undefined,
         role: newUser.role,
         phone_number: newUser.telefone,
         user_status: newUser.status as "ACTIVO" | "INACTIVO",
@@ -335,17 +343,9 @@ export const Usuarios = () => {
 
             <div>
               <Label htmlFor="born">Data de Nascimento</Label>
-              <Input
-                id="born"
-                type="date"
-                value={editedBorn}
-                onChange={(e) => setEditedBorn(e.target.value)}
-              />
-            </div>
-
             <div>
               <Label>Função</Label>
-              <Select value={editedRole} onValueChange={setEditedRole}>
+              <Select value={editedRole} onValueChange={(value) => setEditedRole(value as "ADMINISTRADOR" | "OPERADOR")}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecione a função" />
                 </SelectTrigger>
@@ -358,11 +358,19 @@ export const Usuarios = () => {
                 </SelectContent>
               </Select>
             </div>
-
+                  {fetchedAccountTypes?.map((type) => (
             <div>
               <Label htmlFor="status">Status</Label>
-              <Select value={editedStatus} onValueChange={setEditedStatus}>
+              <Select value={editedStatus} onValueChange={(value) => setEditedStatus(value as "ACTIVO" | "INACTIVO")}>
                 <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Selecione o status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ACTIVO">Activado</SelectItem>
+                  <SelectItem value="INACTIVO">Desactivado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
                   <SelectValue placeholder="Selecione o status" />
                 </SelectTrigger>
                 <SelectContent>
@@ -408,17 +416,9 @@ export const Usuarios = () => {
 
             <div>
               <Label htmlFor="telefone">Telefone</Label>
-              <Input id="telefone" value={newUser.telefone} onChange={(e)=> setNewUser({...newUser, telefone: e.target.value})} />
-            </div>
-
-            <div>
-              <Label htmlFor="born">Data de Nascimento</Label>
-              <Input id="born" type="date" value={newUser.born} onChange={(e)=> setNewUser({...newUser, born: e.target.value})} />
-            </div>
-
             <div>
               <Label htmlFor="role">Função</Label>
-              <Select value={newUser.role} onValueChange={(value) => setNewUser({...newUser, role: value})}>
+              <Select value={newUser.role} onValueChange={(value) => setNewUser({...newUser, role: value as "ADMINISTRADOR" | "OPERADOR"})}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Selecione a função" />
                 </SelectTrigger>
@@ -431,11 +431,19 @@ export const Usuarios = () => {
                 </SelectContent>
               </Select>
             </div>
-
+                  {fetchedAccountTypes?.map((type) => (
             <div>
               <Label htmlFor="estados">Estado</Label>
-              <Select value={newUser.status} onValueChange={(value) => setNewUser({...newUser, status: value})}>
+              <Select value={newUser.status} onValueChange={(value) => setNewUser({...newUser, status: value as "ACTIVO" | "INACTIVO"})}>
                 <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Selecione o estado" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ACTIVO">Activado</SelectItem>
+                  <SelectItem value="INACTIVO">Desactivado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
                   <SelectValue placeholder="Selecione o estado" />
                 </SelectTrigger>
                 <SelectContent>
