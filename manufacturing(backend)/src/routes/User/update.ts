@@ -38,25 +38,30 @@ export const UpdateUser = async (app: FastifyInstance) => {
                 return res.status(404).send({ message: "Usuário não encontrado" });
             }
 
-            const user = await prisma.users.update({
-                where: {
-                    id_user: id,
-                },
-                data: {
-                    name,
-                    email,
-                    born,
-                    phone_number,
-                    avatar,
-                    user_status: user_status as any,
-                    role,
-                },
-            });
+            try {
+                const user = await prisma.users.update({
+                    where: {
+                        id_user: id,
+                    },
+                    data: {
+                        name,
+                        email,
+                        born: born ? new Date(born) : existingUser.born,
+                        phone_number,
+                        avatar,
+                        user_status: user_status as any,
+                        role,
+                    },
+                });
+                return res.status(200).send({
+                    message: "Usuário atualizado com sucesso",
+                    user,
+                });
+            } catch (error) {
+                return res.status(500).send({ message: "Erro ao atualizar o usuário", error });
+            }
 
-            return res.status(200).send({
-                message: "Usuário atualizado com sucesso",
-                user,
-            })
+
         }
     );
 }

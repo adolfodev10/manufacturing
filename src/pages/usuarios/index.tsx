@@ -100,7 +100,6 @@ export const Usuarios = () => {
 
   const handleAddUser = () => setIsAddUserOpen(true);
 
-  // Buscar usuários
   const { data: users, isLoading } = useQuery({
     queryKey: ["users"],
     queryFn: async () => {
@@ -109,7 +108,6 @@ export const Usuarios = () => {
     },
   });
 
-  // Buscar tipos de conta (roles)
   const { data: fetchedAccountTypes } = useQuery({
     queryKey: ["account-types"],
     queryFn: fetchAccountTypes,
@@ -155,24 +153,37 @@ export const Usuarios = () => {
     if (!userToEdit) return;
 
     try {
-      const roleToSend =
-        (Array.isArray(fetchedAccountTypes)
-          ? fetchedAccountTypes.find((t) => t.label === editedRole)?.value
-          : editedRole) || editedRole;
+      const roleToSend = editedRole === "ADMINISTRADOR" || 
+      editedRole === "OPERADOR" ? editedRole : "OPERADOR";
 
       await userRoutes.editUser(`${userToEdit.id}`, {
         name: editedName,
         email: editedEmail,
-        born: editedBorn
-          ? new Date(editedBorn).toISOString()
-          : new Date(userToEdit.born).toISOString(),
+        born: editedBorn || "",
         role: roleToSend,
-        phone_number: editedTelefone,
+        phone_number: editedTelefone || "",
         user_status: editedStatus as "ACTIVO" | "INACTIVO",
+        avatar: "",
       });
+      queryClient.setQueryData(["users"], (oldData: any) => {
+        if(!oldData) return  [];
+        return oldData.map((user: IUser) =>
+          user.id === userToEdit.id ? {
+            ...user,
+            name: editedName,
+            email: editedEmail,
+            born: editedBorn,
+            role: roleToSend,
+            phone_number: editedTelefone,
+            user_status: editedStatus as "ACTIVO" | "INACTIVO",
+            avatar: "",
+          } : user
+        )})
+        
       toast.success("Usuário atualizado com sucesso!");
       setIsEditModalUserOpen(false);
       queryClient.invalidateQueries({ queryKey: ["users"] });
+
     } catch (error) {
       console.error(error);
       toast.error("Erro ao editar usuário!");
