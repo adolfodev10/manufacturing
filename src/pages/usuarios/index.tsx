@@ -34,11 +34,23 @@ import {
   PlusCircleIcon,
   Trash2Icon,
 } from "lucide-react";
-import type React from "react";
-import { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { fetchAccountTypes } from "../auth/register/combox-account";
 import { toast } from "sonner";
+
+interface IUser {
+  id: string;
+  name: string;
+  email: string;
+  born: string;
+  telefone: string;
+  phone_number?: string;
+  role: "ADMINISTRADOR" | "OPERADOR";
+  status: "ACTIVO" | "INACTIVO";
+  user_status?: "ACTIVO" | "INACTIVO";
+  senha?: string;
+}
 
 export const Usuarios = () => {
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
@@ -48,40 +60,31 @@ export const Usuarios = () => {
   const [editedName, setEditedName] = useState("");
   const [editedEmail, setEditedEmail] = useState("");
   const [editedBorn, setEditedBorn] = useState("");
-  const [editedRole, setEditedRole] = useState<"ADMINISTRADOR" | "OPERADOR" | "">("");
+  const [editedRole, setEditedRole] = useState<
+    "ADMINISTRADOR" | "OPERADOR" | ""
+  >("");
   const [editedTelefone, setEditedTelefone] = useState("");
-  const [editedStatus, setEditedStatus] = useState<"ACTIVO" | "INACTIVO" | "">("");
-  
-  
-  const [newUser, setNewUser] = useState<{
-    name: string;
-    email: string;
-    telefone: string;
-    born: string;
-    role: "ADMINISTRADOR" | "OPERADOR" | "";
-    status: "ACTIVO" | "INACTIVO" | "";
-    password: string;
-  }>({
+  const [editedStatus, setEditedStatus] = useState<"ACTIVO" | "INACTIVO" | "">(
+    ""
+  );
+
+  const [newUser, setNewUser] = useState({
     name: "",
     email: "",
     telefone: "",
     born: "",
-    role: "",
-    status: "",
+    role: "" as "ADMINISTRADOR" | "OPERADOR" | "",
+    status: "" as "ACTIVO" | "INACTIVO" | "",
     password: "",
   });
-  
+
   const [searchParams, setSearchParams] = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState<
     Record<string, boolean>
   >({});
-
-  const search = searchParams.get("search") || "";
   const queryClient = useQueryClient();
-
-
-  const [, setAccountTypes] = useState<{ label: string; value: string }[]>([]);
+  const search = searchParams.get("search") || "";
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -97,6 +100,7 @@ export const Usuarios = () => {
 
   const handleAddUser = () => setIsAddUserOpen(true);
 
+  // Buscar usuários
   const { data: users, isLoading } = useQuery({
     queryKey: ["users"],
     queryFn: async () => {
@@ -105,30 +109,24 @@ export const Usuarios = () => {
     },
   });
 
-  const { data: fetchedAccountTypes, isSuccess } = useQuery({
+  // Buscar tipos de conta (roles)
+  const { data: fetchedAccountTypes } = useQuery({
     queryKey: ["account-types"],
     queryFn: fetchAccountTypes,
     staleTime: 30000,
   });
 
-  useEffect(() => {
-    if (isSuccess && fetchedAccountTypes) {
-      setAccountTypes(fetchedAccountTypes);
-    }
-  }, [isSuccess, fetchedAccountTypes]);
-
-  if (!users) {
+  if (isLoading) {
     return (
       <LoaderCircle className="m-auto animate-spin flex items-center text-black size-11" />
     );
   }
 
   const filteredUsers =
-    users?.filter(
-      (user: any) =>
-        `${user.name} ${user.email} ${user.phone_number}`
-          .toLowerCase()
-          .includes(search.toLowerCase()) 
+    users?.filter((user: any) =>
+      `${user.name} ${user.email} ${user.phone_number}`
+        .toLowerCase()
+        .includes(search.toLowerCase())
     ) ?? [];
 
   const handleEditUser = (user: IUser) => {
@@ -137,8 +135,8 @@ export const Usuarios = () => {
     setEditedEmail(user.email);
     setEditedBorn(user.born.split("T")[0]);
     setEditedRole(user.role);
-    setEditedTelefone(user.telefone);
-    setEditedStatus(user.status);
+    setEditedTelefone(user.telefone || user.phone_number || "");
+    setEditedStatus(user.status || user.user_status || "");
     setIsEditModalUserOpen(true);
   };
 
@@ -154,38 +152,38 @@ export const Usuarios = () => {
   };
 
   const handleSaveEdit = async () => {
-    if (userToEdit) {
-      try {
-        await userRoutes.editUser(`${userToEdit.id}`, {
-            name: editedName,
-            email: editedEmail,
-            // send a Date object; if editedBorn is empty use the existing user's born value as Date fallback
-            born: editedBorn ? new Date(editedBorn) : new Date(userToEdit.born),
-            role: editedRole,
-            phone_number: editedTelefone,
-            user_status: editedStatus as "ACTIVO" | "INACTIVO",
-          });
-        toast.success("Usuário atualizado com sucesso!");
-        setIsEditModalUserOpen(false);
-        queryClient.invalidateQueries({ queryKey: ["users"] });
-      } catch (error) {
-        console.error(error);
-        toast.error("Erro ao editar usuário!");
-      }
+    if (!userToEdit) return;
+
+    try {
+      await userRoutes.editUser(`${userToEdit.id}`, {
+        name: editedName,
+        email: editedEmail,
+        born: editedBorn ? new Date(editedBorn) : new Date(userToEdit.born),
+        role: editedRole,
+        phone_number: editedTelefone,
+        user_status: editedStatus as "ACTIVO" | "INACTIVO",
+      });
+      toast.success("Usuário atualizado com sucesso!");
+      setIsEditModalUserOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+    } catch (error) {
+      console.error(error);
+      toast.error("Erro ao editar usuário!");
     }
   };
+
   const handleSaveNewUser = async () => {
     try {
       await userRoutes.createUser({
         name: newUser.name,
         email: newUser.email,
-        // API expects a Date; provide a Date instance (fall back to current date if input is empty)
         born: newUser.born ? new Date(newUser.born) : new Date(),
-        role: newUser.role,
+        role: newUser.role as "ADMINISTRADOR" | "OPERADOR",
         phone_number: newUser.telefone,
-        user_status: newUser.status as "ACTIVO" | "INACTIVO",
+        user_status: newUser.status as "ACTIVO" | "INACTIVO" ?? "ACTIVO",
         password: newUser.password,
       });
+
       toast.success("Usuário criado com sucesso!");
       setIsAddUserOpen(false);
       setNewUser({
@@ -203,13 +201,6 @@ export const Usuarios = () => {
       toast.error("Erro ao adicionar usuário!");
     }
   };
-  };
-   if (isLoading) {
-    return (
-      <LoaderCircle className="m-auto animate-spin flex items-center text-black size-11" />
-    );
-  }
-
 
   return (
     <>
@@ -224,7 +215,7 @@ export const Usuarios = () => {
             onClick={handleAddUser}
             className="bg-black text-white text-sm font-thin"
           >
-            <PlusCircleIcon />
+            <PlusCircleIcon className="mr-1" />
             Adicionar Usuário
           </Button>
         </div>
@@ -254,7 +245,7 @@ export const Usuarios = () => {
                       : "********"}
                   </p>
                   <Button
-                    onClick={() => 
+                    onClick={() =>
                       togglePasswordVisibility(user.id || user.id_user)
                     }
                     className="w-6 bg-transparent shadow-none h-6 p-0"
@@ -268,7 +259,9 @@ export const Usuarios = () => {
                 </TableCell>
 
                 <TableCell>
-                  {user.born.split("T")[0].split("-").reverse().join("/")}
+                  {user.born
+                    ? user.born.split("T")[0].split("-").reverse().join("/")
+                    : "-"}
                 </TableCell>
                 <TableCell>{user.role}</TableCell>
                 <TableCell className="flex gap-2 justify-center m-auto items-center">
@@ -284,17 +277,17 @@ export const Usuarios = () => {
                         status: user.user_status,
                       })
                     }
-                    className="items-center bg-transparent border border-yellow-700 w-2 flex shadow-none"
+                    className="items-center bg-transparent border border-yellow-700 shadow-none p-1"
                     title="Editar"
                   >
-                    <PencilIcon className="w-2 h-2 text-yellow-700" />
+                    <PencilIcon className="w-4 h-4 text-yellow-700" />
                   </Button>
                   <Button
                     onClick={() => handleDelete(user.id ?? user.id_user)}
-                    className="items-center bg-transparent border border-red-700 w-2 flex shadow-none"
+                    className="items-center bg-transparent border border-red-700 shadow-none p-1"
                     title="Eliminar"
                   >
-                    <Trash2Icon className="w-2 h-2 text-red-700" />
+                    <Trash2Icon className="w-4 h-4 text-red-700" />
                   </Button>
                 </TableCell>
               </TableRow>
@@ -303,11 +296,12 @@ export const Usuarios = () => {
         </Table>
       </div>
 
+      {/* MODAL EDITAR */}
       <AlertDialog
         open={isEditModalUserOpen}
         onOpenChange={setIsEditModalUserOpen}
       >
-        <AlertDialogContent className="w-[80%]">
+        <AlertDialogContent className="w-[80%] max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl">
               Editar Usuário
@@ -316,141 +310,161 @@ export const Usuarios = () => {
 
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="name">Nome</Label>
+              <Label>Nome</Label>
               <Input
-                id="name"
                 value={editedName}
                 onChange={(e) => setEditedName(e.target.value)}
               />
             </div>
-
             <div>
-              <Label htmlFor="email">Email</Label>
+              <Label>Email</Label>
               <Input
-                id="email"
                 type="email"
                 value={editedEmail}
                 onChange={(e) => setEditedEmail(e.target.value)}
               />
             </div>
-
             <div>
-              <Label htmlFor="telefone">Telefone</Label>
+              <Label>Telefone</Label>
               <Input
-                id="telefone"
                 value={editedTelefone}
                 onChange={(e) => setEditedTelefone(e.target.value)}
               />
             </div>
-
             <div>
-              <Label htmlFor="born">Data de Nascimento</Label>
+              <Label>Data de Nascimento</Label>
+              <Input
+                type="date"
+                value={editedBorn}
+                onChange={(e) => setEditedBorn(e.target.value)}
+              />
+            </div>
             <div>
               <Label>Função</Label>
-              <Select value={editedRole} onValueChange={(value) => setEditedRole(value as "ADMINISTRADOR" | "OPERADOR")}>
-                <SelectTrigger className="w-full">
+              <Select
+                value={editedRole}
+                onValueChange={(v) => setEditedRole(v as any)}
+              >
+                <SelectTrigger>
                   <SelectValue placeholder="Selecione a função" />
                 </SelectTrigger>
                 <SelectContent>
-                  {fetchedAccountTypes?.map((type) => (
-                    <SelectItem key={type.value} value={type.value}>
-                      {type.label}
+                  {(Array.isArray(fetchedAccountTypes) ? fetchedAccountTypes : []).map((t:any) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-                  {fetchedAccountTypes?.map((type) => (
             <div>
-              <Label htmlFor="status">Status</Label>
-              <Select value={editedStatus} onValueChange={(value) => setEditedStatus(value as "ACTIVO" | "INACTIVO")}>
-                <SelectTrigger className="w-full">
+              <Label>Status</Label>
+              <Select
+                value={editedStatus}
+                onValueChange={(v) => setEditedStatus(v as any)}
+              >
+                <SelectTrigger>
                   <SelectValue placeholder="Selecione o status" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ACTIVO">Activado</SelectItem>
-                  <SelectItem value="INACTIVO">Desactivado</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-                  <SelectValue placeholder="Selecione o status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ACTIVO">Activado</SelectItem>
-                  <SelectItem value="INACTIVO">Desactivado</SelectItem>
+                  <SelectItem value="ACTIVO">Ativado</SelectItem>
+                  <SelectItem value="INACTIVO">Desativado</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
 
           <AlertDialogFooter>
-            <AlertDialogCancel className="border-black">
-              Cancelar
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              onClick={handleSaveEdit}
-              className="bg-black text-white py-2 px-4"
-            >
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <Button onClick={handleSaveEdit} className="bg-black text-white">
               Salvar
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* MODAL ADICIONAR */}
       <AlertDialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen}>
-        <AlertDialogContent className="w-[80%]">
+        <AlertDialogContent className="w-[80%] max-w-lg">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-xl">
               Adicionar Usuário
             </AlertDialogTitle>
           </AlertDialogHeader>
+
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="name">Nome</Label>
-              <Input value={newUser.name} id="name" onChange={(e)=> setNewUser({...newUser, name: e.target.value})} />
+              <Label>Nome</Label>
+              <Input
+                value={newUser.name}
+                onChange={(e) =>
+                  setNewUser({ ...newUser, name: e.target.value })
+                }
+              />
             </div>
-
             <div>
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" value={newUser.email} onChange={(e)=> setNewUser({...newUser, email: e.target.value})} />
+              <Label>Email</Label>
+              <Input
+                type="email"
+                value={newUser.email}
+                onChange={(e) =>
+                  setNewUser({ ...newUser, email: e.target.value })
+                }
+              />
             </div>
-
             <div>
-              <Label htmlFor="telefone">Telefone</Label>
+              <Label>Telefone</Label>
+              <Input
+                value={newUser.telefone}
+                onChange={(e) =>
+                  setNewUser({ ...newUser, telefone: e.target.value })
+                }
+              />
+            </div>
             <div>
-              <Label htmlFor="role">Função</Label>
-              <Select value={newUser.role} onValueChange={(value) => setNewUser({...newUser, role: value as "ADMINISTRADOR" | "OPERADOR"})}>
-                <SelectTrigger className="w-full">
+              <Label>Data de Nascimento</Label>
+              <Input
+                type="date"
+                value={newUser.born}
+                onChange={(e) =>
+                  setNewUser({ ...newUser, born: e.target.value })
+                }
+              />
+            </div>
+            <div>
+              <Label>Função</Label>
+              <Select
+                value={newUser.role}
+                onValueChange={(v) =>
+                  setNewUser({ ...newUser, role: v as any })
+                }
+              >
+                <SelectTrigger>
                   <SelectValue placeholder="Selecione a função" />
                 </SelectTrigger>
                 <SelectContent>
-                  {fetchedAccountTypes?.map((type) => (
-                    <SelectItem key={type.value} value={type.value}>
-                      {type.label}
+                  {(Array.isArray(fetchedAccountTypes) ? fetchedAccountTypes : []).map((t:any) => (
+                    <SelectItem key={t.value} value={t.value}>
+                      {t.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
-                  {fetchedAccountTypes?.map((type) => (
             <div>
-              <Label htmlFor="estados">Estado</Label>
-              <Select value={newUser.status} onValueChange={(value) => setNewUser({...newUser, status: value as "ACTIVO" | "INACTIVO"})}>
-                <SelectTrigger className="w-full">
+              <Label>Estado</Label>
+              <Select
+                value={newUser.status}
+                onValueChange={(v) =>
+                  setNewUser({ ...newUser, status: v as any })
+                }
+              >
+                <SelectTrigger>
                   <SelectValue placeholder="Selecione o estado" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ACTIVO">Activado</SelectItem>
-                  <SelectItem value="INACTIVO">Desactivado</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-                  <SelectValue placeholder="Selecione o estado" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ACTIVO">Activado</SelectItem>
-                  <SelectItem value="INACTIVO">Desactivado</SelectItem>
+                  <SelectItem value="ACTIVO">Ativado</SelectItem>
+                  <SelectItem value="INACTIVO">Desativado</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -458,17 +472,17 @@ export const Usuarios = () => {
 
           <div className="relative mt-4">
             <Input
-              id="password"
               type={showPassword ? "text" : "password"}
               value={newUser.password}
-              onChange={(e) => setNewUser({ ...newUser, password: e.target.value })}
+              onChange={(e) =>
+                setNewUser({ ...newUser, password: e.target.value })
+              }
               placeholder="Senha"
-              className="text-black border dark:text-white"
             />
             <Button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-transparent shadow-none hover:bg-transparent"
+              className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-transparent shadow-none"
             >
               {showPassword ? (
                 <Eye className="w-5 h-5 text-gray-500" />
@@ -479,14 +493,8 @@ export const Usuarios = () => {
           </div>
 
           <AlertDialogFooter>
-            <AlertDialogCancel className=" text-black border-black">
-              Cancelar
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              onClick={handleSaveNewUser}
-              className="text-white"
-            >
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <Button onClick={handleSaveNewUser} className="bg-black text-white">
               Salvar
             </Button>
           </AlertDialogFooter>

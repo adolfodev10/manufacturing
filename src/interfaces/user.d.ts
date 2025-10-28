@@ -38,8 +38,9 @@ interface UserToCreate {
     phone_number: string,
     password: string,
     avatar?: string,
-    born: Date,
+    born: Date | undefined,
     role: "ADMINISTRADOR" | "OPERADOR",
+    user_status?: "ACTIVO" | "INACTIVO",
 }
 
 interface UserToEdit {
@@ -50,5 +51,5 @@ interface UserToEdit {
     role?: string,
     avatar?: string,
     user_status?: "ACTIVO" | "INACTIVO",
-    born?: string,
+    born?:Date | string,
 }
