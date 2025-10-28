@@ -22,7 +22,7 @@ export const UpdateUser = async (app: FastifyInstance) => {
     },
         async (req, res) => {
             const { id } = req.params;
-            const { name, email, phone_number, avatar, user_status, role } = req.body;
+            const { name, email, born, phone_number, avatar, user_status, role } = req.body;
 
             if (!id) {
                 return res.status(400).send({ message: "O campo id é obrigatório" });
@@ -35,7 +35,7 @@ export const UpdateUser = async (app: FastifyInstance) => {
             });
 
             if (!existingUser) {
-                return res.status(404).send({ message: "User not found" });
+                return res.status(404).send({ message: "Usuário não encontrado" });
             }
 
             const user = await prisma.users.update({
@@ -45,6 +45,7 @@ export const UpdateUser = async (app: FastifyInstance) => {
                 data: {
                     name,
                     email,
+                    born,
                     phone_number,
                     avatar,
                     user_status: user_status as any,
@@ -53,7 +54,7 @@ export const UpdateUser = async (app: FastifyInstance) => {
             });
 
             return res.status(200).send({
-                message: "User updated successfully",
+                message: "Usuário atualizado com sucesso",
                 user,
             })
         }
