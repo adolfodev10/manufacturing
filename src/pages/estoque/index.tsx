@@ -11,11 +11,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { CreateProductFormValues } from "@/interfaces/routes/product";
-import { schema } from "@/lib/schema";
 import { estoqueRoutes } from "@/modules/services/api/estoque";
 import { addProductRoutes } from "@/modules/services/api/product/add";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { queryClient } from "@/query-provider";
+import z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -58,6 +58,16 @@ export const Estoque = () => {
   const { user } = useAuthStore();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isModalProductOpen, setIsModalProductOpen] = useState(false);
+  const [, setEstoqueToEdit] = useState<Estoque | null>(null);
+
+  const schemas = z.object({
+    id_estoque: z.string().uuid().optional(),
+    name: z.string().min(3),
+    category: z.string().min(4),
+    price: z.string(),
+    quantity: z.string(),
+    date_validate: z.string().min(1, "Data de validade é obrigatória"),
+  });
 
   const role = user?.role;
 
@@ -67,7 +77,7 @@ export const Estoque = () => {
     formState: { errors },
     setValue,
   } = useForm<CreateProductFormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schemas),
   });
 
   const { data: estoque } = useQuery({
@@ -147,7 +157,6 @@ export const Estoque = () => {
   const total = totalEntrada + totalSaida;
 
   const onSubmit = async (data: CreateEstoqueFormValues) => {
-    console.log("Dados do formulário:", data.id_estoque);
     if (!data.id_estoque) {
       toast.error("ID do estoque não encontrado.");
       return;
@@ -160,12 +169,12 @@ export const Estoque = () => {
     const isExpired = validateDate ? validateDate < today : false;
 
     handleSaveEdit.mutate({
-      id_product: data.id_estoque,
-      name_product: data.name,
+      id_estoque: data.id_estoque,
+      name: data.name as string,
       category: data.category,
       price: data.price,
       quantity: data.quantity,
-      date_validate: data.date_validate,
+      date_validate: data.date_validate as any,
       created_at: new Date().toISOString(),
       estado: isExpired ? "EXPIRADO" : "NAO_VENDIDO",
       updated_at: new Date().toISOString(),
@@ -174,32 +183,25 @@ export const Estoque = () => {
   };
 
   const handleEdit = (e: Estoque) => {
+    setEstoqueToEdit(e);
+    setValue("id_estoque", e.id_estoque);
+    setValue("name", e.name);
+    setValue("category", e.category ?? "Sem categoria");
+    setValue("price", e.price);
+    setValue("quantity", e.quantity);
+    setValue(
+      "date_validate",
+      e.date_validate
+        ? new Date(e.date_validate).toISOString().split("T")[0]
+        : ""
+    );
     setIsEditModalOpen(true);
-
-    setTimeout(() => {
-      setValue("id_estoque", e.id_estoque);
-      setValue("name", e.name);
-      setValue("category", e.category ?? "Sem categoria");
-      setValue("price", e.price);
-      setValue("quantity", e.quantity);
-      setValue(
-        "date_validate",
-        e.date_validate
-          ? new Date(e.date_validate).toISOString().split("T")[0]
-          : ""
-      );
-    }, 100);
   };
 
   const handleSaveEdit = useMutation({
-    mutationFn: async (p: Product) => {
-      const id = p.id_product ?? p.id_estoque;
-      if (!id) {
-        throw new Error("ID do produto não encontrado para edição.");
-      }
-      const { id_product, id_estoque, ...data } = p;
-      const payload = { ...data, id_estoque: id };
-      return await estoqueRoutes.updateProduct(id as string, payload as any);
+    mutationFn: async (p: Estoque) => {
+      const { id_estoque, ...data } = p;
+      return await estoqueRoutes.updateProduct(id_estoque, data as any);
     },
     onSuccess: async () => {
       toast.success("Produto editado com sucesso!");

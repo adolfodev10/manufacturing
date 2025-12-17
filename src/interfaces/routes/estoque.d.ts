@@ -1,5 +1,6 @@
 interface Estoque {
     id_estoque: string;
+    id_product?:string;
     name: string;
     category?: string;
     quantity: string;
@@ -23,9 +24,22 @@ interface EstoqueToCreate {
     created_at: string;
     updated_at: string;
 }
+
+interface IEstoques {
+    name?:string;
+    category: string;
+    price:string;
+    quantity:string;
+    estado?:string;
+    created_at:string;
+    updated_at:string;
+    user_id?:string;
+    date_validate: Date;
+}
 interface IEstoque {
+    // eslint-disabled-next-line @typescript-eslint/no-explicity-any
     id_estoque: string;
-    name_product?: string;
+    name?: string;
     price: string;
     quantity: string;
     category?: string;

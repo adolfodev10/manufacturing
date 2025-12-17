@@ -10,12 +10,12 @@ export const CreateStockProduct = async (app: FastifyInstance) => {
         },
     },
         async (request, reply) => {
-            const { name_product, price, category, quantity, date_validate } = request.body;
+            const { name, price, category, quantity, date_validate } = request.body;
             const productExists = await prisma.estoque.findFirst({
                 where: {
                     OR: [
                         {
-                            name: name_product,
+                            name: name,
                         },
                     ],
                 }
@@ -23,7 +23,7 @@ export const CreateStockProduct = async (app: FastifyInstance) => {
             if (productExists) return reply.status(400).send({ error: "Product name already exists" })
             const products = await prisma.estoque.create({
                 data: {
-                    name: name_product ?? "",
+                    name: name ?? "",
                     price,
                     category: category,
                     date_validate: date_validate,

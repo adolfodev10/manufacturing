@@ -84,6 +84,11 @@ interface ModalCreateProductProps {
     onClose: () => void;
 }
 
+interface ModalCreateEstoqueProps {
+    open: boolean;
+    onClose: () => void;
+}
+
 
 type CreateProductFormValues = z.infer<typeof schema>;
 

@@ -16,8 +16,12 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import type { FC } from "react";
 import { estoqueRoutes } from "@/modules/services/api/estoque";
+import type {
+  CreateProductFormValues,
+  ModalCreateEstoqueProps,
+} from "@/interfaces/routes/product";
 
-const schema = z.object({
+const schemas = z.object({
   user_id: z.string().uuid().optional(),
   name: z.string().min(3),
   category: z.string().min(4),
@@ -26,9 +30,18 @@ const schema = z.object({
   date_validade: z.coerce.date(),
 });
 
-type CreateProductFormValue = z.infer<typeof schema>;
+interface Estoque {
+  user_id?: string;
+  name: string;
+  category: string;
+  price: string;
+  quantity: string;
+  date_validate: Date;
+}
 
-export const ModalCreateProductEstoqueEKO: FC<ModalCreateProductProps> = ({
+type CreateEstoqueFormValue = z.infer<typeof schemas>;
+
+export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
   open,
   onClose,
 }) => {
@@ -37,8 +50,8 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateProductProps> = ({
     handleSubmit,
     reset,
     formState: { errors },
-  } = useForm<CreateProductFormValue>({
-    resolver: zodResolver(schema),
+  } = useForm<CreateEstoqueFormValue>({
+    resolver: zodResolver(schemas as any),
   });
 
   const queryClient = useQueryClient();
@@ -46,16 +59,18 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateProductProps> = ({
   const user = useAuthStore();
 
   const createProductMutation = useMutation({
-    mutationFn: async (data: CreateProductFormValue) => {
+    mutationFn: async (data: CreateEstoqueFormValue) => {
       // @ts-ignore
       const productPayload: Estoque = {
-        user_id: user.user?.id_user ?? "",
+        user_id: user.user?.id_user,
         name: data.name,
         category: data.category,
-        price: String(data.price) || "",
-        quantity: String(data.quantity) || "",
-        ...(data.date_validade && { date_validate: data.date_validade }),
+        price: String(data.price) ?? 0,
+        quantity: String(data.quantity) ?? 0,
+        ...((data.date_validade && { date_validate: data.date_validade }) ??
+          new Date()),
       };
+      console.log("Produto: ", data.name);
       const response = await estoqueRoutes.createProduct(productPayload as any);
       return response;
     },

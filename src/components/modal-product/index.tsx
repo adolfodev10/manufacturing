@@ -16,17 +16,19 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { productRoutes } from "@/modules/services/api/product";
 import type { FC } from "react";
+import type {
+  CreateProductFormValues,
+  ModalCreateProductProps,
+} from "@/interfaces/routes/product";
 
 const schema = z.object({
   user_id: z.string().uuid().optional(),
   name_product: z.string().min(3),
   category: z.string().min(4),
-  price: z.coerce.number(),
-  quantity: z.coerce.number(),
+  price: z.coerce.string(),
+  quantity: z.coerce.string(),
   date_validade: z.coerce.date(),
 });
-
-type CreateProductFormValue = z.infer<typeof schema>;
 
 interface Product {
   user_id?: string;
@@ -36,6 +38,7 @@ interface Product {
   quantity: string;
   date_validate: Date;
 }
+type CreateProductFormValue = z.infer<typeof schema>;
 
 export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({
   open,
@@ -47,7 +50,7 @@ export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({
     reset,
     formState: { errors },
   } = useForm<CreateProductFormValue>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema as any),
   });
 
   const queryClient = useQueryClient();
@@ -61,8 +64,8 @@ export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({
         user_id: user.user?.id_user,
         name_product: data.name_product,
         category: data.category,
-        price: String(data.price) || "",
-        quantity: String(data.quantity) || "",
+        price: String(data.price) ?? 0,
+        quantity: String(data.quantity) ?? 0,
         ...(data.date_validade && { date_validate: data.date_validade }),
       };
       const response = await productRoutes.createProduct(productPayload as any);

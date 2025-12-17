@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { CreateProductFormValues, Product, ProductTotal } from "@/interfaces/routes/product";
 import { schema } from "@/lib/schema";
 import { productRoutes } from "@/modules/services/api/product";
 import { useAuthStore } from "@/modules/services/store/auth-store";
