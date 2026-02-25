@@ -10,6 +10,25 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+interface Client {
+  id_client: string;
+  name: string;
+  telefone: string;
+}
+
+interface ClientForm {
+  name: string;
+  telefone?: string;
+}
+
+interface Invoice {
+  id_invoice: string;
+  price: string;
+  date: string;
+  approval: 'PAGAS' | 'NAO_PAGAS';
+  client_id: string;
+}
+
 export const Clientes = () => {
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -19,7 +38,7 @@ export const Clientes = () => {
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(false);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [, setClientToEdit] = useState<Client | null>(null);
+  const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
 
   const {
     register,
@@ -29,7 +48,7 @@ export const Clientes = () => {
     setValue,
   } = useForm<ClientForm>();
 
-  const { data: localClients } = useQuery({
+  const { data: localClients = [] } = useQuery<Client[]>({
     queryKey: ["localClients"],
     queryFn: async () => {
       const response = await clientRoutes.getAll();
@@ -38,18 +57,18 @@ export const Clientes = () => {
     refetchInterval: 3000,
   });
 
-  const mutation = useMutation({
+  const createMutation = useMutation({
     mutationFn: async (data: ClientForm) => {
       const clientPayload: IClient = {
         name: data.name,
-        ...(data.telefone && { telefone: data.telefone }),
+        ...(data.telefone?.trim() && { telefone: data.telefone.trim() }),
       };
       const response = await clientRoutes.createClient(clientPayload as any);
       return response;
     },
     onSuccess: () => {
       toast.success("Cliente cadastrado com sucesso!");
-      queryClient.invalidateQueries({ queryKey: ["clients"] });
+      queryClient.invalidateQueries({ queryKey: ["localClients"] });
       reset();
       setIsModalOpen(false);
     },
@@ -57,12 +76,38 @@ export const Clientes = () => {
       const errorMessage =
         error?.response?.data?.error || "Erro ao cadastrar cliente";
       toast.error(errorMessage);
-      console.error("Erro ao cadastrar cliente", error);
+      console.error("Erro detalhado: ", error?.response?.data || error);
+    },
+  });
+
+  const editMutation = useMutation({
+    mutationFn: async (data: {id: string, client: ClientForm}) => {
+      const clientPayload = {
+        name: data.client.name,
+        ...(data.client.telefone?.trim() && { telefone: data.client.telefone.trim() }),
+      };
+      return await clientRoutes.updateClient(data.id, clientPayload);
+    },
+    onSuccess: async () => {
+      toast.success("Cliente atualizado com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["localClients"] });
+      setIsEditModalOpen(false);
+      setClientToEdit(null);
+    },
+    onError: (error: any) => {
+      const errorMessage =
+        error?.response?.data?.error || "Erro ao atualizar cliente";
+      toast.error(errorMessage);
+      console.error("Erro detalhado: ", error?.response?.data || error);
     },
   });
 
   const onSubmit = async (data: ClientForm) => {
-    await mutation.mutate(data);
+    if(isEditModalOpen && clientToEdit) {
+      await editMutation.mutateAsync({ id: clientToEdit.id_client, client: data });
+    } else {
+      await createMutation.mutateAsync(data);
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -83,9 +128,11 @@ export const Clientes = () => {
       if (selectedClient) {
         await loadClientInvoices(selectedClient.id_client);
       }
-      queryClient.invalidateQueries();
-    } catch {
-      toast.error("Erro ao eliminar dívida!");
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    } catch (error: any) {
+      const errorMessage = error?.response?.data?.error || "Erro ao eliminar dívida";
+      console.error("Erro detalhado: ", error?.response?.data || error);
+      toast.error(errorMessage);
     }
   };
 
@@ -98,7 +145,7 @@ export const Clientes = () => {
       // Atualiza a dívida com o novo estado
       const updatedInvoice = await invoiceRoutes.update(invoice.id_invoice, {
         ...invoice,
-        approval: newApproval
+        approval: newApproval,
       });
 
       // Atualiza a lista local de dívidas
@@ -121,7 +168,7 @@ export const Clientes = () => {
   const handleEdit = (client: Client) => {
     setClientToEdit(client);
     setValue("name", client.name);
-    setValue("telefone", String(client.telefone));
+    setValue("telefone", client.telefone || "");
     setIsEditModalOpen(true);
   };
 
@@ -215,7 +262,7 @@ export const Clientes = () => {
                 type="submit"
                 className="bg-teal-500 hover:bg-teal-700 transition-colors text-white py-2 rounded-md mt-2 cursor-pointer"
               >
-                {mutation.isPending ? "Cadastrando..." : "Cadastrar"}
+                {createMutation.isPending ? "Cadastrando..." : "Cadastrar"}
               </Button>
             </form>
           </div>

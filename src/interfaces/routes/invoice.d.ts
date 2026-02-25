@@ -3,7 +3,7 @@ interface Invoice {
     invoices?:any[];
     id_invoice:string;
     client_id: string;
-    product_id: string;
+    product_id?: string;
     price: string;
     date: string;
     approval: "PAGAS" | "NAO_PAGAS";
