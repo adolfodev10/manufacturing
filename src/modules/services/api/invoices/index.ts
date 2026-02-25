@@ -9,6 +9,12 @@ class InvoiceRoutes {
         const { data } = await api.get<Invoice>("/invoice/getAll");
         return data;
     }
+
+    async getById(client_id: string) {
+        const { data } = await api.get(`/invoice/client/${client_id}`);
+        return data;
+
+    }
     async delete(id: string) {
         const { data } = await api.delete<Invoice>(`/invoice/delete/${id}`);
         return data;

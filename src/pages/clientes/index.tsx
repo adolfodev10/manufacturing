@@ -14,6 +14,9 @@ export const Clientes = () => {
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isModalInvoiceOpen, setIsModalInvoiceOpen] = useState(false);
+  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const [clientInvoices, setClientInvoices] = useState<Invoice[]>([]);
+  const [isLoadingInvoices, setIsLoadingInvoices] = useState(false);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [, setClientToEdit] = useState<Client | null>(null);
@@ -30,15 +33,6 @@ export const Clientes = () => {
     queryKey: ["localClients"],
     queryFn: async () => {
       const response = await clientRoutes.getAll();
-      return response;
-    },
-    refetchInterval: 3000,
-  });
-
-  const { data: invoice } = useQuery({
-    queryKey: ["invoices"],
-    queryFn: async () => {
-      const response = await invoiceRoutes.getAll();
       return response;
     },
     refetchInterval: 3000,
@@ -85,6 +79,10 @@ export const Clientes = () => {
     try {
       await invoiceRoutes.delete(id);
       toast.success("Dívida eliminada com sucesso!");
+      // Se o modal estiver aberto, atualiza a lista de dívidas do cliente
+      if (selectedClient) {
+        await loadClientInvoices(selectedClient.id_client);
+      }
       queryClient.invalidateQueries();
     } catch {
       toast.error("Erro ao eliminar dívida!");
@@ -98,19 +96,48 @@ export const Clientes = () => {
     setIsEditModalOpen(true);
   };
 
+  // Função para carregar as dívidas do cliente
+  const loadClientInvoices = async (clientId: string) => {
+    setIsLoadingInvoices(true);
+    try {
+      const response = await invoiceRoutes.getById(clientId);
+      console.log("Resposta da API de dívidas:", response);
+      // Verifica se a resposta é um array ou se tem uma propriedade invoices
+      const invoices = Array.isArray(response) ? response : response.invoices || [];
+      setClientInvoices(invoices);
+      console.log("Dívidas carregadas:", invoices);
+    } catch (error) {
+      setClientInvoices([]);
+      if(error && (error as any)?.response?.status === 404) {
+        toast.info("Nenhuma dívida encontrada para este cliente");
+      } else {
+      toast.info("Erro ao carregar dívidas do cliente");
+      }
+    } finally {
+      setIsLoadingInvoices(false);
+    }
+  };
+
+  // Função para abrir o modal de dívidas do cliente específico
+  const handleViewInvoices = async (client: Client) => {
+    setSelectedClient(client);
+    await loadClientInvoices(client.id_client);
+    setIsModalInvoiceOpen(true);
+  };
+
   const handleSaveEdit = useMutation({
     mutationFn: async (client: Client) => {
       const { id_client, ...data } = client;
       return await clientRoutes.updateClient(id_client, data);
     },
     onSuccess: async () => {
-      toast.success("Produto editado com sucesso!");
+      toast.success("Cliente editado com sucesso!");
       await queryClient.invalidateQueries();
       setIsEditModalOpen(false);
     },
     onError: (error) => {
       console.error("Erro: ", error);
-      toast.error("Erro ao editar Clientes");
+      toast.error("Erro ao editar Cliente");
     },
   });
 
@@ -179,13 +206,13 @@ export const Clientes = () => {
               <table className="min-w-full divide-y divide-gray-200">
                 <thead>
                   <tr>
-                    <th className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
+                    <th className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
                       Nome
                     </th>
-                    <th className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
+                    <th className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
                       Telefone
                     </th>
-                    <th className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
+                    <th className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
                       Ações
                     </th>
                   </tr>
@@ -194,7 +221,7 @@ export const Clientes = () => {
                   {localClients?.map((client: Client, index: any) => {
                     return (
                       <TableRow key={client.id_client || index}>
-                        <TableCell className="px-3  whitespace-nowrap text-sm font-medium text-gray-900">
+                        <TableCell className="px-3 whitespace-nowrap text-sm font-medium text-gray-900">
                           {client.name}
                         </TableCell>
                         <TableCell className="px-3 whitespace-nowrap text-sm text-gray-500">
@@ -221,8 +248,8 @@ export const Clientes = () => {
                           <Button
                             type="button"
                             className="border border-blue-500 bg-transparent w-2 shadow-none text-sm"
-                            onClick={() => setIsModalInvoiceOpen(true)}
-                            title="Ver Histório de Compra"
+                            onClick={() => handleViewInvoices(client)}
+                            title="Ver Histórico de Compras"
                           >
                             <EyeIcon className="size-2 text-blue-500" />
                           </Button>
@@ -234,63 +261,90 @@ export const Clientes = () => {
               </table>
             )}
 
-            {isModalInvoiceOpen && (
+            {isModalInvoiceOpen && selectedClient && (
               <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-500 bg-opacity-50">
-                <div className="bg-white w-full p-6 rounded-lg shadow-lg  max-w-md">
-                  <button onClick={() => setIsModalInvoiceOpen(false)}>
-                    <X className="h-5 w-5" />
-                  </button>
-                  <h2 className="text-center text-lg font-semibold mb-6">
-                    Dívidas de cada cliente!
-                  </h2>
+                <div className="bg-white w-full p-6 rounded-lg shadow-lg max-w-md max-h-[80vh] overflow-y-auto">
+                  <div className="flex justify-between items-center mb-4">
+                    <h2 className="text-lg font-semibold">
+                      Dívidas de {selectedClient.name}
+                    </h2>
+                    <button onClick={() => setIsModalInvoiceOpen(false)}>
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
 
                   <div className="flex flex-col gap-2">
-                    <Table className="w-full divide-y divide-gray-200">
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
-                            Preço
-                          </TableHead>
-                          <TableHead className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
-                            Data da Dívida
-                          </TableHead>
-                          <TableHead className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
-                            Estado
-                          </TableHead>
-                          <TableHead className="text-center py-2 text-xs font-medium text-gray-500  tracking-wider">
-                            Ações
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody className="divide-y items-center text-center divide-gray-200">
-                        {invoice?.invoices?.map((i: Invoice, index: any) => {
-                          return (
-                            <TableRow key={i.id_invoice || index}>
-                              <TableCell className="px-3 text-sm text-gray-500">
-                                {i.price}
-                              </TableCell>
-                              <TableCell className="px-3 text-sm text-gray-500">
-                                {i.date.slice(0,10)}
-                              </TableCell>
-                              <TableCell className="px-3  text-sm text-gray-500">
-                                {i.approval}
-                              </TableCell>
-                              <TableCell className="flex m-auto gap-4 py-2 text-center justify-center items-center space-x-2">
-                                <Switch />
-                                <Button
-                                  type="button"
-                                  className="border border-red-500 bg-transparent w-2 shadow-none text-sm"
-                                  onClick={() => handleDeleteInvoice(i.id_invoice)}
-                                  title="Eliminar"
-                                >
-                                  <Trash2Icon className="size-2 text-red-500" />
-                                </Button>
+                    {isLoadingInvoices ? (
+                      <div className="text-center py-4">
+                        <p className="text-gray-500">Carregando dívidas...</p>
+                      </div>
+                    ) : (
+                      <Table className="w-full divide-y divide-gray-200">
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
+                              Preço
+                            </TableHead>
+                            <TableHead className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
+                              Data da Dívida
+                            </TableHead>
+                            <TableHead className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
+                              Estado
+                            </TableHead>
+                            <TableHead className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
+                              Ações
+                            </TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody className="divide-y items-center text-center divide-gray-200">
+                          {clientInvoices.length === 0 ? (
+                            <TableRow>
+                              <TableCell colSpan={4} className="text-center py-4 text-gray-500">
+                                Nenhuma dívida encontrada para este cliente
                               </TableCell>
                             </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
+                          ) : (
+                            clientInvoices.map((invoice: Invoice, index: any) => {
+                              return (
+                                <TableRow key={invoice.id_invoice || index}>
+                                  <TableCell className="px-3 text-sm text-gray-500">
+                                    {new Intl.NumberFormat('pt-AO', { 
+                                      style: 'currency', 
+                                      currency: 'AOA' 
+                                    }).format(Number(invoice.price) || 0)}
+                                  </TableCell>
+                                  <TableCell className="px-3 text-sm text-gray-500">
+                                    {new Date(invoice.date).toLocaleDateString('pt-PT')}
+                                  </TableCell>
+                                  <TableCell className="px-3 text-sm text-gray-500">
+                                    <span className={`px-2 py-1 rounded-full text-xs ${
+                                      invoice.approval === 'PAGAS' 
+                                        ? 'bg-green-100 text-green-800' 
+                                        : invoice.approval === 'NAO_PAGAS'
+                                        ? 'bg-red-100 text-red-800'
+                                        : 'bg-yellow-100 text-yellow-800'
+                                    }`}>
+                                      {invoice.approval === 'PAGAS' ? 'Pago' : 'Não Pago'}
+                                    </span>
+                                  </TableCell>
+                                  <TableCell className="flex m-auto gap-4 py-2 text-center justify-center items-center space-x-2">
+                                    <Switch />
+                                    <Button
+                                      type="button"
+                                      className="border border-red-500 bg-transparent w-2 shadow-none text-sm"
+                                      onClick={() => handleDeleteInvoice(invoice.id_invoice)}
+                                      title="Eliminar"
+                                    >
+                                      <Trash2Icon className="size-2 text-red-500" />
+                                    </Button>
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })
+                          )}
+                        </TableBody>
+                      </Table>
+                    )}
                   </div>
                 </div>
               </div>

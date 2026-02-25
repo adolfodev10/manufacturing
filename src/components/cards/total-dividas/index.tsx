@@ -32,9 +32,11 @@ export default function CardTotalDividas() {
     },
   });
 
+
   const chartData = React.useMemo(() => {
     if (!Array.isArray(data?.invoices)) return [];
 
+    
     const counts = {
       PAGAS: 0,
       NAO_PAGAS: 0,
@@ -44,7 +46,7 @@ export default function CardTotalDividas() {
       if (d.approval === "PAGAS") counts.PAGAS += 1;
       else counts.NAO_PAGAS += 1;
     });
-
+    
     return [
       {
         divida: "PAGAS",
@@ -74,7 +76,7 @@ export default function CardTotalDividas() {
       "
     >
       <CardHeader className="items-center pb-0">
-        <CardTitle className="text-xl">Dividas na Farmácia</CardTitle>
+        <CardTitle className="text-xl">Dividas na Empresa</CardTitle>
       </CardHeader>
       <CardContent className="flex-1 pb-0">
         <ChartContainer
@@ -121,7 +123,7 @@ export default function CardTotalDividas() {
                           y={viewBox.cy}
                           className="fill-foreground text-3xl font-bold"
                         >
-                          {totalDividas}
+                          {totalDividas <= 0  ? "0" : totalDividas}
                         </tspan>
                         <tspan
                           x={viewBox.cx}

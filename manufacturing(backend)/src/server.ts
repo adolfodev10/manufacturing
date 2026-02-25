@@ -29,6 +29,7 @@ import { GetAllProductStock } from "./routes/Stock/get";
 import { GetAllVenda } from "./routes/Venda/get";
 import { CreateVenda } from "./routes/Venda/create";
 import { DeleteInvoice } from "./routes/Invoices/delete";
+import { GetInvoicesByClientId } from "./routes/Invoices/getById";
 // import { GetUserByFuncao } from "./routes/User/getUserByFuncao";
 
 const app = fastify;
@@ -119,6 +120,7 @@ app.register(GetClient);
 app.register(CreateInvoice);
 app.register(GetAllInvoice);
 app.register(DeleteInvoice);
+app.register(GetInvoicesByClientId);
 
 
 

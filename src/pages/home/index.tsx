@@ -3,7 +3,7 @@ import { estoqueRoutes } from "@/modules/services/api/estoque";
 import { productRoutes } from "@/modules/services/api/product";
 import { userRoutes } from "@/modules/services/api/user";
 import { useQuery } from "@tanstack/react-query";
-import { ChartBar } from "lucide-react";
+import { Users, Users2, ShoppingCart, Package } from "lucide-react";
 
 interface CardProps {
   title: string;
@@ -80,8 +80,17 @@ const StatCard = ({ title, value, subtitle, borderColor }: CardProps) => (
     >
       <h2 className="mb-2 text-xl font-semibold text-black">{title}</h2>
       <div className="flex justify-between gap-5">
-        <h1 className="text-xl font-bold mb-1 text-[#1a0a21]">{value}</h1>
-        <ChartBar className="text-[#B032E7]" />
+        <h1 className="text-2xl font-bold mb-1 text-[#B143E8]">{value}</h1>
+        {title === "Total de Clientes" ? (
+          <Users className="size-1/12 text-[#B032E7]" />
+
+        ) : title === "Total de Funcionários" ? (
+          <Users2 className="size-1/12 text-[#B032E7]" />
+        ) : title == "Total de Produtos" ? (
+          <ShoppingCart  className="size-1/12 text-[#B032E7]" />
+        ) : (
+          <Package className="size-1/12 text-[#B032E7]" />
+        )}
       </div>
       <span className="text-xs text-black">{subtitle}</span>
     </div>

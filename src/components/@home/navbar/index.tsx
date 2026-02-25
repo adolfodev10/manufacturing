@@ -17,10 +17,6 @@ export const Navbar = () => {
         <Button className="bg-transparent shadow-none">
           <Bell className="text-black" size={24} />
         </Button>
-        <img
-          src="https://avatars.githubusercontent.com/u/181166117?v=4"
-          className="w-8 h-8 object-cover rounded-full"
-        />
       </div>
     </header>
   );
