@@ -89,6 +89,35 @@ export const Clientes = () => {
     }
   };
 
+  // Função para alternar o estado da dívida (PAGAS/NAO_PAGAS)
+  const handleToggleApproval = async (invoice: Invoice) => {
+    try {
+      // Determina o novo estado com base no estado atual
+      const newApproval = invoice.approval === 'PAGAS' ? 'NAO_PAGAS' : 'PAGAS';
+      
+      // Atualiza a dívida com o novo estado
+      const updatedInvoice = await invoiceRoutes.update(invoice.id_invoice, {
+        ...invoice,
+        approval: newApproval
+      });
+
+      // Atualiza a lista local de dívidas
+      setClientInvoices(prevInvoices => 
+        prevInvoices.map(inv => 
+          inv.id_invoice === invoice.id_invoice 
+            ? updatedInvoice
+            : inv
+        )
+      );
+
+      toast.success(`Dívida marcada como ${newApproval === 'PAGAS' ? 'Paga' : 'Não Paga'}`);
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+    } catch (error) {
+      console.error("Erro ao atualizar estado da dívida:", error);
+      toast.error("Erro ao atualizar estado da dívida");
+    }
+  };
+
   const handleEdit = (client: Client) => {
     setClientToEdit(client);
     setValue("name", client.name);
@@ -101,11 +130,9 @@ export const Clientes = () => {
     setIsLoadingInvoices(true);
     try {
       const response = await invoiceRoutes.getById(clientId);
-      console.log("Resposta da API de dívidas:", response);
       // Verifica se a resposta é um array ou se tem uma propriedade invoices
       const invoices = Array.isArray(response) ? response : response.invoices || [];
       setClientInvoices(invoices);
-      console.log("Dívidas carregadas:", invoices);
     } catch (error) {
       setClientInvoices([]);
       if(error && (error as any)?.response?.status === 404) {
@@ -328,7 +355,11 @@ export const Clientes = () => {
                                     </span>
                                   </TableCell>
                                   <TableCell className="flex m-auto gap-4 py-2 text-center justify-center items-center space-x-2">
-                                    <Switch />
+                                    <Switch
+                                      checked={invoice.approval === 'PAGAS'}
+                                      onCheckedChange={() => handleToggleApproval(invoice)}
+                                      className={invoice.approval === 'PAGAS' ? 'bg-green-500' : 'bg-red-500'}
+                                    />
                                     <Button
                                       type="button"
                                       className="border border-red-500 bg-transparent w-2 shadow-none text-sm"

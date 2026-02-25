@@ -19,6 +19,10 @@ class InvoiceRoutes {
         const { data } = await api.delete<Invoice>(`/invoice/delete/${id}`);
         return data;
     }
+    async update(id: string, invoice: Invoice) {
+        const { data } = await api.put<Invoice>(`/invoice/update/${id}`, invoice);
+        return data;
+    }
 }
 
 export const invoiceRoutes = new InvoiceRoutes();

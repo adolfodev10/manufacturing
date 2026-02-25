@@ -1,23 +1,28 @@
 import { api } from "../axios";
 
-
 class ClientRoutes {
-    async createClient(c: IClient) {
-        const response = await api.post<IClient>("/client/create", c);
-        return response.data;
+    async createClient(client: { name: string; telefone?: string }) {
+        const { data } = await api.post("/client/create", client);
+        return data;
     }
+
     async getAll() {
         const { data } = await api.get("/client/getAll");
         return data;
     }
 
-    async updateClient(id_client: string, c: IClient) {
-        const { data } = await api.put<IClient>(`/client/update/${id_client}`, c);
+    async getById(id: string) {
+        const { data } = await api.get(`/client/${id}`);
+        return data;
+    }
+
+    async updateClient(id: string, client: { name: string; telefone?: string }) {
+        const { data } = await api.put(`/client/update/${id}`, client);
         return data;
     }
 
     async deleteClient(id: string) {
-        const { data } = await api.delete<IClient>(`/client/delete/${id}`);
+        const { data } = await api.delete(`/client/delete/${id}`);
         return data;
     }
 }

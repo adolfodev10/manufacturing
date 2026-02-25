@@ -1,42 +1,28 @@
 import { FastifyInstance } from "fastify";
-import { ZodTypeProvider } from "fastify-type-provider-zod"
+import { ZodTypeProvider } from "fastify-type-provider-zod";
+import z from "zod";
 import { prisma } from "../../lib/prismaclient";
-import { createClientSchema } from "../../modules/validations/client/create-zodSchema";
 
 export const CreateClient = async (app: FastifyInstance) => {
-    app.withTypeProvider<ZodTypeProvider>().post(
-        '/client/create',
-        {
-            schema: {
-                body: createClientSchema
-            },
+    app.withTypeProvider<ZodTypeProvider>().post("/client/create", {
+        schema: {
+            body: z.object({
+                name: z.string().min(1, "Nome é obrigatório"),
+                telefone: z.string().optional(),
+            }),
         },
-        async (req, res) => {
-            try {
-                const { name, telefone } = req.body;
+    },
+        async (req, reply) => {
+            const { name, telefone } = req.body;
 
-                const clientExists = await prisma.clients.findFirst({
-                    where: {
-                        OR: [
-                            { name },
-                            { telefone }
-                        ]
-                    }
-                });
-                if (clientExists) {
-                    return res.status(400).send({ error: 'Nome  ou telefone já existe' })
-                }
-                const newClient = await prisma.clients.create({
-                    data: {
-                        name,
-                        telefone: telefone ?? "",
-                    }
-                });
+            const client = await prisma.clients.create({
+                data: {
+                    name,
+                    telefone: telefone || ""
+                },
+            });
 
-                return res.status(201).send(newClient);
-            } catch (error) {
-                return res.status(400).send({ error: (error as Error).message });
-            }
+            return reply.status(201).send(client);
         }
-    )
-}
+    );
+};
