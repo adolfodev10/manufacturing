@@ -2,6 +2,8 @@ import { ModalCreateProductEstoqueEKO } from "@/components/modal-estoque";
 import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -24,6 +26,18 @@ import {
   PlusIcon,
   Printer,
   Trash2,
+  Package,
+  AlertTriangle,
+  CheckCircle2,
+  XCircle,
+  Search,
+  Calendar,
+  Clock,
+  DollarSign,
+  Box,
+  TrendingUp,
+  TrendingDown,
+  Warehouse,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -59,6 +73,7 @@ export const Estoque = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isModalProductOpen, setIsModalProductOpen] = useState(false);
   const [, setEstoqueToEdit] = useState<Estoque | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const schemas = z.object({
     id_estoque: z.string().uuid().optional(),
@@ -80,7 +95,7 @@ export const Estoque = () => {
     resolver: zodResolver(schemas),
   });
 
-  const { data: estoque } = useQuery({
+  const { data: estoque, isLoading } = useQuery({
     queryKey: ["estoque"],
     queryFn: async () => {
       const response = await estoqueRoutes.getAll();
@@ -155,6 +170,19 @@ export const Estoque = () => {
     }, 0) ?? 0;
 
   const total = totalEntrada + totalSaida;
+
+  const filteredEstoque = estoque?.filter((e: Estoque) =>
+    e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    e.category?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const totalProducts = estoque?.length || 0;
+  const expiredProducts = estoque?.filter((e: Estoque) => 
+    new Date(e.date_validate) < new Date()
+  ).length || 0;
+  const lowStockProducts = estoque?.filter((e: Estoque) => 
+    parseInt(e.quantity) < 10
+  ).length || 0;
 
   const onSubmit = async (data: CreateEstoqueFormValues) => {
     if (!data.id_estoque) {
@@ -232,33 +260,45 @@ export const Estoque = () => {
           <head>
           <title>Lista de Produtos Em Estoque</title>
           <style>
+            body { font-family: Arial, sans-serif; padding: 20px; }
             table {
               width: 100%;
               border-collapse: collapse;
+              margin-top: 20px;
             }
-              th, td {
-              border: 1px solid black;
-              padding: 8px;
+            th, td {
+              border: 1px solid #ddd;
+              padding: 10px;
               font-size: 12px;
-              }
-              #acao{
+            }
+            #acao {
               display:none;
-              }
-              th {
-              background-color: #f0f0f0;
-              }
-              .total-container {
-                margin-top: 20px;
-                font-size: 14px;
-                font-weight: bold;
-              }
+            }
+            th {
+              background-color: #f8f9fa;
+              font-weight: 600;
+            }
+            .total-container {
+              margin-top: 30px;
+              padding: 15px;
+              background-color: #f8f9fa;
+              border-radius: 8px;
+              font-size: 16px;
+              font-weight: bold;
+              text-align: right;
+            }
+            h2 {
+              color: #333;
+              border-bottom: 2px solid #8b5cf6;
+              padding-bottom: 10px;
+            }
           </style>
           </head>
           <body>
-          <h2>Lista de Produtos em estoque</h2>
+          <h2>📦 Lista de Produtos em Estoque</h2>
             ${content}
             <div class="total-container">
-             Total Geral (Preco x Quantidade): ${total.toLocaleString("pt-PT", {
+             💰 Total Geral: ${total.toLocaleString("pt-PT", {
                style: "currency",
                currency: "AOA",
              })}
@@ -273,191 +313,313 @@ export const Estoque = () => {
     }
   };
 
+  const getStatusBadge = (dateValidate: string) => {
+    const isExpired = new Date(dateValidate) < new Date();
+    if (isExpired) {
+      return (
+        <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-0">
+          <XCircle className="w-3 h-3 mr-1" />
+          Expirado
+        </Badge>
+      );
+    }
+    return (
+      <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0">
+        <CheckCircle2 className="w-3 h-3 mr-1" />
+        Vendendo
+      </Badge>
+    );
+  };
+
+  const getStockBadge = (quantity: string) => {
+    const qty = parseInt(quantity);
+    if (qty === 0) {
+      return <Badge className="bg-gray-100 text-gray-700">Esgotado</Badge>;
+    }
+    if (qty < 10) {
+      return <Badge className="bg-yellow-100 text-yellow-700">Baixo</Badge>;
+    }
+    return <Badge className="bg-green-100 text-green-700">Normal</Badge>;
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-600" />
+      </div>
+    );
+  }
+
   return (
-    <>
-      {role === "ADMINISTRADOR" && (
-        <>
-          <div className="flex gap-2 items-center justify-between">
+    <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
+            Estoque
+          </h1>
+          <p className="text-sm text-gray-600 mt-1">
+            Gerencie todos os produtos em estoque
+          </p>
+        </div>
+        {role === "ADMINISTRADOR" && (
+          <div className="flex gap-2">
             <Button
+              variant="outline"
               onClick={handlePrint}
-              className="font-thin bg-black text-white flex items-center justify-between"
+              className="border-0 shadow-sm bg-white hover:bg-gray-50"
             >
+              <Printer className="w-4 h-4 mr-2" />
               Imprimir
-              <Printer />
             </Button>
             <Button
               onClick={handleRegisterProduct}
-              className="font-thin bg-black text-white flex items-center justify-between"
+              className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
             >
-              <PlusCircle />
-              Cadastrar
+              <PlusCircle className="w-4 h-4 mr-2" />
+              Novo Produto
             </Button>
           </div>
-        </>
-      )}
-
-      <div ref={printRef}>
-        <>
-          <Table className="py-4 my-4 overflow-x-auto w-full">
-            <TableHeader className="font-bold">
-              <TableRow className="font-bold">
-                <TableHead className="text-xs">Nº</TableHead>
-                <TableHead className="text-xs">Nome</TableHead>
-                <TableHead className="text-xs">Categoria</TableHead>
-                <TableHead className="text-xs">Preço</TableHead>
-                <TableHead className="text-xs">Quantidade</TableHead>
-                <TableHead className="text-xs">Expiração</TableHead>
-                <TableHead className="text-xs">Estado</TableHead>
-                <TableHead className="text-xs">Criação</TableHead>
-                <TableHead className="text-xs">Atualização</TableHead>
-                {role === "ADMINISTRADOR" && (
-                  <TableHead id="acao" className="text-xs">
-                    Acções
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody className="text-xs">
-              {estoque?.map((e: Estoque, index: number) => {
-                const validateDate = new Date(e.date_validate);
-                const today = new Date();
-                const isExpired = validateDate < today;
-                return (
-                  <TableRow key={e.id_estoque}>
-                    <TableCell>{index + 1}</TableCell>
-                    <TableCell>{e.name}</TableCell>
-                    <TableCell>{e.category}</TableCell>
-                    <TableCell>{e.price}</TableCell>
-                    <TableCell>{e.quantity}</TableCell>
-                    <TableCell>
-                      {new Date(e.date_validate)
-                        .toLocaleDateString("pt-PT")
-                        ?.slice(0, 10)}
-                    </TableCell>
-                    <TableCell
-                      className={`${
-                        new Date(e.date_validate) < new Date()
-                          ? "font-semibold text-red-500"
-                          : "text-black"
-                      }`}
-                    >
-                      {new Date(e.date_validate) < new Date()
-                        ? "EXPIRADO"
-                        : "NAO_VENDIDO"}
-                    </TableCell>
-                    <TableCell>
-                      {new Date(e.created_at)
-                        .toLocaleDateString("pt-PT")
-                        ?.slice(0, 10)}
-                    </TableCell>
-                    <TableCell>
-                      {new Date(e.updated_at)
-                        .toLocaleDateString("pt-PT")
-                        ?.slice(0, 10)}
-                    </TableCell>
-
-                    {role === "ADMINISTRADOR" && (
-                      <TableCell id="acao" className="flex gap-3">
-                        {isExpired ? (
-                          <>
-                            <Button
-                              onClick={() => handleEdit(e)}
-                              title={`Editar ${e.name}`}
-                              className="items-center border-yellow-700 border w-2 shadow-none bg-transparent"
-                            >
-                              <PencilIcon className="size-2 text-yellow-700" />
-                            </Button>
-
-                            <Button
-                              onClick={() => handleDelete(e.id_estoque)}
-                              title={`Eliminar ${e.name}`}
-                              className="items-center border-red-500 bg-transparent border  w-2 shadow-none"
-                            >
-                              <Trash2 className="size-2 text-red-500" />
-                            </Button>
-                          </>
-                        ) : (
-                          <>
-                            <Button
-                              onClick={() => handleEdit(e)}
-                              title={`Editar ${e.name}`}
-                              className="items-center border-yellow-700 border w-2 shadow-none bg-transparent"
-                            >
-                              <PencilIcon className="size-2 text-yellow-700" />
-                            </Button>
-
-                            <Button
-                              onClick={() => handleDelete(e.id_estoque)}
-                              title={`Eliminar ${e.name}`}
-                              className="items-center border-red-500 bg-transparent border  w-2 shadow-none"
-                            >
-                              <Trash2 className="size-2 text-red-500" />
-                            </Button>
-
-                            <Button
-                              type="submit"
-                              title={`Adicionar na loja`}
-                              onClick={() => handleAddInVenda(e)}
-                              className="items-center border-black border bg-transparent w-2 shadow-none"
-                            >
-                              <PlusIcon className="size-2 text-black" />
-                            </Button>
-                          </>
-                        )}
-                      </TableCell>
-                    )}
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </>
+        )}
       </div>
-      <Pagination currentPage={1} totalPages={5} onPageChange={() => 2} />
 
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-violet-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-600">Total em Estoque</p>
+                <p className="text-2xl font-bold text-violet-700">{totalProducts}</p>
+              </div>
+              <div className="p-2 bg-violet-100 rounded-lg">
+                <Warehouse className="w-5 h-5 text-violet-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-green-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-600">Valor Total</p>
+                <p className="text-2xl font-bold text-green-700">
+                  {total.toLocaleString("pt-PT", {
+                    style: "currency",
+                    currency: "AOA",
+                    maximumFractionDigits: 0,
+                  })}
+                </p>
+              </div>
+              <div className="p-2 bg-green-100 rounded-lg">
+                <DollarSign className="w-5 h-5 text-green-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-red-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-600">Expirados</p>
+                <p className="text-2xl font-bold text-red-700">{expiredProducts}</p>
+              </div>
+              <div className="p-2 bg-red-100 rounded-lg">
+                <AlertTriangle className="w-5 h-5 text-red-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-yellow-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-600">Estoque Baixo</p>
+                <p className="text-2xl font-bold text-yellow-700">{lowStockProducts}</p>
+              </div>
+              <div className="p-2 bg-yellow-100 rounded-lg">
+                <TrendingDown className="w-5 h-5 text-yellow-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <Input
+          placeholder="Pesquisar produtos por nome ou categoria..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="pl-10 border-0 shadow-sm bg-white focus-visible:ring-violet-500"
+        />
+      </div>
+
+      {/* Products Table */}
+      <Card className="border-0 shadow-lg overflow-hidden">
+        <CardContent className="p-0">
+          <div ref={printRef}>
+            <Table>
+              <TableHeader className="bg-gray-50">
+                <TableRow>
+                  <TableHead className="text-xs font-semibold text-gray-600 w-16">Nº</TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">Produto</TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">Categoria</TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">Preço</TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">Qtd</TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">Estoque</TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">Expiração</TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">Status</TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">Criação</TableHead>
+                  {role === "ADMINISTRADOR" && (
+                    <TableHead id="acao" className="text-xs font-semibold text-gray-600 text-right">
+                      Ações
+                    </TableHead>
+                  )}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {!filteredEstoque || filteredEstoque.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={role === "ADMINISTRADOR" ? 10 : 9} className="text-center py-12">
+                      <div className="flex flex-col items-center text-gray-500">
+                        <Package className="w-12 h-12 mb-3 opacity-20" />
+                        <p className="text-sm">Nenhum produto em estoque</p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredEstoque?.map((e: Estoque, index: number) => {
+                    const isExpired = new Date(e.date_validate) < new Date();
+                    return (
+                      <TableRow key={e.id_estoque} className="hover:bg-gray-50 transition-colors group">
+                        <TableCell className="font-medium text-gray-500">{index + 1}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <div className="p-1.5 bg-violet-100 rounded-lg">
+                              <Box className="w-4 h-4 text-violet-600" />
+                            </div>
+                            <span className="font-medium">{e.name}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="bg-gray-50">
+                            {e.category}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="font-medium">
+                          {parseFloat(e.price).toLocaleString("pt-PT", {
+                            style: "currency",
+                            currency: "AOA",
+                          })}
+                        </TableCell>
+                        <TableCell>
+                          <span className="font-medium">{e.quantity}</span>
+                        </TableCell>
+                        <TableCell>
+                          {getStockBadge(e.quantity)}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1 text-sm text-gray-600">
+                            <Calendar className="w-3 h-3" />
+                            {new Date(e.date_validate).toLocaleDateString("pt-PT")}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {getStatusBadge(Number(e.date_validate).toString())}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1 text-sm text-gray-500">
+                            <Clock className="w-3 h-3" />
+                            {new Date(e.created_at).toLocaleDateString("pt-PT")}
+                          </div>
+                        </TableCell>
+                        {role === "ADMINISTRADOR" && (
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                              <Button
+                                onClick={() => handleEdit(e)}
+                                title={`Editar ${e.name}`}
+                                className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0"
+                              >
+                                <PencilIcon className="w-4 h-4 text-yellow-600" />
+                              </Button>
+                              <Button
+                                onClick={() => handleDelete(e.id_estoque)}
+                                title={`Eliminar ${e.name}`}
+                                className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
+                              >
+                                <Trash2 className="w-4 h-4 text-red-600" />
+                              </Button>
+                              {!isExpired && (
+                                <Button
+                                  type="submit"
+                                  title="Adicionar à loja"
+                                  onClick={() => handleAddInVenda(e)}
+                                  className="h-8 w-8 bg-transparent hover:bg-green-100 shadow-none p-0"
+                                >
+                                  <PlusIcon className="w-4 h-4 text-green-600" />
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        </CardContent>
+        <CardFooter className="border-t bg-gray-50 px-6 py-3">
+          <Pagination currentPage={1} totalPages={5} onPageChange={() => 2} />
+        </CardFooter>
+      </Card>
+
+      {/* Resumo do Estoque */}
       {role === "ADMINISTRADOR" && (
-        <div className="bg-white p-4">
-          <h2 className="text-lg font-semibold mb-4">Resumo do Estoque</h2>
-          <section className="flex gap-2 justify-between p-2">
-            <div className="flex flex-col justify-between">
-              <div className="text-sm mb-3 font-thin text-gray-900">
-                Total de Produtos Cadastrados:
-                <span className="font-bold ml-1">{estoque?.length}</span>
+        <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-violet-50">
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <TrendingUp className="w-5 h-5 text-violet-600" />
+              Resumo Financeiro
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="space-y-2">
+                <p className="text-sm text-gray-600">Total de Produtos</p>
+                <p className="text-2xl font-bold text-violet-700">{estoque?.length || 0}</p>
               </div>
-              <div className="text-sm mb-3 font-thin text-gray-900">
-                Valor Total do Estoque:
-                <span className="font-bold ml-1">
-                  {total?.toLocaleString("pt-PT", {
+              <div className="space-y-2">
+                <p className="text-sm text-gray-600">Entradas (valor total)</p>
+                <p className="text-2xl font-bold text-green-600">
+                  {totalEntrada.toLocaleString("pt-PT", {
                     style: "currency",
                     currency: "AOA",
                   })}
-                </span>
+                </p>
+              </div>
+              <div className="space-y-2">
+                <p className="text-sm text-gray-600">Saídas (preço unitário)</p>
+                <p className="text-2xl font-bold text-blue-600">
+                  {totalSaida.toLocaleString("pt-PT", {
+                    style: "currency",
+                    currency: "AOA",
+                  })}
+                </p>
               </div>
             </div>
-            <div className="flex flex-col justify-between">
-              <div className="text-sm mb-3 font-thin text-gray-900">
-                Entradas:
-                <span className="font-bold ml-1">
-                  {totalEntrada?.toLocaleString("pt-PT", {
-                    style: "currency",
-                    currency: "AOA",
-                  })}
-                </span>
-              </div>
-              <div className="text-sm mb-3 font-thin text-gray-900">
-                Saídas:
-                <span className="font-bold ml-1">
-                  {totalSaida?.toLocaleString("pt-PT", {
-                    style: "currency",
-                    currency: "AOA",
-                  })}
-                </span>
-              </div>
-            </div>
-          </section>
-        </div>
+          </CardContent>
+        </Card>
       )}
 
+      {/* Modal de Criar Produto */}
       {isModalProductOpen && (
         <ModalCreateProductEstoqueEKO
           open
@@ -465,122 +627,103 @@ export const Estoque = () => {
         />
       )}
 
+      {/* Modal de Editar Produto */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 flex items-center justify-center bg-gray-500 bg-opacity-50">
-          <div className="bg-white p-6 rounded-lg shadow-lg w-11/12 max-w-md">
-            <h2 className="text-lg font-semibold mb-4">Editar Produto</h2>
-            <form onSubmit={handleSubmit(onSubmit)}>
-              <input type="hidden" {...register("id_estoque")} />
-              <div className="mb-4">
-                <label
-                  htmlFor="editName"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Nome
-                </label>
-                <Input
-                  id="editName"
-                  {...register("name")}
-                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                />
-                {errors.name && (
-                  <p className="text-red-500 text-sm">{errors.name.message}</p>
-                )}
-              </div>
-              <div className="mb-4">
-                <label
-                  htmlFor="editDescricao"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Descrição
-                </label>
-                <Input
-                  id="editDescricao"
-                  type="text"
-                  {...register("category")}
-                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                />
-                {errors.category && (
-                  <p className="text-red-500 text-sm">
-                    {errors.category.message}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <Card className="w-full max-w-md">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <PencilIcon className="w-5 h-5 text-yellow-600" />
+                Editar Produto
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <input type="hidden" {...register("id_estoque")} />
+                
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Nome</label>
+                  <Input
+                    {...register("name")}
+                    className="focus-visible:ring-violet-500"
+                  />
+                  {errors.name && (
+                    <p className="text-xs text-red-500">{errors.name.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Categoria</label>
+                  <Input
+                    {...register("category")}
+                    className="focus-visible:ring-violet-500"
+                  />
+                  {errors.category && (
+                    <p className="text-xs text-red-500">{errors.category.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Preço</label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    {...register("price")}
+                    className="focus-visible:ring-violet-500"
+                  />
+                  {errors.price && (
+                    <p className="text-xs text-red-500">{errors.price.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Quantidade</label>
+                  <Input
+                    type="number"
+                    {...register("quantity")}
+                    className="focus-visible:ring-violet-500"
+                  />
+                  {errors.quantity && (
+                    <p className="text-xs text-red-500">{errors.quantity.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">Data de Validade</label>
+                  <p className="text-xs text-gray-500 mb-1">
+                    * Coloque a data correta!
                   </p>
-                )}
-              </div>
-              <div className="mb-4">
-                <label
-                  htmlFor="editPreco"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Preço
-                </label>
-                <Input
-                  id="editPreco"
-                  {...register("price")}
-                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                />
-                {errors.price && (
-                  <p className="text-red-500 text-sm">{errors.price.message}</p>
-                )}
-              </div>
-              <div className="mb-4">
-                <label
-                  htmlFor="editQuantidade"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Quantidade
-                </label>
-                <Input
-                  id="editQuantidade"
-                  {...register("quantity")}
-                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                />
-                {errors.quantity && (
-                  <p className="text-red-500 text-sm">
-                    {errors.quantity.message}
-                  </p>
-                )}
-              </div>
-              <div className="mb-4">
-                <label
-                  htmlFor="editDate"
-                  className="block text-sm font-medium text-gray-700"
-                >
-                  Data de Validade
-                </label>
-                <p className="block text-xs font-thin text-gray-800 ">
-                  * Coloque a data correcta!
-                </p>
-                <Input
-                  type="date"
-                  id="editDate"
-                  {...register("date_validate")}
-                  className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                />
-                {errors.date_validate && (
-                  <p className="text-red-500 text-sm">
-                    {errors.date_validate.message}
-                  </p>
-                )}
-              </div>
-              <div className="flex justify-end space-x-2">
-                <Button
-                  type="button"
-                  onClick={() => setIsEditModalOpen(false)}
-                  className="inline-flex text-black border-black justify-center py-2 px-4 border bg-transparent shadow-sm text-sm font-medium rounded-md"
-                >
-                  Cancelar
-                </Button>
-                <Button
-                  type="submit"
-                  className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-black"
-                >
-                  {handleSaveEdit.isPending ? "Salvando..." : "Salvar"}
-                </Button>
-              </div>
-            </form>
-          </div>
+                  <Input
+                    type="date"
+                    {...register("date_validate")}
+                    className="focus-visible:ring-violet-500"
+                  />
+                  {errors.date_validate && (
+                    <p className="text-xs text-red-500">{errors.date_validate.message}</p>
+                  )}
+                </div>
+
+                <div className="flex justify-end gap-2 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsEditModalOpen(false)}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
+                    disabled={handleSaveEdit.isPending}
+                  >
+                    {handleSaveEdit.isPending ? "Salvando..." : "Salvar"}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       )}
-    </>
+    </div>
   );
 };
