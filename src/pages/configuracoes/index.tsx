@@ -50,17 +50,6 @@ import {
   Save,
   LoaderCircle,
   Server,
-  Type,
-  Ruler,
-  Calendar,
-  CreditCard,
-  BarChart,
-  PieChart,
-  TrendingUp,
-  Package,
-  ShoppingCart,
-  Truck,
-  Store,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
