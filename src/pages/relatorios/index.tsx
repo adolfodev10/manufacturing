@@ -10,12 +10,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { IProduct, ProductTotal } from "@/interfaces/routes/product";
 import { vendaRoutes } from "@/modules/services/api/vendas";
 import { useQuery } from "@tanstack/react-query";
 import { 
-  Eye, 
   Printer, 
   Calendar, 
   Clock, 
