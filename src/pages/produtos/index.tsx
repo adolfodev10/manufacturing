@@ -46,10 +46,7 @@ import {
 
   Calendar,
   Clock,
-  Tag,
   DollarSign,
-  Layers,
-  Archive,
   Box,
   TrendingDown,
   Sparkles,
