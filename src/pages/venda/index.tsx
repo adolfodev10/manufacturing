@@ -51,18 +51,21 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 
+interface IClient {
+  id: string;
+  name: string;
+  nif?: string;
+}
+
 export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<IClient | null>(null);
-  const [selectedProduct, setSelectedProduct] = useState<IProduct | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState<IProduct[]>([]);
-  const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>(
-    {}
-  );
+  const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>({});
   const [pendingSale, setPendingSale] = useState<{
     product: IProduct;
     quantity: number;
@@ -139,19 +142,18 @@ export const Vendas = () => {
     }
     try {
       const newQuantity = availableQty - quantity;
+      
+      // Atualizar o produto no estoque
       await productRoutes.updateProduct(product.id_product, {
         ...product,
         quantity: newQuantity.toString(),
-        estado:
-          newQuantity === 0
-            ? "VENDIDO"
-            : newQuantity < availableQty
-            ? "VENDENDO"
-            : product.estado,
+        estado: newQuantity === 0 ? "VENDIDO" : "VENDENDO",
         category: product.category ?? "Sem categoria",
         created_at: new Date(product.created_at).toISOString(),
         updated_at: new Date().toISOString(),
       });
+
+      // Registrar a venda
       await vendaRoutes.createVenda({
         name_product: product.name_product,
         category: product.category ?? "Sem categoria",
@@ -159,185 +161,173 @@ export const Vendas = () => {
         date_validate: product.date_validate,
         price: product.price,
         quantity: String(quantity),
-        estado: newQuantity === 0 ? "VENDIDO" : "VENDENDO",
+        estado: "VENDIDO",
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
         date_venda: new Date(),
       });
+
       setSelectedClient(cliente);
-      setSelectedProduct(product);
       toast.success("Produto vendido com sucesso!");
-      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
+      
+      // Limpar seleção
+      setSelectedProducts([]);
+      setSaleQuantities({});
+      setSelectedPayment(null);
+      setSelectedClient(null);
+      
     } catch (error) {
       toast.error("Erro ao vender produto!");
       console.error(error);
     }
   };
 
-  const handleSell = async (v: IProduct) => {
+  const handleSell = async () => {
+    if (!selectedClient) {
+      toast.error("Selecione um cliente para finalizar a venda!");
+      return;
+    }
+
+    if (!selectedPayment) {
+      toast.error("Selecione uma forma de pagamento para finalizar a venda!");
+      return;
+    }
+
+    // Validar quantidades
     for (let p of selectedProducts) {
       const qty = saleQuantities[p.id_product] || 0;
       const available = Number(p.quantity);
-      if (qty < 1 || qty > available)
-        return toast.error("Quantidade inválida ou insuficiente!");
+      if (qty < 1 || qty > available) {
+        toast.error(`Quantidade inválida para o produto ${p.name_product}!`);
+        return;
+      }
     }
-    for (let p of selectedProducts) {
-      const qty = saleQuantities[p.id_product] || 0;
-      const newQ = (Number(p.quantity) - qty).toString();
 
-      await productRoutes.updateProduct(p.id_product, {
-        ...p,
-        quantity: newQ,
-        estado:
-          newQ === "0"
-            ? "VENDIDO"
-            : Number(p.quantity) === Number(newQ)
-            ? p.estado
-            : "VENDENDO",
-        category: p.category ?? "Sem categoria",
-        created_at: new Date(p.created_at).toISOString(),
-        updated_at: p.updated_at ?? new Date().toISOString(),
-      });
+    try {
+      // Processar cada produto individualmente
+      for (let p of selectedProducts) {
+        const qty = saleQuantities[p.id_product] || 0;
+        const newQuantity = Number(p.quantity) - qty;
 
-      await productRoutes.createProduct({
-        id_product: v.id_product ?? "",
-        name_product: v.name_product,
-        date_validate: v.date_validate,
-        price: v.price,
-        category: v.category ?? "Sem categoria",
-        quantity: newQ,
-        estado: Number(v.quantity) === 0 ? "VENDIDO" : "NAO_VENDIDO",
-        date_venda: v.date_venda ?? new Date() ?? undefined,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      });
+        // Atualizar o produto no estoque
+        await productRoutes.updateProduct(p.id_product, {
+          ...p,
+          quantity: newQuantity.toString(),
+          estado: newQuantity === 0 ? "VENDIDO" : "VENDENDO",
+          category: p.category ?? "Sem categoria",
+          created_at: new Date(p.created_at).toISOString(),
+          updated_at: new Date().toISOString(),
+        });
 
-      await vendaRoutes.createVenda({
-        name_product: v.name_product,
-        category: v.category ?? "Sem categoria",
-        methodPayment: selectedPayment ?? "CACHE",
-        date_validate: v.date_validate,
-        price: v.price,
-        quantity: String(newQ),
-        estado: Number(v.quantity) === 0 ? "VENDIDO" : "VENDENDO",
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        date_venda: v.date_venda ?? new Date(),
-      });
+        // Registrar a venda
+        await vendaRoutes.createVenda({
+          name_product: p.name_product,
+          category: p.category ?? "Sem categoria",
+          methodPayment: selectedPayment,
+          date_validate: p.date_validate,
+          price: p.price,
+          quantity: String(qty),
+          estado: "VENDIDO",
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          date_venda: new Date(),
+        });
+      }
+
+      // Imprimir fatura
+      if (selectedProducts.length === 1) {
+        printInvoice(selectedProducts[0], saleQuantities[selectedProducts[0].id_product] || 0, selectedClient);
+      } else {
+        printInvoiceAll();
+      }
+
+      // Limpar estado e mostrar sucesso
+      queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
+      setIsModalOpen(false);
+      setSelectedProducts([]);
+      setSaleQuantities({});
+      setSelectedPayment(null);
+      setSelectedClient(null);
+      toast.success("Venda realizada com sucesso!");
+      
+    } catch (error) {
+      toast.error("Erro ao finalizar venda!");
+      console.error(error);
     }
-    queryClient.invalidateQueries();
-    setIsModalOpen(false);
-    toast.success("Fatura gerada com sucesso e estoque atualizado!");
-    setIsPrinting(false);
-    setSelectedProducts([]);
   };
 
   const printInvoiceAll = () => {
     const inv = getNextInvoiceNumber();
     let subtotal = 0;
-    let htmlItems = selectedProducts
+    const htmlItems = selectedProducts
       .map((p) => {
         const quantity = saleQuantities[p.id_product] || 0;
         const price = parseFloat(p.price || "0");
         const amount = price * quantity;
         subtotal += amount;
         return `
-    <tr>
-      <td>${p.name_product}</td>
-      <td>${quantity}</td>
-      <td>${price.toFixed(2)}</td>
-      <td>${(price * quantity).toFixed(2)}</td>
-    </tr>
-  `;
+          <tr>
+            <td>${p.name_product}</td>
+            <td>${quantity}</td>
+            <td>${price.toFixed(2)}</td>
+            <td>${(price * quantity).toFixed(2)}</td>
+          </tr>
+        `;
       })
       .join("");
 
     const iva = subtotal * 0.14;
     const total = subtotal + iva;
-
-    const clientName = selectedClient?.name ?? "Desconhecido";
-    const paymentMethod = selectedProduct?.methodPayment ?? "CACHE";
-
-    const totalSum = selectedProducts.reduce((sum, p) => {
-      const quantity = saleQuantities[p.id_product] || 0;
-      const price = parseFloat(p.price || "0");
-      return sum + price * quantity;
-    }, 0);
+    const clientName = selectedClient?.name ?? "Consumidor Final";
 
     const html = `
-    <html>
-     <style>
-            body {
-              font-family: Arial, sans-serif;
-              font-size: 10px;
-              padding: 10px;
-              margin:auto;
-              text-align:center;
-            }
-            .center {
-              text-align: center;
-              margin-bottom: 10px;
-            }
-            .line {
-              border-top: 1px dashed #000;
-              margin: 5px 0;
-            }
-            .table {
-              width: 100%;
-              border-collapse: collapse;
-            }
-              th, td{
-              border:1px solid black;
-              padding: 8px;
-              font-size: 12px;
-              }
-            .table td {
-              padding: 2px 0;
-            }
-              h1{
-              text-align:left;
-              font-size:30px;
-              }
-              p{
-              text-align:left;
-              }
+      <html>
+        <head>
+          <style>
+            body { font-family: Arial, sans-serif; font-size: 12px; padding: 20px; }
+            h1 { color: #333; border-bottom: 2px solid #8b5cf6; padding-bottom: 10px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+            th { background-color: #f8f9fa; }
+            .center { text-align: center; margin-top: 30px; }
+            .total { font-weight: bold; font-size: 14px; margin-top: 20px; text-align: right; }
           </style>
         </head>
         <body>
-        <h1>Fatura Nº ${inv}</h1>
-        <p>Cliente : ${clientName}</p>
-        <p>Forma de pagamento : ${paymentMethod}</p>
-        <table class="table" border="1">
-        <tr>
-        <th>Produtos</th>
-        <th>Quantidade</th>
-        <th>Preço Unitário</th>
-        <th>Subtotal</th>
-        </tr>
-        ${htmlItems}
-        <tr>
-        <td colspan="2">IVA (14%)</td>
-        <td>${iva.toFixed(2)}</td>
-      <td>${totalSum}</td>
-        </tr>
-        <tr>
-        <td colspan="3">Total</td>
-        <td>${total.toFixed(2)}</td>
-        </tr>
-      
-        </table>
-        <br /><br />
-            <div class="center">
-            Obrigado pela preferência!<br/>
-            Volte sempre!
+          <h1>Fatura Nº ${inv}</h1>
+          <p><strong>Cliente:</strong> ${clientName}</p>
+          <p><strong>Forma de Pagamento:</strong> ${paymentMethods.find(m => m.value === selectedPayment)?.label || "Dinheiro"}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Produto</th>
+                <th>Quantidade</th>
+                <th>Preço Unit.</th>
+                <th>Subtotal</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${htmlItems}
+            </tbody>
+          </table>
+          <div class="total">
+            <p>Subtotal: ${subtotal.toFixed(2)} Kz</p>
+            <p>IVA (14%): ${iva.toFixed(2)} Kz</p>
+            <p><strong>TOTAL: ${total.toFixed(2)} Kz</strong></p>
+          </div>
+          <div class="center">
+            <p>Obrigado pela preferência!<br/>Volte sempre!</p>
           </div>
         </body>
-    </html>`;
+      </html>
+    `;
 
     const win = window.open("", "_blank");
-
     if (win) {
       win.document.write(html);
+      win.document.close();
+      win.focus();
       win.print();
     }
   };
@@ -352,107 +342,77 @@ export const Vendas = () => {
     const iva = subtotal * 0.14;
     const total = subtotal + iva;
     const invoiceNumber = getNextInvoiceNumber();
-    const nomeClient = cliente.name ?? "Consumidor Final";
-    const nifClient = cliente.nif ?? "Consumidor Final";
+    const nomeClient = cliente?.name ?? "Consumidor Final";
 
     const content = `
       <html>
         <head>
-          <title>FATURA-RECIBO</title>
-           <style>
-            body {
-              font-family: Arial, sans-serif;
-              font-size: 11px;
-              color: #000;
-              padding: 10px;
-              margin:auto;
-              width:80mm;
-            }
-            .center {text-align: center;}
-            .line {border-top: 1px dashed #000;margin: 5px 0;}
-            table {width: 100%;border-colapse:colapsed;}
-            td, th {padding: 4px; text-align: left;}
-            .right {text-align: right;}
-            .bold {font-weight: bold;}
+          <style>
+            body { font-family: Arial, sans-serif; font-size: 11px; padding: 10px; width: 80mm; margin: 0 auto; }
+            .center { text-align: center; }
+            .line { border-top: 1px dashed #000; margin: 10px 0; }
+            table { width: 100%; border-collapse: collapse; }
+            td, th { padding: 5px; }
+            .right { text-align: right; }
+            .bold { font-weight: bold; }
           </style>
         </head>
         <body>
           <div class="center">
-          <strong>EKO - COMÉRCIO GERAL (SU), LDA</strong><br>
-          Rua Bairro Tala Hady, Nº A<br>
-          Município do Cazenga - LUANDA, ANGOLA<br> 
-          NIF: 5003862524 <br />
-          <div class="line"></div>
-          <strong>FATURA-RECIBO Nº FR ${invoiceNumber}</strong><br>
-          <small>Data: ${new Date().toLocaleDateString(
-            "pt-AO"
-          )} &nbsp;&nbsp; Hora: ${new Date().toLocaleTimeString()}</small><br>
-          <div class="line"></div>
+            <strong>EKO - COMÉRCIO GERAL (SU), LDA</strong><br/>
+            Rua Bairro Tala Hady, Nº A<br/>
+            Município do Cazenga - LUANDA, ANGOLA<br/>
+            NIF: 5003862524
           </div>
-
-          <p>
-          <strong>Cliente:</strong> ${nomeClient} <br />
-          <strong>NIF:</strong> ${nifClient}
-          </p>
-
-          <table>
-          <thead>
-          <tr>
-          <th>Qtd</th>
-          <th>Descrição</th>
-          <th class="right">P.Unit</th>
-          <th class="right">Valor</th>
-          </tr>
-          </thead>
-          <tbody>
-          <tr>
-          <td>${quantity}</td>
-          <td>${product.name_product}</td>
-          <td class="right">${price.toLocaleString("pt-AO", {
-            minimumFractionDigits: 2,
-          })}</td>
-          <td class="right">${subtotal.toLocaleString("pt-AO", {
-            minimumFractionDigits: 2,
-          })}</td>
-          </tr>
-          </tbody>
-          </table>
-          
           <div class="line"></div>
-          
+          <div class="center">
+            <strong>FATURA-RECIBO Nº FR ${invoiceNumber}</strong><br/>
+            <small>Data: ${new Date().toLocaleDateString("pt-AO")} Hora: ${new Date().toLocaleTimeString()}</small>
+          </div>
+          <div class="line"></div>
+          <p><strong>Cliente:</strong> ${nomeClient}</p>
           <table>
-          <tr>
-            <td colspan="3">IVA (14%)</td>
-            <td class="right">${iva.toLocaleString("pt-AO", {
-              minimumFractionDigits: 2,
-            })}</td>
-          </tr>
-          <tr>
-            <td colspan="3" class="bold">TOTAL (AKZ)</td>
-            <td class="right bold">${total.toLocaleString("pt-AO", {
-              minimumFractionDigits: 2,
-            })}</td>
-          </tr>
-        </table>
-
-        <div class="line"></div>
-        <p><strong>Forma de Pagamento:</strong> ${
-          selectedPayment ?? "Dinheiro"
-        }</p>
-        <p><strong>Operador:</strong>${user?.user?.name}</p>
-        <div class="line"></div>
-
-        <div class="center">
-          <strong>Documento processado por computador.</strong><br>
-          A Fatura-Recibo é válida como recibo de pagamento.<br>
-          Obrigado pela preferência! Volte sempre!
-        </div>
-      </body>
-      </html>`;
+            <thead>
+              <tr>
+                <th>Qtd</th>
+                <th>Descrição</th>
+                <th class="right">P.Unit</th>
+                <th class="right">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>${quantity}</td>
+                <td>${product.name_product}</td>
+                <td class="right">${price.toFixed(2)}</td>
+                <td class="right">${subtotal.toFixed(2)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="line"></div>
+          <table>
+            <tr>
+              <td colspan="3">IVA (14%)</td>
+              <td class="right">${iva.toFixed(2)}</td>
+            </tr>
+            <tr class="bold">
+              <td colspan="3">TOTAL (Kz)</td>
+              <td class="right">${total.toFixed(2)}</td>
+            </tr>
+          </table>
+          <div class="line"></div>
+          <p><strong>Forma de Pagamento:</strong> ${paymentMethods.find(m => m.value === selectedPayment)?.label || "Dinheiro"}</p>
+          <p><strong>Operador:</strong> ${user?.user?.name}</p>
+          <div class="line"></div>
+          <div class="center">
+            <small>Documento processado por computador.<br/>Obrigado pela preferência! Volte sempre!</small>
+          </div>
+        </body>
+      </html>
+    `;
 
     const printWindow = window.open("", "_blank", "width=800,height=600");
     if (printWindow) {
-      printWindow.document.open();
       printWindow.document.write(content);
       printWindow.document.close();
       printWindow.focus();
@@ -462,7 +422,7 @@ export const Vendas = () => {
 
   const filteredProducts = products
     ?.filter((product: IProduct) =>
-      product.name_product?.toLowerCase().includes(searchTerm?.toLowerCase())
+      product?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase())
     )
     ?.filter((product: IProduct) => Number(product.quantity) > 0);
 
@@ -516,7 +476,7 @@ export const Vendas = () => {
             className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg shadow-green-200"
           >
             <ShoppingCart className="w-4 h-4 mr-2" />
-            Finalizar Venda ({selectedProducts.length} produtos)
+            Finalizar Venda ({selectedProducts.length} {selectedProducts.length === 1 ? 'produto' : 'produtos'})
           </Button>
         )}
       </div>
@@ -899,8 +859,7 @@ export const Vendas = () => {
                       setIsModalOpen(false);
                       setIsPrinting(true);
                     } else {
-                      printInvoiceAll();
-                      handleSell(selectedProducts[0]);
+                      handleSell();
                     }
                   }}
                 >
