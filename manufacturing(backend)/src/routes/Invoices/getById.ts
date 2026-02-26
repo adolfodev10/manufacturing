@@ -17,7 +17,7 @@ export const GetInvoicesByClientId = async (app: FastifyInstance) => {
 
             const invoices = await prisma.invoices.findMany({
                 where: {
-                    client: {
+                    clients: {
                         id_client: client_id,
                     }
                 }

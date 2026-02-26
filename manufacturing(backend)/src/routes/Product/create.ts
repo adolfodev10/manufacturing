@@ -2,6 +2,7 @@ import { FastifyInstance } from "fastify";
 import { ZodTypeProvider } from "fastify-type-provider-zod";
 import { createProductSchema } from "../../modules/validations/product/create-product";
 import { prisma } from "../../lib/prismaclient";
+import { randomUUID } from "crypto";
 
 export const CreateProduct = async (app: FastifyInstance) => {
     app.withTypeProvider<ZodTypeProvider>().post('/product/create', {
@@ -29,6 +30,9 @@ export const CreateProduct = async (app: FastifyInstance) => {
                     category,
                     date_validate: date_validate,
                     quantity: quantity,
+                    id_product: randomUUID(),
+                    updated_at: new Date(),
+                    created_at: new Date(),
                 }
             })
             return reply.code(201).send({ products });

@@ -3,6 +3,7 @@ import { ZodTypeProvider } from "fastify-type-provider-zod";
 import { prisma } from "../../lib/prismaclient";
 import { createVendaSchema } from "../../modules/validations/venda/create-venda";
 import { logger } from "../../modules/services/logs/logger";
+import { randomUUID } from "crypto";
 
 export const CreateVenda = async (app: FastifyInstance) => {
     app.withTypeProvider<ZodTypeProvider>().post('/venda/create', {
@@ -43,6 +44,7 @@ export const CreateVenda = async (app: FastifyInstance) => {
                         date_venda: date_venda ? new Date(date_venda) : new Date(),
                         created_at: new Date(created_at),
                         updated_at: new Date(updated_at),
+                        id:randomUUID(),
                     },
                 });
 

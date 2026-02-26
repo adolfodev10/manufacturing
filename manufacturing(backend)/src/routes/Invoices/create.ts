@@ -20,6 +20,7 @@ export const CreateInvoice = async (app: FastifyInstance) => {
                     price,
                     date,
                     approval: 'NAO_PAGAS',
+                    updated_at: new Date(),
                 }
             })
             return reply.code(201).send({ invoice });

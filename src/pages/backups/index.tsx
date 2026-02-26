@@ -26,14 +26,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { format } from "date-fns";
 import {
   Database,
   Download,
   Trash2,
   LoaderCircle,
-  // CheckCircle2,
   XCircle,
   Clock,
   Archive,
@@ -42,7 +41,7 @@ import {
   Info,
   AlertCircle,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/modules/services/api/axios";
 import { Badge } from "@/components/ui/badge";
@@ -86,28 +85,6 @@ interface BackupConfig {
   last_run?: string;
   next_run?: string;
 }
-
-interface BackupStats {
-  total_backups: number;
-  total_size: number;
-  last_backup: string | null;
-  average_duration: number;
-  success_rate: number;
-  storage_used: number;
-  storage_available: number;
-  tables_count: number;
-}
-
-// Componente de ícone de status
-// const BackupStatusIcon = ({ status }: { status: Backup["status"] }) => {
-//   const icons = {
-//     completed: <CheckCircle2 className="h-4 w-4 text-green-500" />,
-//     failed: <XCircle className="h-4 w-4 text-red-500" />,
-//     in_progress: <LoaderCircle className="h-4 w-4 text-blue-500 animate-spin" />,
-//     pending: <Clock className="h-4 w-4 text-yellow-500" />,
-//   };
-//   return icons[status] || icons.pending;
-// };
 
 // Componente de badge de status
 const BackupStatusBadge = ({ status }: { status: Backup["status"] }) => {
@@ -285,6 +262,43 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
 
   if (!backup) return null;
 
+  // Função pura para processar tables - SEM lógica complexa no useMemo
+  const parseTables = (tables: Backup['tables']): string[] => {
+    if (!tables) return [];
+    
+    // Caso 1: Já é array
+    if (Array.isArray(tables)) {
+      return tables;
+    }
+    
+    // Caso 2: É string
+    if (typeof tables === 'string') {
+      const trimmed = tables.trim().replace(/^\s+|\s+$/g, '');;
+      if (!trimmed) return [];
+      
+      // Tenta parsear como JSON primeiro
+      try {
+        const parsed = JSON.parse(trimmed);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        // Se falhar, assume formato CSV
+        return trimmed
+          .split(',')
+          .map((item: any) => item.trim())
+          .filter((item:any) => item.length > 0);
+      }
+    }
+    
+    // Caso 3: Tipo desconhecido
+    return [];
+  };
+
+  // Usar useMemo com a função pura
+  const tablesArray = useMemo(
+    () => parseTables(backup.tables),
+    [backup.tables]
+  );
+
   return (
     <AlertDialog open={open} onOpenChange={onClose}>
       <AlertDialogContent className="max-w-md">
@@ -299,64 +313,93 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
         </AlertDialogHeader>
 
         <div className="space-y-4 py-4">
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-            <div className="flex gap-2">
-              <AlertCircle className="h-5 w-5 text-yellow-600 flex-shrink-0" />
-              <div className="text-sm text-yellow-700">
-                <p className="font-medium">Atenção!</p>
+          {/* Aviso de atenção */}
+          <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+            <div className="flex gap-3">
+              <AlertCircle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div className="text-sm text-amber-800">
+                <p className="font-medium mb-1">Atenção!</p>
                 <p>Restaurar um backup irá sobrescrever os dados atuais. Recomendamos criar um backup antes de prosseguir.</p>
               </div>
             </div>
           </div>
 
+          {/* Seletor de tabelas */}
           <div className="space-y-2">
-            <Label>Tabelas para restaurar</Label>
+            <Label htmlFor="tables-select">Tabelas para restaurar</Label>
             <Select
               value={options.restoreTables.join(",")}
-              onValueChange={(value) => setOptions({ ...options, restoreTables: value.split(",").filter(Boolean) })}
+              onValueChange={(value) => 
+                setOptions({ 
+                  ...options, 
+                  restoreTables: value ? value.split(",").filter(Boolean) : [] 
+                })
+              }
             >
-              <SelectTrigger>
+              <SelectTrigger id="tables-select" className="w-full">
                 <SelectValue placeholder="Selecione as tabelas" />
               </SelectTrigger>
               <SelectContent>
-                {backup.tables?.map((table) => (
-                  <SelectItem key={table} value={table}>
-                    {table}
+                {tablesArray.length > 0 ? (
+                  tablesArray.map((table) => (
+                    <SelectItem key={table} value={table}>
+                      {table}
+                    </SelectItem>
+                  ))
+                ) : (
+                  <SelectItem value="no-tables" disabled>
+                    Nenhuma tabela disponível
                   </SelectItem>
-                ))}
+                )}
               </SelectContent>
             </Select>
-            <p className="text-xs text-gray-500">Deixe vazio para restaurar todas as tabelas</p>
+            <p className="text-xs text-muted-foreground">
+              Deixe vazio para restaurar todas as tabelas
+            </p>
           </div>
 
-          <div className="space-y-4">
+          {/* Opções de restauração */}
+          <div className="space-y-4 pt-2">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label>Sobrescrever dados</Label>
-                <p className="text-xs text-gray-500">Substitui os registros existentes</p>
+                <Label htmlFor="overwrite-switch">Sobrescrever dados</Label>
+                <p className="text-xs text-muted-foreground">
+                  Substitui os registros existentes
+                </p>
               </div>
               <Switch
+                id="overwrite-switch"
                 checked={options.overwrite}
-                onCheckedChange={(checked) => setOptions({ ...options, overwrite: checked })}
+                onCheckedChange={(checked) => 
+                  setOptions({ ...options, overwrite: checked })
+                }
               />
             </div>
 
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
-                <Label>Criar backup antes</Label>
-                <p className="text-xs text-gray-500">Backup automático dos dados atuais</p>
+                <Label htmlFor="backup-switch">Criar backup antes</Label>
+                <p className="text-xs text-muted-foreground">
+                  Backup automático dos dados atuais
+                </p>
               </div>
               <Switch
+                id="backup-switch"
                 checked={options.createBackup}
-                onCheckedChange={(checked) => setOptions({ ...options, createBackup: checked })}
+                onCheckedChange={(checked) => 
+                  setOptions({ ...options, createBackup: checked })
+                }
               />
             </div>
           </div>
         </div>
 
-        <AlertDialogFooter>
+        <AlertDialogFooter className="gap-2">
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={() => onConfirm(options)} className="bg-yellow-600 hover:bg-yellow-700">
+          <AlertDialogAction 
+            onClick={() => onConfirm(options)} 
+            className="bg-amber-600 hover:bg-amber-700 focus:ring-amber-600"
+          >
             Restaurar
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -648,6 +691,69 @@ export const Backups = () => {
   const [selectedBackup, setSelectedBackup] = useState<Backup | null>(null);
   const [selectedTab, setSelectedTab] = useState("backups");
 
+  // Mutation para criar backup
+  const createBackupMutation = useMutation({
+    mutationFn: async (options: any) => {
+      const { data } = await api.post("/backups/create", options);
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Backup criado com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["backups"] });
+      queryClient.invalidateQueries({ queryKey: ["backup-stats"] });
+      setIsCreateModalOpen(false);
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.error || "Erro ao criar backup");
+    },
+  });
+
+  // Mutation para deletar backup
+  const deleteBackupMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/backups/${id}`);
+    },
+    onSuccess: () => {
+      toast.success("Backup excluído com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["backups"] });
+      queryClient.invalidateQueries({ queryKey: ["backup-stats"] });
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.error || "Erro ao excluir backup");
+    },
+  });
+
+  // Mutation para restaurar backup
+  const restoreBackupMutation = useMutation({
+    mutationFn: async ({ id, options }: { id: string; options: any }) => {
+      const { data } = await api.post(`/backups/${id}/restore`, options);
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Backup restaurado com sucesso!");
+      setIsRestoreModalOpen(false);
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.error || "Erro ao restaurar backup");
+    },
+  });
+
+  // Mutation para salvar configurações
+  const saveConfigMutation = useMutation({
+    mutationFn: async (config: BackupConfig) => {
+      const { data } = await api.post("/backups/config", config);
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Configurações salvas com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["backup-config"] });
+      setIsConfigModalOpen(false);
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.error || "Erro ao salvar configurações");
+    },
+  });
+
   // Buscar backups
   const { data: backups, isLoading } = useQuery({
     queryKey: ["backups"],
@@ -657,11 +763,10 @@ export const Backups = () => {
         return Array.isArray(data) ? data : data?.backups || [];
       } catch (error) {
         console.error("Erro ao buscar backups:", error);
-        // Dados mockados para desenvolvimento
-        return getMockBackups();
+        return [];
       }
     },
-    refetchInterval: 10000, // Atualiza a cada 10 segundos
+    refetchInterval: 10000,
   });
 
   // Buscar estatísticas
@@ -672,8 +777,8 @@ export const Backups = () => {
         const { data } = await api.get("/backups/stats");
         return data;
       } catch (error) {
-        // Estatísticas mockadas
-        return getMockStats(backups?.length || 0);
+        console.error("Erro ao buscar estatísticas:", error);
+        return null;
       }
     },
   });
@@ -686,58 +791,40 @@ export const Backups = () => {
         const { data } = await api.get("/backups/config");
         return data;
       } catch (error) {
-        // Configuração mockada
-        return getMockConfig();
+        console.error("Erro ao buscar configurações:", error);
+        return null;
       }
     },
   });
 
-  const handleCreateBackup = async () => {
-    try {
-      toast.loading("Criando backup...");
-      
-      // Simular criação de backup
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      
-      toast.success("Backup criado com sucesso!");
-      setIsCreateModalOpen(false);
-      queryClient.invalidateQueries({ queryKey: ["backups"] });
-      queryClient.invalidateQueries({ queryKey: ["backup-stats"] });
-    } catch (error) {
-      console.error("Erro ao criar backup:", error);
-      toast.error("Erro ao criar backup!");
-    }
+
+  const handleCreateBackup = async (options: any) => {
+    await createBackupMutation.mutateAsync(options);
   };
 
-  const handleRestoreBackup = async () => {
+  const handleRestoreBackup = async (options: any) => {
     if (!selectedBackup) return;
-
-    try {
-      toast.loading("Restaurando backup...");
-      
-      // Simular restauração
-      await new Promise(resolve => setTimeout(resolve, 5000));
-      
-      toast.success("Backup restaurado com sucesso!");
-      setIsRestoreModalOpen(false);
-    } catch (error) {
-      console.error("Erro ao restaurar backup:", error);
-      toast.error("Erro ao restaurar backup!");
-    }
+    await restoreBackupMutation.mutateAsync({ id: selectedBackup.id, options });
   };
 
   const handleDownloadBackup = async (backup: Backup) => {
     try {
       toast.loading("Preparando download...");
       
-      // Simular download
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      // Fazer download real do arquivo
+      const response = await api.get(`/backups/${backup.id}/download`, {
+        responseType: 'blob',
+      });
       
-      // Criar link de download simulado
-      const link = document.createElement("a");
-      link.href = "#";
-      link.download = backup.filename;
+      // Criar link de download
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', backup.filename);
+      document.body.appendChild(link);
       link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
       
       toast.success("Download iniciado!");
     } catch (error) {
@@ -747,128 +834,14 @@ export const Backups = () => {
   };
 
   const handleDeleteBackup = async (backup: Backup) => {
-    try {
-      await api.delete(`/backups/${backup.id}`);
-      toast.success("Backup excluído com sucesso!");
-      queryClient.invalidateQueries({ queryKey: ["backups"] });
-      queryClient.invalidateQueries({ queryKey: ["backup-stats"] });
-    } catch (error) {
-      console.error("Erro ao excluir backup:", error);
-      toast.error("Erro ao excluir backup!");
+    if (confirm(`Tem certeza que deseja excluir o backup "${backup.name}"?`)) {
+      await deleteBackupMutation.mutateAsync(backup.id);
     }
   };
 
   const handleSaveConfig = async (config: BackupConfig) => {
-    try {
-      await api.post("/backups/config", config);
-      toast.success("Configurações salvas com sucesso!");
-      setIsConfigModalOpen(false);
-      queryClient.invalidateQueries({ queryKey: ["backup-config"] });
-    } catch (error) {
-      console.error("Erro ao salvar configurações:", error);
-      toast.error("Erro ao salvar configurações!");
-    }
+    await saveConfigMutation.mutateAsync(config);
   };
-
-  // Dados mockados
-  const getMockBackups = (): Backup[] => [
-    {
-      id: "1",
-      name: "backup_pre_update",
-      filename: "backup_20250226_0230.sql.gz",
-      size: 15728640, // 15 MB
-      type: "manual",
-      status: "completed",
-      created_at: new Date().toISOString(),
-      completed_at: new Date().toISOString(),
-      tables: ["users", "clients", "invoices", "products"],
-      records_count: 15432,
-      location: "/backups/manual",
-      checksum: "sha256:7d8f3e4a1b2c9d5e6f7a8b9c0d1e2f3a4b5c6d7e",
-      compression_ratio: 0.65,
-      duration: 2345,
-      created_by: "admin@exemplo.com",
-    },
-    {
-      id: "2",
-      name: "backup_automático_20250226",
-      filename: "backup_20250226_0230.sql.gz",
-      size: 10485760, // 10 MB
-      type: "automático",
-      status: "completed",
-      created_at: new Date(Date.now() - 86400000).toISOString(),
-      completed_at: new Date(Date.now() - 86400000 + 180000).toISOString(),
-      tables: ["users", "clients", "invoices"],
-      records_count: 12345,
-      location: "/backups/auto",
-      duration: 3123,
-    },
-    {
-      id: "3",
-      name: "backup_emergencial",
-      filename: "backup_20250225_1430.sql.gz",
-      size: 5242880, // 5 MB
-      type: "manual",
-      status: "failed",
-      created_at: new Date(Date.now() - 172800000).toISOString(),
-      tables: ["users", "clients"],
-      records_count: 0,
-      location: "/backups/manual",
-      error: "Erro de conexão com o banco de dados",
-    },
-    {
-      id: "4",
-      name: "backup_semanal",
-      filename: "backup_20250224_0230.sql.gz",
-      size: 20971520, // 20 MB
-      type: "scheduled",
-      status: "completed",
-      created_at: new Date(Date.now() - 345600000).toISOString(),
-      completed_at: new Date(Date.now() - 345600000 + 240000).toISOString(),
-      tables: ["users", "clients", "invoices", "products", "sales", "payments"],
-      records_count: 25678,
-      location: "/backups/scheduled",
-      duration: 4567,
-    },
-    {
-      id: "5",
-      name: "backup_diario",
-      filename: "backup_20250223_0230.sql.gz",
-      size: 18874368, // 18 MB
-      type: "automático",
-      status: "in_progress",
-      created_at: new Date(Date.now() - 432000000).toISOString(),
-      tables: ["users", "clients", "invoices"],
-      records_count: 15432,
-      location: "/backups/auto",
-      duration: 1890,
-    },
-  ];
-
-  const getMockStats = (totalBackups: number): BackupStats => ({
-    total_backups: totalBackups,
-    total_size: 72477568, // ~69 MB
-    last_backup: new Date().toISOString(),
-    average_duration: 2845,
-    success_rate: 85,
-    storage_used: 72477568,
-    storage_available: 1073741824, // 1 GB
-    tables_count: 8,
-  });
-
-  const getMockConfig = (): BackupConfig => ({
-    id: "1",
-    enabled: true,
-    frequency: "daily",
-    time: "02:30",
-    retention_days: 30,
-    tables: ["users", "clients", "invoices", "products", "sales"],
-    compression: true,
-    encryption: false,
-    notification_email: "admin@exemplo.com",
-    last_run: new Date(Date.now() - 86400000).toISOString(),
-    next_run: new Date(Date.now() + 3600000).toISOString(),
-  });
 
   if (isLoading) {
     return (
@@ -879,7 +852,7 @@ export const Backups = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-6">
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
@@ -892,6 +865,7 @@ export const Backups = () => {
           <Button
             variant="outline"
             onClick={() => setIsConfigModalOpen(true)}
+            disabled={saveConfigMutation.isPending}
           >
             <Settings className="h-4 w-4 mr-2" />
             Configurações
@@ -899,6 +873,7 @@ export const Backups = () => {
           <Button
             onClick={() => setIsCreateModalOpen(true)}
             className="bg-blue-600 hover:bg-blue-700"
+            disabled={createBackupMutation.isPending}
           >
             <Database className="h-4 w-4 mr-2" />
             Novo Backup
@@ -931,7 +906,7 @@ export const Backups = () => {
           <CardContent>
             <div className="text-2xl font-bold">{formatBytes(stats?.total_size || 0)}</div>
             <Progress 
-              value={(stats?.storage_used || 0) / (stats?.storage_available || 1) * 100} 
+              value={((stats?.storage_used || 0) / (stats?.storage_available || 1)) * 100} 
               className="mt-2 h-1"
             />
           </CardContent>
@@ -1057,6 +1032,7 @@ export const Backups = () => {
                                   setIsDetailsModalOpen(true);
                                 }}
                                 title="Detalhes"
+                                disabled={deleteBackupMutation.isPending}
                               >
                                 <Info className="h-4 w-4" />
                               </Button>
@@ -1065,7 +1041,7 @@ export const Backups = () => {
                                 size="sm"
                                 onClick={() => handleDownloadBackup(backup)}
                                 title="Download"
-                                disabled={backup.status !== "completed"}
+                                disabled={backup.status !== "completed" || deleteBackupMutation.isPending}
                               >
                                 <Download className="h-4 w-4" />
                               </Button>
@@ -1077,7 +1053,7 @@ export const Backups = () => {
                                   setIsRestoreModalOpen(true);
                                 }}
                                 title="Restaurar"
-                                disabled={backup.status !== "completed"}
+                                disabled={backup.status !== "completed" || restoreBackupMutation.isPending}
                               >
                                 <RotateCcw className="h-4 w-4" />
                               </Button>
@@ -1087,6 +1063,7 @@ export const Backups = () => {
                                 onClick={() => handleDeleteBackup(backup)}
                                 title="Excluir"
                                 className="text-red-600 hover:text-red-700"
+                                disabled={deleteBackupMutation.isPending}
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
@@ -1154,7 +1131,7 @@ export const Backups = () => {
                 <div className="border rounded-lg p-4">
                   <h3 className="font-medium mb-2">Tabelas incluídas</h3>
                   <div className="flex flex-wrap gap-1">
-                    {config?.tables?.map((table: any) => (
+                    {config?.tables?.map((table: string) => (
                       <Badge key={table} variant="secondary">{table}</Badge>
                     ))}
                   </div>
@@ -1179,7 +1156,7 @@ export const Backups = () => {
                     <span>Espaço utilizado</span>
                     <span className="font-medium">{formatBytes(stats?.storage_used || 0)}</span>
                   </div>
-                  <Progress value={(stats?.storage_used || 0) / (stats?.storage_available || 1) * 100} className="h-2" />
+                  <Progress value={((stats?.storage_used || 0) / (stats?.storage_available || 1)) * 100} className="h-2" />
                   <div className="flex justify-between text-xs text-gray-500">
                     <span>0 GB</span>
                     <span>{formatBytes(stats?.storage_available || 0)}</span>

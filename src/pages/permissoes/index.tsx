@@ -503,7 +503,7 @@ export const Permissoes = () => {
     queryKey: ["users"],
     queryFn: async () => {
       try {
-        const { data } = await api.get("/users");
+        const { data } = await api.get("/user/getAll");
         return data;
       } catch (error) {
         // Dados mockados

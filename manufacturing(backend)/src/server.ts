@@ -37,6 +37,12 @@ import { GetLogById } from "./routes/Logs/getById";
 import { ClearLogs } from "./routes/Logs/clear";
 import { DeleteLog } from "./routes/Logs/delete";
 import { GetLogsStats } from "./routes/Logs/stats";
+import { GetBackups } from "./routes/Backup/get";
+import { GetBackupConfig, SaveBackupConfig } from "./routes/Backup/config";
+import { GetBackupStats } from "./routes/Backup/stats";
+import { DownloadBackup } from "./routes/Backup/download";
+import { CreateBackup } from "./routes/Backup/create";
+import { DeleteBackup } from "./routes/Backup/delete";
 // import { GetUserByFuncao } from "./routes/User/getUserByFuncao";
 
 const app = fastify;
@@ -137,6 +143,15 @@ app.register(GetLogById);
 app.register(ClearLogs);
 app.register(DeleteLog);
 app.register(GetLogsStats);
+
+//Backup
+app.register(GetBackups);
+app.register(GetBackupConfig);
+app.register(GetBackupStats);
+app.register(DownloadBackup);
+app.register(SaveBackupConfig);
+app.register(CreateBackup);
+app.register(DeleteBackup);
 
 
 

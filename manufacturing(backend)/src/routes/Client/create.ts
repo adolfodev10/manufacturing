@@ -1,8 +1,9 @@
 import { FastifyInstance } from "fastify";
-import { ZodTypeProvider } from "fastify-type-provider-zod";
 import z from "zod";
 import { prisma } from "../../lib/prismaclient";
 import { logger } from "../../modules/services/logs/logger";
+import { ZodTypeProvider } from "fastify-type-provider-zod";
+import { randomUUID } from "crypto";
 
 export const CreateClient = async (app: FastifyInstance) => {
     app.withTypeProvider<ZodTypeProvider>().post("/client/create", {
@@ -20,40 +21,44 @@ export const CreateClient = async (app: FastifyInstance) => {
             const user = (req as any).user?.email || "sistema";
             const userId = (req as any).user?.id;
 
-            try{
-            const client = await prisma.clients.create({
-                data: {
-                    name,
-                    telefone: telefone || ""
-                },
-            });
-            const duration = Date.now() - startTime;
+            try {
+                const client = await prisma.clients.create({
+                    data: {
+                        name,
+                        telefone: telefone || "",
+                        created_at: new Date(), // Campo obrigatório
+                        updated_at: new Date(), // Campo obrigatório
+                        id_client: randomUUID(), 
+                    },
+                });
 
-            await logger.success({
-                action: "Criar Cliente",
-                user,
-                user_id: userId,
-                details: `Cliente ${client.name} criado com sucesso. ID: ${client.id_client}`,
-                ip,
-                resource: "clients",
-                resource_id: client.id_client,
-                duration,
-            });
+                const duration = Date.now() - startTime;
 
-            return reply.status(201).send(client);
-        } catch (error) {
-            const duration = Date.now() - startTime;
-            await logger.error({
-                action: "Criar Cliente",
-                user,
-                user_id: userId,
-                details: `Erro ao criar cliente: ${(error as Error).message}`,
-                ip,
-                resource: "clients",
-                duration,
-            });
-            return reply.status(500).send({ message: "Erro ao criar cliente" });
+                await logger.success({
+                    action: "Criar Cliente",
+                    user,
+                    user_id: userId,
+                    details: `Cliente ${client.name} criado com sucesso. ID: ${client.id_client}`,
+                    ip,
+                    resource: "clients",
+                    resource_id: client.id_client,
+                    duration,
+                });
+
+                return reply.status(201).send(client);
+            } catch (error) {
+                const duration = Date.now() - startTime;
+                await logger.error({
+                    action: "Criar Cliente",
+                    user,
+                    user_id: userId,
+                    details: `Erro ao criar cliente: ${(error as Error).message}`,
+                    ip,
+                    resource: "clients",
+                    duration,
+                });
+                return reply.status(500).send({ message: "Erro ao criar cliente" });
+            }
         }
-    }
     );
 };
