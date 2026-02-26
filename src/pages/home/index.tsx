@@ -14,7 +14,6 @@ import {
   Sparkles,
   Target,
   Award,
-  Heart,
   Star,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
