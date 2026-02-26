@@ -1,11 +1,39 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { clientRoutes } from "@/modules/services/api/clients";
 import { invoiceRoutes } from "@/modules/services/api/invoices";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { EyeIcon, PencilIcon, PlusCircle, Trash2Icon, X } from "lucide-react";
+import { 
+  EyeIcon, 
+  PencilIcon, 
+  Trash2Icon, 
+  X,
+  User,
+  Phone,
+  DollarSign,
+  Calendar,
+  Search,
+  Users,
+  UserPlus,
+  LoaderCircle,
+  CheckCircle2,
+  XCircle,
+  CreditCard,
+  Receipt,
+  AlertCircle,
+  MoreVertical,
+} from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -36,6 +64,7 @@ export const Clientes = () => {
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [clientInvoices, setClientInvoices] = useState<Invoice[]>([]);
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
@@ -48,7 +77,7 @@ export const Clientes = () => {
     setValue,
   } = useForm<ClientForm>();
 
-  const { data: localClients = [] } = useQuery<Client[]>({
+  const { data: localClients = [], isLoading } = useQuery<Client[]>({
     queryKey: ["localClients"],
     queryFn: async () => {
       const response = await clientRoutes.getAll();
@@ -59,7 +88,7 @@ export const Clientes = () => {
 
   const createMutation = useMutation({
     mutationFn: async (data: ClientForm) => {
-      const clientPayload: IClient = {
+      const clientPayload = {
         name: data.name,
         ...(data.telefone?.trim() && { telefone: data.telefone.trim() }),
       };
@@ -124,7 +153,6 @@ export const Clientes = () => {
     try {
       await invoiceRoutes.delete(id);
       toast.success("Dívida eliminada com sucesso!");
-      // Se o modal estiver aberto, atualiza a lista de dívidas do cliente
       if (selectedClient) {
         await loadClientInvoices(selectedClient.id_client);
       }
@@ -136,19 +164,15 @@ export const Clientes = () => {
     }
   };
 
-  // Função para alternar o estado da dívida (PAGAS/NAO_PAGAS)
   const handleToggleApproval = async (invoice: Invoice) => {
     try {
-      // Determina o novo estado com base no estado atual
       const newApproval = invoice.approval === 'PAGAS' ? 'NAO_PAGAS' : 'PAGAS';
       
-      // Atualiza a dívida com o novo estado
       const updatedInvoice = await invoiceRoutes.update(invoice.id_invoice, {
         ...invoice,
         approval: newApproval,
       });
 
-      // Atualiza a lista local de dívidas
       setClientInvoices(prevInvoices => 
         prevInvoices.map(inv => 
           inv.id_invoice === invoice.id_invoice 
@@ -172,12 +196,10 @@ export const Clientes = () => {
     setIsEditModalOpen(true);
   };
 
-  // Função para carregar as dívidas do cliente
   const loadClientInvoices = async (clientId: string) => {
     setIsLoadingInvoices(true);
     try {
       const response = await invoiceRoutes.getById(clientId);
-      // Verifica se a resposta é um array ou se tem uma propriedade invoices
       const invoices = Array.isArray(response) ? response : response.invoices || [];
       setClientInvoices(invoices);
     } catch (error) {
@@ -192,7 +214,6 @@ export const Clientes = () => {
     }
   };
 
-  // Função para abrir o modal de dívidas do cliente específico
   const handleViewInvoices = async (client: Client) => {
     setSelectedClient(client);
     await loadClientInvoices(client.id_client);
@@ -215,283 +236,435 @@ export const Clientes = () => {
     },
   });
 
-  return (
-    <>
-      <header>
-        <Button
-          className="bg-black text-white font-thin flex items-center gap-2"
-          onClick={() => setIsModalOpen(true)}
-        >
-          <PlusCircle className="size-4" />
-          Cadastrar
-        </Button>
-      </header>
+  const filteredClients = localClients?.filter(client => 
+    client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    client.telefone?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
+  const getStatusBadge = (approval: string) => {
+    if (approval === 'PAGAS') {
+      return (
+        <Badge className="bg-green-100 text-green-700 border-0">
+          <CheckCircle2 className="w-3 h-3 mr-1" />
+          Pago
+        </Badge>
+      );
+    }
+    return (
+      <Badge className="bg-red-100 text-red-700 border-0">
+        <XCircle className="w-3 h-3 mr-1" />
+        Não Pago
+      </Badge>
+    );
+  };
+
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map(word => word[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <LoaderCircle className="h-8 w-8 animate-spin text-violet-600" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
+            Clientes
+          </h1>
+          <p className="text-sm text-gray-600 mt-1">
+            Gerencie seus clientes e suas dívidas
+          </p>
+        </div>
+        <Button
+          onClick={() => setIsModalOpen(true)}
+          className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
+        >
+          <UserPlus className="w-4 h-4 mr-2" />
+          Novo Cliente
+        </Button>
+      </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-violet-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-600">Total de Clientes</p>
+                <p className="text-2xl font-bold text-violet-700">{localClients?.length || 0}</p>
+              </div>
+              <div className="p-2 bg-violet-100 rounded-lg">
+                <Users className="w-5 h-5 text-violet-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-green-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-600">Com Dívidas</p>
+                <p className="text-2xl font-bold text-green-700">0</p>
+              </div>
+              <div className="p-2 bg-green-100 rounded-lg">
+                <Receipt className="w-5 h-5 text-green-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-blue-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-600">Com Telefone</p>
+                <p className="text-2xl font-bold text-blue-700">
+                  {localClients?.filter(c => c.telefone && c.telefone !== "0").length || 0}
+                </p>
+              </div>
+              <div className="p-2 bg-blue-100 rounded-lg">
+                <Phone className="w-5 h-5 text-blue-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <Input
+          placeholder="Pesquisar clientes por nome ou telefone..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="pl-10 border-0 shadow-sm bg-white focus-visible:ring-violet-500"
+        />
+      </div>
+
+      {/* Clients Table */}
+      <Card className="border-0 shadow-lg overflow-hidden">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader className="bg-gray-50">
+              <TableRow>
+                <TableHead className="text-xs font-semibold text-gray-600">Cliente</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Telefone</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600 text-right">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredClients?.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={3} className="text-center py-12">
+                    <div className="flex flex-col items-center text-gray-500">
+                      <Users className="w-12 h-12 mb-3 opacity-20" />
+                      <p className="text-sm">Nenhum cliente encontrado</p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredClients?.map((client: Client) => (
+                  <TableRow key={client.id_client} className="hover:bg-gray-50 transition-colors group">
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-full bg-gradient-to-br from-violet-500 to-purple-500 flex items-center justify-center text-white text-xs font-medium">
+                          {getInitials(client.name)}
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm">{client.name}</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Phone className="w-3 h-3 text-gray-400" />
+                        <span className="text-sm text-gray-600">
+                          {client.telefone && client.telefone !== "0" ? client.telefone : "Não tem telefone"}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                        <Button
+                          className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0"
+                          onClick={() => handleEdit(client)}
+                          title="Editar"
+                        >
+                          <PencilIcon className="w-4 h-4 text-yellow-600" />
+                        </Button>
+                        <Button
+                          type="button"
+                          className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
+                          onClick={() => handleDelete(client.id_client)}
+                          title="Eliminar"
+                        >
+                          <Trash2Icon className="w-4 h-4 text-red-600" />
+                        </Button>
+                        <Button
+                          type="button"
+                          className="h-8 w-8 bg-transparent hover:bg-blue-100 shadow-none p-0"
+                          onClick={() => handleViewInvoices(client)}
+                          title="Ver Histórico de Dívidas"
+                        >
+                          <EyeIcon className="w-4 h-4 text-blue-600" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      {/* Modal de Cadastro */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="bg-white w-full max-w-md rounded-lg shadow-xl relative px-6 py-8">
-            <button
-              onClick={() => setIsModalOpen(false)}
-              className="absolute top-3 right-3 text-gray-500 hover:text-black"
-            >
-              <X className="h-5 w-5" />
-            </button>
-            <h2 className="text-center text-lg font-semibold mb-6">
-              Cadastrar Cliente
-            </h2>
-            <form
-              onSubmit={handleSubmit(onSubmit)}
-              className="flex flex-col gap-4"
-            >
-              <input
-                {...register("name", { required: "Nome é obrigatório" })}
-                type="text"
-                placeholder="Nome"
-                className="p-2 border text-sm border-gray-300 rounded-md outline-none w-full"
-              />
-              {errors.name && (
-                <span className="text-red-500">{errors.name.message}</span>
-              )}
-              <input
-                {...register("telefone")}
-                type="tel"
-                placeholder="Telefone (Opcional)"
-                className="p-2 border text-sm border-gray-300 rounded-md outline-none w-full"
-              />
-              <Button
-                type="submit"
-                className="bg-teal-500 hover:bg-teal-700 transition-colors text-white py-2 rounded-md mt-2 cursor-pointer"
-              >
-                {createMutation.isPending ? "Cadastrando..." : "Cadastrar"}
-              </Button>
-            </form>
-          </div>
+          <Card className="w-full max-w-md">
+            <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <UserPlus className="w-5 h-5" />
+                  Cadastrar Cliente
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsModalOpen(false)}
+                  className="text-white hover:bg-white/20"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                    <User className="w-4 h-4 text-violet-600" />
+                    Nome
+                  </label>
+                  <Input
+                    {...register("name", { required: "Nome é obrigatório" })}
+                    placeholder="Digite o nome do cliente"
+                    className="focus-visible:ring-violet-500"
+                  />
+                  {errors.name && (
+                    <p className="text-xs text-red-500">{errors.name.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                    <Phone className="w-4 h-4 text-violet-600" />
+                    Telefone (Opcional)
+                  </label>
+                  <Input
+                    {...register("telefone")}
+                    placeholder="Digite o telefone"
+                    className="focus-visible:ring-violet-500"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsModalOpen(false)}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
+                    disabled={createMutation.isPending}
+                  >
+                    {createMutation.isPending ? "Cadastrando..." : "Cadastrar"}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       )}
 
-      <div className="p-5 mt-3 w-full max-w-4xl mx-auto rounded-md">
-        <div className="p-4 rounded-md">
-          <div className="overflow-x-auto">
-            {localClients?.length === 0 ? (
-              <p className="text-center text-gray-600">
-                Nenhum cliente cadastrado.
-              </p>
-            ) : (
-              <table className="min-w-full divide-y divide-gray-200">
-                <thead>
-                  <tr>
-                    <th className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
-                      Nome
-                    </th>
-                    <th className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
-                      Telefone
-                    </th>
-                    <th className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
-                      Ações
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="bg-white divide-y items-center text-center divide-gray-200">
-                  {localClients?.map((client: Client, index: any) => {
-                    return (
-                      <TableRow key={client.id_client || index}>
-                        <TableCell className="px-3 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {client.name}
-                        </TableCell>
-                        <TableCell className="px-3 whitespace-nowrap text-sm text-gray-500">
-                          {client.telefone !== "0" && client.telefone !== ""
-                            ? client.telefone
-                            : "Não tem telefone"}
-                        </TableCell>
-                        <TableCell className="flex m-auto py-2 text-center justify-center items-center space-x-2">
-                          <Button
-                            className="border-yellow-500 bg-transparent border w-2 shadow-none text-sm"
-                            onClick={() => handleEdit(client)}
-                            title="Editar"
-                          >
-                            <PencilIcon className="size-2 text-yellow-500" />
-                          </Button>
-                          <Button
-                            type="button"
-                            className="border border-red-500 bg-transparent w-2 shadow-none text-sm"
-                            onClick={() => handleDelete(client.id_client)}
-                            title="Eliminar"
-                          >
-                            <Trash2Icon className="size-2 text-red-500" />
-                          </Button>
-                          <Button
-                            type="button"
-                            className="border border-blue-500 bg-transparent w-2 shadow-none text-sm"
-                            onClick={() => handleViewInvoices(client)}
-                            title="Ver Histórico de Compras"
-                          >
-                            <EyeIcon className="size-2 text-blue-500" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-
-            {isModalInvoiceOpen && selectedClient && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-500 bg-opacity-50">
-                <div className="bg-white w-full p-6 rounded-lg shadow-lg max-w-md max-h-[80vh] overflow-y-auto">
-                  <div className="flex justify-between items-center mb-4">
-                    <h2 className="text-lg font-semibold">
-                      Dívidas de {selectedClient.name}
-                    </h2>
-                    <button onClick={() => setIsModalInvoiceOpen(false)}>
-                      <X className="h-5 w-5" />
-                    </button>
-                  </div>
-
-                  <div className="flex flex-col gap-2">
-                    {isLoadingInvoices ? (
-                      <div className="text-center py-4">
-                        <p className="text-gray-500">Carregando dívidas...</p>
-                      </div>
-                    ) : (
-                      <Table className="w-full divide-y divide-gray-200">
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
-                              Preço
-                            </TableHead>
-                            <TableHead className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
-                              Data da Dívida
-                            </TableHead>
-                            <TableHead className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
-                              Estado
-                            </TableHead>
-                            <TableHead className="text-center py-2 text-xs font-medium text-gray-500 tracking-wider">
-                              Ações
-                            </TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody className="divide-y items-center text-center divide-gray-200">
-                          {clientInvoices.length === 0 ? (
-                            <TableRow>
-                              <TableCell colSpan={4} className="text-center py-4 text-gray-500">
-                                Nenhuma dívida encontrada para este cliente
-                              </TableCell>
-                            </TableRow>
-                          ) : (
-                            clientInvoices.map((invoice: Invoice, index: any) => {
-                              return (
-                                <TableRow key={invoice.id_invoice || index}>
-                                  <TableCell className="px-3 text-sm text-gray-500">
-                                    {new Intl.NumberFormat('pt-AO', { 
-                                      style: 'currency', 
-                                      currency: 'AOA' 
-                                    }).format(Number(invoice.price) || 0)}
-                                  </TableCell>
-                                  <TableCell className="px-3 text-sm text-gray-500">
-                                    {new Date(invoice.date).toLocaleDateString('pt-PT')}
-                                  </TableCell>
-                                  <TableCell className="px-3 text-sm text-gray-500">
-                                    <span className={`px-2 py-1 rounded-full text-xs ${
-                                      invoice.approval === 'PAGAS' 
-                                        ? 'bg-green-100 text-green-800' 
-                                        : invoice.approval === 'NAO_PAGAS'
-                                        ? 'bg-red-100 text-red-800'
-                                        : 'bg-yellow-100 text-yellow-800'
-                                    }`}>
-                                      {invoice.approval === 'PAGAS' ? 'Pago' : 'Não Pago'}
-                                    </span>
-                                  </TableCell>
-                                  <TableCell className="flex m-auto gap-4 py-2 text-center justify-center items-center space-x-2">
-                                    <Switch
-                                      checked={invoice.approval === 'PAGAS'}
-                                      onCheckedChange={() => handleToggleApproval(invoice)}
-                                      className={invoice.approval === 'PAGAS' ? 'bg-green-500' : 'bg-red-500'}
-                                    />
-                                    <Button
-                                      type="button"
-                                      className="border border-red-500 bg-transparent w-2 shadow-none text-sm"
-                                      onClick={() => handleDeleteInvoice(invoice.id_invoice)}
-                                      title="Eliminar"
-                                    >
-                                      <Trash2Icon className="size-2 text-red-500" />
-                                    </Button>
-                                  </TableCell>
-                                </TableRow>
-                              );
-                            })
-                          )}
-                        </TableBody>
-                      </Table>
-                    )}
-                  </div>
-                </div>
+      {/* Modal de Dívidas */}
+      {isModalInvoiceOpen && selectedClient && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <Card className="w-full max-w-2xl max-h-[80vh] overflow-y-auto">
+            <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white sticky top-0 z-10">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <Receipt className="w-5 h-5" />
+                  Dívidas de {selectedClient.name}
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsModalInvoiceOpen(false)}
+                  className="text-white hover:bg-white/20"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
               </div>
-            )}
-
-            {isEditModalOpen && (
-              <div className="fixed inset-0 flex items-center justify-center bg-gray-500 bg-opacity-50">
-                <div className="bg-white p-6 rounded-lg shadow-lg w-11/12 max-w-md">
-                  <h2 className="text-lg font-semibold mb-4">Editar Cliente</h2>
-                  <form onSubmit={handleSubmit(onSubmit)}>
-                    <div className="mb-4">
-                      <label
-                        htmlFor="editName"
-                        className="block text-sm font-medium text-gray-700"
-                      >
-                        Nome
-                      </label>
-                      <Input
-                        id="editName"
-                        {...register("name")}
-                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                      />
-                      {errors.name && (
-                        <p className="text-red-500 text-sm">
-                          {errors.name.message}
-                        </p>
-                      )}
-                    </div>
-                    <div className="mb-4">
-                      <label
-                        htmlFor="editTelefone"
-                        className="block text-sm font-medium text-gray-700"
-                      >
-                        Telefone
-                      </label>
-                      <Input
-                        id="editTelefone"
-                        type="text"
-                        {...register("telefone")}
-                        className="mt-1 block w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm"
-                      />
-                      {errors.telefone && (
-                        <p className="text-red-500 text-sm">
-                          {errors.telefone.message}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex justify-end space-x-2">
-                      <Button
-                        type="button"
-                        onClick={() => setIsEditModalOpen(false)}
-                        className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-gray-500 hover:bg-gray-600"
-                      >
-                        Cancelar
-                      </Button>
-                      <Button
-                        type="submit"
-                        className="inline-flex justify-center py-2 px-4 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-blue-500 hover:bg-blue-600"
-                      >
-                        {handleSaveEdit.isPending ? "Salvando..." : "Salvar"}
-                      </Button>
-                    </div>
-                  </form>
+            </CardHeader>
+            <CardContent className="p-6">
+              {isLoadingInvoices ? (
+                <div className="flex items-center justify-center py-8">
+                  <LoaderCircle className="h-8 w-8 animate-spin text-violet-600" />
                 </div>
-              </div>
-            )}
-          </div>
+              ) : clientInvoices.length === 0 ? (
+                <div className="text-center py-8">
+                  <div className="inline-flex p-4 bg-gray-100 rounded-full mb-4">
+                    <Receipt className="w-12 h-12 text-gray-400" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                    Nenhuma dívida encontrada
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Este cliente não possui dívidas registradas
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {clientInvoices.map((invoice: Invoice) => (
+                    <Card key={invoice.id_invoice} className="border border-gray-200">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-2">
+                            <div className="p-1.5 bg-violet-100 rounded">
+                              <DollarSign className="w-4 h-4 text-violet-600" />
+                            </div>
+                            <span className="font-medium">
+                              {new Intl.NumberFormat('pt-AO', { 
+                                style: 'currency', 
+                                currency: 'AOA' 
+                              }).format(Number(invoice.price) || 0)}
+                            </span>
+                          </div>
+                          {getStatusBadge(invoice.approval)}
+                        </div>
+                        
+                        <div className="flex items-center justify-between text-sm">
+                          <div className="flex items-center gap-2 text-gray-600">
+                            <Calendar className="w-3 h-3" />
+                            {new Date(invoice.date).toLocaleDateString('pt-PT')}
+                          </div>
+                          
+                          <div className="flex items-center gap-2">
+                            <Switch
+                              checked={invoice.approval === 'PAGAS'}
+                              onCheckedChange={() => handleToggleApproval(invoice)}
+                              className={invoice.approval === 'PAGAS' ? 'bg-green-500' : 'bg-red-500'}
+                            />
+                            <Button
+                              type="button"
+                              className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
+                              onClick={() => handleDeleteInvoice(invoice.id_invoice)}
+                              title="Eliminar dívida"
+                            >
+                              <Trash2Icon className="w-4 h-4 text-red-600" />
+                            </Button>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
-      </div>
-    </>
+      )}
+
+      {/* Modal de Edição */}
+      {isEditModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <Card className="w-full max-w-md">
+            <CardHeader className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <PencilIcon className="w-5 h-5" />
+                  Editar Cliente
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setIsEditModalOpen(false);
+                    setClientToEdit(null);
+                  }}
+                  className="text-white hover:bg-white/20"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                    <User className="w-4 h-4 text-yellow-600" />
+                    Nome
+                  </label>
+                  <Input
+                    {...register("name")}
+                    className="focus-visible:ring-yellow-500"
+                  />
+                  {errors.name && (
+                    <p className="text-xs text-red-500">{errors.name.message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                    <Phone className="w-4 h-4 text-yellow-600" />
+                    Telefone
+                  </label>
+                  <Input
+                    {...register("telefone")}
+                    className="focus-visible:ring-yellow-500"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setIsEditModalOpen(false);
+                      setClientToEdit(null);
+                    }}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600"
+                    disabled={editMutation.isPending}
+                  >
+                    {editMutation.isPending ? "Salvando..." : "Salvar Alterações"}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
   );
 };
