@@ -38,7 +38,7 @@ import {
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { format, subDays, startOfDay, endOfDay } from "date-fns";
-import { ptBR } from "date-fns/locale";
+
 
 export const Relatorios = () => {
   const printRef = useRef<HTMLDivElement>(null);
@@ -345,7 +345,7 @@ export const Relatorios = () => {
                     </TableHeader>
                     <TableBody>
                       {group
-                        .filter(p => p.name_product.toLowerCase().includes(searchTerm.toLowerCase()))
+                        .filter(p => p?.name_product?.toLowerCase().includes(searchTerm.toLowerCase()))
                         .map((p) => (
                           <TableRow key={p.id_product} className="hover:bg-gray-50 transition-colors">
                             <TableCell>
