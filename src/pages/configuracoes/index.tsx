@@ -29,14 +29,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -67,12 +59,6 @@ import {
   Download,
   RefreshCw,
   Save,
-  Trash2,
-  PlusCircle,
-  PencilIcon,
-  X,
-  CheckCircle2,
-  AlertCircle,
   LoaderCircle,
   Server,
   Cloud,
@@ -550,7 +536,7 @@ export const Configuracoes = () => {
     }
   };
 
-  const handleManualBackup = async (options: any) => {
+  const handleManualBackup = async () => {
     try {
       toast.loading("Iniciando backup manual...");
       await new Promise(resolve => setTimeout(resolve, 3000));
