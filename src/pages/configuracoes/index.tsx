@@ -37,7 +37,6 @@ import {
   HardDrive,
   Palette,
   FileText,
-  Printer,
   Users,
   Building,
   MapPin,
