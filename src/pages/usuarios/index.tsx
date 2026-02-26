@@ -37,7 +37,6 @@ import {
   Trash2Icon,
   Search,
   UserPlus,
-  Mail,
   Phone,
   Calendar,
   Shield,
