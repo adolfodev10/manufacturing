@@ -39,7 +39,6 @@ import {
   FileText,
   Users,
   Building,
-  MapPin,
   Phone,
   AtSign,
   Lock,
