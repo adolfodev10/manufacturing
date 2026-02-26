@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import type { IProduct } from "@/interfaces/routes/product";
 import { cn } from "@/lib/utils";
 import { clientRoutes } from "@/modules/services/api/clients";
 import { productRoutes } from "@/modules/services/api/product";
