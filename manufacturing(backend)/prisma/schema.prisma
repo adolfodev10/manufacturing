@@ -4,6 +4,7 @@ generator client {
 
 datasource db {
     provider = "mysql"
+    url      = env("DATABASE_URL")
 }
 
 model Users {
@@ -29,6 +30,28 @@ model AvatarImagesArchive {
     user       Users    @relation("UserToAvatarImages", fields: [user_id], references: [id_user], onDelete: Cascade)
 
     @@map("AvatarImagesHistoric")
+}
+
+model Logs {
+    id        String   @id @default(uuid())
+    timestamp DateTime @default(now())
+    level     String
+    action    String
+    user      String
+    user_id  String?
+    details   String    @db.Text
+    ip       String?
+    resource  String
+    resource_id String?
+    old_value Json?
+    new_value Json?
+    duration  Int?
+
+
+    created_at DateTime @default(now())
+    updated_at DateTime @updatedAt
+
+    @@map("logs")
 }
 
 model Products {

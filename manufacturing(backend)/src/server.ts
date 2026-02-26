@@ -31,6 +31,12 @@ import { CreateVenda } from "./routes/Venda/create";
 import { DeleteInvoice } from "./routes/Invoices/delete";
 import { GetInvoicesByClientId } from "./routes/Invoices/getById";
 import { UpdateInvoice } from "./routes/Invoices/update";
+import { CreateLog } from "./routes/Logs/create";
+import { GetLogs } from "./routes/Logs/get";
+import { GetLogById } from "./routes/Logs/getById";
+import { ClearLogs } from "./routes/Logs/clear";
+import { DeleteLog } from "./routes/Logs/delete";
+import { GetLogsStats } from "./routes/Logs/stats";
 // import { GetUserByFuncao } from "./routes/User/getUserByFuncao";
 
 const app = fastify;
@@ -123,6 +129,14 @@ app.register(GetAllInvoice);
 app.register(DeleteInvoice);
 app.register(GetInvoicesByClientId);
 app.register(UpdateInvoice);
+
+//Logs 
+app.register(CreateLog);
+app.register(GetLogs);
+app.register(GetLogById);
+app.register(ClearLogs);
+app.register(DeleteLog);
+app.register(GetLogsStats);
 
 
 
