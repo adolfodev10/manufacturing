@@ -43,8 +43,6 @@ import {
   User,
   Box,
   Receipt,
-  Percent,
-  Calculator,
   PlusCircle,
   MinusCircle,
   X,
