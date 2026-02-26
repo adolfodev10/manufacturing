@@ -33,8 +33,6 @@ import {
   CreditCard,
   Users,
   Calendar,
-  Clock,
-  AlertCircle,
   CheckCircle2,
   XCircle,
   Printer,
