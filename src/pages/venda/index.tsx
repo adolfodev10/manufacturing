@@ -72,7 +72,7 @@ export const Vendas = () => {
     "CACHE" | "TPA" | "MULTICAIXA_EXPRESS" | null
   >(null);
 
-  const { data: clients = [], isLoading: loadingClients } = useQuery({
+  const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => clientRoutes.getAll(),
   });
