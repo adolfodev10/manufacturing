@@ -1,119 +1,12 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  TrendingUp,
-  TrendingDown,
-  Users,
-  DollarSign,
-  MoreHorizontal,
-  Download,
-  RefreshCw,
-  ChevronRight,
-  CreditCard,
-  Banknote,
-  Wallet,
-  PieChart,
-  BarChart3,
-  LineChart,
-  Activity,
-  Zap,
-  Target,
-  Award,
-  UserPlus,
-  ReceiptText,
-  Home,
-  Settings,
-  LogOut,
-  Bell,
-  Search,
-  Filter,
-  Grid3x3,
-  List,
-  Sparkles,
-  Rocket,
-  Shield,
-  Globe,
-  Github,
-  Twitter,
-  Linkedin,
-  Instagram,
-  Facebook,
-  Youtube,
-  Twitch,
-  Disc,
-  Music,
-  Video,
-  Image,
-  Camera,
-  Mic,
-  Headphones,
-  Speaker,
-  Smartphone,
-  Tablet,
-  Laptop,
-  Monitor,
-  Printer,
-  Keyboard,
-  Mouse,
-  HardDrive,
-  Cpu,
-  MemoryStick,
-  BatteryCharging,
-  BatteryMedium,
-  BatteryLow,
-  BatteryWarning,
-  Wifi,
-  WifiOff,
-  Bluetooth,
-  BluetoothConnected,
-  BluetoothOff,
-  BluetoothSearching,
-  Volume1,
-  Volume2,
-  VolumeX,
-  Volume,
-  Maximize2,
-  Minimize2,
-  Sun,
-  Moon,
-  Sunrise,
-  Sunset,
-  Cloud,
-  CloudRain,
-  CloudSnow,
-  CloudLightning,
-  CloudDrizzle,
-  CloudFog,
-  CloudOff,
-  Wind,
-  Thermometer,
-  Droplets,
-  Waves,
-  Umbrella,
-  UmbrellaOff,
-  Leaf,
-  Flower2,
-  TreePine,
-  TreeDeciduous,
-  Mountain,
-  Sunrise as SunriseIcon,
-  Sunset as SunsetIcon,
-  CloudSun,
-  CloudMoon,
-  CloudSunRain,
-  CloudMoonRain,
-} from "lucide-react";
-import { format, subDays, subMonths, startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
+import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Progress } from "@/components/ui/progress";
-import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   DropdownMenu,
@@ -137,33 +30,34 @@ import { toast } from "sonner";
 import { clientRoutes } from "@/modules/services/api/clients";
 import { invoiceRoutes } from "@/modules/services/api/invoices";
 import { userRoutes } from "@/modules/services/api/user";
+import { Activity, Award, BarChart3, Bell, ChevronRight, CreditCard, DollarSign, Download, MoreHorizontal, PieChart, ReceiptText, RefreshCw, Settings, Target, TrendingDown, TrendingUp, UserPlus, Users, Wallet } from "lucide-react";
 
 // Componentes de gráficos (simplificados para não usar recharts)
-const SimpleBarChart = ({ data, color = "#8b5cf6" }: { data: any[]; color?: string }) => {
-  const maxValue = Math.max(...data.map(d => d.value));
+// const SimpleBarChart = ({ data, color = "#8b5cf6" }: { data: any[]; color?: string }) => {
+//   const maxValue = Math.max(...data.map(d => d.value));
   
-  return (
-    <div className="space-y-2">
-      {data.map((item, index) => (
-        <div key={index} className="space-y-1">
-          <div className="flex justify-between text-xs">
-            <span className="text-gray-600">{item.name}</span>
-            <span className="font-medium">{item.value}</span>
-          </div>
-          <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-            <div 
-              className="h-full rounded-full transition-all duration-500 ease-out"
-              style={{ 
-                width: `${(item.value / maxValue) * 100}%`,
-                backgroundColor: color 
-              }}
-            />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-};
+//   return (
+//     <div className="space-y-2">
+//       {data.map((item, index) => (
+//         <div key={index} className="space-y-1">
+//           <div className="flex justify-between text-xs">
+//             <span className="text-gray-600">{item.name}</span>
+//             <span className="font-medium">{item.value}</span>
+//           </div>
+//           <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
+//             <div 
+//               className="h-full rounded-full transition-all duration-500 ease-out"
+//               style={{ 
+//                 width: `${(item.value / maxValue) * 100}%`,
+//                 backgroundColor: color 
+//               }}
+//             />
+//           </div>
+//         </div>
+//       ))}
+//     </div>
+//   );
+// };
 
 const SimpleLineChart = ({ data, color = "#8b5cf6" }: { data: any[]; color?: string }) => {
   const maxValue = Math.max(...data.map(d => d.value));
