@@ -34,7 +34,6 @@ import {
   EyeOff,
   LoaderCircle,
   PencilIcon,
-  PlusCircleIcon,
   Trash2Icon,
   Search,
   UserPlus,
