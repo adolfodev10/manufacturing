@@ -51,8 +51,6 @@ import {
   Layers,
   Archive,
   Box,
-  ShoppingBag,
-  TrendingUp,
   TrendingDown,
   Sparkles,
 } from "lucide-react";
