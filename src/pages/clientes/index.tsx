@@ -217,21 +217,21 @@ export const Clientes = () => {
     setIsModalInvoiceOpen(true);
   };
 
-  const handleSaveEdit = useMutation({
-    mutationFn: async (client: Client) => {
-      const { id_client, ...data } = client;
-      return await clientRoutes.updateClient(id_client, data);
-    },
-    onSuccess: async () => {
-      toast.success("Cliente editado com sucesso!");
-      await queryClient.invalidateQueries();
-      setIsEditModalOpen(false);
-    },
-    onError: (error) => {
-      console.error("Erro: ", error);
-      toast.error("Erro ao editar Cliente");
-    },
-  });
+  // const handleSaveEdit = useMutation({
+  //   mutationFn: async (client: Client) => {
+  //     const { id_client, ...data } = client;
+  //     return await clientRoutes.updateClient(id_client, data);
+  //   },
+  //   onSuccess: async () => {
+  //     toast.success("Cliente editado com sucesso!");
+  //     await queryClient.invalidateQueries();
+  //     setIsEditModalOpen(false);
+  //   },
+  //   onError: (error) => {
+  //     console.error("Erro: ", error);
+  //     toast.error("Erro ao editar Cliente");
+  //   },
+  // });
 
   const filteredClients = localClients?.filter(client => 
     client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
