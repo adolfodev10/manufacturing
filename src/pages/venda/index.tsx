@@ -47,8 +47,6 @@ import {
   MinusCircle,
   X,
   Check,
-  AlertTriangle,
-  Info,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
