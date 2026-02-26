@@ -23,9 +23,6 @@ import {
   BarChart3,
   Search,
   LoaderCircle,
-  AlertCircle,
-  CheckCircle2,
-  XCircle,
   ShoppingBag,
   Sparkles,
 } from "lucide-react";
