@@ -24,6 +24,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent} from "@/components/ui/card";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { userRoutes } from "@/modules/services/api/user";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -33,6 +36,16 @@ import {
   PencilIcon,
   PlusCircleIcon,
   Trash2Icon,
+  Search,
+  UserPlus,
+  Mail,
+  Phone,
+  Calendar,
+  Shield,
+  UserCog,
+  MoreVertical,
+  CheckCircle2,
+  XCircle,
 } from "lucide-react";
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -116,7 +129,9 @@ export const Usuarios = () => {
 
   if (isLoading) {
     return (
-      <LoaderCircle className="m-auto animate-spin flex items-center text-black size-11" />
+      <div className="flex items-center justify-center h-64">
+        <LoaderCircle className="h-8 w-8 animate-spin text-violet-600" />
+      </div>
     );
   }
 
@@ -233,151 +248,306 @@ export const Usuarios = () => {
     }
   };
 
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map(word => word[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const getStatusBadge = (status: string) => {
+    if (status === "ACTIVO") {
+      return (
+        <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0">
+          <CheckCircle2 className="w-3 h-3 mr-1" />
+          Ativo
+        </Badge>
+      );
+    }
+    return (
+      <Badge className="bg-gray-100 text-gray-700 hover:bg-gray-100 border-0">
+        <XCircle className="w-3 h-3 mr-1" />
+        Inativo
+      </Badge>
+    );
+  };
+
+  const getRoleBadge = (role: string) => {
+    if (role === "ADMINISTRADOR") {
+      return (
+        <Badge className="bg-violet-100 text-violet-700 hover:bg-violet-100 border-0">
+          <Shield className="w-3 h-3 mr-1" />
+          Admin
+        </Badge>
+      );
+    }
+    return (
+      <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-0">
+        <UserCog className="w-3 h-3 mr-1" />
+        Operador
+      </Badge>
+    );
+  };
+
   return (
-    <>
-      <div className="flex flex-col w-full">
-        <div className="items-center flex justify-between gap-3">
-          <Input
-            placeholder="Pesquisar Usuários"
-            value={search}
-            onChange={handleSearchChange}
-          />
-          <Button
-            onClick={handleAddUser}
-            className="bg-black text-white text-sm font-thin"
-          >
-            <PlusCircleIcon className="mr-1" />
-            Adicionar Usuário
-          </Button>
+    <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
+            Usuários
+          </h1>
+          <p className="text-sm text-gray-600 mt-1">
+            Gerencie os usuários do sistema
+          </p>
         </div>
-
-        <Table className="py-4 my-4 overflow-x-auto w-full">
-          <TableHeader>
-            <TableRow className="text-xs">
-              <TableHead>Nome</TableHead>
-              <TableHead>Email</TableHead>
-              <TableHead>Telefone</TableHead>
-              <TableHead>Senha</TableHead>
-              <TableHead>Nascimento</TableHead>
-              <TableHead>Função</TableHead>
-              <TableHead>...</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredUsers.map((user: any) => (
-              <TableRow key={user.id_user ?? user.id} className="text-xs">
-                <TableCell>{user.name}</TableCell>
-                <TableCell>{user.email}</TableCell>
-                <TableCell>{user.phone_number}</TableCell>
-                <TableCell className="flex items-center gap-2">
-                  <p className="truncate max-w-[100px]">
-                    {visiblePasswords[user.id || user.id_user]
-                      ? user.senha
-                      : "********"}
-                  </p>
-                  <Button
-                    onClick={() =>
-                      togglePasswordVisibility(user.id || user.id_user)
-                    }
-                    className="w-6 bg-transparent shadow-none h-6 p-0"
-                  >
-                    {visiblePasswords[user.id ?? user.id_user] ? (
-                      <Eye className="size-4 text-gray-700" />
-                    ) : (
-                      <EyeOff className="size-4 text-gray-700" />
-                    )}
-                  </Button>
-                </TableCell>
-
-                <TableCell>
-                  {user.born
-                    ? user.born.split("T")[0].split("-").reverse().join("/")
-                    : "-"}
-                </TableCell>
-                <TableCell>{user.role}</TableCell>
-                <TableCell className="flex gap-2 justify-center m-auto items-center">
-                  <Button
-                    onClick={() =>
-                      handleEditUser({
-                        id: user.id ?? user?.id_user,
-                        name: user.name,
-                        email: user.email,
-                        born: user.born,
-                        telefone: user.phone_number,
-                        role: user.role,
-                        status: user.user_status,
-                      })
-                    }
-                    className="items-center bg-transparent border border-yellow-700 shadow-none p-1"
-                    title="Editar"
-                  >
-                    <PencilIcon className="w-4 h-4 text-yellow-700" />
-                  </Button>
-                  <Button
-                    onClick={() => handleDelete(user.id ?? user.id_user)}
-                    className="items-center bg-transparent border border-red-700 shadow-none p-1"
-                    title="Eliminar"
-                  >
-                    <Trash2Icon className="w-4 h-4 text-red-700" />
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <Button
+          onClick={handleAddUser}
+          className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
+        >
+          <UserPlus className="w-4 h-4 mr-2" />
+          Novo Usuário
+        </Button>
       </div>
+
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-violet-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-600">Total de Usuários</p>
+                <p className="text-2xl font-bold text-violet-700">{users?.length || 0}</p>
+              </div>
+              <div className="p-2 bg-violet-100 rounded-lg">
+                <UserCog className="w-5 h-5 text-violet-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-green-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-600">Usuários Ativos</p>
+                <p className="text-2xl font-bold text-green-700">
+                  {users?.filter((u: any) => u.user_status === "ACTIVO").length || 0}
+                </p>
+              </div>
+              <div className="p-2 bg-green-100 rounded-lg">
+                <CheckCircle2 className="w-5 h-5 text-green-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-blue-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-gray-600">Administradores</p>
+                <p className="text-2xl font-bold text-blue-700">
+                  {users?.filter((u: any) => u.role === "ADMINISTRADOR").length || 0}
+                </p>
+              </div>
+              <div className="p-2 bg-blue-100 rounded-lg">
+                <Shield className="w-5 h-5 text-blue-600" />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <Input
+          placeholder="Pesquisar por nome, email ou telefone..."
+          value={search}
+          onChange={handleSearchChange}
+          className="pl-10 border-0 shadow-sm bg-white focus-visible:ring-violet-500"
+        />
+      </div>
+
+      {/* Users Table */}
+      <Card className="border-0 shadow-lg overflow-hidden">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader className="bg-gray-50">
+              <TableRow>
+                <TableHead className="text-xs font-semibold text-gray-600">Usuário</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Contato</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Função</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Status</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Nascimento</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Senha</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600 text-right">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredUsers.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-12">
+                    <div className="flex flex-col items-center text-gray-500">
+                      <UserCog className="w-12 h-12 mb-3 opacity-20" />
+                      <p className="text-sm">Nenhum usuário encontrado</p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredUsers.map((user: any) => (
+                  <TableRow key={user.id_user ?? user.id} className="hover:bg-gray-50 transition-colors group">
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <Avatar className="h-8 w-8 bg-gradient-to-br from-violet-500 to-purple-500">
+                          <AvatarFallback className="text-white text-xs">
+                            {getInitials(user.name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="font-medium text-sm">{user.name}</p>
+                          <p className="text-xs text-gray-500">{user.email}</p>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-1 text-xs text-gray-600">
+                          <Phone className="w-3 h-3" />
+                          {user.phone_number || "-"}
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {getRoleBadge(user.role)}
+                    </TableCell>
+                    <TableCell>
+                      {getStatusBadge(user.user_status)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1 text-sm text-gray-600">
+                        <Calendar className="w-3 h-3" />
+                        {user.born
+                          ? new Date(user.born).toLocaleDateString('pt-PT')
+                          : "-"}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <code className="text-xs bg-gray-100 px-2 py-1 rounded font-mono">
+                          {visiblePasswords[user.id || user.id_user]
+                            ? user.senha
+                            : "********"}
+                        </code>
+                        <Button
+                          onClick={() =>
+                            togglePasswordVisibility(user.id || user.id_user)
+                          }
+                          className="w-6 h-6 bg-transparent hover:bg-gray-100 shadow-none p-0"
+                        >
+                          {visiblePasswords[user.id ?? user.id_user] ? (
+                            <Eye className="w-3 h-3 text-gray-600" />
+                          ) : (
+                            <EyeOff className="w-3 h-3 text-gray-600" />
+                          )}
+                        </Button>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                        <Button
+                          onClick={() =>
+                            handleEditUser({
+                              id: user.id ?? user?.id_user,
+                              name: user.name,
+                              email: user.email,
+                              born: user.born,
+                              telefone: user.phone_number,
+                              role: user.role,
+                              status: user.user_status,
+                            })
+                          }
+                          className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0"
+                          title="Editar"
+                        >
+                          <PencilIcon className="w-4 h-4 text-yellow-600" />
+                        </Button>
+                        <Button
+                          onClick={() => handleDelete(user.id ?? user.id_user)}
+                          className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
+                          title="Eliminar"
+                        >
+                          <Trash2Icon className="w-4 h-4 text-red-600" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
       {/* MODAL EDITAR */}
       <AlertDialog
         open={isEditModalUserOpen}
         onOpenChange={setIsEditModalUserOpen}
       >
-        <AlertDialogContent className="w-[80%] max-w-lg">
+        <AlertDialogContent className="max-w-lg">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl">
+            <AlertDialogTitle className="text-xl flex items-center gap-2">
+              <PencilIcon className="w-5 h-5 text-yellow-600" />
               Editar Usuário
             </AlertDialogTitle>
           </AlertDialogHeader>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Nome</Label>
+          <div className="grid grid-cols-2 gap-4 py-4">
+            <div className="space-y-2">
+              <Label className="text-xs font-medium">Nome</Label>
               <Input
                 value={editedName}
                 onChange={(e) => setEditedName(e.target.value)}
+                className="focus-visible:ring-violet-500"
               />
             </div>
-            <div>
-              <Label>Email</Label>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium">Email</Label>
               <Input
                 type="email"
                 value={editedEmail}
                 onChange={(e) => setEditedEmail(e.target.value)}
+                className="focus-visible:ring-violet-500"
               />
             </div>
-            <div>
-              <Label>Telefone</Label>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium">Telefone</Label>
               <Input
                 value={editedTelefone}
                 onChange={(e) => setEditedTelefone(e.target.value)}
+                className="focus-visible:ring-violet-500"
               />
             </div>
-            <div>
-              <Label>Data de Nascimento</Label>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium">Nascimento</Label>
               <Input
                 type="date"
                 value={editedBorn}
                 onChange={(e) => setEditedBorn(e.target.value)}
+                className="focus-visible:ring-violet-500"
               />
             </div>
-            <div>
-              <Label>Função</Label>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium">Função</Label>
               <Select
-                value={newUser.role}
-                onValueChange={(v) => setNewUser({ ...newUser, role: v as any })}
+                value={editedRole}
+                onValueChange={(v) => setEditedRole(v as any)}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione a função" />
+                <SelectTrigger className="focus:ring-violet-500">
+                  <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
                 <SelectContent>
                   {fetchedAccountTypes?.map((t) => (
@@ -388,14 +558,14 @@ export const Usuarios = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label>Status</Label>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium">Status</Label>
               <Select
                 value={editedStatus}
                 onValueChange={(v) => setEditedStatus(v as any)}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione o status" />
+                <SelectTrigger className="focus:ring-violet-500">
+                  <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ACTIVO">Ativado</SelectItem>
@@ -405,10 +575,10 @@ export const Usuarios = () => {
             </div>
           </div>
 
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <Button onClick={handleSaveEdit} className="bg-black text-white">
-              Salvar
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="hover:bg-gray-100">Cancelar</AlertDialogCancel>
+            <Button onClick={handleSaveEdit} className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700">
+              Salvar Alterações
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -416,62 +586,67 @@ export const Usuarios = () => {
 
       {/* MODAL ADICIONAR */}
       <AlertDialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen}>
-        <AlertDialogContent className="w-[80%] max-w-lg">
+        <AlertDialogContent className="max-w-lg">
           <AlertDialogHeader>
-            <AlertDialogTitle className="text-xl">
+            <AlertDialogTitle className="text-xl flex items-center gap-2">
+              <UserPlus className="w-5 h-5 text-violet-600" />
               Adicionar Usuário
             </AlertDialogTitle>
           </AlertDialogHeader>
 
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label>Nome</Label>
+          <div className="grid grid-cols-2 gap-4 py-4">
+            <div className="space-y-2">
+              <Label className="text-xs font-medium">Nome</Label>
               <Input
                 value={newUser.name}
                 onChange={(e) =>
                   setNewUser({ ...newUser, name: e.target.value })
                 }
+                className="focus-visible:ring-violet-500"
               />
             </div>
-            <div>
-              <Label>Email</Label>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium">Email</Label>
               <Input
                 type="email"
                 value={newUser.email}
                 onChange={(e) =>
                   setNewUser({ ...newUser, email: e.target.value })
                 }
+                className="focus-visible:ring-violet-500"
               />
             </div>
-            <div>
-              <Label>Telefone</Label>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium">Telefone</Label>
               <Input
                 value={newUser.telefone}
                 onChange={(e) =>
                   setNewUser({ ...newUser, telefone: e.target.value })
                 }
+                className="focus-visible:ring-violet-500"
               />
             </div>
-            <div>
-              <Label>Data de Nascimento</Label>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium">Nascimento</Label>
               <Input
                 type="date"
                 value={newUser.born}
                 onChange={(e) =>
                   setNewUser({ ...newUser, born: e.target.value })
                 }
+                className="focus-visible:ring-violet-500"
               />
             </div>
-            <div>
-              <Label>Função</Label>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium">Função</Label>
               <Select
                 value={newUser.role}
                 onValueChange={(v) =>
                   setNewUser({ ...newUser, role: v as any })
                 }
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione a função" />
+                <SelectTrigger className="focus:ring-violet-500">
+                  <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
                 <SelectContent>
                   {(Array.isArray(fetchedAccountTypes)
@@ -485,16 +660,16 @@ export const Usuarios = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div>
-              <Label>Estado</Label>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium">Estado</Label>
               <Select
                 value={newUser.user_status}
                 onValueChange={(v) =>
                   setNewUser({ ...newUser, user_status: v as any })
                 }
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecione o estado" />
+                <SelectTrigger className="focus:ring-violet-500">
+                  <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ACTIVO">Ativado</SelectItem>
@@ -504,7 +679,7 @@ export const Usuarios = () => {
             </div>
           </div>
 
-          <div className="relative mt-4">
+          <div className="relative">
             <Input
               type={showPassword ? "text" : "password"}
               value={newUser.password}
@@ -512,28 +687,29 @@ export const Usuarios = () => {
                 setNewUser({ ...newUser, password: e.target.value })
               }
               placeholder="Senha"
+              className="pr-10 focus-visible:ring-violet-500"
             />
             <Button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-transparent shadow-none"
+              className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-transparent hover:bg-gray-100 shadow-none p-1 h-auto"
             >
               {showPassword ? (
-                <Eye className="w-5 h-5 text-gray-500" />
+                <EyeOff className="w-4 h-4 text-gray-500" />
               ) : (
-                <EyeOff className="w-5 h-5 text-gray-500" />
+                <Eye className="w-4 h-4 text-gray-500" />
               )}
             </Button>
           </div>
 
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <Button onClick={handleSaveNewUser} className="bg-black text-white">
-              Salvar
+          <AlertDialogFooter className="gap-2 mt-4">
+            <AlertDialogCancel className="hover:bg-gray-100">Cancelar</AlertDialogCancel>
+            <Button onClick={handleSaveNewUser} className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700">
+              Criar Usuário
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </>
+    </div>
   );
 };
