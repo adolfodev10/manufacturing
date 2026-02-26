@@ -8,6 +8,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -17,16 +19,51 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import type { IProduct } from "@/interfaces/routes/product";
-import { cn } from "@/lib/utils";
 import { clientRoutes } from "@/modules/services/api/clients";
 import { productRoutes } from "@/modules/services/api/product";
 import { vendaRoutes } from "@/modules/services/api/vendas";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2Icon } from "lucide-react";
+import { 
+  Trash2Icon, 
+  ShoppingCart,
+  Search,
+  Package,
+  DollarSign,
+  CreditCard,
+  Users,
+  Calendar,
+  Clock,
+  AlertCircle,
+  CheckCircle2,
+  XCircle,
+  Printer,
+  LoaderCircle,
+  TrendingUp,
+  Sparkles,
+  Wallet,
+  Banknote,
+  Smartphone,
+  ArrowRight,
+  ShoppingBag,
+  User,
+  Hash,
+  Tag,
+  Box,
+  Layers,
+  FileText,
+  Receipt,
+  Percent,
+  Calculator,
+  PlusCircle,
+  MinusCircle,
+  X,
+  Check,
+  AlertTriangle,
+  Info,
+} from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-// import { format } from "date-fns";
 
 export const Vendas = () => {
   const user = useAuthStore();
@@ -49,20 +86,20 @@ export const Vendas = () => {
     "CACHE" | "TPA" | "MULTICAIXA_EXPRESS" | null
   >(null);
 
-  const { data: clients = [] } = useQuery({
+  const { data: clients = [], isLoading: loadingClients } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => clientRoutes.getAll(),
   });
 
-  const { data: products = [] } = useQuery({
+  const { data: products = [], isLoading: loadingProducts } = useQuery({
     queryKey: ["produtos-vendidos"],
     queryFn: async () => productRoutes.getAll(),
   });
 
   const paymentMethods = [
-    { value: "CACHE", label: "Dinheiro" },
-    { value: "TPA", label: "TPA" },
-    { value: "MULTICAIXA_EXPRESS", label: "Multicaixa Express" },
+    { value: "CACHE", label: "Dinheiro", icon: <Banknote className="w-4 h-4" /> },
+    { value: "TPA", label: "TPA", icon: <CreditCard className="w-4 h-4" /> },
+    { value: "MULTICAIXA_EXPRESS", label: "Multicaixa Express", icon: <Smartphone className="w-4 h-4" /> },
   ];
 
   const toggleProduct = (p: IProduct, checked: boolean) => {
@@ -83,7 +120,7 @@ export const Vendas = () => {
   const deleteProduct = async (id: string) => {
     try {
       await productRoutes.deleteProduct(id);
-      toast.success("Produto excluído com sucesso!");
+      toast.success("Produto excluído com sucesso!");
       queryClient.invalidateQueries();
     } catch {
       toast.error("Erro ao excluir produto!");
@@ -111,7 +148,7 @@ export const Vendas = () => {
   ) => {
     const availableQty = Number(product.quantity);
     if (quantity <= 0 || quantity > availableQty) {
-      toast.error("Quantidade inválida ou insuficiente!");
+      toast.error("Quantidade inválida ou insuficiente!");
       return;
     }
     try {
@@ -156,7 +193,7 @@ export const Vendas = () => {
       const qty = saleQuantities[p.id_product] || 0;
       const available = Number(p.quantity);
       if (qty < 1 || qty > available)
-        return toast.error("Quantidade inválida ou insuficiente!");
+        return toast.error("Quantidade inválida ou insuficiente!");
     }
     for (let p of selectedProducts) {
       const qty = saleQuantities[p.id_product] || 0;
@@ -443,338 +480,516 @@ export const Vendas = () => {
     )
     ?.filter((product: IProduct) => Number(product.quantity) > 0);
 
+  if (loadingProducts) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <LoaderCircle className="h-8 w-8 animate-spin text-violet-600" />
+      </div>
+    );
+  }
+
   if (!products?.length) {
     return (
-      <div className="p-4 w-full">
-        <p className="text-center text-sm text-red-500">
-          Nenhum produto encontrado.
+      <div className="p-8 text-center">
+        <div className="inline-flex p-4 bg-gray-100 rounded-full mb-4">
+          <Package className="w-12 h-12 text-gray-400" />
+        </div>
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">
+          Nenhum produto disponível
+        </h3>
+        <p className="text-sm text-gray-500">
+          Adicione produtos ao estoque para começar a vender
         </p>
       </div>
     );
   }
 
   const isAnySwitchChecked = selectedProducts.length > 0;
+  const totalValue = selectedProducts.reduce((sum, p) => {
+    const qty = saleQuantities[p.id_product] || 0;
+    const price = parseFloat(p.price || "0");
+    return sum + price * qty;
+  }, 0);
+  const totalWithIVA = totalValue * 1.14;
 
   return (
-    <div className="bg-white w-full max-w-screen overflow-x-auto p-4 rounded-lg mb-6">
-      <div className="flex   md:flex-row md:justify-between md:items-center gap-4 mb-4">
-        <Input
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Pesquisar Produtos"
-        />
-
+    <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
+            Vendas
+          </h1>
+          <p className="text-sm text-gray-600 mt-1">
+            Gerencie as vendas e realize transações
+          </p>
+        </div>
         {isAnySwitchChecked && (
           <Button
-            className="bg-black text-white"
             onClick={() => setIsModalOpen(true)}
+            className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg shadow-green-200"
           >
-            Vender
+            <ShoppingCart className="w-4 h-4 mr-2" />
+            Finalizar Venda ({selectedProducts.length} produtos)
           </Button>
         )}
       </div>
 
-      <div className="overflow-x-auto">
-        <Table className="min-w-[800px] w-full divide-y divide-gray-200">
-          <TableHeader>
-            <TableRow className="text-center text-xs sm:text-sm">
-              <TableHead className="py-2">Nome</TableHead>
-              <TableHead className="py-2">Preço</TableHead>
-              <TableHead className="py-2">Quantidade</TableHead>
-              <TableHead className="py-2">Categoria</TableHead>
-              <TableHead className="py-2">Criação</TableHead>
-              <TableHead className="py-2">Validade</TableHead>
-              <TableHead className="py-2">Estado</TableHead>
-              <TableHead className="py-2">Acções</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody className="bg-white divide-y divide-gray-200">
-            {filteredProducts?.map((e: IProduct) => {
-              const checked = selectedProducts.some(
-                (x) => x.id_product === e.id_product
-              );
-              const validateDate = new Date(e.date_validate);
-              const today = new Date();
-              const isExpired = validateDate < today;
-              return (
-                <TableRow
-                  key={e.id_product}
-                  className="text-center text-xs sm:text-sm"
-                >
-                  <TableCell className="px-2 py-1">{e.name_product}</TableCell>
-                  <TableCell>{e.price + " Kz"}</TableCell>
-                  <TableCell>{e.quantity}</TableCell>
-                  <TableCell>{e.category || "Sem categoria"}</TableCell>
-                  <TableCell>
-                    {new Date(e.created_at)
-                      .toLocaleString("PT-pt")
-                      ?.slice(0, 10)}
-                  </TableCell>
-                  <TableCell>
-                    {new Date(e.date_validate)
-                      .toLocaleString("PT-pt")
-                      ?.slice(0, 10)}
-                  </TableCell>
-                  <TableCell>
-                    <span
-                      className={cn(
-                        "px-2 py-1 rounded-md text-xs",
-                        isExpired
-                          ? "border border-red-500 text-red-600"
-                          : "border border-yellow-600 text-yellow-600"
-                      )}
-                    >
-                      {isExpired ? "Expirou" : "A Prazo"}
-                    </span>
-                  </TableCell>
-                  <TableCell className="flex justify-center items-center space-x-2 py-2">
-                    {isExpired ? (
-                      <button
-                        onClick={() => deleteProduct(e.id_product)}
-                        className="border border-red-100 p-2 rounded-md hover:bg-red-200"
-                      >
-                        <Trash2Icon className="text-red-900 size-4" />
-                      </button>
-                    ) : (
-                      <>
-                        <Switch
-                          checked={checked}
-                          onCheckedChange={(checked) =>
-                            toggleProduct(e, checked)
-                          }
-                        />
-                      </>
-                    )}
-                  </TableCell>
-                </TableRow>
-              );
-            })}
-          </TableBody>
-        </Table>
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+        <Input
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Pesquisar produtos por nome..."
+          className="pl-10 border-0 shadow-sm bg-white focus-visible:ring-violet-500"
+        />
       </div>
 
-      {isModalOpen && (
-        <section className="fixed inset-0 z-50 bg-black/50 flex justify-center items-center p-4">
-          <div className="bg-white w-full max-w-md rounded-lg p-4 space-y-3 shadow-lg">
-            <h2 className="text-center text-lg font-semibold">
-              Detalhe da Venda
-            </h2>
-            <label htmlFor="" className="text-gray-800 text-sm">
-              Forma de Pagamento
-            </label>
-            <Select
-              onValueChange={(value) =>
-                setSelectedPayment(
-                  value as "CACHE" | "TPA" | "MULTICAIXA_EXPRESS"
-                )
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione um método de pagamento" />
-              </SelectTrigger>
-              <SelectContent>
-                {paymentMethods?.map((p) => (
-                  <SelectItem key={p.value} value={p.value ?? ""}>
-                    {p.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <label className="text-gray-800 text-sm">Cliente</label>
-            <Select
-              onValueChange={(value) => {
-                const client = clients.find((c: IClient) => c.name === value);
-                if (client) setSelectedClient(client);
-              }}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione um Cliente" />
-              </SelectTrigger>
-              <SelectContent>
-                {clients.map((client: IClient) => (
-                  <SelectItem key={client.id} value={client.name}>
-                    {client.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {selectedProducts.map((p: IProduct) => (
-              <div key={p.id_product} className="space-y-2">
-                <label htmlFor="name" className="text-gray-800 text-sm">
-                  Nome do Produto :
-                </label>
-                <span className="text-gray-800 text-sm font-semibold">
-                  {"  "}
-                  {p.name_product}
-                </span>
-                <br />
-                <label htmlFor="quantity" className="text-gray-800 text-sm">
-                  Quantidade Existente :
-                </label>
-
-                <span>{p.quantity}</span>
-                <br />
-                <label htmlFor="quantity" className="text-gray-800 text-sm">
-                  Quantidade a Vender
-                </label>
-                <Input
-                  type="number"
-                  min={1}
-                  max={Number(p.quantity)}
-                  value={saleQuantities[p.id_product] ?? 1}
-                  className="border border-gray-500"
-                  onChange={(e) =>
-                    handleQuantityChange(p.id_product, Number(e.target.value))
-                  }
-                />
-
-                <hr />
-                <p className="text-gray-400 text-xs">
-                  * Toda venda que é feita, é retirada 14% de IVA!
-                </p>
+      {/* Selected Products Summary */}
+      {isAnySwitchChecked && (
+        <Card className="border-0 shadow-lg bg-gradient-to-r from-violet-600 to-purple-600 text-white">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/20 rounded-lg">
+                  <ShoppingBag className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-sm text-white/80">Produtos selecionados</p>
+                  <p className="text-2xl font-bold">{selectedProducts.length}</p>
+                </div>
               </div>
-            ))}
-
-            <div className="flex gap-2 justify-end mt-4">
-              <Button
-                variant={"secondary"}
-                onClick={() => setIsModalOpen(false)}
-                className="text-xs"
-              >
-                Cancelar
-              </Button>
-
-              <Button
-                className="bg-teal-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white px-2 py-1 rounded-md text-xs"
-                onClick={() => {
-                  const invalid = selectedProducts.some((p) => {
-                    const qty = saleQuantities[p.id_product] || 0;
-                    const available = Number(p.quantity);
-                    return qty < 1 || qty > available;
-                  });
-
-                  if (invalid) {
-                    toast.error("Quantidade inválida ou insuficiente!");
-                    return;
-                  }
-                  setPendingSale({
-                    product: selectedProducts[0],
-                    quantity:
-                      saleQuantities[selectedProducts[0].id_product] || 0,
-                    cliente: selectedClient!,
-                  });
-                  setIsModalOpen(false);
-                  setIsPrinting(true);
-                }}
-              >
-                Confirmar
-              </Button>
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-white/20 rounded-lg">
+                  <DollarSign className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="text-sm text-white/80">Valor total (+IVA)</p>
+                  <p className="text-2xl font-bold">
+                    {totalWithIVA.toLocaleString("pt-PT", {
+                      style: "currency",
+                      currency: "AOA",
+                      maximumFractionDigits: 0,
+                    })}
+                  </p>
+                </div>
+              </div>
             </div>
-          </div>
-        </section>
+          </CardContent>
+        </Card>
       )}
 
-      {isPrinting && pendingSale && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex justify-center items-center">
-          <div className="bg-white p-4 rounded-lg shadow-lg">
-            <h2 className="text-center text-sm">Imprimir Fatura</h2>
-            <p className="text-center text-sm">Deseja imprimir a fatura?</p>
-            <div className="mt-2 flex justify-center items-center space-x-2">
-              <Button
-                onClick={async () => {
-                  printInvoice(
-                    pendingSale.product,
-                    pendingSale.quantity,
-                    pendingSale.cliente
-                  );
-                  await handleSellProduct(
-                    pendingSale.product,
-                    pendingSale.quantity,
-                    pendingSale.cliente
-                  );
-                  setPendingSale(null);
-                  setIsPrinting(true);
-                }}
-                className="bg-teal-600 text-white px-4 py-2 rounded-md"
-              >
-                Imprimir e Confirmar
-              </Button>
+      {/* Products Table */}
+      <Card className="border-0 shadow-lg overflow-hidden">
+        <CardContent className="p-0">
+          <Table>
+            <TableHeader className="bg-gray-50">
+              <TableRow>
+                <TableHead className="text-xs font-semibold text-gray-600">Produto</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Preço</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Qtd</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Categoria</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Validade</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Status</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600 text-right">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredProducts?.map((e: IProduct) => {
+                const checked = selectedProducts.some(
+                  (x) => x.id_product === e.id_product
+                );
+                const validateDate = new Date(e.date_validate);
+                const today = new Date();
+                const isExpired = validateDate < today;
+                return (
+                  <TableRow key={e.id_product} className="hover:bg-gray-50 transition-colors group">
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <div className="p-1.5 bg-violet-100 rounded-lg">
+                          <Box className="w-4 h-4 text-violet-600" />
+                        </div>
+                        <span className="font-medium">{e.name_product}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="font-medium">
+                      {parseFloat(e.price).toLocaleString("pt-PT", {
+                        style: "currency",
+                        currency: "AOA",
+                      })}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="bg-gray-50">
+                        {e.quantity}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="bg-gray-50">
+                        {e.category || "Sem categoria"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1 text-sm text-gray-600">
+                        <Calendar className="w-3 h-3" />
+                        {new Date(e.date_validate).toLocaleDateString("pt-PT")}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {isExpired ? (
+                        <Badge className="bg-red-100 text-red-700 border-0">
+                          <XCircle className="w-3 h-3 mr-1" />
+                          Expirado
+                        </Badge>
+                      ) : (
+                        <Badge className="bg-green-100 text-green-700 border-0">
+                          <CheckCircle2 className="w-3 h-3 mr-1" />
+                          Disponível
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        {isExpired ? (
+                          <Button
+                            onClick={() => deleteProduct(e.id_product)}
+                            className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
+                            title="Eliminar produto"
+                          >
+                            <Trash2Icon className="w-4 h-4 text-red-600" />
+                          </Button>
+                        ) : (
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs text-gray-400 mr-2">
+                              {checked ? "Selecionado" : "Selecionar"}
+                            </span>
+                            <Switch
+                              checked={checked}
+                              onCheckedChange={(checked) =>
+                                toggleProduct(e, checked)
+                              }
+                              className="data-[state=checked]:bg-green-500"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
 
-              <Button
-                onClick={async () => {
-                  await handleSellProduct(
-                    pendingSale.product,
-                    pendingSale.quantity,
-                    pendingSale.cliente
-                  );
-                  setPendingSale(null);
-                  setIsPrinting(false);
-                }}
-                className="bg-gray-300 text-gray-800 px-4 py-2 rounded-md"
-              >
-                Confirmar sem Imprimir
-              </Button>
+      {/* Modal de Venda */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
+          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white sticky top-0 z-10">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <ShoppingCart className="w-5 h-5" />
+                  Detalhes da Venda
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsModalOpen(false)}
+                  className="text-white hover:bg-white/20"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6 space-y-6">
+              {/* Método de Pagamento */}
+              <div className="space-y-3">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-violet-600" />
+                  Forma de Pagamento
+                </label>
+                <div className="grid grid-cols-3 gap-3">
+                  {paymentMethods.map((method) => (
+                    <Button
+                      key={method.value}
+                      type="button"
+                      variant={selectedPayment === method.value ? "default" : "outline"}
+                      className={`h-auto py-3 px-2 flex flex-col items-center gap-1 ${
+                        selectedPayment === method.value 
+                          ? "bg-violet-600 text-white border-violet-600" 
+                          : "hover:border-violet-600 hover:text-violet-600"
+                      }`}
+                      onClick={() => setSelectedPayment(method.value as any)}
+                    >
+                      {method.icon}
+                      <span className="text-xs">{method.label}</span>
+                    </Button>
+                  ))}
+                </div>
+              </div>
 
-              <Button
-                className="bg-red-500 text-white px-4 py-2 rounded-md"
-                onClick={() => {
-                  setPendingSale(null);
-                  setIsPrinting(false);
-                  toast.info("Venda cancelada.");
-                }}
-              >
-                Cancelar
-              </Button>
-            </div>
-          </div>
+              {/* Cliente */}
+              <div className="space-y-3">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Users className="w-4 h-4 text-violet-600" />
+                  Cliente
+                </label>
+                <Select
+                  onValueChange={(value) => {
+                    const client = clients.find((c: IClient) => c.name === value);
+                    if (client) setSelectedClient(client);
+                  }}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Selecione um cliente" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {clients.map((client: IClient) => (
+                      <SelectItem key={client.id} value={client.name}>
+                        <div className="flex items-center gap-2">
+                          <User className="w-4 h-4" />
+                          {client.name}
+                        </div>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Produtos Selecionados */}
+              <div className="space-y-3">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-violet-600" />
+                  Produtos
+                </label>
+                <div className="space-y-4">
+                  {selectedProducts.map((p: IProduct) => (
+                    <Card key={p.id_product} className="border border-gray-200">
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-3">
+                          <div className="flex items-center gap-2">
+                            <div className="p-1.5 bg-violet-100 rounded">
+                              <Box className="w-4 h-4 text-violet-600" />
+                            </div>
+                            <span className="font-medium">{p.name_product}</span>
+                          </div>
+                          <Badge variant="outline">Disponível: {p.quantity}</Badge>
+                        </div>
+                        
+                        <div className="flex items-center gap-4">
+                          <div className="flex-1">
+                            <label className="text-xs text-gray-500 mb-1 block">
+                              Quantidade
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-8 w-8 p-0"
+                                onClick={() => {
+                                  const current = saleQuantities[p.id_product] || 1;
+                                  if (current > 1) {
+                                    handleQuantityChange(p.id_product, current - 1);
+                                  }
+                                }}
+                              >
+                                <MinusCircle className="w-4 h-4" />
+                              </Button>
+                              <Input
+                                type="number"
+                                min={1}
+                                max={Number(p.quantity)}
+                                value={saleQuantities[p.id_product] ?? 1}
+                                onChange={(e) =>
+                                  handleQuantityChange(p.id_product, Number(e.target.value))
+                                }
+                                className="w-20 text-center"
+                              />
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-8 w-8 p-0"
+                                onClick={() => {
+                                  const current = saleQuantities[p.id_product] || 1;
+                                  if (current < Number(p.quantity)) {
+                                    handleQuantityChange(p.id_product, current + 1);
+                                  }
+                                }}
+                              >
+                                <PlusCircle className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                          
+                          <div className="text-right">
+                            <label className="text-xs text-gray-500 mb-1 block">
+                              Subtotal
+                            </label>
+                            <p className="font-semibold text-violet-600">
+                              {(parseFloat(p.price) * (saleQuantities[p.id_product] || 1)).toLocaleString("pt-PT", {
+                                style: "currency",
+                                currency: "AOA",
+                              })}
+                            </p>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+
+              {/* Resumo da Venda */}
+              <Card className="bg-gradient-to-r from-gray-50 to-gray-100 border-0">
+                <CardContent className="p-4">
+                  <h3 className="font-medium mb-3 flex items-center gap-2">
+                    <Receipt className="w-4 h-4 text-violet-600" />
+                    Resumo da Venda
+                  </h3>
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Subtotal</span>
+                      <span className="font-medium">
+                        {totalValue.toLocaleString("pt-PT", {
+                          style: "currency",
+                          currency: "AOA",
+                        })}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">IVA (14%)</span>
+                      <span className="font-medium">
+                        {(totalValue * 0.14).toLocaleString("pt-PT", {
+                          style: "currency",
+                          currency: "AOA",
+                        })}
+                      </span>
+                    </div>
+                    <div className="border-t pt-2 mt-2">
+                      <div className="flex justify-between font-semibold">
+                        <span>Total</span>
+                        <span className="text-lg text-violet-600">
+                          {totalWithIVA.toLocaleString("pt-PT", {
+                            style: "currency",
+                            currency: "AOA",
+                          })}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="flex justify-end gap-2 pt-4">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsModalOpen(false)}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
+                  onClick={() => {
+                    const invalid = selectedProducts.some((p) => {
+                      const qty = saleQuantities[p.id_product] || 0;
+                      const available = Number(p.quantity);
+                      return qty < 1 || qty > available;
+                    });
+
+                    if (invalid) {
+                      toast.error("Quantidade inválida ou insuficiente!");
+                      return;
+                    }
+                    
+                    if (selectedProducts.length === 1) {
+                      setPendingSale({
+                        product: selectedProducts[0],
+                        quantity: saleQuantities[selectedProducts[0].id_product] || 0,
+                        cliente: selectedClient!,
+                      });
+                      setIsModalOpen(false);
+                      setIsPrinting(true);
+                    } else {
+                      printInvoiceAll();
+                      handleSell(selectedProducts[0]);
+                    }
+                  }}
+                >
+                  Confirmar Venda
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
       )}
 
-      {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white p-4 rounded max-w-lg w-full space-y-4">
-            <h2>Detalhes da venda</h2>
-            {selectedProducts.map((p) => (
-              <div key={p.id_product} className="flex gap-4">
-                <span>{p.name_product}</span>
-                <Input
-                  type="number"
-                  value={saleQuantities[p.id_product] ?? 1}
-                  onChange={(e) =>
-                    handleQuantityChange(p.id_product, Number(e.target.value))
-                  }
-                  min={1}
-                  max={Number(p.quantity)}
-                />
-                <span>disponível: {p.quantity}</span>
+      {/* Modal de Impressão */}
+      {isPrinting && pendingSale && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <Card className="w-full max-w-md">
+            <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Printer className="w-5 h-5" />
+                Imprimir Fatura
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              <p className="text-center text-gray-600">
+                Deseja imprimir a fatura da venda?
+              </p>
+              <div className="flex flex-col gap-2">
+                <Button
+                  onClick={async () => {
+                    printInvoice(
+                      pendingSale.product,
+                      pendingSale.quantity,
+                      pendingSale.cliente
+                    );
+                    await handleSellProduct(
+                      pendingSale.product,
+                      pendingSale.quantity,
+                      pendingSale.cliente
+                    );
+                    setPendingSale(null);
+                    setIsPrinting(false);
+                  }}
+                  className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
+                >
+                  <Printer className="w-4 h-4 mr-2" />
+                  Imprimir e Confirmar
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={async () => {
+                    await handleSellProduct(
+                      pendingSale.product,
+                      pendingSale.quantity,
+                      pendingSale.cliente
+                    );
+                    setPendingSale(null);
+                    setIsPrinting(false);
+                  }}
+                >
+                  <Check className="w-4 h-4 mr-2" />
+                  Confirmar sem Imprimir
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => {
+                    setPendingSale(null);
+                    setIsPrinting(false);
+                    toast.info("Venda cancelada.");
+                  }}
+                >
+                  <X className="w-4 h-4 mr-2" />
+                  Cancelar
+                </Button>
               </div>
-            ))}
-            <div className="flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setIsModalOpen(false)}>
-                Cancelar
-              </Button>
-              <Button
-                onClick={() => {
-                  const invalid = selectedProducts.some((p) => {
-                    const qty = saleQuantities[p.id_product] || 0;
-                    const available = Number(p.quantity);
-                    return qty < 1 || qty > available;
-                  });
-
-                  if (invalid) {
-                    toast.error("Quantidade inválida ou insuficiente!");
-                    return;
-                  }
-
-                  printInvoiceAll();
-                  handleSell(selectedProducts[0]);
-                }}
-              >
-                Confirmar
-              </Button>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       )}
     </div>
