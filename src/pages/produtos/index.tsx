@@ -49,7 +49,6 @@ import {
   DollarSign,
   Box,
   TrendingDown,
-  Sparkles,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
