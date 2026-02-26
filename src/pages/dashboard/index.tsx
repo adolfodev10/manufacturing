@@ -8,8 +8,6 @@ import {
   MoreHorizontal,
   Download,
   RefreshCw,
-  Eye,
-  EyeOff,
   ChevronRight,
   CreditCard,
   Banknote,
