@@ -1,22 +1,32 @@
 import { api } from "../axios";
 
 class UserRoutes {
-    async createUser(user: UserToCreate) {
-        const response = await api.post<User>("/user/create", user);
-
-        if (response.status === 200 || response.status === 201) {
-            return Array.isArray(response.data) ? response.data : []
-        }
-
-        if (response.request.status === 400) {
-            return new Error(response.request.response);
-        }
-        return [];
+    async createUser(userData: {
+        name: string;
+        email: string;
+        password: string;
+        phone_number?: string;
+        born: Date;
+        role: "ADMINISTRADOR" | "OPERADOR";
+        user_status: "ACTIVO" | "INACTIVO";
+    }) {
+        const payload = {
+            name: userData.name,
+            email: userData.email,
+            password: userData.password,
+            phone_number: userData.phone_number,
+            born: userData.born,
+            role: userData.role,
+            user_status: userData.user_status,
+            avatar: ""
+        };
+        const { data } = await api.post("/user/create", payload);
+        return data;
     }
 
     async getAllUser() {
-        const { data } = await api.get<User>("/user");
-        return Array.isArray(data) ? data : [];
+        const { data } = await api.get("/user/getAll");
+        return data
     }
 
     async getUserById(id: string) {
@@ -24,13 +34,13 @@ class UserRoutes {
         return data;
     }
 
-    async editUser(userId: string, user: UserToEdit) {
-        const { data } = await api.put<User>(`/user/edit/${userId}`, user);
-        return Array.isArray(data) ? data : [];
+    async editUser(id: string, userData: any) {
+        const { data } = await api.put(`/user/edit/${id}`, userData);
+        return data;
     }
-    async deleteUser(userId: string) {
-        const { data } = await api.delete<User>(`/user/delete/${userId}`);
-        return Array.isArray(data) ? data : [];
+    async deleteUser(id: string) {
+        const { data } = await api.delete(`/user/delete/${id}`);
+        return data;
     }
 
     async getAllAdmin() {

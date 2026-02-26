@@ -74,7 +74,7 @@ export const Usuarios = () => {
     telefone: "",
     born: "",
     role: "" as "ADMINISTRADOR" | "OPERADOR" | "",
-    status: "" as "ACTIVO" | "INACTIVO" | "",
+    user_status: "" as "ACTIVO" | "INACTIVO" | "",
     password: "",
   });
 
@@ -192,15 +192,27 @@ export const Usuarios = () => {
 
   const handleSaveNewUser = async () => {
     try {
-      await userRoutes.createUser({
+      if(!newUser.name || !newUser.email || !newUser.password) {
+        toast.error("Preencha todos os campos obrigatórios!");
+        return;
+      }
+
+      if(newUser.password.length < 6) {
+        toast.error("A senha deve conter pelo menos 6 caracteres!");
+        return;
+      }
+
+      const userData = {
         name: newUser.name,
         email: newUser.email,
-        born: newUser.born ? new Date(newUser.born) : new Date(),
-        role: newUser.role as "ADMINISTRADOR" | "OPERADOR",
-        phone_number: newUser.telefone,
-        user_status: (newUser.status as "ACTIVO" | "INACTIVO") ?? "ACTIVO",
         password: newUser.password,
-      });
+        phone_number: newUser.telefone || undefined,
+        born: newUser.born ? new Date(newUser.born) : new Date(),
+        role: (newUser.role as "ADMINISTRADOR" | "OPERADOR") || "OPERADOR",
+        user_status: (newUser.user_status as "ACTIVO" | "INACTIVO") || "ACTIVO",
+      };
+
+      await userRoutes.createUser(userData);
 
       toast.success("Usuário criado com sucesso!");
       setIsAddUserOpen(false);
@@ -210,8 +222,9 @@ export const Usuarios = () => {
         telefone: "",
         born: "",
         role: "",
-        status: "",
+        user_status: "",
         password: "",
+
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
@@ -360,17 +373,14 @@ export const Usuarios = () => {
             <div>
               <Label>Função</Label>
               <Select
-                value={editedRole}
-                onValueChange={(v) => setEditedRole(v as any)}
+                value={newUser.role}
+                onValueChange={(v) => setNewUser({ ...newUser, role: v as any })}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Selecione a função" />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Array.isArray(fetchedAccountTypes)
-                    ? fetchedAccountTypes
-                    : []
-                  ).map((t: any) => (
+                  {fetchedAccountTypes?.map((t) => (
                     <SelectItem key={t.value} value={t.value}>
                       {t.label}
                     </SelectItem>
@@ -478,9 +488,9 @@ export const Usuarios = () => {
             <div>
               <Label>Estado</Label>
               <Select
-                value={newUser.status}
+                value={newUser.user_status}
                 onValueChange={(v) =>
-                  setNewUser({ ...newUser, status: v as any })
+                  setNewUser({ ...newUser, user_status: v as any })
                 }
               >
                 <SelectTrigger>

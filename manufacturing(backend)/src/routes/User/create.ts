@@ -12,7 +12,7 @@ export const CreateUser = async (app: FastifyInstance) => {
         },
     },
         async (req, res) => {
-            const { name, email, senha, phone_number, avatar, born, role } = req.body;
+            const { name, email, senha, phone_number, avatar, born, role, user_status } = req.body;
 
             const userExists = await prisma.users.findFirst({
                 where: {
@@ -41,7 +41,8 @@ export const CreateUser = async (app: FastifyInstance) => {
                     phone_number,
                     avatar,
                     born,
-                    role: 'OPERADOR',
+                    role: "ADMINISTRADOR",
+                    user_status: "ACTIVO",
                 },
             });
             return res.status(201).send(user);
