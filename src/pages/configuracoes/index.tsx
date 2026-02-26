@@ -34,8 +34,6 @@ import {
   Globe,
   Bell,
   Mail,
-  Shield,
-  Database,
   HardDrive,
   Palette,
   Languages,
