@@ -68,7 +68,7 @@ export const HomesRoutes: IRouteProps = {
       visibility: "private",
     },
     {
-      path: "/settings",
+      path: "/configuracoes",
       element: Configuracoes,
       visibility: "private",
     },
