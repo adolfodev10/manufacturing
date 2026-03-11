@@ -29,6 +29,8 @@ export const Login = async (app: FastifyInstance) => {
         },
       });
 
+      console.log("User: ", user);
+
       if (!user) {
         const duration = Date.now() - startTime;
 

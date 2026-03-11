@@ -43,6 +43,21 @@ import { GetBackupStats } from "./routes/Backup/stats";
 import { DownloadBackup } from "./routes/Backup/download";
 import { CreateBackup } from "./routes/Backup/create";
 import { DeleteBackup } from "./routes/Backup/delete";
+import { CreatePermissao } from "./routes/Permissoes/create";
+import { ListarPermissoes } from "./routes/Permissoes/get";
+import { BuscarPermissaoPorId } from "./routes/Permissoes/getById";
+import { AtualizarPermissao } from "./routes/Permissoes/update";
+import { DeletarPermissao } from "./routes/Permissoes/delete";
+import { CreatePerfil } from "./routes/Perfil/create";
+import { ListarPerfis } from "./routes/Perfil/get";
+import { BuscarPerfilPorId } from "./routes/Perfil/getByd";
+import { AtualizarPerfil } from "./routes/Perfil/update";
+import { DeletarPerfil } from "./routes/Perfil/delete";
+import { AtribuirPerfilUsuario } from "./routes/Perfil/add";
+import { RemoverPerfilUsuario } from "./routes/Perfil/remove";
+import { ListarUsuariosPorPerfil } from "./routes/Perfil/userByPerfil";
+import { GetNotificationByUserId } from "./routes/Notification/getById";
+
 // import { GetUserByFuncao } from "./routes/User/getUserByFuncao";
 
 const app = fastify;
@@ -113,6 +128,9 @@ app.register(DeleteProduct);
 app.register(EditProduct);
 app.register(GetProfitByMonth)
 
+//Notification
+app.register(GetNotificationByUserId);
+
 //Stock
 app.register(deleteProduct);
 app.register(CreateStockProduct);
@@ -153,6 +171,23 @@ app.register(SaveBackupConfig);
 app.register(CreateBackup);
 app.register(DeleteBackup);
 
+//Permissoes
+app.register(CreatePermissao);
+app.register(ListarPermissoes);
+app.register(BuscarPermissaoPorId);
+app.register(AtualizarPermissao);
+app.register(DeletarPermissao);
+
+//Perfil
+
+app.register(CreatePerfil);
+app.register(ListarPerfis);
+app.register(BuscarPerfilPorId);
+app.register(AtualizarPerfil);
+app.register(DeletarPerfil);
+app.register(AtribuirPerfilUsuario);
+app.register(RemoverPerfilUsuario);
+app.register(ListarUsuariosPorPerfil);
 
 
 app.listen({ port, host: "0.0.0.0" }).then(() => console.log(`Servidor rodando na porta : ${port}`))

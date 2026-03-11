@@ -244,15 +244,14 @@ const RecentActivityCard = ({ activities, loading }: { activities: any[]; loadin
 const RecentDividasCard = ({ dividas, loading }: { dividas: any[]; loading?: boolean }) => {
   const getStatusBadge = (status: string) => {
     switch (status) {
-      case "pago":
+      case "PAGAS":
         return <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Pago</Badge>;
-      case "atrasado":
-        return <Badge className="bg-red-100 text-red-800 hover:bg-red-100">Atrasado</Badge>;
+      case "NAO_PAGAS":
+        return <Badge className="bg-red-100 text-red-800 hover:bg-red-100">Não Pago</Badge>;
       default:
         return <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100">Pendente</Badge>;
     }
   };
-
   return (
     <Card className="border-0 shadow-lg col-span-2">
       <CardHeader className="pb-3">
@@ -291,7 +290,7 @@ const RecentDividasCard = ({ dividas, loading }: { dividas: any[]; loading?: boo
             <TableBody>
               {dividas.slice(0, 5).map((divida) => (
                 <TableRow key={divida.id} className="cursor-pointer hover:bg-gray-50">
-                  <TableCell className="font-medium">{divida.cliente?.name || "N/A"}</TableCell>
+                  <TableCell className="font-medium">{divida.clients?.name || "N/A"}</TableCell>
                   <TableCell>
                     {new Intl.NumberFormat('pt-AO', { style: 'currency', currency: 'AOA' }).format(divida.price || 0)}
                   </TableCell>

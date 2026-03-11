@@ -45,6 +45,15 @@ export const CreateUser = async (app: FastifyInstance) => {
                     user_status: "ACTIVO",
                 },
             });
+
+            if(user){
+                await prisma.notification.create({
+                    data: {
+                        user_id: user.id_user,
+                        message: "Seja Bem-vindo ao sistema!"
+                    }
+                })
+            }
             return res.status(201).send(user);
         }
     )

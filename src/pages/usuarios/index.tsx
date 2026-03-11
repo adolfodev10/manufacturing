@@ -85,7 +85,7 @@ export const Usuarios = () => {
     born: "",
     role: "" as "ADMINISTRADOR" | "OPERADOR" | "",
     user_status: "" as "ACTIVO" | "INACTIVO" | "",
-    password: "",
+    senha: "",
   });
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -204,12 +204,12 @@ export const Usuarios = () => {
 
   const handleSaveNewUser = async () => {
     try {
-      if(!newUser.name || !newUser.email || !newUser.password) {
+      if(!newUser.name || !newUser.email || !newUser.senha) {
         toast.error("Preencha todos os campos obrigatórios!");
         return;
       }
 
-      if(newUser.password.length < 6) {
+      if(newUser.senha.length < 6) {
         toast.error("A senha deve conter pelo menos 6 caracteres!");
         return;
       }
@@ -217,7 +217,7 @@ export const Usuarios = () => {
       const userData = {
         name: newUser.name,
         email: newUser.email,
-        password: newUser.password,
+        senha: newUser.senha,
         phone_number: newUser.telefone || undefined,
         born: newUser.born ? new Date(newUser.born) : new Date(),
         role: (newUser.role as "ADMINISTRADOR" | "OPERADOR") || "OPERADOR",
@@ -235,7 +235,7 @@ export const Usuarios = () => {
         born: "",
         role: "",
         user_status: "",
-        password: "",
+        senha: "",
 
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
@@ -292,14 +292,7 @@ export const Usuarios = () => {
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
-            Usuários
-          </h1>
-          <p className="text-sm text-gray-600 mt-1">
-            Gerencie os usuários do sistema
-          </p>
-        </div>
+        
         <Button
           onClick={handleAddUser}
           className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
@@ -679,9 +672,9 @@ export const Usuarios = () => {
           <div className="relative">
             <Input
               type={showPassword ? "text" : "password"}
-              value={newUser.password}
+              value={newUser.senha}
               onChange={(e) =>
-                setNewUser({ ...newUser, password: e.target.value })
+                setNewUser({ ...newUser, senha: e.target.value })
               }
               placeholder="Senha"
               className="pr-10 focus-visible:ring-violet-500"

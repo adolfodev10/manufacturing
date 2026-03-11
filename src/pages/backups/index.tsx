@@ -91,7 +91,7 @@ const BackupStatusBadge = ({ status }: { status: Backup["status"] }) => {
   const colors = {
     completed: "bg-green-100 text-green-800 border-green-200",
     failed: "bg-red-100 text-red-800 border-red-200",
-    in_progress: "bg-blue-100 text-blue-800 border-blue-200",
+    in_progress: "bg-violet-100 text-violet-800 border-violet-200",
     pending: "bg-yellow-100 text-yellow-800 border-yellow-200",
   };
 
@@ -113,7 +113,7 @@ const BackupStatusBadge = ({ status }: { status: Backup["status"] }) => {
 const BackupTypeBadge = ({ type }: { type: Backup["type"] }) => {
   const colors = {
     manual: "bg-purple-100 text-purple-800 border-purple-200",
-    automático: "bg-blue-100 text-blue-800 border-blue-200",
+    automático: "bg-violet-100 text-violet-800 border-violet-200",
     scheduled: "bg-teal-100 text-teal-800 border-teal-200",
   };
 
@@ -238,7 +238,7 @@ const CreateBackupModal = ({ open, onClose, onConfirm }: {
 
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={handleConfirm} className="bg-blue-600 hover:bg-blue-700">
+          <AlertDialogAction onClick={handleConfirm} className="bg-violet-600 hover:bg-violet-700">
             Criar Backup
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -273,7 +273,7 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
     
     // Caso 2: É string
     if (typeof tables === 'string') {
-      const trimmed = tables.trim().replace(/^\s+|\s+$/g, '');;
+      const trimmed = [] as any;
       if (!trimmed) return [];
       
       // Tenta parsear como JSON primeiro
@@ -563,7 +563,7 @@ const BackupConfigModal = ({ open, onClose, onSave }: {
 
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction onClick={() => onSave(config)} className="bg-blue-600 hover:bg-blue-700">
+          <AlertDialogAction onClick={() => onSave(config)} className="bg-violet-600 hover:bg-violet-700">
             Salvar Configurações
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -872,7 +872,7 @@ export const Backups = () => {
           </Button>
           <Button
             onClick={() => setIsCreateModalOpen(true)}
-            className="bg-blue-600 hover:bg-blue-700"
+            className="bg-violet-600 hover:bg-violet-700"
             disabled={createBackupMutation.isPending}
           >
             <Database className="h-4 w-4 mr-2" />
@@ -946,19 +946,19 @@ export const Backups = () => {
 
       {/* Configuração atual */}
       {config && config.enabled && (
-        <Card className="bg-blue-50 border-blue-200">
+        <Card className="bg-violet-50 border-violet-200">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <Clock className="h-5 w-5 text-blue-600" />
+                <Clock className="h-5 w-5 text-violet-600" />
                 <div>
-                  <p className="font-medium text-blue-900">Backup Automático Ativo</p>
-                  <p className="text-sm text-blue-700">
+                  <p className="font-medium text-violet-900">Backup Automático Ativo</p>
+                  <p className="text-sm text-violet-700">
                     Próximo backup: {config.next_run ? format(new Date(config.next_run), "dd/MM/yyyy 'às' HH:mm") : "Não agendado"}
                   </p>
                 </div>
               </div>
-              <Badge variant="outline" className="bg-blue-100">
+              <Badge variant="outline" className="bg-violet-100">
                 {config.frequency === "hourly" ? "A cada hora" :
                  config.frequency === "daily" ? "Diário" :
                  config.frequency === "weekly" ? "Semanal" : "Mensal"}

@@ -235,9 +235,17 @@ export const Produtos = () => {
   const expiredProducts = getAllProducts?.filter((p: Product) => 
     new Date(p.date_validate) < new Date()
   ).length || 0;
+  const qty = getAllProducts?.reduce((acc: Record<string, number>, p: Product) => {
+    acc[p.name_product] = (acc[p.name_product] || 0) + parseInt(p.quantity);
+    return acc;
+  }, {}) || {};
   const lowStockProducts = getAllProducts?.filter((p: Product) => 
     parseInt(p.quantity) < 10
   ).length || 0;
+
+  if(qty === 0){
+    console.log("Todos os produtos estão esgotados");
+  }
 
   const getStatusBadge = (dateValidate: string) => {
     const isExpired = new Date(dateValidate) < new Date();
@@ -485,9 +493,9 @@ export const Produtos = () => {
                               </Button>
                               <Button
                                 title={`Ver detalhes de ${p.name_product}`}
-                                className="h-8 w-8 bg-transparent hover:bg-blue-100 shadow-none p-0"
+                                className="h-8 w-8 bg-transparent hover:bg-violet-100 shadow-none p-0"
                               >
-                                <Eye className="w-4 h-4 text-blue-600" />
+                                <Eye className="w-4 h-4 text-violet-600" />
                               </Button>
                             </div>
                           </TableCell>

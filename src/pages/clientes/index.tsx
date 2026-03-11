@@ -39,6 +39,7 @@ interface Client {
   id_client: string;
   name: string;
   telefone: string;
+  invoices?: string[];
 }
 
 interface ClientForm {
@@ -82,6 +83,8 @@ export const Clientes = () => {
     },
     refetchInterval: 3000,
   });
+
+  const comDividas = localClients.filter((e: any)=> e?.invoices?.find((e: any)=>  e.approval === "NAO_PAGAS"));
 
   const createMutation = useMutation({
     mutationFn: async (data: ClientForm) => {
@@ -202,7 +205,7 @@ export const Clientes = () => {
     } catch (error) {
       setClientInvoices([]);
       if(error && (error as any)?.response?.status === 404) {
-        toast.info("Nenhuma dívida encontrada para este cliente");
+      return;
       } else {
       toast.info("Erro ao carregar dívidas do cliente");
       }
@@ -314,7 +317,7 @@ export const Clientes = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Com Dívidas</p>
-                <p className="text-2xl font-bold text-green-700">0</p>
+                <p className="text-2xl font-bold text-green-700">{comDividas?.length}</p>
               </div>
               <div className="p-2 bg-green-100 rounded-lg">
                 <Receipt className="w-5 h-5 text-green-600" />

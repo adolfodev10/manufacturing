@@ -10,6 +10,7 @@ export const GetClient = async (app: FastifyInstance) => {
                     id_client:true,
                     name:true,
                     telefone:true,
+                    invoices:true,
                 },
             });
             const response = client.map(client => ({

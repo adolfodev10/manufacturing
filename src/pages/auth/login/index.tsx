@@ -60,8 +60,6 @@ export const Login = () => {
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (error: any) {
-      console.log(error.response?.data);
-
       if (error || error.response?.data?.error === "User not found") {
         toast.error("Credenciais inválidas! Tente novamente.");
       }

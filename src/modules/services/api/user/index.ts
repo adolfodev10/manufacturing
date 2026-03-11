@@ -4,7 +4,7 @@ class UserRoutes {
     async createUser(userData: {
         name: string;
         email: string;
-        password: string;
+        senha: string;
         phone_number?: string;
         born: Date;
         role: "ADMINISTRADOR" | "OPERADOR";
@@ -13,7 +13,7 @@ class UserRoutes {
         const payload = {
             name: userData.name,
             email: userData.email,
-            password: userData.password,
+            senha: userData.senha,
             phone_number: userData.phone_number,
             born: userData.born,
             role: userData.role,
