@@ -14,7 +14,6 @@ export const Navbar = () => {
     },
   });
 
-  console.log("Notificação: ", notification);
   return (
     <header className="flex w-full h-8 px-3  items-center justify-between">
       <div className="flex items-center gap-2">

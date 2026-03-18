@@ -111,93 +111,6 @@ interface Modulo {
   ordem: number;
 }
 
-// Dados mockados
-const MODULOS: Modulo[] = [
-  {
-    id: "dashboard",
-    nome: "Dashboard",
-    icone: "Home",
-    descricao: "Visão geral do sistema",
-    ordem: 1,
-  },
-  {
-    id: "usuarios",
-    nome: "Usuários",
-    icone: "Users",
-    descricao: "Gerenciar usuários",
-    ordem: 2,
-  },
-  {
-    id: "clientes",
-    nome: "Clientes",
-    icone: "Users",
-    descricao: "Gerenciar clientes",
-    ordem: 3,
-  },
-  {
-    id: "vendas",
-    nome: "Vendas",
-    icone: "ShoppingCart",
-    descricao: "Gerenciar vendas",
-    ordem: 4,
-  },
-  {
-    id: "faturas",
-    nome: "Faturas",
-    icone: "FileText",
-    descricao: "Gerenciar faturas",
-    ordem: 5,
-  },
-  {
-    id: "pagamentos",
-    nome: "Pagamentos",
-    icone: "DollarSign",
-    descricao: "Gerenciar pagamentos",
-    ordem: 6,
-  },
-  {
-    id: "relatorios",
-    nome: "Relatórios",
-    icone: "BarChart",
-    descricao: "Relatórios e análises",
-    ordem: 7,
-  },
-  {
-    id: "configuracoes",
-    nome: "Configurações",
-    icone: "Settings",
-    descricao: "Configurações do sistema",
-    ordem: 8,
-  },
-  {
-    id: "logs",
-    nome: "Logs",
-    icone: "FileText",
-    descricao: "Logs do sistema",
-    ordem: 9,
-  },
-  {
-    id: "backups",
-    nome: "Backups",
-    icone: "HardDrive",
-    descricao: "Backups do sistema",
-    ordem: 10,
-  },
-];
-
-const ACOES = [
-  { id: "criar", nome: "Criar", descricao: "Permite criar novos registros" },
-  { id: "ler", nome: "Visualizar", descricao: "Permite visualizar registros" },
-  { id: "atualizar", nome: "Editar", descricao: "Permite editar registros" },
-  { id: "deletar", nome: "Excluir", descricao: "Permite excluir registros" },
-  { id: "exportar", nome: "Exportar", descricao: "Permite exportar dados" },
-  { id: "importar", nome: "Importar", descricao: "Permite importar dados" },
-  {
-    id: "configurar",
-    nome: "Configurar",
-    descricao: "Permite configurar módulos",
-  },
-];
 
 // Componente de ícone do módulo
 const ModuloIcon = ({ nome }: { nome: string }) => {
@@ -353,7 +266,7 @@ const RoleModal = ({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="todos">Todos os módulos</SelectItem>
-                      {MODULOS.map((modulo) => (
+                      {permissoes.map((modulo) => (
                         <SelectItem key={modulo.id} value={modulo.id}>
                           {modulo.nome}
                         </SelectItem>
@@ -405,7 +318,7 @@ const RoleModal = ({
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">
-                            {ACOES.find((a) => a.id === permissao.acao)?.nome ||
+                            {permissoes.find((a) => a.id === permissao.acao)?.nome ||
                               permissao.acao}
                           </Badge>
                         </TableCell>
@@ -620,6 +533,8 @@ export const Permissoes = () => {
     },
   });
 
+
+
   // Buscar usuários
   const { data: usuarios } = useQuery({
     queryKey: ["users"],
@@ -754,12 +669,12 @@ export const Permissoes = () => {
   ];
 
   const getMockPermissoes = (): Permissao[] => {
-    const permissoes: Permissao[] = [];
+    const permissao: Permissao[] = [];
     let id = 1;
 
-    MODULOS.forEach((modulo) => {
-      ACOES.forEach((acao) => {
-        permissoes.push({
+    permissoes.forEach((modulo: any) => {
+      permissoes.forEach((acao: any) => {
+        permissao.push({
           id: String(id++),
           nome: `${acao.nome} ${modulo.nome}`,
           descricao: acao.descricao,
@@ -982,7 +897,7 @@ export const Permissoes = () => {
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">
-                            {ACOES.find((a) => a.id === permissao.acao)?.nome ||
+                            {permissoes.find((a: any) => a.id === permissao.acao)?.nome ||
                               permissao.acao}
                           </Badge>
                         </TableCell>
@@ -1032,7 +947,7 @@ export const Permissoes = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {MODULOS.map((modulo) => (
+                    {permissoes.map((modulo: any) => (
                       <>
                         <TableRow key={modulo.id} className="bg-gray-50">
                           <TableCell>
@@ -1060,13 +975,13 @@ export const Permissoes = () => {
                                     p.modulo.id === modulo.id &&
                                     role.permissoes.includes(p.id),
                                 ).length || 0}
-                                /{ACOES.length}
+                                /{permissoes.length}
                               </Badge>
                             </TableCell>
                           ))}
                         </TableRow>
                         {expandedModulos.includes(modulo.id) &&
-                          ACOES.map((acao) => (
+                          permissoes.map((acao: any) => (
                             <TableRow key={`${modulo.id}-${acao.id}`}>
                               <TableCell className="pl-12">
                                 <div className="flex items-center gap-2">
