@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+// import {View, Text, StyleSheet, Image} from "@react-pdf/renderer";
+// import dayjs from "dayjs";
 import {
   Select,
   SelectContent,
@@ -24,8 +26,8 @@ import { productRoutes } from "@/modules/services/api/product";
 import { vendaRoutes } from "@/modules/services/api/vendas";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { 
-  Trash2Icon, 
+import {
+  Trash2Icon,
   ShoppingCart,
   Search,
   Package,
@@ -64,8 +66,11 @@ export const Vendas = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<IClient | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [visualizerPrint, setVisualizerPrint] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState<IProduct[]>([]);
-  const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>({});
+  const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>(
+    {},
+  );
   const [pendingSale, setPendingSale] = useState<{
     product: IProduct;
     quantity: number;
@@ -86,14 +91,24 @@ export const Vendas = () => {
   });
 
   const paymentMethods = [
-    { value: "CACHE", label: "Dinheiro", icon: <Banknote className="w-4 h-4" /> },
+    {
+      value: "CACHE",
+      label: "Dinheiro",
+      icon: <Banknote className="w-4 h-4" />,
+    },
     { value: "TPA", label: "TPA", icon: <CreditCard className="w-4 h-4" /> },
-    { value: "MULTICAIXA_EXPRESS", label: "Multicaixa Express", icon: <Smartphone className="w-4 h-4" /> },
+    {
+      value: "MULTICAIXA_EXPRESS",
+      label: "Multicaixa Express",
+      icon: <Smartphone className="w-4 h-4" />,
+    },
   ];
 
   const toggleProduct = (p: IProduct, checked: boolean) => {
     setSelectedProducts((prev) =>
-      checked ? [...prev, p] : prev.filter((x) => x.id_product !== p.id_product)
+      checked
+        ? [...prev, p]
+        : prev.filter((x) => x.id_product !== p.id_product),
     );
 
     setSaleQuantities((prev) => ({
@@ -133,7 +148,7 @@ export const Vendas = () => {
   const handleSellProduct = async (
     product: IProduct,
     quantity: number,
-    cliente: IClient
+    cliente: IClient,
   ) => {
     const availableQty = Number(product.quantity);
     if (quantity <= 0 || quantity > availableQty) {
@@ -142,7 +157,7 @@ export const Vendas = () => {
     }
     try {
       const newQuantity = availableQty - quantity;
-      
+
       // Atualizar o produto no estoque
       await productRoutes.updateProduct(product.id_product, {
         ...product,
@@ -170,13 +185,12 @@ export const Vendas = () => {
       setSelectedClient(cliente);
       toast.success("Produto vendido com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
-      
+
       // Limpar seleção
       setSelectedProducts([]);
       setSaleQuantities({});
       setSelectedPayment(null);
       setSelectedClient(null);
-      
     } catch (error) {
       toast.error("Erro ao vender produto!");
       console.error(error);
@@ -237,7 +251,11 @@ export const Vendas = () => {
 
       // Imprimir fatura
       if (selectedProducts.length === 1) {
-        printInvoice(selectedProducts[0], saleQuantities[selectedProducts[0].id_product] || 0, selectedClient);
+        printInvoice(
+          selectedProducts[0],
+          saleQuantities[selectedProducts[0].id_product] || 0,
+          selectedClient,
+        );
       } else {
         printInvoiceAll();
       }
@@ -250,7 +268,6 @@ export const Vendas = () => {
       setSelectedPayment(null);
       setSelectedClient(null);
       toast.success("Venda realizada com sucesso!");
-      
     } catch (error) {
       toast.error("Erro ao finalizar venda!");
       console.error(error);
@@ -297,7 +314,7 @@ export const Vendas = () => {
         <body>
           <h1>Fatura Nº ${inv}</h1>
           <p><strong>Cliente:</strong> ${clientName}</p>
-          <p><strong>Forma de Pagamento:</strong> ${paymentMethods.find(m => m.value === selectedPayment)?.label || "Dinheiro"}</p>
+          <p><strong>Forma de Pagamento:</strong> ${paymentMethods.find((m) => m.value === selectedPayment)?.label || "Dinheiro"}</p>
           <table>
             <thead>
               <tr>
@@ -335,7 +352,7 @@ export const Vendas = () => {
   const printInvoice = (
     product: IProduct,
     quantity: number,
-    cliente: IClient
+    cliente: IClient,
   ) => {
     const price = parseFloat(product.price || "0");
     const subtotal = price * quantity;
@@ -401,7 +418,7 @@ export const Vendas = () => {
             </tr>
           </table>
           <div class="line"></div>
-          <p><strong>Forma de Pagamento:</strong> ${paymentMethods.find(m => m.value === selectedPayment)?.label || "Dinheiro"}</p>
+          <p><strong>Forma de Pagamento:</strong> ${paymentMethods.find((m) => m.value === selectedPayment)?.label || "Dinheiro"}</p>
           <p><strong>Operador:</strong> ${user?.user?.name}</p>
           <div class="line"></div>
           <div class="center">
@@ -422,7 +439,7 @@ export const Vendas = () => {
 
   const filteredProducts = products
     ?.filter((product: IProduct) =>
-      product?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase())
+      product?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase()),
     )
     ?.filter((product: IProduct) => Number(product.quantity) > 0);
 
@@ -476,7 +493,8 @@ export const Vendas = () => {
             className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg shadow-green-200"
           >
             <ShoppingCart className="w-4 h-4 mr-2" />
-            Finalizar Venda ({selectedProducts.length} {selectedProducts.length === 1 ? 'produto' : 'produtos'})
+            Finalizar Venda ({selectedProducts.length}{" "}
+            {selectedProducts.length === 1 ? "produto" : "produtos"})
           </Button>
         )}
       </div>
@@ -503,7 +521,9 @@ export const Vendas = () => {
                 </div>
                 <div>
                   <p className="text-sm text-white/80">Produtos selecionados</p>
-                  <p className="text-2xl font-bold">{selectedProducts.length}</p>
+                  <p className="text-2xl font-bold">
+                    {selectedProducts.length}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -532,25 +552,42 @@ export const Vendas = () => {
           <Table>
             <TableHeader className="bg-gray-50">
               <TableRow>
-                <TableHead className="text-xs font-semibold text-gray-600">Produto</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Preço</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Qtd</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Categoria</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Validade</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Status</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600 text-right">Ações</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Produto
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Preço
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Qtd
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Categoria
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Validade
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Status
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600 text-right">
+                  Ações
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredProducts?.map((e: IProduct) => {
                 const checked = selectedProducts.some(
-                  (x) => x.id_product === e.id_product
+                  (x) => x.id_product === e.id_product,
                 );
                 const validateDate = new Date(e.date_validate);
                 const today = new Date();
                 const isExpired = validateDate < today;
                 return (
-                  <TableRow key={e.id_product} className="hover:bg-gray-50 transition-colors group">
+                  <TableRow
+                    key={e.id_product}
+                    className="hover:bg-gray-50 transition-colors group"
+                  >
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <div className="p-1.5 bg-violet-100 rounded-lg">
@@ -660,10 +697,12 @@ export const Vendas = () => {
                     <Button
                       key={method.value}
                       type="button"
-                      variant={selectedPayment === method.value ? "default" : "outline"}
+                      variant={
+                        selectedPayment === method.value ? "default" : "outline"
+                      }
                       className={`h-auto py-3 px-2 flex flex-col items-center gap-1 ${
-                        selectedPayment === method.value 
-                          ? "bg-violet-600 text-white border-violet-600" 
+                        selectedPayment === method.value
+                          ? "bg-violet-600 text-white border-violet-600"
                           : "hover:border-violet-600 hover:text-violet-600"
                       }`}
                       onClick={() => setSelectedPayment(method.value as any)}
@@ -683,7 +722,9 @@ export const Vendas = () => {
                 </label>
                 <Select
                   onValueChange={(value) => {
-                    const client = clients.find((c: IClient) => c.name === value);
+                    const client = clients.find(
+                      (c: IClient) => c.name === value,
+                    );
                     if (client) setSelectedClient(client);
                   }}
                 >
@@ -718,11 +759,15 @@ export const Vendas = () => {
                             <div className="p-1.5 bg-violet-100 rounded">
                               <Box className="w-4 h-4 text-violet-600" />
                             </div>
-                            <span className="font-medium">{p.name_product}</span>
+                            <span className="font-medium">
+                              {p.name_product}
+                            </span>
                           </div>
-                          <Badge variant="outline">Disponível: {p.quantity}</Badge>
+                          <Badge variant="outline">
+                            Disponível: {p.quantity}
+                          </Badge>
                         </div>
-                        
+
                         <div className="flex items-center gap-4">
                           <div className="flex-1">
                             <label className="text-xs text-gray-500 mb-1 block">
@@ -735,9 +780,13 @@ export const Vendas = () => {
                                 size="sm"
                                 className="h-8 w-8 p-0"
                                 onClick={() => {
-                                  const current = saleQuantities[p.id_product] || 1;
+                                  const current =
+                                    saleQuantities[p.id_product] || 1;
                                   if (current > 1) {
-                                    handleQuantityChange(p.id_product, current - 1);
+                                    handleQuantityChange(
+                                      p.id_product,
+                                      current - 1,
+                                    );
                                   }
                                 }}
                               >
@@ -749,7 +798,10 @@ export const Vendas = () => {
                                 max={Number(p.quantity)}
                                 value={saleQuantities[p.id_product] ?? 1}
                                 onChange={(e) =>
-                                  handleQuantityChange(p.id_product, Number(e.target.value))
+                                  handleQuantityChange(
+                                    p.id_product,
+                                    Number(e.target.value),
+                                  )
                                 }
                                 className="w-20 text-center"
                               />
@@ -759,9 +811,13 @@ export const Vendas = () => {
                                 size="sm"
                                 className="h-8 w-8 p-0"
                                 onClick={() => {
-                                  const current = saleQuantities[p.id_product] || 1;
+                                  const current =
+                                    saleQuantities[p.id_product] || 1;
                                   if (current < Number(p.quantity)) {
-                                    handleQuantityChange(p.id_product, current + 1);
+                                    handleQuantityChange(
+                                      p.id_product,
+                                      current + 1,
+                                    );
                                   }
                                 }}
                               >
@@ -769,13 +825,16 @@ export const Vendas = () => {
                               </Button>
                             </div>
                           </div>
-                          
+
                           <div className="text-right">
                             <label className="text-xs text-gray-500 mb-1 block">
                               Subtotal
                             </label>
                             <p className="font-semibold text-violet-600">
-                              {(parseFloat(p.price) * (saleQuantities[p.id_product] || 1)).toLocaleString("pt-PT", {
+                              {(
+                                parseFloat(p.price) *
+                                (saleQuantities[p.id_product] || 1)
+                              ).toLocaleString("pt-PT", {
                                 style: "currency",
                                 currency: "AOA",
                               })}
@@ -830,10 +889,7 @@ export const Vendas = () => {
               </Card>
 
               <div className="flex justify-end gap-2 pt-4">
-                <Button
-                  variant="outline"
-                  onClick={() => setIsModalOpen(false)}
-                >
+                <Button variant="outline" onClick={() => setIsModalOpen(false)}>
                   Cancelar
                 </Button>
                 <Button
@@ -849,11 +905,12 @@ export const Vendas = () => {
                       toast.error("Quantidade inválida ou insuficiente!");
                       return;
                     }
-                    
+
                     if (selectedProducts.length === 1) {
                       setPendingSale({
                         product: selectedProducts[0],
-                        quantity: saleQuantities[selectedProducts[0].id_product] || 0,
+                        quantity:
+                          saleQuantities[selectedProducts[0].id_product] || 0,
                         cliente: selectedClient!,
                       });
                       setIsModalOpen(false);
@@ -870,6 +927,76 @@ export const Vendas = () => {
           </Card>
         </div>
       )}
+
+      {visualizerPrint && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-3">
+          <Card className="w-full max-w-3xl">
+            <CardHeader className="bg-gradient-to-r rounded-t-lg from-violet-600 to-purple-600 text-white">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Printer className="w-5 h-5" />
+                Detalhes da Fatura
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              <div className="flex flex-col gap-2">
+                {/* <View style={styles.container}>
+                  <Text style={styles._class}>
+                    TURMA: <Text style={styles.highlight}>{"-"}</Text>
+                  </Text>
+                  <Image style={styles.logo} src="/ipil_icon.jpg" />
+                  <Image style={styles.carimb} src="/CARIMBO IPIL.jpg" />
+                  <Text style={styles.cleanTitle}>
+                    INSTITUTO POLITÉCNICO INDUSTRIAL DE LUANDA
+                  </Text>
+                  <Text style={styles.cleanTitle}>(GABINETE DO DIRECTOR)</Text>
+                  <Text style={styles.title}>CONVOCATÓRIA</Text>
+                  <Text style={styles.mainText}>
+                    A Direcção do Instituto Politécnico Industrial de Luanda
+                    supracitada, vem por intermédio desta convocar o (a)
+                    Encarregado(a) de educação de{" "}
+                    <Text style={styles.highlight}>{name}</Text> para um{" "}
+                    <Text style={styles.highlight}>{"Subject"}</Text> a ter lugar
+                    no{" "}
+                    <Text style={styles.highlight}>
+                      dia {"Dia"},
+                    </Text>{" "}
+                    {dayjs("beginDate").format(" dddd, ")} das{" "}
+                    <Text style={styles.highlight}>
+                      {"beginTime"} às {"endTime"}
+                    </Text>{" "}
+                    na sala{" "}
+                    <Text style={styles.highlight}>
+                      {typeof "room" === "number"
+                        ? `n° ${"room"}`
+                        : "room"}{" "}
+                      ( {"room"} )
+                    </Text>{" "}
+                    desta instituição de ensino com a seguinte agenda:
+                  </Text>
+                  <View style={styles.pointsContainer}>
+                    {Array.isArray("points").valueOf.length.toString().split(" ").map((point: any, index: any) => (
+                      <Text style={styles.point} key={point}>
+                        • {point}
+                        {index !==  1 ? ";" : "."}
+                      </Text>
+                    ))}
+                  </View>
+                  <Text style={styles.highlight}>
+                    Instituto Politécnico Industrial de Luanda, aos{" "}
+                    {"currentDate"}
+                  </Text>
+                  <Text>
+                    Obs.: A direcção da escola declina qualquer responsabilidade
+                    decorrente da não comparência do(a) convocado(a).
+                  </Text>
+                </View> */}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      
 
       {/* Modal de Impressão */}
       {isPrinting && pendingSale && (
@@ -888,16 +1015,7 @@ export const Vendas = () => {
               <div className="flex flex-col gap-2">
                 <Button
                   onClick={async () => {
-                    printInvoice(
-                      pendingSale.product,
-                      pendingSale.quantity,
-                      pendingSale.cliente
-                    );
-                    await handleSellProduct(
-                      pendingSale.product,
-                      pendingSale.quantity,
-                      pendingSale.cliente
-                    );
+                    setVisualizerPrint(true);
                     setPendingSale(null);
                     setIsPrinting(false);
                   }}
@@ -912,7 +1030,7 @@ export const Vendas = () => {
                     await handleSellProduct(
                       pendingSale.product,
                       pendingSale.quantity,
-                      pendingSale.cliente
+                      pendingSale.cliente,
                     );
                     setPendingSale(null);
                     setIsPrinting(false);
@@ -940,3 +1058,55 @@ export const Vendas = () => {
     </div>
   );
 };
+
+// const styles = StyleSheet.create({
+//   _class: {
+//     fontSize: 14,
+//     position: "absolute",
+//     top: 0,
+//     right: 0,
+//   },
+//   logo: {
+//     height: 80,
+//     width: 80,
+//     marginHorizontal: "auto",
+//   },
+//   carimb: {
+//     height: 70,
+//     position: "absolute",
+//     top: 5,
+//     left: 10,
+//   },
+//   title: {
+//     textTransform: "uppercase",
+//     fontWeight: "bold",
+//     textAlign: "center",
+//   },
+//   cleanTitle: {
+//     textAlign: "center",
+//   },
+//   mainText: {
+//     textAlign: "justify",
+//     textIndent: 30,
+//   },
+//   highlight: {
+//     fontWeight: "bold",
+//   },
+//   pointsContainer: {
+//     display: "flex",
+//     flexDirection: "column",
+
+//     gap: 3,
+//   },
+//   point: { textIndent: 30 },
+//   container: {
+//     fontSize: 12,
+//     fontFamily: "Segoe UI",
+//     display: "flex",
+//     flexDirection: "column",
+//     justifyContent: "center",
+//     gap: 8,
+//     marginVertical: 35,
+//   },
+// });
+

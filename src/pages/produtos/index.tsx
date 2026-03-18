@@ -26,33 +26,42 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { CreateProductFormValues, Product, ProductTotal } from "@/interfaces/routes/product";
+import type {
+  CreateProductFormValues,
+  Product,
+  ProductTotal,
+} from "@/interfaces/routes/product";
 import { schema } from "@/lib/schema";
 import { productRoutes } from "@/modules/services/api/product";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { 
-  Eye, 
-  PencilIcon, 
-  PlusCircle, 
-  Printer, 
+import {
+  Eye,
+  PencilIcon,
+  PlusCircle,
+  Printer,
   Trash2,
   Package,
   AlertTriangle,
   CheckCircle2,
   XCircle,
   Search,
-
   Calendar,
   Clock,
   DollarSign,
   Box,
   TrendingDown,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import {
+  // useCallback,
+  useRef,
+  useState,
+} from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+// import { toastPromiseConfig } from "@/components/config/toast";
+// import { api } from "@/modules/services/api/axios";
 
 export const Produtos = () => {
   const queryClient = useQueryClient();
@@ -100,76 +109,83 @@ export const Produtos = () => {
 
   const role = user?.role.toUpperCase();
 
-  const handlePrint = () => {
-    if (!getAllProducts || getAllProducts.length === 0) return;
+  // const handlePrint = useCallback(
+  //   (pdf: File) => {
+  //     toastPromiseConfig({
+  //       fn: productRoutes.createProduct({
+  //         name_product:
+  //       })
+  //     })
 
-    const total = getAllProducts?.reduce((acc: number, p: ProductTotal) => {
-      const price: number = parseFloat(p.price) || 0;
-      const quantity: number = parseFloat(p.quantity) || 0;
-      return acc + price * quantity;
-    }, 0);
+  //   if (!getAllProducts || getAllProducts.length === 0) return;
 
-    const content = printRef.current?.innerHTML || "";
-    const printWindow = window.open("EKO", "EKO", "width=1000,height=700");
+  //   const total = getAllProducts?.reduce((acc: number, p: ProductTotal) => {
+  //     const price: number = parseFloat(p.price) || 0;
+  //     const quantity: number = parseFloat(p.quantity) || 0;
+  //     return acc + price * quantity;
+  //   }, 0);
 
-    if (printWindow) {
-      printWindow.document.write(`
-      <html>
-      <head>
-      <title>Lista de Produtos</title>
-      <style>
-      body { font-family: Arial, sans-serif; padding: 20px; }
-      table {
-              width: 100%;
-              border-collapse: collapse;
-              margin-top: 20px;
-            }
-              th, td {
-              border: 1px solid #ddd;
-              padding: 10px;
-              font-size: 12px;
-              }
-              #acao{
-              display:none;
-              }
-              th {
-              background-color: #f8f9fa;
-              font-weight: 600;
-              }
-              .total-container {
-                margin-top: 30px;
-                padding: 15px;
-                background-color: #f8f9fa;
-                border-radius: 8px;
-                font-size: 16px;
-                font-weight: bold;
-                text-align: right;
-              }
-              h2 {
-                color: #333;
-                border-bottom: 2px solid #8b5cf6;
-                padding-bottom: 10px;
-              }
-      </style>
-      </head>
-       <body>
-          <h2>Lista de Produtos</h2>
-            ${content}
-            <div class="total-container">
-            Total Geral: ${total.toLocaleString("pt-PT", {
-               style: "currency",
-               currency: "AOA",
-             })}
-            </div>
-          </body>
-      </html>
-      `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
-    }
-  };
+  //   const content = printRef.current?.innerHTML || "";
+  //   const printWindow = window.open("EKO", "EKO", "width=1000,height=700");
+
+  //   if (printWindow) {
+  //     printWindow.document.write(`
+  //     <html>
+  //     <head>
+  //     <title>Lista de Produtos</title>
+  //     <style>
+  //     body { font-family: Arial, sans-serif; padding: 20px; }
+  //     table {
+  //             width: 100%;
+  //             border-collapse: collapse;
+  //             margin-top: 20px;
+  //           }
+  //             th, td {
+  //             border: 1px solid #ddd;
+  //             padding: 10px;
+  //             font-size: 12px;
+  //             }
+  //             #acao{
+  //             display:none;
+  //             }
+  //             th {
+  //             background-color: #f8f9fa;
+  //             font-weight: 600;
+  //             }
+  //             .total-container {
+  //               margin-top: 30px;
+  //               padding: 15px;
+  //               background-color: #f8f9fa;
+  //               border-radius: 8px;
+  //               font-size: 16px;
+  //               font-weight: bold;
+  //               text-align: right;
+  //             }
+  //             h2 {
+  //               color: #333;
+  //               border-bottom: 2px solid #8b5cf6;
+  //               padding-bottom: 10px;
+  //             }
+  //     </style>
+  //     </head>
+  //      <body>
+  //         <h2>Lista de Produtos</h2>
+  //           ${content}
+  //           <div class="total-container">
+  //           Total Geral: ${total.toLocaleString("pt-PT", {
+  //              style: "currency",
+  //              currency: "AOA",
+  //            })}
+  //           </div>
+  //         </body>
+  //     </html>
+  //     `);
+  //     printWindow.document.close();
+  //     printWindow.focus();
+  //     printWindow.print();
+  //     printWindow.close();
+  //   }
+  // };
 
   const handleEdit = (p: Product) => {
     setProductToEdit(p);
@@ -182,7 +198,7 @@ export const Produtos = () => {
       "date_validate",
       p.date_validate
         ? new Date(p.date_validate).toISOString().split("T")[0]
-        : ""
+        : "",
     );
     setIsEditModalOpen(true);
   };
@@ -223,27 +239,31 @@ export const Produtos = () => {
     });
   };
 
-  const filteredProducts = getAllProducts?.filter((p: Product) => 
-    p.name_product.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    p.category.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredProducts = getAllProducts?.filter(
+    (p: Product) =>
+      p.name_product.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.category.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const totalProducts = getAllProducts?.length || 0;
-  const totalValue = getAllProducts?.reduce((acc: number, p: ProductTotal) => {
-    return acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0);
-  }, 0) || 0;
-  const expiredProducts = getAllProducts?.filter((p: Product) => 
-    new Date(p.date_validate) < new Date()
-  ).length || 0;
-  const qty = getAllProducts?.reduce((acc: Record<string, number>, p: Product) => {
-    acc[p.name_product] = (acc[p.name_product] || 0) + parseInt(p.quantity);
-    return acc;
-  }, {}) || {};
-  const lowStockProducts = getAllProducts?.filter((p: Product) => 
-    parseInt(p.quantity) < 10
-  ).length || 0;
+  const totalValue =
+    getAllProducts?.reduce((acc: number, p: ProductTotal) => {
+      return acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0);
+    }, 0) || 0;
+  const expiredProducts =
+    getAllProducts?.filter(
+      (p: Product) => new Date(p.date_validate) < new Date(),
+    ).length || 0;
+  const qty =
+    getAllProducts?.reduce((acc: Record<string, number>, p: Product) => {
+      acc[p.name_product] = (acc[p.name_product] || 0) + parseInt(p.quantity);
+      return acc;
+    }, {}) || {};
+  const lowStockProducts =
+    getAllProducts?.filter((p: Product) => parseInt(p.quantity) < 10).length ||
+    0;
 
-  if(qty === 0){
+  if (qty === 0) {
     console.log("Todos os produtos estão esgotados");
   }
 
@@ -300,7 +320,7 @@ export const Produtos = () => {
           <div className="flex gap-2">
             <Button
               variant="outline"
-              onClick={handlePrint}
+              // onClick={handlePrint}
               className="border-0 shadow-sm bg-white hover:bg-gray-50"
             >
               <Printer className="w-4 h-4 mr-2" />
@@ -324,7 +344,9 @@ export const Produtos = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Total de Produtos</p>
-                <p className="text-2xl font-bold text-violet-700">{totalProducts}</p>
+                <p className="text-2xl font-bold text-violet-700">
+                  {totalProducts}
+                </p>
               </div>
               <div className="p-2 bg-violet-100 rounded-lg">
                 <Package className="w-5 h-5 text-violet-600" />
@@ -358,7 +380,9 @@ export const Produtos = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Produtos Expirados</p>
-                <p className="text-2xl font-bold text-red-700">{expiredProducts}</p>
+                <p className="text-2xl font-bold text-red-700">
+                  {expiredProducts}
+                </p>
               </div>
               <div className="p-2 bg-red-100 rounded-lg">
                 <AlertTriangle className="w-5 h-5 text-red-600" />
@@ -372,7 +396,9 @@ export const Produtos = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Estoque Baixo</p>
-                <p className="text-2xl font-bold text-yellow-700">{lowStockProducts}</p>
+                <p className="text-2xl font-bold text-yellow-700">
+                  {lowStockProducts}
+                </p>
               </div>
               <div className="p-2 bg-yellow-100 rounded-lg">
                 <TrendingDown className="w-5 h-5 text-yellow-600" />
@@ -400,17 +426,38 @@ export const Produtos = () => {
             <Table>
               <TableHeader className="bg-gray-50">
                 <TableRow>
-                  <TableHead className="text-xs font-semibold text-gray-600 w-16">Nº</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Produto</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Categoria</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Preço</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Qtd</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Estoque</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Expiração</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Status</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Criação</TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 w-16">
+                    Nº
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Produto
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Categoria
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Preço
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Qtd
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Estoque
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Expiração
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Status
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Criação
+                  </TableHead>
                   {role === "ADMINISTRADOR" && (
-                    <TableHead id="acao" className="text-xs font-semibold text-gray-600 text-right">
+                    <TableHead
+                      id="acao"
+                      className="text-xs font-semibold text-gray-600 text-right"
+                    >
                       Ações
                     </TableHead>
                   )}
@@ -419,7 +466,10 @@ export const Produtos = () => {
               <TableBody>
                 {!filteredProducts || filteredProducts.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={role === "ADMINISTRADOR" ? 10 : 9} className="text-center py-12">
+                    <TableCell
+                      colSpan={role === "ADMINISTRADOR" ? 10 : 9}
+                      className="text-center py-12"
+                    >
                       <div className="flex flex-col items-center text-gray-500">
                         <Package className="w-12 h-12 mb-3 opacity-20" />
                         <p className="text-sm">Nenhum produto encontrado</p>
@@ -430,7 +480,10 @@ export const Produtos = () => {
                   filteredProducts
                     ?.filter((p: Product) => Number(p.quantity) > 0)
                     ?.map((p: Product, index: number) => (
-                      <TableRow key={p.id_product} className="hover:bg-gray-50 transition-colors group">
+                      <TableRow
+                        key={p.id_product}
+                        className="hover:bg-gray-50 transition-colors group"
+                      >
                         <TableCell className="font-medium text-gray-500">
                           {(currentPage - 1) * itemsPerPage + index + 1}
                         </TableCell>
@@ -439,7 +492,9 @@ export const Produtos = () => {
                             <div className="p-1.5 bg-violet-100 rounded-lg">
                               <Box className="w-4 h-4 text-violet-600" />
                             </div>
-                            <span className="font-medium">{p.name_product}</span>
+                            <span className="font-medium">
+                              {p.name_product}
+                            </span>
                           </div>
                         </TableCell>
                         <TableCell>
@@ -456,13 +511,13 @@ export const Produtos = () => {
                         <TableCell>
                           <span className="font-medium">{p.quantity}</span>
                         </TableCell>
-                        <TableCell>
-                          {getStockBadge(p.quantity)}
-                        </TableCell>
+                        <TableCell>{getStockBadge(p.quantity)}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1 text-sm text-gray-600">
                             <Calendar className="w-3 h-3" />
-                            {new Date(p.date_validate).toLocaleDateString("pt-PT")}
+                            {new Date(p.date_validate).toLocaleDateString(
+                              "pt-PT",
+                            )}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -510,7 +565,9 @@ export const Produtos = () => {
         <CardFooter className="border-t bg-gray-50 px-6 py-3">
           <Pagination
             currentPage={currentPage}
-            totalPages={Math.ceil((filteredProducts?.length || 0) / itemsPerPage)}
+            totalPages={Math.ceil(
+              (filteredProducts?.length || 0) / itemsPerPage,
+            )}
             onPageChange={setCurrentPage}
           />
         </CardFooter>
@@ -578,7 +635,9 @@ export const Produtos = () => {
                     className="focus-visible:ring-violet-500"
                   />
                   {errors.name && (
-                    <p className="text-xs text-red-500">{errors.name.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.name.message}
+                    </p>
                   )}
                 </div>
 
@@ -591,7 +650,9 @@ export const Produtos = () => {
                     className="focus-visible:ring-violet-500"
                   />
                   {errors.price && (
-                    <p className="text-xs text-red-500">{errors.price.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.price.message}
+                    </p>
                   )}
                 </div>
 
@@ -603,7 +664,9 @@ export const Produtos = () => {
                     className="focus-visible:ring-violet-500"
                   />
                   {errors.quantity && (
-                    <p className="text-xs text-red-500">{errors.quantity.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.quantity.message}
+                    </p>
                   )}
                 </div>
 
@@ -614,19 +677,25 @@ export const Produtos = () => {
                     className="focus-visible:ring-violet-500"
                   />
                   {errors.category && (
-                    <p className="text-xs text-red-500">{errors.category.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.category.message}
+                    </p>
                   )}
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium">Data de Expiração</Label>
+                  <Label className="text-sm font-medium">
+                    Data de Expiração
+                  </Label>
                   <Input
                     type="date"
                     {...register("date_validate")}
                     className="focus-visible:ring-violet-500"
                   />
                   {errors.date_validate && (
-                    <p className="text-xs text-red-500">{errors.date_validate.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.date_validate.message}
+                    </p>
                   )}
                 </div>
 
@@ -643,7 +712,9 @@ export const Produtos = () => {
                     className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
                     disabled={handleSaveEdit.isPending}
                   >
-                    {handleSaveEdit.isPending ? "Salvando..." : "Salvar Alterações"}
+                    {handleSaveEdit.isPending
+                      ? "Salvando..."
+                      : "Salvar Alterações"}
                   </Button>
                 </div>
               </form>

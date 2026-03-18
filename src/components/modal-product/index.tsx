@@ -95,8 +95,8 @@ export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({
     await createProductMutation.mutate(data);
   };
   return (
-    <AlertDialog open={open} onOpenChange={onClose}>
-      <AlertDialogContent className="w-[80%]">
+    <AlertDialog open={open}>
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle className="font-medium text-start text-xl mb-6">
             Cadastrar Produto

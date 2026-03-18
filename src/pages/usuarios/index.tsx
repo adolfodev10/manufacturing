@@ -26,7 +26,6 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent} from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { userRoutes } from "@/modules/services/api/user";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -392,11 +391,9 @@ export const Usuarios = () => {
                   <TableRow key={user.id_user ?? user.id} className="hover:bg-gray-50 transition-colors group">
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <Avatar className="h-8 w-8 bg-gradient-to-br from-violet-500 to-purple-500">
-                          <AvatarFallback className="text-white text-xs">
+                        <div className="h-8 w-8 rounded-full bg-gradient-to-br from-violet-500 to-purple-500 flex items-center justify-center text-white text-xs font-medium">
                             {getInitials(user.name)}
-                          </AvatarFallback>
-                        </Avatar>
+                        </div>
                         <div>
                           <p className="font-medium text-sm">{user.name}</p>
                           <p className="text-xs text-gray-500">{user.email}</p>
