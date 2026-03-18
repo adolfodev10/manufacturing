@@ -378,6 +378,7 @@ export const Dashboard = () => {
     },
   });
 
+
   // Calcular métricas
   const totalClients = clients?.length || 0;
   const totalInvoices = invoices?.length || 0;

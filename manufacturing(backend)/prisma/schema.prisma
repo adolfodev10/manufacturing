@@ -19,7 +19,6 @@ model Users {
   updated_at           DateTime               @updatedAt
   user_status          UserStatus             @default(ACTIVO)
   role                 Role                   @default(OPERADOR)
-  avatarimageshistoric avatarimageshistoric[]
   perfis               UserPerfil[]
   notifications        Notification[]
 
@@ -138,16 +137,6 @@ model BackupConfig {
   updated_at         DateTime  @updatedAt
 
   @@map("backup_config")
-}
-
-model avatarimageshistoric {
-  id_avatar  String   @id
-  image      String
-  user_id    String
-  created_at DateTime @default(now())
-  users      Users    @relation(fields: [user_id], references: [id_user], onDelete: Cascade, map: "AvatarImagesHistoric_user_id_fkey")
-
-  @@index([user_id], map: "AvatarImagesHistoric_user_id_fkey")
 }
 
 model clients {

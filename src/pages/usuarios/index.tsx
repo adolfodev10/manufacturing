@@ -25,7 +25,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { userRoutes } from "@/modules/services/api/user";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -74,7 +74,7 @@ export const Usuarios = () => {
   >("");
   const [editedTelefone, setEditedTelefone] = useState("");
   const [editedStatus, setEditedStatus] = useState<"ACTIVO" | "INACTIVO" | "">(
-    ""
+    "",
   );
 
   const [newUser, setNewUser] = useState({
@@ -135,7 +135,7 @@ export const Usuarios = () => {
     users?.filter((user: any) =>
       `${user.name} ${user.email} ${user.phone_number}`
         .toLowerCase()
-        .includes(search.toLowerCase())
+        .includes(search.toLowerCase()),
     ) ?? [];
 
   const handleEditUser = (user: IUser) => {
@@ -164,8 +164,10 @@ export const Usuarios = () => {
     if (!userToEdit) return;
 
     try {
-      const roleToSend = editedRole === "ADMINISTRADOR" || 
-      editedRole === "OPERADOR" ? editedRole : "OPERADOR";
+      const roleToSend =
+        editedRole === "ADMINISTRADOR" || editedRole === "OPERADOR"
+          ? editedRole
+          : "OPERADOR";
 
       await userRoutes.editUser(`${userToEdit.id}`, {
         name: editedName,
@@ -177,24 +179,26 @@ export const Usuarios = () => {
         avatar: "",
       });
       queryClient.setQueryData(["users"], (oldData: any) => {
-        if(!oldData) return  [];
+        if (!oldData) return [];
         return oldData.map((user: IUser) =>
-          user.id === userToEdit.id ? {
-            ...user,
-            name: editedName,
-            email: editedEmail,
-            born: editedBorn,
-            role: roleToSend,
-            phone_number: editedTelefone,
-            user_status: editedStatus as "ACTIVO" | "INACTIVO",
-            avatar: "",
-          } : user
-        )})
-        
+          user.id === userToEdit.id
+            ? {
+                ...user,
+                name: editedName,
+                email: editedEmail,
+                born: editedBorn,
+                role: roleToSend,
+                phone_number: editedTelefone,
+                user_status: editedStatus as "ACTIVO" | "INACTIVO",
+                avatar: "",
+              }
+            : user,
+        );
+      });
+
       toast.success("Usuário atualizado com sucesso!");
       setIsEditModalUserOpen(false);
       queryClient.invalidateQueries({ queryKey: ["users"] });
-
     } catch (error) {
       console.error(error);
       toast.error("Erro ao editar usuário!");
@@ -203,12 +207,12 @@ export const Usuarios = () => {
 
   const handleSaveNewUser = async () => {
     try {
-      if(!newUser.name || !newUser.email || !newUser.senha) {
+      if (!newUser.name || !newUser.email || !newUser.senha) {
         toast.error("Preencha todos os campos obrigatórios!");
         return;
       }
 
-      if(newUser.senha.length < 6) {
+      if (newUser.senha.length < 6) {
         toast.error("A senha deve conter pelo menos 6 caracteres!");
         return;
       }
@@ -235,7 +239,6 @@ export const Usuarios = () => {
         role: "",
         user_status: "",
         senha: "",
-
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
@@ -244,14 +247,6 @@ export const Usuarios = () => {
     }
   };
 
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map(word => word[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
 
   const getStatusBadge = (status: string) => {
     if (status === "ACTIVO") {
@@ -291,7 +286,6 @@ export const Usuarios = () => {
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        
         <Button
           onClick={handleAddUser}
           className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
@@ -308,7 +302,9 @@ export const Usuarios = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Total de Usuários</p>
-                <p className="text-2xl font-bold text-violet-700">{users?.length || 0}</p>
+                <p className="text-2xl font-bold text-violet-700">
+                  {users?.length || 0}
+                </p>
               </div>
               <div className="p-2 bg-violet-100 rounded-lg">
                 <UserCog className="w-5 h-5 text-violet-600" />
@@ -323,7 +319,8 @@ export const Usuarios = () => {
               <div>
                 <p className="text-xs text-gray-600">Usuários Ativos</p>
                 <p className="text-2xl font-bold text-green-700">
-                  {users?.filter((u: any) => u.user_status === "ACTIVO").length || 0}
+                  {users?.filter((u: any) => u.user_status === "ACTIVO")
+                    .length || 0}
                 </p>
               </div>
               <div className="p-2 bg-green-100 rounded-lg">
@@ -339,7 +336,8 @@ export const Usuarios = () => {
               <div>
                 <p className="text-xs text-gray-600">Administradores</p>
                 <p className="text-2xl font-bold text-blue-700">
-                  {users?.filter((u: any) => u.role === "ADMINISTRADOR").length || 0}
+                  {users?.filter((u: any) => u.role === "ADMINISTRADOR")
+                    .length || 0}
                 </p>
               </div>
               <div className="p-2 bg-blue-100 rounded-lg">
@@ -367,13 +365,27 @@ export const Usuarios = () => {
           <Table>
             <TableHeader className="bg-gray-50">
               <TableRow>
-                <TableHead className="text-xs font-semibold text-gray-600">Usuário</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Contato</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Função</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Status</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Nascimento</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Senha</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600 text-right">Ações</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Usuário
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Contato
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Função
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Status
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Nascimento
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Senha
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600 text-right">
+                  Ações
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -388,12 +400,12 @@ export const Usuarios = () => {
                 </TableRow>
               ) : (
                 filteredUsers.map((user: any) => (
-                  <TableRow key={user.id_user ?? user.id} className="hover:bg-gray-50 transition-colors group">
+                  <TableRow
+                    key={user.id_user ?? user.id}
+                    className="hover:bg-gray-50 transition-colors group"
+                  >
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 rounded-full bg-gradient-to-br from-violet-500 to-purple-500 flex items-center justify-center text-white text-xs font-medium">
-                            {getInitials(user.name)}
-                        </div>
                         <div>
                           <p className="font-medium text-sm">{user.name}</p>
                           <p className="text-xs text-gray-500">{user.email}</p>
@@ -408,17 +420,13 @@ export const Usuarios = () => {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      {getRoleBadge(user.role)}
-                    </TableCell>
-                    <TableCell>
-                      {getStatusBadge(user.user_status)}
-                    </TableCell>
+                    <TableCell>{getRoleBadge(user.role)}</TableCell>
+                    <TableCell>{getStatusBadge(user.user_status)}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1 text-sm text-gray-600">
                         <Calendar className="w-3 h-3" />
                         {user.born
-                          ? new Date(user.born).toLocaleDateString('pt-PT')
+                          ? new Date(user.born).toLocaleDateString("pt-PT")
                           : "-"}
                       </div>
                     </TableCell>
@@ -563,8 +571,13 @@ export const Usuarios = () => {
           </div>
 
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="hover:bg-gray-100">Cancelar</AlertDialogCancel>
-            <Button onClick={handleSaveEdit} className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700">
+            <AlertDialogCancel className="hover:bg-gray-100">
+              Cancelar
+            </AlertDialogCancel>
+            <Button
+              onClick={handleSaveEdit}
+              className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
+            >
               Salvar Alterações
             </Button>
           </AlertDialogFooter>
@@ -690,8 +703,13 @@ export const Usuarios = () => {
           </div>
 
           <AlertDialogFooter className="gap-2 mt-4">
-            <AlertDialogCancel className="hover:bg-gray-100">Cancelar</AlertDialogCancel>
-            <Button onClick={handleSaveNewUser} className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700">
+            <AlertDialogCancel className="hover:bg-gray-100">
+              Cancelar
+            </AlertDialogCancel>
+            <Button
+              onClick={handleSaveNewUser}
+              className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
+            >
               Criar Usuário
             </Button>
           </AlertDialogFooter>

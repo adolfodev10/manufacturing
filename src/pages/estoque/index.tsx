@@ -34,7 +34,6 @@ import {
   Calendar,
   Clock,
   DollarSign,
-  Box,
   TrendingUp,
   TrendingDown,
   Warehouse,
@@ -500,9 +499,6 @@ export const Estoque = () => {
                         <TableCell className="font-medium text-gray-500">{index + 1}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            <div className="p-1.5 bg-violet-100 rounded-lg">
-                              <Box className="w-4 h-4 text-violet-600" />
-                            </div>
                             <span className="font-medium">{e.name}</span>
                           </div>
                         </TableCell>

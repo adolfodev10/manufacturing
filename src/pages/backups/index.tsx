@@ -834,9 +834,7 @@ export const Backups = () => {
   };
 
   const handleDeleteBackup = async (backup: Backup) => {
-    if (confirm(`Tem certeza que deseja excluir o backup "${backup.name}"?`)) {
       await deleteBackupMutation.mutateAsync(backup.id);
-    }
   };
 
   const handleSaveConfig = async (config: BackupConfig) => {
