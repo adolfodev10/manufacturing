@@ -59,7 +59,7 @@ import {
   HardDrive,
   ShieldAlert,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/modules/services/api/axios";
 
@@ -68,47 +68,44 @@ interface Permissao {
   id: string;
   nome: string;
   descricao: string;
-  modulo: Modulo;
-  acao:
-    | "criar"
-    | "ler"
-    | "atualizar"
-    | "deletar"
-    | "exportar"
-    | "importar"
-    | "configurar";
+  modulo: {
+    id: string;
+    nome: string;
+    icone: string;
+    descricao: string;
+    ordem: number;
+  };
+  acao:string;
   recurso: string;
   created_at: string;
   updated_at?: string;
 }
 
-interface Role {
-  id: string;
-  nome: string;
-  descricao: string;
-  nivel: number;
-  permissoes: string[]; // IDs das permissões
-  usuarios_count: number;
+interface RoleModalProps {
+  perfil?: Perfil | null;
+  open: boolean;
+  onClose: () => void;
+  onSave: (data: Partial<Perfil>) => void;
+  permissoes: Permissao[];
+}
+interface Perfil{
+  id:string;
+  nome:string;
+  descricao:string;
+  is_default?:boolean;
+  is_system?:boolean;
+  permissoes:string[];
+  usuarios_count:number;
+  nivel:number;
   created_at: string;
   updated_at?: string;
-  is_default?: boolean;
-  is_system?: boolean;
-}
+} 
 
 interface UsuarioRole {
   usuario_id: string;
   usuario_nome: string;
   usuario_email: string;
-  perfil: string[]; // IDs dos perfil
-  perfil_id: string;
-}
-
-interface Modulo {
-  id: string;
-  nome: string;
-  icone: string;
-  descricao: string;
-  ordem: number;
+  perfil: string[];
 }
 
 
@@ -128,29 +125,27 @@ const ModuloIcon = ({ nome }: { nome: string }) => {
 };
 
 // Modal de criar/editar role
-const RoleModal = ({
-  role,
-  open,
-  onClose,
-  onSave,
-  permissoes,
-}: {
-  role?: Role | null;
-  open: boolean;
-  onClose: () => void;
-  onSave: (data: Partial<Role>) => void;
-  permissoes: Permissao[];
-}) => {
-  const [formData, setFormData] = useState<Partial<Role>>(
-    role || {
+const RoleModal = ({perfil,open,onClose,onSave,permissoes}: RoleModalProps) => {
+  const [formData, setFormData] = useState<Partial<Perfil>>(
+    perfil || {
       nome: "",
       descricao: "",
       nivel: 1,
-      permissoes: [],
+      permissoes: [] as string[],
     },
   );
 
   const [selectedModulo, setSelectedModulo] = useState<string>("todos");
+
+  //  const modulos = useMemo(() => {
+  //   const uniqueModulos = new Map();
+  //   permissoes.forEach(p => {
+  //     if (!uniqueModulos.has(p.modulo.id)) {
+  //       uniqueModulos.set(p.modulo.id, p.modulo);
+  //     }
+  //   });
+  //   return Array.from(uniqueModulos.values());
+  // }, [permissoes]);
 
   const permissoesFiltradas =
     selectedModulo === "todos"
@@ -189,10 +184,10 @@ const RoleModal = ({
         <AlertDialogHeader>
           <AlertDialogTitle className="flex items-center gap-2">
             <Shield className="h-5 w-5" />
-            {role ? "Editar Perfil" : "Novo Perfil"}
+            {perfil ? "Editar Perfil" : "Novo Perfil"}
           </AlertDialogTitle>
           <AlertDialogDescription>
-            {role
+            {perfil
               ? "Edite as informações e permissões do perfil"
               : "Crie um novo perfil com permissões específicas"}
           </AlertDialogDescription>
@@ -318,8 +313,8 @@ const RoleModal = ({
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">
-                            {permissoes.find((a) => a.id === permissao.acao)?.nome ||
-                              permissao.acao}
+                            {permissoes.find((a) => a.id === permissao.acao)
+                              ?.nome || permissao.acao}
                           </Badge>
                         </TableCell>
                         <TableCell>{permissao.recurso}</TableCell>
@@ -338,7 +333,7 @@ const RoleModal = ({
         <AlertDialogFooter className="mt-4">
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction onClick={() => onSave(formData)}>
-            {role ? "Salvar Alterações" : "Criar Perfil"}
+            {perfil ? "Salvar Alterações" : "Criar Perfil"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -358,7 +353,7 @@ const AtribuirPermissoesModal = ({
   onClose: () => void;
   onSave: (atribuicoes: UsuarioRole[]) => void;
   usuarios: any[];
-  perfil: Role[];
+  perfil: Perfil[];
 }) => {
   const [atribuicoes, setAtribuicoes] = useState<UsuarioRole[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -485,101 +480,69 @@ export const Permissoes = () => {
   const [selectedTab, setSelectedTab] = useState("perfis");
   const [isRoleModalOpen, setIsRoleModalOpen] = useState(false);
   const [isAtribuirModalOpen, setIsAtribuirModalOpen] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<Role | null>(null);
+  const [selectedPerfil, setSelectedPerfil] = useState<Perfil | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedModulos, setExpandedModulos] = useState<string[]>([]);
 
   // Buscar perfis
-  const { data: perfil, isLoading: rolesLoading } = useQuery({
-    queryKey: ["perfil"],
+  const { data: perfis = [], isLoading: perfisLoading } = useQuery({
+    queryKey: ["perfis"],
     queryFn: async () => {
-      try {
         const { data } = await api.get("/perfis");
-        if (Array.isArray(data)) {
-          return data;
-        } else if (data?.data && Array.isArray(data.data)) {
-          return data.data;
-        } else {
-          console.error("Erro");
-          return getMockRoles();
-        }
-      } catch (error) {
-        // Dados mockados
-        console.error("Erro ao buscar perfil:", error);
-        return getMockRoles();
-      }
+        return data;
     },
   });
 
-
-  // Buscar permissões
-  const { data: permissoes, isLoading: permissoesLoading } = useQuery({
+   const { data: permissoes = [], isLoading: permissoesLoading } = useQuery({
     queryKey: ["permissoes"],
     queryFn: async () => {
-      try {
-        const { data } = await api.get("/permissoes");
-        if (Array.isArray(data)) {
-          return data;
-        } else if (data?.data && Array.isArray(data.data)) {
-          return data.data;
-        } else {
-          console.warn("Formato inesperado da API de permissões:", data);
-          return getMockPermissoes();
-        }
-      } catch (error) {
-        console.error("Erro ao buscar permissões:", error);
-        return getMockPermissoes();
-      }
+      const { data } = await api.get("/permissoes");
+      return data;
     },
   });
 
-
-
-  // Buscar usuários
-  const { data: usuarios } = useQuery({
-    queryKey: ["users"],
+ const { data: usuarios = [] } = useQuery({
+    queryKey: ["usuarios"],
     queryFn: async () => {
-      try {
-        const { data } = await api.get("/user/getAll");
-        return data;
-      } catch (error) {
-        // Dados mockados
-        return getMockUsuarios();
-      }
+      const { data } = await api.get("/user/getAll");
+      return data;
     },
   });
 
-  const toggleModulo = (moduloId: string) => {
-    setExpandedModulos((prev) =>
-      prev.includes(moduloId)
-        ? prev.filter((id) => id !== moduloId)
-        : [...prev, moduloId],
-    );
-  };
+   // Agrupar permissões por módulo para facilitar
+  const permissoesPorModulo = useMemo<Record<string, Permissao[]>>(() => {
+    return permissoes.reduce((acc: Record<string, Permissao[]>, permissao: Permissao) => {
+      const moduloId = permissao.modulo.id;
+      if (!acc[moduloId]) {
+        acc[moduloId] = [];
+      }
+      acc[moduloId].push(permissao);
+      return acc;
+    }, {});
+  }, [permissoes]);
 
-  const handleSaveRole = async (data: Partial<Role>) => {
+  const handleSavePerfil = async (data: Partial<Perfil>) => {
     try {
-      if (selectedRole) {
+      if (selectedPerfil) {
         // Editar
-        await api.put(`/perfis/${selectedRole.id}`, data);
+        await api.put(`/perfis/${selectedPerfil.id}`, data);
         toast.success("Perfil atualizado com sucesso!");
       } else {
         // Criar
         await api.post("/perfis", data);
         toast.success("Perfil criado com sucesso!");
       }
-      queryClient.invalidateQueries({ queryKey: ["perfil"] });
+      queryClient.invalidateQueries({ queryKey: ["perfis"] });
       setIsRoleModalOpen(false);
-      setSelectedRole(null);
+      setSelectedPerfil(null);
     } catch (error) {
-      console.error("Erro ao salvar perfil:", error);
       toast.error("Erro ao salvar perfil!");
     }
   };
 
-  const handleDeleteRole = async (roleId: string) => {
+  const handleDeletePerfil = async (perfilId: string) => {
     try {
-      await api.delete(`/perfis/${roleId}`);
+      await api.delete(`/perfis/${perfilId}`);
       toast.success("Perfil excluído com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["perfil"] });
     } catch (error) {
@@ -588,121 +551,47 @@ export const Permissoes = () => {
     }
   };
 
-  const handleCloneRole = async (role: Role) => {
+  const handleClonePerfil = async (perfil: Perfil) => {
     try {
-      const clonedRole = {
-        ...role,
+      const cloned = {
+        ...perfil,
         id: undefined,
-        nome: `${role.nome} (cópia)`,
+        nome: `${perfil.nome} (cópia)`,
         is_default: false,
         is_system: false,
       };
-      await api.post("/perfis", clonedRole);
+      await api.post("/perfis", cloned);
       toast.success("Perfil duplicado com sucesso!");
-      queryClient.invalidateQueries({ queryKey: ["perfil"] });
+      queryClient.invalidateQueries({ queryKey: ["perfis"] });
     } catch (error) {
-      console.error("Erro ao duplicar perfil:", error);
       toast.error("Erro ao duplicar perfil!");
     }
   };
 
-  const handleSaveAtribuicoes = async (atribuicoes: UsuarioRole[]) => {
+  const handleAtribuirPerissoes = async (atribuicoes: any[]) => {
     try {
       await api.post("/perfis/atribuir", { atribuicoes });
       toast.success("Permissões atribuídas com sucesso!");
       setIsAtribuirModalOpen(false);
-      queryClient.invalidateQueries({ queryKey: ["users"] });
+      queryClient.invalidateQueries({ queryKey: ["usuarios"] });
     } catch (error) {
-      console.error("Erro ao atribuir permissões:", error);
       toast.error("Erro ao atribuir permissões!");
     }
   };
 
-  // Dados mockados
-  const getMockRoles = (): Role[] => [
-    {
-      id: "1",
-      nome: "Administrador",
-      descricao: "Acesso total ao sistema",
-      nivel: 1,
-      permissoes: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
-      usuarios_count: 3,
-      created_at: new Date().toISOString(),
-      is_system: true,
-    },
-    {
-      id: "2",
-      nome: "Gerente",
-      descricao: "Gerenciar operações e relatórios",
-      nivel: 2,
-      permissoes: ["1", "2", "3", "4", "5", "6"],
-      usuarios_count: 5,
-      created_at: new Date().toISOString(),
-    },
-    {
-      id: "3",
-      nome: "Vendedor",
-      descricao: "Realizar vendas e consultar clientes",
-      nivel: 3,
-      permissoes: ["1", "2", "3"],
-      usuarios_count: 8,
-      created_at: new Date().toISOString(),
-    },
-    {
-      id: "4",
-      nome: "Financeiro",
-      descricao: "Gerenciar pagamentos e faturas",
-      nivel: 3,
-      permissoes: ["1", "4", "5", "6"],
-      usuarios_count: 2,
-      created_at: new Date().toISOString(),
-    },
-    {
-      id: "5",
-      nome: "Suporte",
-      descricao: "Atendimento e suporte",
-      nivel: 4,
-      permissoes: ["1", "2"],
-      usuarios_count: 4,
-      created_at: new Date().toISOString(),
-    },
-  ];
-
-  const getMockPermissoes = (): Permissao[] => {
-    const permissao: Permissao[] = [];
-    let id = 1;
-
-    permissoes.forEach((modulo: any) => {
-      permissoes.forEach((acao: any) => {
-        permissao.push({
-          id: String(id++),
-          nome: `${acao.nome} ${modulo.nome}`,
-          descricao: acao.descricao,
-          modulo: modulo,
-          acao: acao.id as any,
-          recurso: modulo.id,
-          created_at: new Date().toISOString(),
-        });
-      });
-    });
-
-    return permissoes;
+  const toggleModulo = (moduloId: string) => {
+    setExpandedModulos(prev =>
+      prev.includes(moduloId)
+        ? prev.filter(id => id !== moduloId)
+        : [...prev, moduloId]
+    );
   };
 
-  const getMockUsuarios = () => [
-    { id: "1", name: "João Silva", email: "joao@exemplo.com" },
-    { id: "2", name: "Maria Santos", email: "maria@exemplo.com" },
-    { id: "3", name: "Pedro Oliveira", email: "pedro@exemplo.com" },
-    { id: "4", name: "Ana Costa", email: "ana@exemplo.com" },
-    { id: "5", name: "Carlos Souza", email: "carlos@exemplo.com" },
-  ];
 
-  const isLoading = rolesLoading || permissoesLoading;
-
-  if (isLoading) {
+  if (perfisLoading || permissoesLoading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <LoaderCircle className="h-8 w-8 animate-spin text-gray-500" />
+        <LoaderCircle className="h-8 w-8 animate-spin text-violet-600" />
       </div>
     );
   }
@@ -727,7 +616,7 @@ export const Permissoes = () => {
           </Button>
           <Button
             onClick={() => {
-              setSelectedRole(null);
+              setSelectedPerfil(null);
               setIsRoleModalOpen(true);
             }}
             className="bg-violet-600 hover:bg-violet-700"
@@ -752,7 +641,7 @@ export const Permissoes = () => {
             <CardHeader>
               <CardTitle>Perfis de Acesso</CardTitle>
               <CardDescription>
-                {perfil?.length || 0} perfis configurados
+                {perfis?.length || 0} perfis configurados
               </CardDescription>
               <div className="flex items-center gap-2 mt-2">
                 <Input
@@ -777,28 +666,28 @@ export const Permissoes = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {perfil
+                    {perfis
                       ?.filter(
-                        (role: Role) =>
-                          role.nome
+                        (perfil: Perfil) =>
+                          perfil.nome
                             .toLowerCase()
                             .includes(searchTerm.toLowerCase()) ||
-                          role.descricao
+                          perfil.descricao
                             .toLowerCase()
                             .includes(searchTerm.toLowerCase()),
                       )
-                      .map((role: Role) => (
-                        <TableRow key={role.id}>
+                      .map((perfil: Perfil) => (
+                        <TableRow key={perfil.id}>
                           <TableCell>
                             <div className="flex items-center gap-2">
-                              {role.is_system ? (
+                              {perfil.is_system ? (
                                 <ShieldAlert className="h-4 w-4 text-purple-500" />
                               ) : (
                                 <Shield className="h-4 w-4 text-violet-500" />
                               )}
                               <div>
-                                <p className="font-medium">{role.nome}</p>
-                                {role.is_system && (
+                                <p className="font-medium">{perfil.nome}</p>
+                                {perfil.is_system && (
                                   <Badge variant="outline" className="text-xs">
                                     Sistema
                                   </Badge>
@@ -806,18 +695,18 @@ export const Permissoes = () => {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell>{role.descricao}</TableCell>
+                          <TableCell>{perfil.descricao}</TableCell>
                           <TableCell>
-                            <Badge variant="outline">Nível {role.nivel}</Badge>
+                            <Badge variant="outline">Nível {perfil.nivel}</Badge>
                           </TableCell>
                           <TableCell>
                             <Badge variant="secondary">
-                              {role.permissoes.length} permissões
+                              {perfil.permissoes.length} permissões
                             </Badge>
                           </TableCell>
                           <TableCell>
                             <Badge variant="outline">
-                              {role.usuarios_count} usuários
+                              {perfil.usuarios_count} usuários
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right">
@@ -825,7 +714,7 @@ export const Permissoes = () => {
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => handleCloneRole(role)}
+                                onClick={() => handleClonePerfil(perfil)}
                                 title="Duplicar"
                               >
                                 <Copy className="h-4 w-4" />
@@ -834,22 +723,22 @@ export const Permissoes = () => {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => {
-                                  setSelectedRole(role);
+                                  setSelectedPerfil(perfil);
                                   setIsRoleModalOpen(true);
                                 }}
                                 title="Editar"
-                                disabled={role.is_system}
+                                disabled={perfil.is_system}
                               >
                                 <PencilIcon className="h-4 w-4" />
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
-                                onClick={() => handleDeleteRole(role.id)}
+                                onClick={() => handleDeletePerfil(perfil.id)}
                                 title="Excluir"
                                 className="text-red-600 hover:text-red-700"
                                 disabled={
-                                  role.is_system || role.usuarios_count > 0
+                                  perfil.is_system || perfil.usuarios_count > 0
                                 }
                               >
                                 <Trash2Icon className="h-4 w-4" />
@@ -897,18 +786,12 @@ export const Permissoes = () => {
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline">
-                            {permissoes.find((a: any) => a.id === permissao.acao)?.nome ||
-                              permissao.acao}
+                            {permissao.acao}
                           </Badge>
                         </TableCell>
                         <TableCell>{permissao.recurso}</TableCell>
                         <TableCell className="text-sm text-gray-500">
                           {permissao.descricao}
-                        </TableCell>
-                        <TableCell>
-                          <code className="text-xs bg-gray-100 px-1 py-0.5 rounded">
-                            {permissao.id}
-                          </code>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -920,7 +803,7 @@ export const Permissoes = () => {
         </TabsContent>
 
         {/* Tab: Matriz de Permissões */}
-        <TabsContent value="matriz" className="mt-4">
+       <TabsContent value="matriz" className="mt-4">
           <Card>
             <CardHeader>
               <CardTitle>Matriz de Permissões</CardTitle>
@@ -936,88 +819,79 @@ export const Permissoes = () => {
                       <TableHead className="min-w-[200px]">
                         Módulo / Ação
                       </TableHead>
-                      {perfil?.map((role: Role) => (
+                      {perfis.map((perfil: Perfil) => (
                         <TableHead
-                          key={role.id}
+                          key={perfil.id}
                           className="text-center min-w-[100px]"
                         >
-                          <div className="text-xs font-medium">{role.nome}</div>
+                          <div className="text-xs font-medium">{perfil.nome}</div>
                         </TableHead>
                       ))}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {permissoes.map((modulo: any) => (
-                      <>
-                        <TableRow key={modulo.id} className="bg-gray-50">
-                          <TableCell>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="flex items-center gap-1 font-medium"
-                              onClick={() => toggleModulo(modulo.id)}
-                            >
-                              {expandedModulos.includes(modulo.id) ? (
-                                <ChevronDown className="h-4 w-4" />
-                              ) : (
-                                <ChevronRight className="h-4 w-4" />
-                              )}
-                              <ModuloIcon nome={modulo.icone} />
-                              {modulo.nome}
-                            </Button>
-                          </TableCell>
-                          {perfil?.map((role: Role) => (
-                            <TableCell key={role.id} className="text-center">
-                              {/* Indicador de permissões totais do módulo */}
-                              <Badge variant="outline" className="text-xs">
-                                {permissoes?.filter(
-                                  (p: Permissao) =>
-                                    p.modulo.id === modulo.id &&
-                                    role.permissoes.includes(p.id),
-                                ).length || 0}
-                                /{permissoes.length}
-                              </Badge>
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                        {expandedModulos.includes(modulo.id) &&
-                          permissoes.map((acao: any) => (
-                            <TableRow key={`${modulo.id}-${acao.id}`}>
-                              <TableCell className="pl-12">
-                                <div className="flex items-center gap-2">
-                                  <span className="text-sm">{acao.nome}</span>
-                                  <span className="text-xs text-gray-500">
-                                    {acao.descricao}
-                                  </span>
-                                </div>
-                              </TableCell>
-                              {perfil?.map((role: Role) => {
-                                const permissaoId = permissoes?.find(
-                                  (p: Permissao) =>
-                                    p.modulo.id === modulo.id &&
-                                    p.acao === acao.id,
-                                )?.id;
-                                const temPermissao =
-                                  permissaoId &&
-                                  role.permissoes.includes(permissaoId);
+                    {Object.entries(permissoesPorModulo).map(([moduloId, permissoesDoModulo]) => {
+                      const modulo = permissoesDoModulo[0]?.modulo;
+                      if (!modulo) return null;
 
-                                return (
+                      return (
+                        <>
+                          <TableRow key={moduloId} className="bg-gray-50">
+                            <TableCell>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="flex items-center gap-1 font-medium"
+                                onClick={() => toggleModulo(moduloId)}
+                              >
+                                {expandedModulos.includes(moduloId) ? (
+                                  <ChevronDown className="h-4 w-4" />
+                                ) : (
+                                  <ChevronRight className="h-4 w-4" />
+                                )}
+                                <ModuloIcon nome={modulo.icone} />
+                                {modulo.nome}
+                              </Button>
+                            </TableCell>
+                            {perfis.map((perfil: Perfil) => (
+                              <TableCell key={perfil.id} className="text-center">
+                                <Badge variant="outline" className="text-xs">
+                                  {permissoesDoModulo.filter(p => 
+                                    perfil.permissoes.includes(p.id)
+                                  ).length}
+                                  /{permissoesDoModulo.length}
+                                </Badge>
+                              </TableCell>
+                            ))}
+                          </TableRow>
+                          {expandedModulos.includes(moduloId) &&
+                            permissoesDoModulo.map((permissao: Permissao) => (
+                              <TableRow key={permissao.id}>
+                                <TableCell className="pl-12">
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-sm">{permissao.acao}</span>
+                                    <span className="text-xs text-gray-500">
+                                      {permissao.descricao}
+                                    </span>
+                                  </div>
+                                </TableCell>
+                                {perfis.map((perfil: Perfil) => (
                                   <TableCell
-                                    key={role.id}
+                                    key={perfil.id}
                                     className="text-center"
                                   >
-                                    {temPermissao ? (
+                                    {perfil.permissoes.includes(permissao.id) ? (
                                       <CheckCircle2 className="h-5 w-5 text-green-500 inline" />
                                     ) : (
                                       <X className="h-5 w-5 text-red-300 inline" />
                                     )}
                                   </TableCell>
-                                );
-                              })}
-                            </TableRow>
-                          ))}
-                      </>
-                    ))}
+                                ))}
+                              </TableRow>
+                            ))}
+                        </>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
@@ -1028,20 +902,20 @@ export const Permissoes = () => {
 
       {/* Modais */}
       <RoleModal
-        role={selectedRole}
+        perfil={selectedPerfil}
         open={isRoleModalOpen}
         onClose={() => {
           setIsRoleModalOpen(false);
-          setSelectedRole(null);
+          setSelectedPerfil(null);
         }}
-        onSave={handleSaveRole}
-        permissoes={permissoes || []}
+        onSave={handleSavePerfil}
+        permissoes={permissoes}
       />
 
       <AtribuirPermissoesModal
         open={isAtribuirModalOpen}
         onClose={() => setIsAtribuirModalOpen(false)}
-        onSave={handleSaveAtribuicoes}
+        onSave={handleSavePerfil}
         usuarios={usuarios || []}
         perfil={perfil || []}
       />
