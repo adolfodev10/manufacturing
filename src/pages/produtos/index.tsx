@@ -153,10 +153,10 @@ export const Produtos = () => {
       </style>
       </head>
        <body>
-          <h2>📦 Lista de Produtos</h2>
+          <h2>Lista de Produtos</h2>
             ${content}
             <div class="total-container">
-             💰 Total Geral: ${total.toLocaleString("pt-PT", {
+            Total Geral: ${total.toLocaleString("pt-PT", {
                style: "currency",
                currency: "AOA",
              })}
