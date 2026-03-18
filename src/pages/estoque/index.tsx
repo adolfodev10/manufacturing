@@ -295,7 +295,7 @@ export const Estoque = () => {
           </style>
           </head>
           <body>
-          <h2>📦 Lista de Produtos em Estoque</h2>
+          <h2>Lista de Produtos em Estoque</h2>
             ${content}
             <div class="total-container">
              💰 Total Geral: ${total.toLocaleString("pt-PT", {

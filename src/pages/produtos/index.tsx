@@ -44,13 +44,10 @@ import {
   Trash2,
   Package,
   AlertTriangle,
-  CheckCircle2,
-  XCircle,
   Search,
   Calendar,
   Clock,
   DollarSign,
-  Box,
   TrendingDown,
 } from "lucide-react";
 import {
@@ -101,7 +98,7 @@ export const Produtos = () => {
     try {
       await productRoutes.deleteProduct(pId);
       toast.success("Produto eliminado com sucesso!");
-      queryClient.invalidateQueries();
+      queryClient.invalidateQueries({ queryKey: ["getAllProducts"] });
     } catch {
       toast.error("Erro ao eliminar produtos!");
     }
@@ -267,34 +264,34 @@ export const Produtos = () => {
     console.log("Todos os produtos estão esgotados");
   }
 
-  const getStatusBadge = (dateValidate: string) => {
-    const isExpired = new Date(dateValidate) < new Date();
-    if (isExpired) {
-      return (
-        <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-0">
-          <XCircle className="w-3 h-3 mr-1" />
-          Expirado
-        </Badge>
-      );
-    }
-    return (
-      <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0">
-        <CheckCircle2 className="w-3 h-3 mr-1" />
-        Não Vendido
-      </Badge>
-    );
-  };
+  // const getStatusBadge = (dateValidate: string) => {
+  //   const isExpired = new Date(dateValidate) < new Date();
+  //   if (isExpired) {
+  //     return (
+  //       <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-0">
+  //         <XCircle className="w-3 h-3 mr-1" />
+  //         Expirado
+  //       </Badge>
+  //     );
+  //   }
+  //   return (
+  //     <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0">
+  //       <CheckCircle2 className="w-3 h-3 mr-1" />
+  //       Não Vendido
+  //     </Badge>
+  //   );
+  // };
 
-  const getStockBadge = (quantity: string) => {
-    const qty = parseInt(quantity);
-    if (qty === 0) {
-      return <Badge className="bg-gray-100 text-gray-700">Esgotado</Badge>;
-    }
-    if (qty < 10) {
-      return <Badge className="bg-yellow-100 text-yellow-700">Baixo</Badge>;
-    }
-    return <Badge className="bg-green-100 text-green-700">Normal</Badge>;
-  };
+  // const getStockBadge = (quantity: string) => {
+  //   const qty = parseInt(quantity);
+  //   if (qty === 0) {
+  //     return <Badge className="bg-gray-100 text-gray-700">Esgotado</Badge>;
+  //   }
+  //   if (qty < 10) {
+  //     return <Badge className="bg-yellow-100 text-yellow-700">Baixo</Badge>;
+  //   }
+  //   return <Badge className="bg-green-100 text-green-700">Normal</Badge>;
+  // };
 
   if (isLoading) {
     return (
@@ -430,7 +427,7 @@ export const Produtos = () => {
                     Nº
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-gray-600">
-                    Produto
+                    Nome
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-gray-600">
                     Categoria
@@ -439,17 +436,13 @@ export const Produtos = () => {
                     Preço
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-gray-600">
-                    Qtd
+                    Quantidade
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">
-                    Estoque
-                  </TableHead>
+
                   <TableHead className="text-xs font-semibold text-gray-600">
                     Expiração
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">
-                    Status
-                  </TableHead>
+
                   <TableHead className="text-xs font-semibold text-gray-600">
                     Criação
                   </TableHead>
@@ -471,7 +464,6 @@ export const Produtos = () => {
                       className="text-center py-12"
                     >
                       <div className="flex flex-col items-center text-gray-500">
-                        <Package className="w-12 h-12 mb-3 opacity-20" />
                         <p className="text-sm">Nenhum produto encontrado</p>
                       </div>
                     </TableCell>
@@ -489,9 +481,6 @@ export const Produtos = () => {
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-3">
-                            <div className="p-1.5 bg-violet-100 rounded-lg">
-                              <Box className="w-4 h-4 text-violet-600" />
-                            </div>
                             <span className="font-medium">
                               {p.name_product}
                             </span>
@@ -511,7 +500,6 @@ export const Produtos = () => {
                         <TableCell>
                           <span className="font-medium">{p.quantity}</span>
                         </TableCell>
-                        <TableCell>{getStockBadge(p.quantity)}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1 text-sm text-gray-600">
                             <Calendar className="w-3 h-3" />
@@ -519,9 +507,6 @@ export const Produtos = () => {
                               "pt-PT",
                             )}
                           </div>
-                        </TableCell>
-                        <TableCell>
-                          {getStatusBadge(new Date(p.date_validate).toString())}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1 text-sm text-gray-500">
