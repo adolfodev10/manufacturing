@@ -75,7 +75,7 @@ interface Permissao {
     descricao: string;
     ordem: number;
   };
-  acao:string;
+  acao: string;
   recurso: string;
   created_at: string;
   updated_at?: string;
@@ -88,18 +88,18 @@ interface RoleModalProps {
   onSave: (data: Partial<Perfil>) => void;
   permissoes: Permissao[];
 }
-interface Perfil{
-  id:string;
-  nome:string;
-  descricao:string;
-  is_default?:boolean;
-  is_system?:boolean;
-  permissoes:string[];
-  usuarios_count:number;
-  nivel:number;
+interface Perfil {
+  id: string;
+  nome: string;
+  descricao: string;
+  is_default?: boolean;
+  is_system?: boolean;
+  permissoes: string[];
+  usuarios_count: number;
+  nivel: number;
   created_at: string;
   updated_at?: string;
-} 
+}
 
 interface UsuarioRole {
   usuario_id: string;
@@ -107,7 +107,6 @@ interface UsuarioRole {
   usuario_email: string;
   perfil: string[];
 }
-
 
 // Componente de ícone do módulo
 const ModuloIcon = ({ nome }: { nome: string }) => {
@@ -125,7 +124,13 @@ const ModuloIcon = ({ nome }: { nome: string }) => {
 };
 
 // Modal de criar/editar role
-const RoleModal = ({perfil,open,onClose,onSave,permissoes}: RoleModalProps) => {
+const RoleModal = ({
+  perfil,
+  open,
+  onClose,
+  onSave,
+  permissoes,
+}: RoleModalProps) => {
   const [formData, setFormData] = useState<Partial<Perfil>>(
     perfil || {
       nome: "",
@@ -488,12 +493,12 @@ export const Permissoes = () => {
   const { data: perfis = [], isLoading: perfisLoading } = useQuery({
     queryKey: ["perfis"],
     queryFn: async () => {
-        const { data } = await api.get("/perfis");
-        return data;
+      const { data } = await api.get("/perfis");
+      return data;
     },
   });
 
-   const { data: permissoes = [], isLoading: permissoesLoading } = useQuery({
+  const { data: permissoes = [], isLoading: permissoesLoading } = useQuery({
     queryKey: ["permissoes"],
     queryFn: async () => {
       const { data } = await api.get("/permissoes");
@@ -503,7 +508,7 @@ export const Permissoes = () => {
 
   console.log("Data:", permissoes);
 
- const { data: usuarios = [] } = useQuery({
+  const { data: usuarios = [] } = useQuery({
     queryKey: ["usuarios"],
     queryFn: async () => {
       const { data } = await api.get("/user/getAll");
@@ -511,16 +516,19 @@ export const Permissoes = () => {
     },
   });
 
-   // Agrupar permissões por módulo para facilitar
+  // Agrupar permissões por módulo para facilitar
   const permissoesPorModulo = useMemo<Record<string, Permissao[]>>(() => {
-    return permissoes?.data?.reduce((acc: Record<string, Permissao[]>, permissao: Permissao) => {
-      const moduloId = permissao.modulo.id;
-      if (!acc[moduloId]) {
-        acc[moduloId] = [];
-      }
-      acc[moduloId]?.push(permissao);
-      return acc;
-    }, {});
+    return permissoes?.data?.reduce(
+      (acc: Record<string, Permissao[]>, permissao: Permissao) => {
+        const moduloId = permissao.modulo.id;
+        if (!acc[moduloId]) {
+          acc[moduloId] = [];
+        }
+        acc[moduloId]?.push(permissao);
+        return acc;
+      },
+      {},
+    );
   }, [permissoes]);
 
   const handleSavePerfil = async (data: Partial<Perfil>) => {
@@ -582,13 +590,12 @@ export const Permissoes = () => {
   };
 
   const toggleModulo = (moduloId: string) => {
-    setExpandedModulos(prev =>
+    setExpandedModulos((prev) =>
       prev.includes(moduloId)
-        ? prev.filter(id => id !== moduloId)
-        : [...prev, moduloId]
+        ? prev.filter((id) => id !== moduloId)
+        : [...prev, moduloId],
     );
   };
-
 
   if (perfisLoading || permissoesLoading) {
     return (
@@ -668,7 +675,8 @@ export const Permissoes = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {perfis?.data?.filter(
+                    {perfis?.data
+                      ?.filter(
                         (perfil: Perfil) =>
                           perfil.nome
                             .toLowerCase()
@@ -698,7 +706,9 @@ export const Permissoes = () => {
                           </TableCell>
                           <TableCell>{perfil.descricao}</TableCell>
                           <TableCell>
-                            <Badge variant="outline">Nível {perfil.nivel}</Badge>
+                            <Badge variant="outline">
+                              Nível {perfil.nivel}
+                            </Badge>
                           </TableCell>
                           <TableCell>
                             <Badge variant="secondary">
@@ -786,9 +796,7 @@ export const Permissoes = () => {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline">
-                            {permissao.acao}
-                          </Badge>
+                          <Badge variant="outline">{permissao.acao}</Badge>
                         </TableCell>
                         <TableCell>{permissao.recurso}</TableCell>
                         <TableCell className="text-sm text-gray-500">
@@ -804,7 +812,7 @@ export const Permissoes = () => {
         </TabsContent>
 
         {/* Tab: Matriz de Permissões */}
-       <TabsContent value="matriz" className="mt-4">
+        <TabsContent value="matriz" className="mt-4">
           <Card>
             <CardHeader>
               <CardTitle>Matriz de Permissões</CardTitle>
@@ -825,74 +833,87 @@ export const Permissoes = () => {
                           key={perfil.id}
                           className="text-center min-w-[100px]"
                         >
-                          <div className="text-xs font-medium">{perfil.nome}</div>
+                          <div className="text-xs font-medium">
+                            {perfil.nome}
+                          </div>
                         </TableHead>
                       ))}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {Object.entries(permissoesPorModulo).map(([moduloId, permissoesDoModulo]) => {
-                      const modulo = permissoesDoModulo[0]?.modulo;
-                      if (!modulo) return null;
+                    {Object.entries(permissoesPorModulo).map(
+                      ([moduloId, permissoesDoModulo]) => {
+                        const modulo = permissoesDoModulo[0]?.modulo;
+                        if (!modulo) return null;
 
-                      return (
-                        <>
-                          <TableRow key={moduloId} className="bg-gray-50">
-                            <TableCell>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="flex items-center gap-1 font-medium"
-                                onClick={() => toggleModulo(moduloId)}
-                              >
-                                {expandedModulos.includes(moduloId) ? (
-                                  <ChevronDown className="h-4 w-4" />
-                                ) : (
-                                  <ChevronRight className="h-4 w-4" />
-                                )}
-                                <ModuloIcon nome={modulo.icone} />
-                                {modulo.nome}
-                              </Button>
-                            </TableCell>
-                            {perfis.data?.map((perfil: Perfil) => (
-                              <TableCell key={perfil.id} className="text-center">
-                                <Badge variant="outline" className="text-xs">
-                                  {permissoesDoModulo.filter(p => 
-                                    perfil?.permissoes?.includes(p.id)
-                                  ).length}
-                                  /{permissoesDoModulo.length}
-                                </Badge>
+                        return (
+                          <>
+                            <TableRow key={moduloId} className="bg-gray-50">
+                              <TableCell>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="flex items-center gap-1 font-medium"
+                                  onClick={() => toggleModulo(moduloId)}
+                                >
+                                  {expandedModulos.includes(moduloId) ? (
+                                    <ChevronDown className="h-4 w-4" />
+                                  ) : (
+                                    <ChevronRight className="h-4 w-4" />
+                                  )}
+                                  <ModuloIcon nome={modulo.icone} />
+                                  {modulo.nome}
+                                </Button>
                               </TableCell>
-                            ))}
-                          </TableRow>
-                          {expandedModulos.includes(moduloId) &&
-                            permissoesDoModulo.map((permissao: Permissao) => (
-                              <TableRow key={permissao.id}>
-                                <TableCell className="pl-12">
-                                  <div className="flex items-center gap-2">
-                                    <span className="text-sm">{permissao.acao}</span>
-                                    <span className="text-xs text-gray-500">
-                                      {permissao.descricao}
-                                    </span>
-                                  </div>
+                              {perfis.data?.map((perfil: Perfil) => (
+                                <TableCell
+                                  key={perfil.id}
+                                  className="text-center"
+                                >
+                                  <Badge variant="outline" className="text-xs">
+                                    {
+                                      permissoesDoModulo.map((p) =>
+                                        perfil?.permissoes?.includes(p.id),
+                                      ).length
+                                    }
+                                    /{permissoesDoModulo?.length}
+                                  </Badge>
                                 </TableCell>
-                                {perfis?.data?.map((perfil: Perfil) => (
-                                  <TableCell
-                                    key={perfil.id}
-                                    className="text-center"
-                                  >
-                                    {perfil.permissoes.includes(permissao.id) ? (
-                                      <CheckCircle2 className="h-5 w-5 text-green-500 inline" />
-                                    ) : (
-                                      <X className="h-5 w-5 text-red-300 inline" />
-                                    )}
+                              ))}
+                            </TableRow>
+                            {expandedModulos.includes(moduloId) &&
+                              permissoesDoModulo.map((permissao: Permissao) => (
+                                <TableRow key={permissao.id}>
+                                  <TableCell className="pl-12">
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-sm">
+                                        {permissao.acao}
+                                      </span>
+                                      <span className="text-xs text-gray-500">
+                                        {permissao.descricao}
+                                      </span>
+                                    </div>
                                   </TableCell>
-                                ))}
-                              </TableRow>
-                            ))}
-                        </>
-                      );
-                    })}
+                                  {perfis?.data?.map((perfil: Perfil) => (
+                                    <TableCell
+                                      key={perfil.id}
+                                      className="text-center"
+                                    >
+                                      {perfil.permissoes.includes(
+                                        permissao.id,
+                                      ) ? (
+                                        <CheckCircle2 className="h-5 w-5 text-green-500 inline" />
+                                      ) : (
+                                        <X className="h-5 w-5 text-red-300 inline" />
+                                      )}
+                                    </TableCell>
+                                  ))}
+                                </TableRow>
+                              ))}
+                          </>
+                        );
+                      },
+                    )}
                   </TableBody>
                 </Table>
               </div>
