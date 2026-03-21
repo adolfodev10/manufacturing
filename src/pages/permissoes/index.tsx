@@ -501,6 +501,8 @@ export const Permissoes = () => {
     },
   });
 
+  console.log("Data:", permissoes);
+
  const { data: usuarios = [] } = useQuery({
     queryKey: ["usuarios"],
     queryFn: async () => {
@@ -511,12 +513,12 @@ export const Permissoes = () => {
 
    // Agrupar permissões por módulo para facilitar
   const permissoesPorModulo = useMemo<Record<string, Permissao[]>>(() => {
-    return permissoes.reduce((acc: Record<string, Permissao[]>, permissao: Permissao) => {
+    return permissoes?.data?.reduce((acc: Record<string, Permissao[]>, permissao: Permissao) => {
       const moduloId = permissao.modulo.id;
       if (!acc[moduloId]) {
         acc[moduloId] = [];
       }
-      acc[moduloId].push(permissao);
+      acc[moduloId]?.push(permissao);
       return acc;
     }, {});
   }, [permissoes]);
@@ -666,8 +668,7 @@ export const Permissoes = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {perfis
-                      ?.filter(
+                    {perfis?.data?.filter(
                         (perfil: Perfil) =>
                           perfil.nome
                             .toLowerCase()
@@ -776,7 +777,7 @@ export const Permissoes = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {permissoes?.map((permissao: Permissao) => (
+                    {permissoes?.data?.map((permissao: Permissao) => (
                       <TableRow key={permissao.id}>
                         <TableCell>
                           <div className="flex items-center gap-2">
@@ -819,7 +820,7 @@ export const Permissoes = () => {
                       <TableHead className="min-w-[200px]">
                         Módulo / Ação
                       </TableHead>
-                      {perfis.map((perfil: Perfil) => (
+                      {perfis.data?.map((perfil: Perfil) => (
                         <TableHead
                           key={perfil.id}
                           className="text-center min-w-[100px]"
@@ -853,11 +854,11 @@ export const Permissoes = () => {
                                 {modulo.nome}
                               </Button>
                             </TableCell>
-                            {perfis.map((perfil: Perfil) => (
+                            {perfis.data?.map((perfil: Perfil) => (
                               <TableCell key={perfil.id} className="text-center">
                                 <Badge variant="outline" className="text-xs">
                                   {permissoesDoModulo.filter(p => 
-                                    perfil.permissoes.includes(p.id)
+                                    perfil?.permissoes?.includes(p.id)
                                   ).length}
                                   /{permissoesDoModulo.length}
                                 </Badge>
@@ -875,7 +876,7 @@ export const Permissoes = () => {
                                     </span>
                                   </div>
                                 </TableCell>
-                                {perfis.map((perfil: Perfil) => (
+                                {perfis?.data?.map((perfil: Perfil) => (
                                   <TableCell
                                     key={perfil.id}
                                     className="text-center"
@@ -915,9 +916,9 @@ export const Permissoes = () => {
       <AtribuirPermissoesModal
         open={isAtribuirModalOpen}
         onClose={() => setIsAtribuirModalOpen(false)}
-        onSave={handleSavePerfil}
-        usuarios={usuarios || []}
-        perfil={perfil || []}
+        onSave={handleAtribuirPerissoes}
+        usuarios={usuarios}
+        perfil={perfis}
       />
     </div>
   );
