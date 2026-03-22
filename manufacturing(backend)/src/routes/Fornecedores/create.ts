@@ -14,11 +14,7 @@ export const CreateFornecedor = async (app: FastifyInstance) => {
                 endereco: z.string().optional(),
                 contato: z.string().optional(),
                 nif: z.string().optional(),
-                status: z.enum(["ATIVO", "INATIVO", "BLOQUEADO"]).optional().default("ATIVO"),
-                tipo: z.enum(["MATERIA_PRIMA", "EMBALAGEM", "EQUIPAMENTO", "SERVICO", "TRANSPORTE", "MANUTENCAO"]).optional().default("MATERIA_PRIMA"),
                 prazo_pagamento: z.number().int().min(0).optional().default(30),
-                observacoes: z.string().optional(),
-                website: z.string().url("URL inválida").optional(),
             }),
         },
     },
@@ -29,13 +25,8 @@ export const CreateFornecedor = async (app: FastifyInstance) => {
                 email, 
                 telefone, 
                 endereco, 
-                contato, 
                 nif, 
-                status, 
-                tipo, 
                 prazo_pagamento, 
-                observacoes, 
-                website 
             } = req.body;
             const ip = req.ip || req.socket.remoteAddress || "unknown";
             const user = (req as any).user?.email || "sistema";

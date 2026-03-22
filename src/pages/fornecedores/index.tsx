@@ -20,13 +20,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+
 import { Textarea } from "@/components/ui/textarea";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/modules/services/store/auth-store";
@@ -78,7 +72,8 @@ export const Fornecedores = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
-  const [selectedFornecedor, setSelectedFornecedor] = useState<Fornecedor | null>(null);
+  const [selectedFornecedor, setSelectedFornecedor] =
+    useState<Fornecedor | null>(null);
 
   // Form states
   const [formData, setFormData] = useState({
@@ -86,10 +81,7 @@ export const Fornecedores = () => {
     email: "",
     telefone: "",
     endereco: "",
-    contato: "",
     nif: "",
-    status: "ATIVO" as "ATIVO" | "INATIVO",
-    tipo: "MATERIA_PRIMA" as "MATERIA_PRIMA" | "EMBALAGEM" | "EQUIPAMENTO" | "SERVICO",
     prazo_pagamento: 30,
   });
 
@@ -112,11 +104,12 @@ export const Fornecedores = () => {
     setSearchParams(value ? { search: value } : {});
   };
 
-  const filteredFornecedores = fornecedores?.filter((f: Fornecedor) =>
-    `${f.nome} ${f.email} ${f.telefone} ${f.nif} ${f.contato}`
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  ) ?? [];
+  const filteredFornecedores =
+    fornecedores?.filter((f: Fornecedor) =>
+      `${f.nome} ${f.email} ${f.telefone} ${f.nif} ${f.contato}`
+        .toLowerCase()
+        .includes(search.toLowerCase()),
+    ) ?? [];
 
   const handleAdd = () => {
     setFormData({
@@ -124,10 +117,7 @@ export const Fornecedores = () => {
       email: "",
       telefone: "",
       endereco: "",
-      contato: "",
       nif: "",
-      status: "ATIVO",
-      tipo: "MATERIA_PRIMA",
       prazo_pagamento: 30,
     });
     setIsAddModalOpen(true);
@@ -140,10 +130,7 @@ export const Fornecedores = () => {
       email: fornecedor.email,
       telefone: fornecedor.telefone,
       endereco: fornecedor.endereco || "",
-      contato: fornecedor.contato || "",
       nif: fornecedor.nif || "",
-      status: fornecedor.status,
-      tipo: fornecedor.tipo,
       prazo_pagamento: fornecedor.prazo_pagamento,
     });
     setIsEditModalOpen(true);
@@ -172,7 +159,9 @@ export const Fornecedores = () => {
 
   const handleSaveAdd = async () => {
     if (!isAdmin && !isGerente) {
-      toast.error("Apenas administradores e gerentes podem criar fornecedores!");
+      toast.error(
+        "Apenas administradores e gerentes podem criar fornecedores!",
+      );
       return;
     }
 
@@ -196,7 +185,9 @@ export const Fornecedores = () => {
     if (!selectedFornecedor) return;
 
     if (!isAdmin && !isGerente) {
-      toast.error("Apenas administradores e gerentes podem editar fornecedores!");
+      toast.error(
+        "Apenas administradores e gerentes podem editar fornecedores!",
+      );
       return;
     }
 
@@ -230,16 +221,20 @@ export const Fornecedores = () => {
 
   const getTipoBadge = (tipo: string) => {
     const tipos: Record<string, { label: string; className: string }> = {
-      MATERIA_PRIMA: { label: "Matéria-Prima", className: "bg-purple-100 text-purple-700" },
+      MATERIA_PRIMA: {
+        label: "Matéria-Prima",
+        className: "bg-purple-100 text-purple-700",
+      },
       EMBALAGEM: { label: "Embalagem", className: "bg-blue-100 text-blue-700" },
-      EQUIPAMENTO: { label: "Equipamento", className: "bg-amber-100 text-amber-700" },
+      EQUIPAMENTO: {
+        label: "Equipamento",
+        className: "bg-amber-100 text-amber-700",
+      },
       SERVICO: { label: "Serviço", className: "bg-teal-100 text-teal-700" },
     };
     const config = tipos[tipo] || { label: tipo, className: "bg-gray-100" };
     return (
-      <Badge className={`${config.className} border-0`}>
-        {config.label}
-      </Badge>
+      <Badge className={`${config.className} border-0`}>{config.label}</Badge>
     );
   };
 
@@ -298,7 +293,8 @@ export const Fornecedores = () => {
               <div>
                 <p className="text-xs text-gray-600">Ativos</p>
                 <p className="text-2xl font-bold text-green-700">
-                  {fornecedores?.filter((f: Fornecedor) => f.status === "ATIVO").length || 0}
+                  {fornecedores?.filter((f: Fornecedor) => f.status === "ATIVO")
+                    .length || 0}
                 </p>
               </div>
               <div className="p-2 bg-green-100 rounded-lg">
@@ -314,7 +310,9 @@ export const Fornecedores = () => {
               <div>
                 <p className="text-xs text-gray-600">Matéria-Prima</p>
                 <p className="text-2xl font-bold text-purple-700">
-                  {fornecedores?.filter((f: Fornecedor) => f.tipo === "MATERIA_PRIMA").length || 0}
+                  {fornecedores?.filter(
+                    (f: Fornecedor) => f.tipo === "MATERIA_PRIMA",
+                  ).length || 0}
                 </p>
               </div>
               <div className="p-2 bg-purple-100 rounded-lg">
@@ -331,9 +329,13 @@ export const Fornecedores = () => {
                 <p className="text-xs text-gray-600">Prazo Médio</p>
                 <p className="text-2xl font-bold text-amber-700">
                   {Math.round(
-                    fornecedores?.reduce((acc: number, f: Fornecedor) => acc + (f.prazo_pagamento || 0), 0) /
-                      (fornecedores?.length || 1)
-                  )} dias
+                    fornecedores?.reduce(
+                      (acc: number, f: Fornecedor) =>
+                        acc + (f.prazo_pagamento || 0),
+                      0,
+                    ) / (fornecedores?.length || 1),
+                  )}{" "}
+                  dias
                 </p>
               </div>
               <div className="p-2 bg-amber-100 rounded-lg">
@@ -406,8 +408,12 @@ export const Fornecedores = () => {
                           <Building2 className="w-4 h-4 text-violet-600" />
                         </div>
                         <div>
-                          <p className="font-medium text-sm">{fornecedor.nome}</p>
-                          <p className="text-xs text-gray-500">{fornecedor.email}</p>
+                          <p className="font-medium text-sm">
+                            {fornecedor.nome}
+                          </p>
+                          <p className="text-xs text-gray-500">
+                            {fornecedor.email}
+                          </p>
                         </div>
                       </div>
                     </TableCell>
@@ -490,11 +496,13 @@ export const Fornecedores = () => {
           </AlertDialogHeader>
 
           <div className="grid grid-cols-2 gap-4 py-4">
-            <div className="space-y-2 col-span-2">
+            <div className="space-y-2">
               <Label className="text-xs font-medium">Nome *</Label>
               <Input
                 value={formData.nome}
-                onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, nome: e.target.value })
+                }
                 placeholder="Ex: Fornecedor XYZ, Lda"
                 className="focus-visible:ring-violet-500"
               />
@@ -504,7 +512,9 @@ export const Fornecedores = () => {
               <Input
                 type="email"
                 value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, email: e.target.value })
+                }
                 placeholder="contato@fornecedor.com"
                 className="focus-visible:ring-violet-500"
               />
@@ -513,7 +523,9 @@ export const Fornecedores = () => {
               <Label className="text-xs font-medium">Telefone *</Label>
               <Input
                 value={formData.telefone}
-                onChange={(e) => setFormData({ ...formData, telefone: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, telefone: e.target.value })
+                }
                 placeholder="(+244) 912 345 678"
                 className="focus-visible:ring-violet-500"
               />
@@ -522,57 +534,36 @@ export const Fornecedores = () => {
               <Label className="text-xs font-medium">NIF</Label>
               <Input
                 value={formData.nif}
-                onChange={(e) => setFormData({ ...formData, nif: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, nif: e.target.value })
+                }
                 placeholder="123456789"
                 className="focus-visible:ring-violet-500"
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-medium">Tipo de Fornecedor *</Label>
-              <Select
-                value={formData.tipo}
-                onValueChange={(v) => setFormData({ ...formData, tipo: v as any })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="MATERIA_PRIMA">Matéria-Prima</SelectItem>
-                  <SelectItem value="EMBALAGEM">Embalagem</SelectItem>
-                  <SelectItem value="EQUIPAMENTO">Equipamento</SelectItem>
-                  <SelectItem value="SERVICO">Serviço</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-medium">Prazo de Pagamento (dias)</Label>
+              <Label className="text-xs font-medium">
+                Prazo de Pagamento (dias)
+              </Label>
               <Input
                 type="number"
                 value={formData.prazo_pagamento}
-                onChange={(e) => setFormData({ ...formData, prazo_pagamento: parseInt(e.target.value) })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    prazo_pagamento: parseInt(e.target.value),
+                  })
+                }
                 className="focus-visible:ring-violet-500"
               />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-medium">Status</Label>
-              <Select
-                value={formData.status}
-                onValueChange={(v) => setFormData({ ...formData, status: v as any })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ATIVO">Ativo</SelectItem>
-                  <SelectItem value="INATIVO">Inativo</SelectItem>
-                </SelectContent>
-              </Select>
             </div>
             <div className="space-y-2 col-span-2">
               <Label className="text-xs font-medium">Endereço</Label>
               <Textarea
                 value={formData.endereco}
-                onChange={(e) => setFormData({ ...formData, endereco: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, endereco: e.target.value })
+                }
                 placeholder="Rua, número, bairro, cidade, província"
                 rows={2}
                 className="focus-visible:ring-violet-500"
@@ -610,7 +601,9 @@ export const Fornecedores = () => {
               <Label className="text-xs font-medium">Nome *</Label>
               <Input
                 value={formData.nome}
-                onChange={(e) => setFormData({ ...formData, nome: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, nome: e.target.value })
+                }
                 className="focus-visible:ring-violet-500"
               />
             </div>
@@ -619,7 +612,9 @@ export const Fornecedores = () => {
               <Input
                 type="email"
                 value={formData.email}
-                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, email: e.target.value })
+                }
                 className="focus-visible:ring-violet-500"
               />
             </div>
@@ -627,7 +622,9 @@ export const Fornecedores = () => {
               <Label className="text-xs font-medium">Telefone *</Label>
               <Input
                 value={formData.telefone}
-                onChange={(e) => setFormData({ ...formData, telefone: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, telefone: e.target.value })
+                }
                 className="focus-visible:ring-violet-500"
               />
             </div>
@@ -635,64 +632,37 @@ export const Fornecedores = () => {
               <Label className="text-xs font-medium">NIF</Label>
               <Input
                 value={formData.nif}
-                onChange={(e) => setFormData({ ...formData, nif: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, nif: e.target.value })
+                }
                 className="focus-visible:ring-violet-500"
               />
             </div>
+
             <div className="space-y-2">
-              <Label className="text-xs font-medium">Pessoa de Contato</Label>
-              <Input
-                value={formData.contato}
-                onChange={(e) => setFormData({ ...formData, contato: e.target.value })}
-                className="focus-visible:ring-violet-500"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-medium">Tipo de Fornecedor</Label>
-              <Select
-                value={formData.tipo}
-                onValueChange={(v) => setFormData({ ...formData, tipo: v as any })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="MATERIA_PRIMA">Matéria-Prima</SelectItem>
-                  <SelectItem value="EMBALAGEM">Embalagem</SelectItem>
-                  <SelectItem value="EQUIPAMENTO">Equipamento</SelectItem>
-                  <SelectItem value="SERVICO">Serviço</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-medium">Prazo de Pagamento (dias)</Label>
+              <Label className="text-xs font-medium">
+                Prazo de Pagamento (dias)
+              </Label>
               <Input
                 type="number"
                 value={formData.prazo_pagamento}
-                onChange={(e) => setFormData({ ...formData, prazo_pagamento: parseInt(e.target.value) })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    prazo_pagamento: parseInt(e.target.value),
+                  })
+                }
                 className="focus-visible:ring-violet-500"
               />
             </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-medium">Status</Label>
-              <Select
-                value={formData.status}
-                onValueChange={(v) => setFormData({ ...formData, status: v as any })}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ATIVO">Ativo</SelectItem>
-                  <SelectItem value="INATIVO">Inativo</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+
             <div className="space-y-2 col-span-2">
               <Label className="text-xs font-medium">Endereço</Label>
               <Textarea
                 value={formData.endereco}
-                onChange={(e) => setFormData({ ...formData, endereco: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, endereco: e.target.value })
+                }
                 rows={2}
                 className="focus-visible:ring-violet-500"
               />
@@ -731,7 +701,9 @@ export const Fornecedores = () => {
                   <Building2 className="w-8 h-8 text-violet-600" />
                 </div>
                 <div className="flex-1">
-                  <h3 className="text-lg font-semibold">{selectedFornecedor.nome}</h3>
+                  <h3 className="text-lg font-semibold">
+                    {selectedFornecedor.nome}
+                  </h3>
                   <div className="flex gap-2 mt-1">
                     {getTipoBadge(selectedFornecedor.tipo)}
                     {getStatusBadge(selectedFornecedor.status)}
@@ -762,14 +734,18 @@ export const Fornecedores = () => {
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs text-gray-500">Pessoa de Contato</Label>
+                  <Label className="text-xs text-gray-500">
+                    Pessoa de Contato
+                  </Label>
                   <div className="flex items-center gap-2 text-sm">
                     <User className="w-4 h-4 text-gray-400" />
                     {selectedFornecedor.contato || "-"}
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs text-gray-500">Prazo de Pagamento</Label>
+                  <Label className="text-xs text-gray-500">
+                    Prazo de Pagamento
+                  </Label>
                   <div className="flex items-center gap-2 text-sm">
                     <CreditCard className="w-4 h-4 text-gray-400" />
                     {selectedFornecedor.prazo_pagamento} dias
@@ -779,7 +755,9 @@ export const Fornecedores = () => {
                   <Label className="text-xs text-gray-500">Cadastrado em</Label>
                   <div className="flex items-center gap-2 text-sm">
                     <Calendar className="w-4 h-4 text-gray-400" />
-                    {new Date(selectedFornecedor.created_at).toLocaleDateString("pt-PT")}
+                    {new Date(selectedFornecedor.created_at).toLocaleDateString(
+                      "pt-PT",
+                    )}
                   </div>
                 </div>
                 <div className="space-y-1 col-span-2">
