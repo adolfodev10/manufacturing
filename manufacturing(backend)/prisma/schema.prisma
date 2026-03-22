@@ -192,6 +192,10 @@ model products {
   invoices      invoices[]
 }
 
+model fornecedores {
+  
+}
+
 model venda {
   id            String              @id
   name_product  String?

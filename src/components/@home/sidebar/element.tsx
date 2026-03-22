@@ -1,16 +1,19 @@
 import {
   BarChart3,
+  Building2,
+  CreditCard,
   Database,
   FileText,
-  Handshake,
   Home,
   LayoutDashboard,
-  LineChart,
   Package,
+  Receipt,
   ShieldCheck,
   ShoppingCart,
   Store,
+  Truck,
   Users,
+  Warehouse,
 } from "lucide-react";
 
 export const elementGerente = [
@@ -19,40 +22,46 @@ export const elementGerente = [
     name: "Dashboard",
     path: "/dashboard",
   },
-    {
+  {
     icon: <Users className="size-4" />,
-    name: "Clientes",
-    path: "/clientes",
-  },
-    {
-    icon: <Handshake className="size-4" />,
-    name: "Fornecedores",
-    path: "/fornecedores",
+    name: "Usuários",
+    path: "/home/usuarios",
   },
   {
-    icon: <BarChart3 className="size-4" />,
-    name: "Relatórios",
-    path: "/relatorios",
+    icon: <Building2 className="size-4" />,
+    name: "Clientes",
+    path: "/home/clientes",
+  },
+  {
+    icon: <Truck className="size-4" />,
+    name: "Fornecedores",
+    path: "/home/fornecedores",
   },
   {
     icon: <ShoppingCart className="size-4" />,
     name: "Produtos",
-    path: "/produtos",
+    path: "/home/produtos",
   },
   {
-    icon: <Package className="size-4" />,
+    icon: <Warehouse className="size-4" />,
     name: "Estoque",
-    path: "/estoque",
+    path: "/home/estoque",
   },
   {
-    icon: <Users className="size-4" />,
-    name: "Equipe",
-    path: "/usuarios",
+    icon: <CreditCard className="size-4" />,
+    name: "Vendas a Crédito",
+    path: "/home/vendas-credito",
   },
+  {
+    icon: <BarChart3 className="size-4" />,
+    name: "Relatórios",
+    path: "/home/relatorios",
+  },
+
   {
     icon: <FileText className="size-4" />,
-    name: "Ordens de Produção",
-    path: "/ordens-producao",
+    name: "Fecho de Caixa",
+    path: "/home/fecho-caixa",
   },
 ];
 
@@ -60,33 +69,34 @@ export const elementOperador = [
   {
     icon: <LayoutDashboard className="size-4" />,
     name: "Dashboard",
-    path: "/",
+    path: "/dashboard",
   },
   {
     icon: <Store className="size-4" />,
     name: "Vender",
-    path: "/venda",
+    path: "/home/venda",
+  },
+    {
+    icon: <Receipt className="size-4" />,
+    name: "Faturas",
+    path: "/home/faturas",
   },
   {
     icon: <Users className="size-4" />,
     name: "Clientes",
-    path: "/clientes",
+    path: "/home/clientes",
   },
   {
     icon: <ShoppingCart className="size-4" />,
     name: "Produtos",
-    path: "/produtos",
+    path: "/home/produtos",
   },
   {
     icon: <Package className="size-4" />,
-    name: "Estoque",
-    path: "/estoque",
+    name: "Consultar Estoque",
+    path: "/home/estoque",
   },
-  {
-    icon: <LineChart className="size-4" />,
-    name: "Relatórios",
-    path: "/relatorios",
-  },
+
 ];
 
 export const elementAdmin = [
@@ -98,36 +108,36 @@ export const elementAdmin = [
   {
     icon: <Users className="size-4" />,
     name: "Usuários",
-    path: "/usuarios",
-  },
-  {
-    icon: <ShieldCheck className="size-4" />,
-    name: "Perfis & Permissões",
-    path: "/permissoes",
+    path: "/home/usuarios",
   },
   {
     icon: <ShoppingCart className="size-4" />,
     name: "Produtos",
-    path: "/produtos",
+    path: "/home/produtos",
   },
   {
     icon: <Package className="size-4" />,
     name: "Estoque",
-    path: "/estoque",
+    path: "/home/estoque",
   },
   {
     icon: <BarChart3 className="size-4" />,
     name: "Relatórios",
-    path: "/relatorios",
+    path: "/home/relatorios",
+  },
+  {
+    icon: <ShieldCheck className="size-4" />,
+    name: "Perfis & Permissões",
+    path: "/home/permissoes",
   },
   {
     icon: <FileText className="size-4" />,
     name: "Logs do Sistema",
-    path: "/logs",
+    path: "/home/logs",
   },
   {
     icon: <Database className="size-4" />,
     name: "Backups",
-    path: "/backups",
+    path: "/home/backups",
   },
 ];

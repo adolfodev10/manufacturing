@@ -2,6 +2,7 @@ import { Backups } from "@/pages/backups";
 import { Clientes } from "@/pages/clientes";
 import { Configuracoes } from "@/pages/configuracoes";
 import { Estoque } from "@/pages/estoque";
+import { Fornecedores } from "@/pages/fornecedores";
 import { Home } from "@/pages/home";
 import { HomeLayout } from "@/pages/layout/homeLayout";
 import { Logs } from "@/pages/logs";
@@ -13,62 +14,67 @@ import { Usuarios } from "@/pages/usuarios";
 import { Vendas } from "@/pages/venda";
 
 export const HomesRoutes: IRouteProps = {
-  path: "/",
+  path: "/home",
   element: HomeLayout,
   visibility: "private",
   children: [
     {
-      path: "/",
+      path: "/home",
       element: Home,
       visibility: "private",
     },
     {
-      path: "/venda",
+      path: "/home/venda",
       element: Vendas,
       visibility: "private",
     },
     {
-        path: "/clientes",
+        path: "/home/clientes",
       element: Clientes,
       visibility: "private",
     },
     {
-      path: "/produtos",
+        path: "/home/fornecedores",
+      element: Fornecedores,
+      visibility: "private",
+    },
+    {
+      path: "/home/produtos",
       element: Produtos,
       visibility: "private",
     },
     {
-      path: "/usuarios",
+      path: "/home/usuarios",
       element: Usuarios,
       visibility: "private",
     },
     {
-      path: "/estoque",
+      path: "/home/estoque",
       element: Estoque,
       visibility: "private",
     },
     {
-      path: "/relatorios",
+      path: "/home/relatorios",
       element: Relatorios,
       visibility: "private",
     },
     {
-      path: "/logs",
+      path: "/home/logs",
       element: Logs,
       visibility: "private",
     },
     {
-      path: "/backups",
+      path: "/home/backups",
       element: Backups,
       visibility: "private",
     },
     {
-      path: "/permissoes",
+      path: "/home/permissoes",
       element: Permissoes,
       visibility: "private",
     },
     {
-      path: "/configuracoes",
+      path: "/home/configuracoes",
       element: Configuracoes,
       visibility: "private",
     },

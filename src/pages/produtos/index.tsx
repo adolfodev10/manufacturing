@@ -106,84 +106,6 @@ export const Produtos = () => {
 
   const role = user?.role.toUpperCase();
 
-  // const handlePrint = useCallback(
-  //   (pdf: File) => {
-  //     toastPromiseConfig({
-  //       fn: productRoutes.createProduct({
-  //         name_product:
-  //       })
-  //     })
-
-  //   if (!getAllProducts || getAllProducts.length === 0) return;
-
-  //   const total = getAllProducts?.reduce((acc: number, p: ProductTotal) => {
-  //     const price: number = parseFloat(p.price) || 0;
-  //     const quantity: number = parseFloat(p.quantity) || 0;
-  //     return acc + price * quantity;
-  //   }, 0);
-
-  //   const content = printRef.current?.innerHTML || "";
-  //   const printWindow = window.open("EKO", "EKO", "width=1000,height=700");
-
-  //   if (printWindow) {
-  //     printWindow.document.write(`
-  //     <html>
-  //     <head>
-  //     <title>Lista de Produtos</title>
-  //     <style>
-  //     body { font-family: Arial, sans-serif; padding: 20px; }
-  //     table {
-  //             width: 100%;
-  //             border-collapse: collapse;
-  //             margin-top: 20px;
-  //           }
-  //             th, td {
-  //             border: 1px solid #ddd;
-  //             padding: 10px;
-  //             font-size: 12px;
-  //             }
-  //             #acao{
-  //             display:none;
-  //             }
-  //             th {
-  //             background-color: #f8f9fa;
-  //             font-weight: 600;
-  //             }
-  //             .total-container {
-  //               margin-top: 30px;
-  //               padding: 15px;
-  //               background-color: #f8f9fa;
-  //               border-radius: 8px;
-  //               font-size: 16px;
-  //               font-weight: bold;
-  //               text-align: right;
-  //             }
-  //             h2 {
-  //               color: #333;
-  //               border-bottom: 2px solid #8b5cf6;
-  //               padding-bottom: 10px;
-  //             }
-  //     </style>
-  //     </head>
-  //      <body>
-  //         <h2>Lista de Produtos</h2>
-  //           ${content}
-  //           <div class="total-container">
-  //           Total Geral: ${total.toLocaleString("pt-PT", {
-  //              style: "currency",
-  //              currency: "AOA",
-  //            })}
-  //           </div>
-  //         </body>
-  //     </html>
-  //     `);
-  //     printWindow.document.close();
-  //     printWindow.focus();
-  //     printWindow.print();
-  //     printWindow.close();
-  //   }
-  // };
-
   const handleEdit = (p: Product) => {
     setProductToEdit(p);
     setValue("id_product", p.id_product);
@@ -264,35 +186,7 @@ export const Produtos = () => {
     console.log("Todos os produtos estão esgotados");
   }
 
-  // const getStatusBadge = (dateValidate: string) => {
-  //   const isExpired = new Date(dateValidate) < new Date();
-  //   if (isExpired) {
-  //     return (
-  //       <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-0">
-  //         <XCircle className="w-3 h-3 mr-1" />
-  //         Expirado
-  //       </Badge>
-  //     );
-  //   }
-  //   return (
-  //     <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0">
-  //       <CheckCircle2 className="w-3 h-3 mr-1" />
-  //       Não Vendido
-  //     </Badge>
-  //   );
-  // };
-
-  // const getStockBadge = (quantity: string) => {
-  //   const qty = parseInt(quantity);
-  //   if (qty === 0) {
-  //     return <Badge className="bg-gray-100 text-gray-700">Esgotado</Badge>;
-  //   }
-  //   if (qty < 10) {
-  //     return <Badge className="bg-yellow-100 text-yellow-700">Baixo</Badge>;
-  //   }
-  //   return <Badge className="bg-green-100 text-green-700">Normal</Badge>;
-  // };
-
+ 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
