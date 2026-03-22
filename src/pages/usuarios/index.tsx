@@ -2,6 +2,7 @@ import {
   AlertDialog,
   AlertDialogCancel,
   AlertDialogContent,
+  AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
@@ -55,7 +56,7 @@ interface IUser {
   born: string;
   telefone: string;
   phone_number?: string;
-  role: "ADMINISTRADOR" | "OPERADOR";
+  role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
   status: "ACTIVO" | "INACTIVO";
   user_status?: "ACTIVO" | "INACTIVO";
   senha?: string;
@@ -164,10 +165,10 @@ export const Usuarios = () => {
     if (!userToEdit) return;
 
     try {
-      const roleToSend =
-        editedRole === "ADMINISTRADOR" || editedRole === "OPERADOR"
-          ? editedRole
-          : "OPERADOR";
+      const validRoles = ["ADMINISTRADOR", "OPERADOR", "GERENTE"];
+      const roleToSend = validRoles.includes(editedRole)
+        ? editedRole
+        : "OPERADOR";
 
       await userRoutes.editUser(`${userToEdit.id}`, {
         name: editedName,
@@ -223,7 +224,9 @@ export const Usuarios = () => {
         senha: newUser.senha,
         phone_number: newUser.telefone || undefined,
         born: newUser.born ? new Date(newUser.born) : new Date(),
-        role: (newUser.role as "ADMINISTRADOR" | "OPERADOR") || "OPERADOR",
+        role:
+          (newUser.role as "ADMINISTRADOR" | "OPERADOR" | "GERENTE") ||
+          "OPERADOR",
         user_status: (newUser.user_status as "ACTIVO" | "INACTIVO") || "ACTIVO",
       };
 
@@ -246,7 +249,6 @@ export const Usuarios = () => {
       toast.error("Erro ao adicionar usuário!");
     }
   };
-
 
   const getStatusBadge = (status: string) => {
     if (status === "ACTIVO") {
@@ -273,7 +275,15 @@ export const Usuarios = () => {
           Admin
         </Badge>
       );
+    } else if (role === "GERENTE") {
+      return (
+        <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-0">
+          <UserCog className="w-3 h-3 mr-1" />
+          Gerente
+        </Badge>
+      );
     }
+
     return (
       <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-0">
         <UserCog className="w-3 h-3 mr-1" />
@@ -498,8 +508,11 @@ export const Usuarios = () => {
               <PencilIcon className="w-5 h-5 text-yellow-600" />
               Editar Usuário
             </AlertDialogTitle>
+            <AlertDialogDescription>
+              Edite as informações do usuário e clique em "Salvar Alterações"
+              para atualizar os dados.
+            </AlertDialogDescription>
           </AlertDialogHeader>
-
           <div className="grid grid-cols-2 gap-4 py-4">
             <div className="space-y-2">
               <Label className="text-xs font-medium">Nome</Label>
@@ -592,6 +605,9 @@ export const Usuarios = () => {
               <UserPlus className="w-5 h-5 text-violet-600" />
               Adicionar Usuário
             </AlertDialogTitle>
+            <AlertDialogDescription>
+              Adicione as informações do usuário e clique em "Salvar".
+            </AlertDialogDescription>
           </AlertDialogHeader>
 
           <div className="grid grid-cols-2 gap-4 py-4">
@@ -603,6 +619,7 @@ export const Usuarios = () => {
                   setNewUser({ ...newUser, name: e.target.value })
                 }
                 className="focus-visible:ring-violet-500"
+                placeholder="Adolfo Monteiro"
               />
             </div>
             <div className="space-y-2">
@@ -614,6 +631,7 @@ export const Usuarios = () => {
                   setNewUser({ ...newUser, email: e.target.value })
                 }
                 className="focus-visible:ring-violet-500"
+                placeholder="adolfo@email.com"
               />
             </div>
             <div className="space-y-2">
@@ -624,6 +642,7 @@ export const Usuarios = () => {
                   setNewUser({ ...newUser, telefone: e.target.value })
                 }
                 className="focus-visible:ring-violet-500"
+                placeholder="(+244) 912 345 678"
               />
             </div>
             <div className="space-y-2">
@@ -635,6 +654,7 @@ export const Usuarios = () => {
                   setNewUser({ ...newUser, born: e.target.value })
                 }
                 className="focus-visible:ring-violet-500"
+                placeholder="dd/mm/aaaa"
               />
             </div>
             <div className="space-y-2">
@@ -646,7 +666,7 @@ export const Usuarios = () => {
                 }
               >
                 <SelectTrigger className="focus:ring-violet-500">
-                  <SelectValue placeholder="Selecione" />
+                  <SelectValue placeholder="Selecione a função" />
                 </SelectTrigger>
                 <SelectContent>
                   {(Array.isArray(fetchedAccountTypes)
@@ -669,7 +689,7 @@ export const Usuarios = () => {
                 }
               >
                 <SelectTrigger className="focus:ring-violet-500">
-                  <SelectValue placeholder="Selecione" />
+                  <SelectValue placeholder="Selecione o estado" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ACTIVO">Ativado</SelectItem>
@@ -679,20 +699,21 @@ export const Usuarios = () => {
             </div>
           </div>
 
-          <div className="relative">
+          <div className="relative flex flex-col space-y-2">
+            <Label className="text-xs font-medium">Senha</Label>
             <Input
               type={showPassword ? "text" : "password"}
               value={newUser.senha}
               onChange={(e) =>
                 setNewUser({ ...newUser, senha: e.target.value })
               }
-              placeholder="Senha"
-              className="pr-10 focus-visible:ring-violet-500"
+              placeholder="Digite uma senha segura"
+              className="pr-5 focus-visible:ring-violet-500 text-sm"
             />
             <Button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 bg-transparent hover:bg-gray-100 shadow-none p-1 h-auto"
+              className="absolute right-2 top-1/2 flex items-center  m-auto transform -translate-y-1/2 bg-transparent hover:bg-gray-100 shadow-none p-1 h-auto"
             >
               {showPassword ? (
                 <EyeOff className="w-4 h-4 text-gray-500" />

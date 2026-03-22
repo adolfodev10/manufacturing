@@ -7,7 +7,7 @@ class UserRoutes {
         senha: string;
         phone_number?: string;
         born: Date;
-        role: "ADMINISTRADOR" | "OPERADOR";
+        role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
         user_status: "ACTIVO" | "INACTIVO";
     }) {
         const payload = {

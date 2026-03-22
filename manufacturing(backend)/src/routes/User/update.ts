@@ -16,7 +16,7 @@ export const UpdateUser = async (app: FastifyInstance) => {
                 phone_number: z.string(),
                 avatar: z.string().optional(),
                 user_status: z.string(),
-                role: z.enum(["ADMINISTRADOR", "OPERADOR"]),
+                role: z.enum(["ADMINISTRADOR", "OPERADOR", "GERENTE"]),
             })
         },
     },
