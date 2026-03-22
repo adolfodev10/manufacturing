@@ -57,6 +57,11 @@ import { AtribuirPerfilUsuario } from "./routes/Perfil/add";
 import { RemoverPerfilUsuario } from "./routes/Perfil/remove";
 import { ListarUsuariosPorPerfil } from "./routes/Perfil/userByPerfil";
 import { GetNotificationByUserId } from "./routes/Notification/getById";
+import { CreateFornecedor } from "./routes/Fornecedores/create";
+import { GetAllFornecedores } from "./routes/Fornecedores/get";
+import { GetFornecedorById } from "./routes/Fornecedores/getById";
+import { UpdateFornecedor } from "./routes/Fornecedores/update";
+import { DeleteFornecedor } from "./routes/Fornecedores/delete";
 
 // import { GetUserByFuncao } from "./routes/User/getUserByFuncao";
 
@@ -188,6 +193,14 @@ app.register(DeletarPerfil);
 app.register(AtribuirPerfilUsuario);
 app.register(RemoverPerfilUsuario);
 app.register(ListarUsuariosPorPerfil);
+
+//Fornecedores 
+
+app.register(CreateFornecedor);
+app.register(GetAllFornecedores);
+app.register(GetFornecedorById);
+app.register(UpdateFornecedor);
+app.register(DeleteFornecedor);
 
 
 app.listen({ port, host: "0.0.0.0" }).then(() => console.log(`Servidor rodando na porta : ${port}`))

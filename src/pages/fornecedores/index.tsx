@@ -528,15 +528,6 @@ export const Fornecedores = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-medium">Pessoa de Contato</Label>
-              <Input
-                value={formData.contato}
-                onChange={(e) => setFormData({ ...formData, contato: e.target.value })}
-                placeholder="João Silva"
-                className="focus-visible:ring-violet-500"
-              />
-            </div>
-            <div className="space-y-2">
               <Label className="text-xs font-medium">Tipo de Fornecedor *</Label>
               <Select
                 value={formData.tipo}
