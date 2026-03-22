@@ -88,9 +88,10 @@ export const Fornecedores = () => {
     queryKey: ["fornecedores"],
     queryFn: async () => {
       const response = await api.get("/fornecedores");
-      return response.data?.data || [];
+      return response.data.data || [];
     },
   });
+
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -287,13 +288,7 @@ export const Fornecedores = () => {
                   NIF
                 </TableHead>
                 <TableHead className="text-xs font-semibold text-gray-600">
-                  Tipo
-                </TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">
                   Prazo
-                </TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">
-                  Status
                 </TableHead>
                 <TableHead className="text-xs font-semibold text-gray-600 text-right">
                   Ações
@@ -330,6 +325,11 @@ export const Fornecedores = () => {
                           </p>
                         </div>
                       </div>
+                    </TableCell>
+                    <TableCell>
+                      <code className="text-xs bg-gray-100 px-2 py-1 rounded">
+                        {fornecedor.telefone || "-"}
+                      </code>
                     </TableCell>
                     <TableCell>
                       <code className="text-xs bg-gray-100 px-2 py-1 rounded">
