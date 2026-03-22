@@ -3,14 +3,12 @@ import { SideBar } from "@/components/@home/sidebar";
 import { Menu } from "lucide-react";
 import { useState } from "react";
 import { Outlet } from "react-router-dom";
-import { Toaster } from "sonner";
 
 export const DashLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
     <div className="flex h-screen overflow-hidden">
-      <Toaster position="top-right" richColors />
       <div className="hidden lg:block w-64">
         <SideBar />
       </div>

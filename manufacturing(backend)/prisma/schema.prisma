@@ -209,6 +209,7 @@ model venda {
 enum Role {
   ADMINISTRADOR
   OPERADOR
+  GERENTE
 }
 
 enum UserStatus {
