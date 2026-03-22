@@ -70,8 +70,8 @@ export const Usuarios = () => {
   const [editedEmail, setEditedEmail] = useState("");
   const [editedBorn, setEditedBorn] = useState("");
   const [editedRole, setEditedRole] = useState<
-    "ADMINISTRADOR" | "OPERADOR" | ""
-  >("");
+    "ADMINISTRADOR" | "OPERADOR" | "GERENTE"
+  >("OPERADOR");
   const [editedTelefone, setEditedTelefone] = useState("");
   const [editedStatus, setEditedStatus] = useState<"ACTIVO" | "INACTIVO" | "">(
     "",
@@ -82,7 +82,7 @@ export const Usuarios = () => {
     email: "",
     telefone: "",
     born: "",
-    role: "" as "ADMINISTRADOR" | "OPERADOR" | "",
+    role: "" as "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
     user_status: "" as "ACTIVO" | "INACTIVO" | "",
     senha: "",
   });
@@ -236,7 +236,7 @@ export const Usuarios = () => {
         email: "",
         telefone: "",
         born: "",
-        role: "",
+        role: "" as "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
         user_status: "",
         senha: "",
       });
