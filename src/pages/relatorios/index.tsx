@@ -299,7 +299,7 @@ export const Relatorios = () => {
             const isToday = date === new Date().toLocaleDateString("pt-AO");
 
             return (
-              <Card key={date} className="border-0 shadow-lg overflow-hidden">
+              <Card key={`group-${date}`} className="border-0 shadow-lg overflow-hidden">
                 <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -348,7 +348,7 @@ export const Relatorios = () => {
                               </div>
                             </TableCell>
                             <TableCell>
-                              <Badge variant="outline" className="bg-gray-50">
+                              <Badge key={`category-${p.id_product}`} variant="outline" className="bg-gray-50">
                                 {p.category}
                               </Badge>
                             </TableCell>
