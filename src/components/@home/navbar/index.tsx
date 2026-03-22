@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/modules/services/api/axios";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, UserCircle, Settings } from "lucide-react";
+import { Bell, Settings } from "lucide-react";
 import { useState } from "react";
 import {
   DropdownMenu,
@@ -17,10 +17,10 @@ import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 
 export const Navbar = () => {
-  const { user} = useAuthStore();
+  const { user } = useAuthStore();
   const navigate = useNavigate();
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
-  
+
   const { data: notifications } = useQuery({
     queryKey: ["notifications"],
     queryFn: async () => {
@@ -62,8 +62,8 @@ export const Navbar = () => {
               <span className="text-sm font-medium text-foreground">
                 {user?.name}
               </span>
-              <Badge 
-                variant={getRoleBadgeVariant()} 
+              <Badge
+                variant={getRoleBadgeVariant()}
                 className="w-fit text-xs px-2 py-0 h-5"
               >
                 {getRoleLabel()}
@@ -75,17 +75,20 @@ export const Navbar = () => {
         {/* Right Section - Actions */}
         <div className="flex items-center gap-3">
           {/* Notifications */}
-          <DropdownMenu open={isNotificationOpen} onOpenChange={setIsNotificationOpen}>
+          <DropdownMenu
+            open={isNotificationOpen}
+            onOpenChange={setIsNotificationOpen}
+          >
             <DropdownMenuTrigger asChild>
-              <Button 
-                variant="ghost" 
-                size="icon" 
+              <Button
+                variant="ghost"
+                size="icon"
                 className="relative hover:bg-accent"
               >
                 <Bell className="h-5 w-5 text-muted-foreground" />
                 {unreadCount > 0 && (
-                  <Badge 
-                    variant="destructive" 
+                  <Badge
+                    variant="destructive"
                     className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-xs"
                   >
                     {unreadCount > 99 ? "99+" : unreadCount}
@@ -109,11 +112,19 @@ export const Navbar = () => {
                 </div>
               ) : (
                 notifications?.map((notification: any) => (
-                  <DropdownMenuItem key={notification.id} className="flex flex-col items-start gap-1 p-3 cursor-pointer">
+                  <DropdownMenuItem
+                    key={notification.id}
+                    className="flex flex-col items-start gap-1 p-3 cursor-pointer"
+                  >
                     <div className="flex items-center justify-between w-full">
-                      <span className="font-medium text-sm">{notification.title}</span>
+                      <span className="font-medium text-sm">
+                        {notification.title}
+                      </span>
                       {!notification.read && (
-                        <Badge variant="default" className="h-4 px-1 text-[10px]">
+                        <Badge
+                          variant="default"
+                          className="h-4 px-1 text-[10px]"
+                        >
                           Nova
                         </Badge>
                       )}
@@ -141,17 +152,15 @@ export const Navbar = () => {
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>
                 <div className="flex flex-col space-y-1">
-                  <p className="text-sm font-medium leading-none">{user?.name}</p>
+                  <p className="text-sm font-medium leading-none">
+                    {user?.name}
+                  </p>
                   <p className="text-xs leading-none text-muted-foreground">
                     {user?.email || "usuario@exemplo.com"}
                   </p>
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate("/profile")}>
-                <UserCircle className="mr-2 h-4 w-4" />
-                <span>Perfil</span>
-              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate("/configuracoes")}>
                 <Settings className="mr-2 h-4 w-4" />
                 <span>Configurações</span>

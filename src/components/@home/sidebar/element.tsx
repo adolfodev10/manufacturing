@@ -6,7 +6,6 @@ import {
   LayoutDashboard,
   LineChart,
   Package,
-  Settings,
   ShieldCheck,
   ShoppingCart,
   Store,
@@ -86,10 +85,5 @@ export const elementAdmin = [
     icon: <ShieldCheck className="size-4" />,
     name: "Permissões",
     path: "/permissoes",
-  },
-  {
-    icon: <Settings className="size-4" />,
-    name: "Configurações",
-    path: "/configuracoes",
   },
 ];
