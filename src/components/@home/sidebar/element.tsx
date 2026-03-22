@@ -2,6 +2,7 @@ import {
   BarChart3,
   Database,
   FileText,
+  Handshake,
   Home,
   LayoutDashboard,
   LineChart,
@@ -17,6 +18,16 @@ export const elementGerente = [
     icon: <LayoutDashboard className="size-4" />,
     name: "Dashboard",
     path: "/dashboard",
+  },
+    {
+    icon: <Users className="size-4" />,
+    name: "Clientes",
+    path: "/clientes",
+  },
+    {
+    icon: <Handshake className="size-4" />,
+    name: "Fornecedores",
+    path: "/fornecedores",
   },
   {
     icon: <BarChart3 className="size-4" />,
