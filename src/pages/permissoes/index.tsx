@@ -59,7 +59,7 @@ import {
   HardDrive,
   ShieldAlert,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/modules/services/api/axios";
 
@@ -99,6 +99,8 @@ interface Perfil {
   nivel: number;
   created_at: string;
   updated_at?: string;
+  permissoesCount?: number;
+  permissoesArray?: Permissao[];
 }
 
 interface UsuarioRole {
@@ -141,16 +143,6 @@ const RoleModal = ({
   );
 
   const [selectedModulo, setSelectedModulo] = useState<string>("todos");
-
-  //  const modulos = useMemo(() => {
-  //   const uniqueModulos = new Map();
-  //   permissoes.forEach(p => {
-  //     if (!uniqueModulos.has(p.modulo.id)) {
-  //       uniqueModulos.set(p.modulo.id, p.modulo);
-  //     }
-  //   });
-  //   return Array.from(uniqueModulos.values());
-  // }, [permissoes]);
 
   const permissoesFiltradas =
     selectedModulo === "todos"
@@ -266,7 +258,7 @@ const RoleModal = ({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="todos">Todos os módulos</SelectItem>
-                      {permissoes.map((modulo) => (
+                      {permissoes?.map((modulo) => (
                         <SelectItem key={modulo.id} value={modulo.id}>
                           {modulo.nome}
                         </SelectItem>
@@ -506,7 +498,10 @@ export const Permissoes = () => {
     },
   });
 
-  console.log("Data:", permissoes);
+  const permissoesArray = useMemo(() => {
+    return permissoes?.data || [];
+  }, [permissoes]);
+
 
   const { data: usuarios = [] } = useQuery({
     queryKey: ["usuarios"],
@@ -518,7 +513,8 @@ export const Permissoes = () => {
 
   // Agrupar permissões por módulo para facilitar
   const permissoesPorModulo = useMemo<Record<string, Permissao[]>>(() => {
-    return permissoes?.data?.reduce(
+   if(!permissoesArray.length) return {};
+    return permissoesArray.reduce(
       (acc: Record<string, Permissao[]>, permissao: Permissao) => {
         const moduloId = permissao.modulo.id;
         if (!acc[moduloId]) {
@@ -529,7 +525,31 @@ export const Permissoes = () => {
       },
       {},
     );
-  }, [permissoes]);
+  }, [permissoesArray]);
+
+  const parsePermissoes = (permissoes: any): string[] => {
+    if (Array.isArray(permissoes)) {
+      return permissoes;
+    } else if (typeof permissoes === "string") {
+      try {
+        const parsed = JSON.parse(permissoes);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  };
+
+  const perfisProcessados = useMemo(() => {
+    if (!perfis?.data) return [];
+
+    return perfis.data.map((perfil: Perfil) => ({
+      ...perfil,
+      permissoesArray: parsePermissoes(perfil.permissoes),
+      permissoesCount: parsePermissoes(perfil.permissoes).length,
+    }));
+  }, [perfis]);
 
   const handleSavePerfil = async (data: Partial<Perfil>) => {
     try {
@@ -650,7 +670,7 @@ export const Permissoes = () => {
             <CardHeader>
               <CardTitle>Perfis de Acesso</CardTitle>
               <CardDescription>
-                {perfis?.length || 0} perfis configurados
+                {perfisProcessados?.length} perfis configurados
               </CardDescription>
               <div className="flex items-center gap-2 mt-2">
                 <Input
@@ -675,8 +695,7 @@ export const Permissoes = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {perfis?.data
-                      ?.filter(
+                    {perfisProcessados?.filter(
                         (perfil: Perfil) =>
                           perfil.nome
                             .toLowerCase()
@@ -712,7 +731,7 @@ export const Permissoes = () => {
                           </TableCell>
                           <TableCell>
                             <Badge variant="secondary">
-                              {perfil.permissoes.length} permissões
+                              {perfil.permissoesCount} permissões
                             </Badge>
                           </TableCell>
                           <TableCell>
@@ -771,7 +790,7 @@ export const Permissoes = () => {
             <CardHeader>
               <CardTitle>Todas as Permissões</CardTitle>
               <CardDescription>
-                {permissoes?.length || 0} permissões disponíveis no sistema
+                {permissoesArray?.length} permissões disponíveis no sistema
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -787,7 +806,7 @@ export const Permissoes = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {permissoes?.data?.map((permissao: Permissao) => (
+                    {permissoesArray?.map((permissao: Permissao) => (
                       <TableRow key={permissao.id}>
                         <TableCell>
                           <div className="flex items-center gap-2">
@@ -828,7 +847,7 @@ export const Permissoes = () => {
                       <TableHead className="min-w-[200px]">
                         Módulo / Ação
                       </TableHead>
-                      {perfis.data?.map((perfil: Perfil) => (
+                      {perfisProcessados?.map((perfil: Perfil) => (
                         <TableHead
                           key={perfil.id}
                           className="text-center min-w-[100px]"
@@ -847,7 +866,7 @@ export const Permissoes = () => {
                         if (!modulo) return null;
 
                         return (
-                          <>
+                          <React.Fragment key={moduloId}>
                             <TableRow key={moduloId} className="bg-gray-50">
                               <TableCell>
                                 <Button
@@ -865,15 +884,17 @@ export const Permissoes = () => {
                                   {modulo.nome}
                                 </Button>
                               </TableCell>
-                              {perfis.data?.map((perfil: Perfil) => (
+                              {perfisProcessados?.map((perfil: Perfil) => (
                                 <TableCell
                                   key={perfil.id}
                                   className="text-center"
                                 >
                                   <Badge variant="outline" className="text-xs">
                                     {
-                                      permissoesDoModulo.map((p) =>
-                                        perfil?.permissoes?.includes(p.id),
+                                      permissoesDoModulo.filter((p) =>
+                                        parsePermissoes(
+                                          perfil.permissoesArray,
+                                        ).includes(p.id),
                                       ).length
                                     }
                                     /{permissoesDoModulo?.length}
@@ -894,23 +915,27 @@ export const Permissoes = () => {
                                       </span>
                                     </div>
                                   </TableCell>
-                                  {perfis?.data?.map((perfil: Perfil) => (
-                                    <TableCell
-                                      key={perfil.id}
-                                      className="text-center"
-                                    >
-                                      {perfil.permissoes.includes(
-                                        permissao.id,
-                                      ) ? (
-                                        <CheckCircle2 className="h-5 w-5 text-green-500 inline" />
-                                      ) : (
-                                        <X className="h-5 w-5 text-red-300 inline" />
-                                      )}
-                                    </TableCell>
-                                  ))}
+                                  {perfisProcessados?.map((perfil: Perfil & {
+                                        permissoesArray: string[];
+                                      },
+                                    ) => (
+                                      <TableCell
+                                        key={perfil.id}
+                                        className="text-center"
+                                      >
+                                        {perfil.permissoesArray.includes(
+                                          permissao.id,
+                                        ) ? (
+                                          <CheckCircle2 className="h-5 w-5 text-green-500 inline" />
+                                        ) : (
+                                          <X className="h-5 w-5 text-red-300 inline" />
+                                        )}
+                                      </TableCell>
+                                    ),
+                                  )}
                                 </TableRow>
                               ))}
-                          </>
+                          </React.Fragment>
                         );
                       },
                     )}
@@ -931,7 +956,7 @@ export const Permissoes = () => {
           setSelectedPerfil(null);
         }}
         onSave={handleSavePerfil}
-        permissoes={permissoes}
+        permissoes={permissoesArray}
       />
 
       <AtribuirPermissoesModal
@@ -939,7 +964,7 @@ export const Permissoes = () => {
         onClose={() => setIsAtribuirModalOpen(false)}
         onSave={handleAtribuirPerissoes}
         usuarios={usuarios}
-        perfil={perfis}
+        perfil={perfisProcessados}
       />
     </div>
   );
