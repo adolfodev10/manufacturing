@@ -35,10 +35,6 @@ import {
   Mail,
   MapPin,
   Building2,
-  User,
-  LoaderCircle,
-  CheckCircle2,
-  XCircle,
   Eye,
   Calendar,
   CreditCard,
@@ -54,10 +50,7 @@ interface Fornecedor {
   email: string;
   telefone: string;
   endereco: string;
-  contato: string;
   nif: string;
-  status: "ATIVO" | "INATIVO";
-  tipo: "MATERIA_PRIMA" | "EMBALAGEM" | "EQUIPAMENTO" | "SERVICO";
   prazo_pagamento: number;
   created_at: string;
   updated_at: string;
@@ -91,7 +84,7 @@ export const Fornecedores = () => {
   const canEdit = isAdmin || isGerente;
 
   // Buscar fornecedores
-  const { data: fornecedores, isLoading } = useQuery({
+  const { data: fornecedores } = useQuery({
     queryKey: ["fornecedores"],
     queryFn: async () => {
       const response = await api.get("/fornecedores");
@@ -106,7 +99,7 @@ export const Fornecedores = () => {
 
   const filteredFornecedores =
     fornecedores?.filter((f: Fornecedor) =>
-      `${f.nome} ${f.email} ${f.telefone} ${f.nif} ${f.contato}`
+      `${f.nome} ${f.email} ${f.telefone} ${f.nif}`
         .toLowerCase()
         .includes(search.toLowerCase()),
     ) ?? [];
@@ -171,7 +164,7 @@ export const Fornecedores = () => {
         return;
       }
 
-      await api.post("/fornecedores", formData);
+      await api.post("/fornecedor/create", formData);
       toast.success("Fornecedor criado com sucesso!");
       setIsAddModalOpen(false);
       queryClient.invalidateQueries({ queryKey: ["fornecedores"] });
@@ -201,50 +194,6 @@ export const Fornecedores = () => {
       toast.error("Erro ao atualizar fornecedor!");
     }
   };
-
-  const getStatusBadge = (status: string) => {
-    if (status === "ATIVO") {
-      return (
-        <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0">
-          <CheckCircle2 className="w-3 h-3 mr-1" />
-          Ativo
-        </Badge>
-      );
-    }
-    return (
-      <Badge className="bg-gray-100 text-gray-700 hover:bg-gray-100 border-0">
-        <XCircle className="w-3 h-3 mr-1" />
-        Inativo
-      </Badge>
-    );
-  };
-
-  const getTipoBadge = (tipo: string) => {
-    const tipos: Record<string, { label: string; className: string }> = {
-      MATERIA_PRIMA: {
-        label: "Matéria-Prima",
-        className: "bg-purple-100 text-purple-700",
-      },
-      EMBALAGEM: { label: "Embalagem", className: "bg-blue-100 text-blue-700" },
-      EQUIPAMENTO: {
-        label: "Equipamento",
-        className: "bg-amber-100 text-amber-700",
-      },
-      SERVICO: { label: "Serviço", className: "bg-teal-100 text-teal-700" },
-    };
-    const config = tipos[tipo] || { label: tipo, className: "bg-gray-100" };
-    return (
-      <Badge className={`${config.className} border-0`}>{config.label}</Badge>
-    );
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <LoaderCircle className="h-8 w-8 animate-spin text-violet-600" />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
@@ -282,41 +231,6 @@ export const Fornecedores = () => {
               </div>
               <div className="p-2 bg-violet-100 rounded-lg">
                 <Truck className="w-5 h-5 text-violet-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-green-50">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-gray-600">Ativos</p>
-                <p className="text-2xl font-bold text-green-700">
-                  {fornecedores?.filter((f: Fornecedor) => f.status === "ATIVO")
-                    .length || 0}
-                </p>
-              </div>
-              <div className="p-2 bg-green-100 rounded-lg">
-                <CheckCircle2 className="w-5 h-5 text-green-600" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-purple-50">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-gray-600">Matéria-Prima</p>
-                <p className="text-2xl font-bold text-purple-700">
-                  {fornecedores?.filter(
-                    (f: Fornecedor) => f.tipo === "MATERIA_PRIMA",
-                  ).length || 0}
-                </p>
-              </div>
-              <div className="p-2 bg-purple-100 rounded-lg">
-                <Building2 className="w-5 h-5 text-purple-600" />
               </div>
             </div>
           </CardContent>
@@ -418,31 +332,15 @@ export const Fornecedores = () => {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1 text-xs text-gray-600">
-                          <Phone className="w-3 h-3" />
-                          {fornecedor.telefone}
-                        </div>
-                        {fornecedor.contato && (
-                          <div className="flex items-center gap-1 text-xs text-gray-500">
-                            <User className="w-3 h-3" />
-                            {fornecedor.contato}
-                          </div>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
                       <code className="text-xs bg-gray-100 px-2 py-1 rounded">
                         {fornecedor.nif || "-"}
                       </code>
                     </TableCell>
-                    <TableCell>{getTipoBadge(fornecedor.tipo)}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className="bg-gray-50">
                         {fornecedor.prazo_pagamento} dias
                       </Badge>
                     </TableCell>
-                    <TableCell>{getStatusBadge(fornecedor.status)}</TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
                         <Button
@@ -704,10 +602,6 @@ export const Fornecedores = () => {
                   <h3 className="text-lg font-semibold">
                     {selectedFornecedor.nome}
                   </h3>
-                  <div className="flex gap-2 mt-1">
-                    {getTipoBadge(selectedFornecedor.tipo)}
-                    {getStatusBadge(selectedFornecedor.status)}
-                  </div>
                 </div>
               </div>
 
@@ -731,15 +625,6 @@ export const Fornecedores = () => {
                   <div className="flex items-center gap-2 text-sm">
                     <FileText className="w-4 h-4 text-gray-400" />
                     {selectedFornecedor.nif || "-"}
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <Label className="text-xs text-gray-500">
-                    Pessoa de Contato
-                  </Label>
-                  <div className="flex items-center gap-2 text-sm">
-                    <User className="w-4 h-4 text-gray-400" />
-                    {selectedFornecedor.contato || "-"}
                   </div>
                 </div>
                 <div className="space-y-1">

@@ -11,8 +11,6 @@ export const GetAllFornecedores = async (app: FastifyInstance) => {
                 page: z.coerce.number().int().min(1).optional().default(1),
                 limit: z.coerce.number().int().min(1).max(100).optional().default(10),
                 search: z.string().optional(),
-                status: z.enum(["ATIVO", "INATIVO", "BLOQUEADO"]).optional(),
-                tipo: z.enum(["MATERIA_PRIMA", "EMBALAGEM", "EQUIPAMENTO", "SERVICO", "TRANSPORTE", "MANUTENCAO"]).optional(),
             }),
         },
     },
@@ -35,7 +33,6 @@ export const GetAllFornecedores = async (app: FastifyInstance) => {
                         { email: { contains: search, mode: "insensitive" } },
                         { telefone: { contains: search, mode: "insensitive" } },
                         { nif: { contains: search, mode: "insensitive" } },
-                        { contato: { contains: search, mode: "insensitive" } },
                     ];
                 }
 
