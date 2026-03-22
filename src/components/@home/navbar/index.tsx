@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/modules/services/api/axios";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, Settings } from "lucide-react";
+import { Bell, CircleUser, Settings } from "lucide-react";
 import { useState } from "react";
 import {
   DropdownMenu,
@@ -43,13 +43,21 @@ export const Navbar = () => {
   };
 
   const getRoleBadgeVariant = () => {
-    if (user?.role === "ADMINISTRADOR") return "destructive";
-    return "secondary";
+    if (user?.role === "ADMINISTRADOR") {
+      return "destructive";
+    } else if (user?.role === "OPERADOR") {
+      return "secondary";
+    }
+    return "default";
   };
 
   const getRoleLabel = () => {
-    if (user?.role === "ADMINISTRADOR") return "Admin";
-    return "Operador";
+    if (user?.role === "ADMINISTRADOR") {
+      return "Admin";
+    } else if (user?.role === "OPERADOR") {
+      return "Operador";
+    }
+    return "Gerente";
   };
 
   return (
@@ -161,11 +169,14 @@ export const Navbar = () => {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => navigate("/perfil")}>
+                <CircleUser className="mr-2 h-4 w-4" />
+                <span>Perfil</span>
+              </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate("/configuracoes")}>
                 <Settings className="mr-2 h-4 w-4" />
                 <span>Configurações</span>
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
             </DropdownMenuContent>
           </DropdownMenu>
         </div>

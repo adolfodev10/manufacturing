@@ -32,62 +32,6 @@ import { invoiceRoutes } from "@/modules/services/api/invoices";
 import { userRoutes } from "@/modules/services/api/user";
 import { Activity, Award, BarChart3, Bell, ChevronRight, CreditCard, DollarSign, Download, MoreHorizontal, PieChart, ReceiptText, RefreshCw, Settings, Target, TrendingDown, TrendingUp, UserPlus, Users, Wallet } from "lucide-react";
 
-// Componentes de gráficos (simplificados para não usar recharts)
-// const SimpleBarChart = ({ data, color = "#8b5cf6" }: { data: any[]; color?: string }) => {
-//   const maxValue = Math.max(...data.map(d => d.value));
-  
-//   return (
-//     <div className="space-y-2">
-//       {data.map((item, index) => (
-//         <div key={index} className="space-y-1">
-//           <div className="flex justify-between text-xs">
-//             <span className="text-gray-600">{item.name}</span>
-//             <span className="font-medium">{item.value}</span>
-//           </div>
-//           <div className="w-full bg-gray-100 rounded-full h-2 overflow-hidden">
-//             <div 
-//               className="h-full rounded-full transition-all duration-500 ease-out"
-//               style={{ 
-//                 width: `${(item.value / maxValue) * 100}%`,
-//                 backgroundColor: color 
-//               }}
-//             />
-//           </div>
-//         </div>
-//       ))}
-//     </div>
-//   );
-// };
-
-// const SimpleLineChart = ({ data, color = "#8b5cf6" }: { data: any[]; color?: string }) => {
-//   const maxValue = Math.max(...data.map(d => d.value));
-//   // const minValue = Math.min(...data.map(d => d.value));
-  
-//   return (
-//     <div className="relative h-32">
-//       <div className="absolute inset-0 flex items-end">
-//         {data.map((item, index) => (
-//           <div key={index} className="flex-1 flex flex-col items-center group">
-//             <div className="relative w-full flex justify-center">
-//               <div 
-//                 className="w-1.5 bg-gradient-to-t rounded-t-full transition-all duration-500 group-hover:w-2"
-//                 style={{ 
-//                   height: `${(item.value / maxValue) * 80}px`,
-//                   backgroundColor: color 
-//                 }}
-//               />
-//               <div className="absolute -top-6 opacity-0 group-hover:opacity-100 transition-opacity bg-gray-800 text-white text-xs rounded px-1.5 py-0.5 whitespace-nowrap">
-//                 {item.value}
-//               </div>
-//             </div>
-//             <span className="text-[10px] text-gray-500 mt-1 rotate-45 origin-left">{item.name}</span>
-//           </div>
-//         ))}
-//       </div>
-//     </div>
-//   );
-// };
-
 const SimplePieChart = ({ data }: { data: any[] }) => {
   const colors = ["#8b5cf6", "#f59e0b", "#10b981", "#ef4444", "#3b82f6", "#ec4899"];
   const total = data.reduce((acc, item) => acc + item.value, 0);

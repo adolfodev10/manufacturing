@@ -2,12 +2,12 @@ import { Dashboard } from "@/pages/dashboard";
 import { DashLayout } from "@/pages/layout/dashLayout";
 
 export const DashRoutes: IRouteProps = {
-  path: "/home",
+  path: "/dashboard",
   element: DashLayout,
   visibility: "private",
   children: [
     {
-      path: "/home",
+      path: "/dashboard",
       element: Dashboard,
       visibility: "private",
     },

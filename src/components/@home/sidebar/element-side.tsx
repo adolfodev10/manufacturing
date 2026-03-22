@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
-import { element, elementAdmin } from "./element";
+import { elementAdmin, elementGerente, elementOperador } from "./element";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 
 interface ElementSideBarProps {
@@ -14,7 +14,7 @@ export const ElementSideBar: React.FC<ElementSideBarProps> = ({
   const navigate = useNavigate();
   const location = useLocation();
   const role = user?.role;
-  const menu = role === "ADMINISTRADOR" ? elementAdmin : element;
+  const menu = role === "ADMINISTRADOR" ? elementAdmin : role === "OPERADOR" ? elementOperador : elementGerente;
 
   const handleLogout = () => {
     logout();

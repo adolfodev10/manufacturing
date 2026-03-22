@@ -12,7 +12,40 @@ import {
   Users,
 } from "lucide-react";
 
-export const element = [
+export const elementGerente = [
+  {
+    icon: <LayoutDashboard className="size-4" />,
+    name: "Dashboard",
+    path: "/dashboard",
+  },
+  {
+    icon: <BarChart3 className="size-4" />,
+    name: "Relatórios",
+    path: "/relatorios",
+  },
+  {
+    icon: <ShoppingCart className="size-4" />,
+    name: "Produtos",
+    path: "/produtos",
+  },
+  {
+    icon: <Package className="size-4" />,
+    name: "Estoque",
+    path: "/estoque",
+  },
+  {
+    icon: <Users className="size-4" />,
+    name: "Equipe",
+    path: "/usuarios",
+  },
+  {
+    icon: <FileText className="size-4" />,
+    name: "Ordens de Produção",
+    path: "/ordens-producao",
+  },
+];
+
+export const elementOperador = [
   {
     icon: <LayoutDashboard className="size-4" />,
     name: "Dashboard",
@@ -48,13 +81,18 @@ export const element = [
 export const elementAdmin = [
   {
     icon: <Home className="size-4" />,
-    name: "Painel",
-    path: "/home",
+    name: "Dashboard",
+    path: "/dashboard",
   },
   {
     icon: <Users className="size-4" />,
     name: "Usuários",
     path: "/usuarios",
+  },
+  {
+    icon: <ShieldCheck className="size-4" />,
+    name: "Perfis & Permissões",
+    path: "/permissoes",
   },
   {
     icon: <ShoppingCart className="size-4" />,
@@ -80,10 +118,5 @@ export const elementAdmin = [
     icon: <Database className="size-4" />,
     name: "Backups",
     path: "/backups",
-  },
-  {
-    icon: <ShieldCheck className="size-4" />,
-    name: "Permissões",
-    path: "/permissoes",
   },
 ];

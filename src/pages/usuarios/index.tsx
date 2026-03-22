@@ -43,11 +43,13 @@ import {
   UserCog,
   CheckCircle2,
   XCircle,
+  UserMinus,
 } from "lucide-react";
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { fetchAccountTypes } from "../auth/register/combox-account";
 import { toast } from "sonner";
+import { useAuthStore } from "@/modules/services/store/auth-store";
 
 interface IUser {
   id: string;
@@ -63,6 +65,7 @@ interface IUser {
 }
 
 export const Usuarios = () => {
+  const { user: currentUser } = useAuthStore();
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isEditModalUserOpen, setIsEditModalUserOpen] = useState(false);
 
@@ -95,6 +98,9 @@ export const Usuarios = () => {
   >({});
   const queryClient = useQueryClient();
   const search = searchParams.get("search") || "";
+
+  const isAdmin = currentUser?.role === "ADMINISTRADOR";
+  const isGerente = currentUser?.role === "GERENTE";
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -140,6 +146,11 @@ export const Usuarios = () => {
     ) ?? [];
 
   const handleEditUser = (user: IUser) => {
+    if (!isAdmin) {
+      toast.error("Apenas os administradores podem editar usuários!");
+      return;
+    }
+
     setUserToEdit(user);
     setEditedName(user.name);
     setEditedEmail(user.email);
@@ -151,6 +162,10 @@ export const Usuarios = () => {
   };
 
   const handleDelete = async (userId: string) => {
+    if (!isAdmin) {
+      toast.error("Apenas administradores podem eliminar usuários!");
+      return;
+    }
     try {
       await userRoutes.deleteUser(userId);
       toast.success("Usuário eliminado com sucesso!");
@@ -163,6 +178,11 @@ export const Usuarios = () => {
 
   const handleSaveEdit = async () => {
     if (!userToEdit) return;
+
+    if (!isAdmin) {
+      toast.error("Apenas administradores podem editar usuários!");
+      return;
+    }
 
     try {
       const validRoles = ["ADMINISTRADOR", "OPERADOR", "GERENTE"];
@@ -207,6 +227,10 @@ export const Usuarios = () => {
   };
 
   const handleSaveNewUser = async () => {
+    if (!isAdmin) {
+      toast.error("Apenas administradores podem criar novos usuários!");
+      return;
+    }
     try {
       if (!newUser.name || !newUser.email || !newUser.senha) {
         toast.error("Preencha todos os campos obrigatórios!");
@@ -278,7 +302,7 @@ export const Usuarios = () => {
     } else if (role === "GERENTE") {
       return (
         <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-0">
-          <UserCog className="w-3 h-3 mr-1" />
+          <UserMinus className="w-3 h-3 mr-1" />
           Gerente
         </Badge>
       );
@@ -296,13 +320,23 @@ export const Usuarios = () => {
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <Button
-          onClick={handleAddUser}
-          className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
-        >
-          <UserPlus className="w-4 h-4 mr-2" />
-          Novo Usuário
-        </Button>
+        {isAdmin && (
+          <Button
+            onClick={handleAddUser}
+            className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
+          >
+            <UserPlus className="w-4 h-4 mr-2" />
+            Novo Usuário
+          </Button>
+        )}
+        {isGerente && (
+          <div className="flex items-center gap-2">
+            <Badge className="bg-amber-100 text-amber-700 border-0 px-3 py-1">
+              <Shield className="w-3 h-3 mr-1" />
+              Modo de Visualização Apenas
+            </Badge>
+          </div>
+        )}
       </div>
 
       {/* Stats Cards */}
@@ -393,15 +427,20 @@ export const Usuarios = () => {
                 <TableHead className="text-xs font-semibold text-gray-600">
                   Senha
                 </TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600 text-right">
-                  Ações
-                </TableHead>
+                {isAdmin && (
+                  <TableHead className="text-xs font-semibold text-gray-600 text-right">
+                    Ações
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredUsers.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-12">
+                  <TableCell
+                    colSpan={isAdmin ? 7 : 6}
+                    className="text-center py-12"
+                  >
                     <div className="flex flex-col items-center text-gray-500">
                       <UserCog className="w-12 h-12 mb-3 opacity-20" />
                       <p className="text-sm">Nenhum usuário encontrado</p>
@@ -461,34 +500,38 @@ export const Usuarios = () => {
                         </Button>
                       </div>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
-                        <Button
-                          onClick={() =>
-                            handleEditUser({
-                              id: user.id ?? user?.id_user,
-                              name: user.name,
-                              email: user.email,
-                              born: user.born,
-                              telefone: user.phone_number,
-                              role: user.role,
-                              status: user.user_status,
-                            })
-                          }
-                          className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0"
-                          title="Editar"
-                        >
-                          <PencilIcon className="w-4 h-4 text-yellow-600" />
-                        </Button>
-                        <Button
-                          onClick={() => handleDelete(user.id ?? user.id_user)}
-                          className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
-                          title="Eliminar"
-                        >
-                          <Trash2Icon className="w-4 h-4 text-red-600" />
-                        </Button>
-                      </div>
-                    </TableCell>
+                    {isAdmin && (
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                          <Button
+                            onClick={() =>
+                              handleEditUser({
+                                id: user.id ?? user?.id_user,
+                                name: user.name,
+                                email: user.email,
+                                born: user.born,
+                                telefone: user.phone_number,
+                                role: user.role,
+                                status: user.user_status,
+                              })
+                            }
+                            className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0"
+                            title="Editar"
+                          >
+                            <PencilIcon className="w-4 h-4 text-yellow-600" />
+                          </Button>
+                          <Button
+                            onClick={() =>
+                              handleDelete(user.id ?? user.id_user)
+                            }
+                            className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
+                            title="Eliminar"
+                          >
+                            <Trash2Icon className="w-4 h-4 text-red-600" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    )}
                   </TableRow>
                 ))
               )}

@@ -5,7 +5,7 @@ interface User {
     telefone: string;
     avatar: string | null;
     data_nascimento: string;
-    role: "ADMINISTRADOR" | "OPERADOR";
+    role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
 }
 
 interface IUser {
@@ -28,7 +28,7 @@ interface UserAuth {
         phone_number: string,
         avatar: string | null,
         born: string,
-        role: "ADMINISTRADOR" | "OPERADOR",
+        role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
     }
 }
 
@@ -39,7 +39,7 @@ interface UserToCreate {
     password: string,
     avatar?: string,
     born: Date | undefined,
-    role: "ADMINISTRADOR" | "OPERADOR",
+    role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
     user_status?: "ACTIVO" | "INACTIVO",
 }
 
