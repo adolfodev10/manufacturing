@@ -273,6 +273,12 @@ const RecentSalesCard = ({
   vendas: any[];
   loading?: boolean;
 }) => {
+
+  // const AnoAtual = new Date().toISOString();
+  // const t = vendas.map((t)=> t.date_venda)
+
+  // const vendasRecentes = t.filter((e)=> e.date_venda === t)
+
   return (
     <Card className="border-0 shadow-lg col-span-2">
       <CardHeader className="pb-3">
@@ -281,9 +287,7 @@ const RecentSalesCard = ({
             <ShoppingCart className="w-5 h-5 text-emerald-500" />
             Vendas Recentes
           </CardTitle>
-          <Button variant="ghost" size="sm" className="text-xs">
-            Ver todas <ChevronRight className="w-3 h-3 ml-1" />
-          </Button>
+        
         </div>
       </CardHeader>
       <CardContent>

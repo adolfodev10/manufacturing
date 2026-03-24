@@ -169,11 +169,11 @@ export const Navbar = () => {
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => navigate("/perfil")}>
+              <DropdownMenuItem onClick={() => navigate("/home/perfil")}>
                 <CircleUser className="mr-2 h-4 w-4" />
                 <span>Perfil</span>
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate("/configuracoes")}>
+              <DropdownMenuItem onClick={() => navigate("/home/configuracoes")}>
                 <Settings className="mr-2 h-4 w-4" />
                 <span>Configurações</span>
               </DropdownMenuItem>
