@@ -1,13 +1,14 @@
 import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../ui/alert-dialog";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "../ui/dialog";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
+import { Label } from "../ui/label";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -17,18 +18,22 @@ import { useAuthStore } from "@/modules/services/store/auth-store";
 import type { FC } from "react";
 import { estoqueRoutes } from "@/modules/services/api/estoque";
 import type {
-  CreateProductFormValues,
   ModalCreateEstoqueProps,
 } from "@/interfaces/routes/product";
+import { Package, DollarSign, Calendar, X, LoaderCircle } from "lucide-react";
 
+// Schema com tipos explícitos
 const schemas = z.object({
   user_id: z.string().uuid().optional(),
-  name: z.string().min(3),
-  category: z.string().min(4),
-  price: z.coerce.number(),
-  quantity: z.coerce.number(),
+  name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
+  category: z.string().min(4, "Categoria deve ter pelo menos 4 caracteres"),
+  price: z.coerce.number().positive("Preço deve ser um valor positivo"),
+  quantity: z.coerce.number().int().positive("Quantidade deve ser um número positivo"),
   date_validade: z.coerce.date(),
 });
+
+// Tipo inferido do schema
+type CreateEstoqueFormValue = z.infer<typeof schemas>;
 
 interface Estoque {
   user_id?: string;
@@ -39,8 +44,6 @@ interface Estoque {
   date_validate: Date;
 }
 
-type CreateEstoqueFormValue = z.infer<typeof schemas>;
-
 export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
   open,
   onClose,
@@ -49,136 +52,231 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<CreateEstoqueFormValue>({
-    resolver: zodResolver(schemas as any),
+    resolver: zodResolver(schemas) as any,
+    defaultValues: {
+      name: "",
+      category: "",
+      price: 0,
+      quantity: 0,
+      date_validade: new Date(),
+    },
   });
 
   const queryClient = useQueryClient();
-
   const user = useAuthStore();
 
   const createProductMutation = useMutation({
     mutationFn: async (data: CreateEstoqueFormValue) => {
-      // @ts-ignore
       const productPayload: Estoque = {
         user_id: user.user?.id_user,
         name: data.name,
         category: data.category,
-        price: String(data.price) ?? 0,
-        quantity: String(data.quantity) ?? 0,
-        ...((data.date_validade && { date_validate: data.date_validade }) ??
-          new Date()),
+        price: String(data.price),
+        quantity: String(data.quantity),
+        date_validate: data.date_validade,
       };
-      console.log("Produto: ", data.name);
       const response = await estoqueRoutes.createProduct(productPayload as any);
       return response;
     },
 
-    onSuccess: async () => {
-      toast.success("Produto criado com sucesso!");
-      await queryClient.invalidateQueries();
+    onSuccess: async (_data, variables) => {
+      toast.success("Produto criado com sucesso!", {
+        description: `${variables.name} foi adicionado ao estoque.`,
+      });
+      await queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
       reset();
       onClose();
     },
     onError: (error: any) => {
-      if (
-        error?.response.data.error === "Product name already exists" ||
-        error?.response.status === 400
-      ) {
-        toast.error("Produto já cadastrado");
+      if (error?.response?.data?.error === "Product name already exists" || error?.response?.status === 400) {
+        toast.error("Produto já cadastrado", {
+          description: "Um produto com este nome já existe no sistema.",
+        });
       } else {
-        console.log(error?.response);
-        toast.error("Erro ao criar produto no estoque");
+        console.error(error?.response);
+        toast.error("Erro ao criar produto no estoque", {
+          description: "Tente novamente mais tarde.",
+        });
       }
     },
   });
 
-  const onSubmit = async (data: CreateProductFormValues) => {
-    await createProductMutation.mutate(data);
+  const onSubmit = (data: CreateEstoqueFormValue) => {
+    createProductMutation.mutate(data);
   };
+
+  const isPending = createProductMutation.isPending || isSubmitting;
+
   return (
-    <AlertDialog open={open} onOpenChange={onClose}>
-      <AlertDialogContent className="w-[80%]">
-        <AlertDialogHeader>
-          <AlertDialogTitle className="font-medium text-start text-xl mb-6">
-            Cadastrar Produto
-          </AlertDialogTitle>
-        </AlertDialogHeader>
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <div className="space-y-4">
-            <label htmlFor="nome">Nome do Produto</label>
-            <Input
-              type="text"
-              id="nome"
-              placeholder="Nome"
-              className="my-6"
-              {...register("name")}
-            />
-            {errors.name && (
-              <p className="text-red-500 text-sm">{errors.name.message}</p>
-            )}
-            <label htmlFor="category">Descrição do Produto</label>
-            <Input
-              type="text"
-              id="category"
-              placeholder="Categoria"
-              className="my-6"
-              {...register("category")}
-            />
-            {errors.category && (
-              <p className="text-red-500 text-sm">{errors.category.message}</p>
-            )}
-            <label htmlFor="preco">Preço do Produto</label>
-            <Input
-              type="number"
-              id="preco"
-              placeholder="Preço"
-              className="my-6"
-              {...register("price")}
-            />
-            {errors.price && (
-              <p className="text-red-500 text-sm">{errors.price.message}</p>
-            )}
-            <label htmlFor="quantidade">Quantidade do Produto</label>
-            <Input
-              type="number"
-              id="quantidade"
-              placeholder="Quantidade"
-              className="my-6"
-              {...register("quantity")}
-            />
-            <label htmlFor="data">Data de Expiração</label>
-            <Input
-              type="date"
-              id="data"
-              className="my-6"
-              placeholder="Data de Expiração"
-              {...register("date_validade")}
-            />
-            {errors.date_validade && (
-              <p className="text-red-500 text-sm">
-                {errors.date_validade.message}
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden">
+        {/* Header com gradiente */}
+        <div className="bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-5">
+          <DialogHeader className="p-0">
+            <DialogTitle className="flex items-center gap-2 text-white text-xl">
+              <Package className="w-5 h-5" />
+              Cadastrar Novo Produto
+            </DialogTitle>
+            <DialogDescription className="text-white/80 text-sm mt-1">
+              Preencha os dados abaixo para adicionar um produto ao estoque
+            </DialogDescription>
+          </DialogHeader>
+        </div>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="px-6 py-5">
+          <div className="space-y-5">
+            {/* Nome do Produto */}
+            <div className="space-y-2">
+              <Label htmlFor="name" className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                <Package className="w-4 h-4 text-violet-500" />
+                Nome do Produto
+              </Label>
+              <Input
+                id="name"
+                type="text"
+                placeholder="Ex: Arroz Integral 1kg"
+                className={`h-11 ${errors.name ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                {...register("name")}
+                disabled={isPending}
+              />
+              {errors.name && (
+                <p className="text-red-500 text-xs flex items-center gap-1">
+                  <X className="w-3 h-3" />
+                  {errors.name.message}
+                </p>
+              )}
+            </div>
+
+            {/* Categoria */}
+            <div className="space-y-2">
+              <Label htmlFor="category" className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                <Package className="w-4 h-4 text-violet-500" />
+                Categoria
+              </Label>
+              <Input
+                id="category"
+                type="text"
+                placeholder="Ex: Alimentos, Bebidas, Limpeza..."
+                className={`h-11 ${errors.category ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                {...register("category")}
+                disabled={isPending}
+              />
+              {errors.category && (
+                <p className="text-red-500 text-xs flex items-center gap-1">
+                  <X className="w-3 h-3" />
+                  {errors.category.message}
+                </p>
+              )}
+            </div>
+
+            {/* Preço e Quantidade - Grid 2 colunas */}
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="price" className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-green-500" />
+                  Preço (Kz)
+                </Label>
+                <Input
+                  id="price"
+                  type="number"
+                  step="0.01"
+                  placeholder="0,00"
+                  className={`h-11 ${errors.price ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                  {...register("price")}
+                  disabled={isPending}
+                />
+                {errors.price && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.price.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="quantity" className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-blue-500" />
+                  Quantidade
+                </Label>
+                <Input
+                  id="quantity"
+                  type="number"
+                  step="1"
+                  placeholder="0"
+                  className={`h-11 ${errors.quantity ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                  {...register("quantity")}
+                  disabled={isPending}
+                />
+                {errors.quantity && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.quantity.message}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Data de Validade */}
+            <div className="space-y-2">
+              <Label htmlFor="date_validade" className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                <Calendar className="w-4 h-4 text-orange-500" />
+                Data de Validade
+              </Label>
+              <Input
+                id="date_validade"
+                type="date"
+                className={`h-11 ${errors.date_validade ? "border-red-500 focus-visible:ring-red-500" : ""}`}
+                {...register("date_validade", { 
+                  valueAsDate: true,
+                  setValueAs: (v) => v ? new Date(v) : new Date()
+                })}
+                disabled={isPending}
+                min={new Date().toISOString().split("T")[0]}
+              />
+              {errors.date_validade && (
+                <p className="text-red-500 text-xs flex items-center gap-1">
+                  <X className="w-3 h-3" />
+                  {errors.date_validade.message}
+                </p>
+              )}
+              <p className="text-xs text-gray-500 mt-1">
+                * Produtos com data de validade próxima receberão alerta
               </p>
-            )}
+            </div>
           </div>
-          <AlertDialogFooter className="mt-2">
-            <AlertDialogCancel
+
+          <DialogFooter className="mt-8 gap-3">
+            <Button
+              type="button"
+              variant="outline"
               onClick={onClose}
-              className="border border-red-600 text-red-600 hover:text-red-600"
+              disabled={isPending}
+              className="flex-1 sm:flex-none border-gray-300 hover:bg-gray-50"
             >
               Cancelar
-            </AlertDialogCancel>
-            <Button
-              disabled={createProductMutation.isPending}
-              type="submit"
-              className="bg-black text-white"
-            >
-              {createProductMutation.isPending ? "Cadastrando..." : "Cadastrar"}
             </Button>
-          </AlertDialogFooter>
+            <Button
+              type="submit"
+              disabled={isPending}
+              className="flex-1 sm:flex-none bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-md hover:shadow-lg transition-all duration-200"
+            >
+              {isPending ? (
+                <>
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                  Cadastrando...
+                </>
+              ) : (
+                <>
+                  <Package className="w-4 h-4 mr-2" />
+                  Cadastrar Produto
+                </>
+              )}
+            </Button>
+          </DialogFooter>
         </form>
-      </AlertDialogContent>
-    </AlertDialog>
+      </DialogContent>
+    </Dialog>
   );
 };

@@ -54,7 +54,7 @@ export const Login = () => {
       toast.success("Login realizado com sucesso!");
       login(mapUser(user), token);
 
-      let rota = user.role === "ADMINISTRADOR" ? "/home" : "/dashboard";
+      let rota = user.role === "ADMINISTRADOR" ? "/dashboard" : "/dashboard";
 
       navigate(rota);
 
