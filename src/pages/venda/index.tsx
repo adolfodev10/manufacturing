@@ -1581,7 +1581,7 @@ export const Vendas = () => {
 
       {/* Modal de Histórico de Faturas */}
       <Dialog open={historicoOpen} onOpenChange={setHistoricoOpen}>
-        <DialogContent className="max-w-4xl  min-h-[70vh] bg-white max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-5xl  min-h-[80vh] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-xl">
               <History className="w-5 h-5 text-violet-600" />
