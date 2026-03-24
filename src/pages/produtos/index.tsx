@@ -407,7 +407,7 @@ const VisualizarProdutosModal = ({
                       <td class="text-right">${formatCurrency(p.price)}</td>
                       <td class="text-right">${p.quantity}</td>
                       <td class="text-right">${formatCurrency(totalProduto)}</td>
-                      <td class="text-center">${formatDate(p.date_validate.toDateString())}</td>
+                      <td class="text-center">${formatDate(new Date(p.date_validate).toDateString())}</td>
                       <td class="text-center">
                         <span class="status-badge" style="background: ${status.bg === 'bg-red-50' ? '#fee2e2' : status.bg === 'bg-orange-50' ? '#ffedd5' : status.bg === 'bg-yellow-50' ? '#fef9c3' : '#dcfce7'}; color: ${status.color === 'text-red-600' ? '#dc2626' : status.color === 'text-orange-600' ? '#ea580c' : status.color === 'text-yellow-600' ? '#ca8a04' : '#16a34a'}">
                           ${status.text}
@@ -532,7 +532,7 @@ const VisualizarProdutosModal = ({
               </TableHeader>
               <TableBody>
                 {produtos.map((p, index) => {
-                  const status = getStatusBadge(parseInt(p.quantity), p.date_validate.toDateString());
+                  const status = getStatusBadge(parseInt(p.quantity), new Date(p.date_validate).toDateString());
                   const totalProduto = parseFloat(p.price) * parseInt(p.quantity);
                   return (
                     <TableRow key={p.id_product}>
@@ -557,7 +557,7 @@ const VisualizarProdutosModal = ({
                         })}
                       </TableCell>
                       <TableCell className="text-xs text-center">
-                        {formatDate(p.date_validate.toDateString())}
+                        {formatDate(new Date(p.date_validate).toDateString())}
                       </TableCell>
                       <TableCell>
                         <Badge className={`${status.bg} ${status.color} border-0`}>
