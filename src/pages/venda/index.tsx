@@ -176,7 +176,7 @@ export const VisualizarFatura = ({
         total: faturaData.totais.totalPagar.toFixed(2),
         hash: faturaData.hashFiscal || "",
       };
-      
+
       const qrString = JSON.stringify(qrData);
       const qrCodeUrl = await QRCode.toDataURL(qrString, {
         width: 150,
@@ -195,7 +195,7 @@ export const VisualizarFatura = ({
 
   const generatePDF = async () => {
     if (!faturaRef.current) return;
-    
+
     setIsGeneratingPDF(true);
     try {
       const canvas = await html2canvas(faturaRef.current, {
@@ -203,30 +203,30 @@ export const VisualizarFatura = ({
         backgroundColor: "#ffffff",
         logging: false,
       });
-      
+
       const imgData = canvas.toDataURL("image/png");
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
         format: "a4",
       });
-      
+
       const imgWidth = 210;
       const pageHeight = 297;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
       let heightLeft = imgHeight;
       let position = 0;
-      
+
       pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
       heightLeft -= pageHeight;
-      
+
       while (heightLeft > 0) {
         position = heightLeft - imgHeight;
         pdf.addPage();
         pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
         heightLeft -= pageHeight;
       }
-      
+
       pdf.save(`Fatura_${faturaData.numero}.pdf`);
       toast.success("PDF gerado com sucesso!");
     } catch (error) {
@@ -243,18 +243,18 @@ export const VisualizarFatura = ({
 
     const qrCodeUrl = await generateQRCode();
     const content = generatePrintContent(qrCodeUrl);
-    
+
     printWindow.document.write(content);
     printWindow.document.close();
     printWindow.focus();
-    
+
     if (onConfirmPrint) {
       onConfirmPrint();
     }
   };
 
   const generatePrintContent = (qrCodeUrl: string | null) => {
-    const qrCodeHtml = qrCodeUrl 
+    const qrCodeHtml = qrCodeUrl
       ? `<img src="${qrCodeUrl}" style="width: 100px; height: 100px; margin-top: 10px;" />`
       : "";
 
@@ -309,7 +309,7 @@ export const VisualizarFatura = ({
               font-weight: bold;
               text-align: center;
               margin: 20px 0;
-              color: #2563eb;
+              color: #000;
             }
             
             .info-grid {
@@ -476,7 +476,9 @@ export const VisualizarFatura = ({
                 </tr>
               </thead>
               <tbody>
-                ${faturaData.itens.map(item => `
+                ${faturaData.itens
+                  .map(
+                    (item) => `
                   <tr>
                     <td>${item.codigo || "-"}</td>
                     <td>${item.descricao}</td>
@@ -487,11 +489,15 @@ export const VisualizarFatura = ({
                     <td class="text-right">${formatCurrency(item.imposto)}</td>
                     <td class="text-right">${formatCurrency(item.total)}</td>
                   </tr>
-                `).join("")}
+                `,
+                  )
+                  .join("")}
               </tbody>
             </table>
             
-            ${faturaData.retencoes && faturaData.retencoes.length > 0 ? `
+            ${
+              faturaData.retencoes && faturaData.retencoes.length > 0
+                ? `
               <div style="margin-top: 15px;">
                 <h4 style="font-size: 11px; margin-bottom: 5px;">Retenções na Fonte</h4>
                 <table>
@@ -504,18 +510,24 @@ export const VisualizarFatura = ({
                     </tr>
                   </thead>
                   <tbody>
-                    ${faturaData.retencoes.map(retencao => `
+                    ${faturaData.retencoes
+                      .map(
+                        (retencao) => `
                       <tr>
                         <td>${retencao.tipo}</td>
                         <td>${retencao.imposto}</td>
                         <td class="text-right">${retencao.taxa}%</td>
                         <td class="text-right">${formatCurrency(retencao.valor)}</td>
                       </tr>
-                    `).join("")}
+                    `,
+                      )
+                      .join("")}
                   </tbody>
                 </table>
               </div>
-            ` : ""}
+            `
+                : ""
+            }
             
             <div class="totals">
               <p>Subtotal: ${formatCurrency(faturaData.totais.semImpostos)}</p>
@@ -526,17 +538,25 @@ export const VisualizarFatura = ({
               </div>
             </div>
             
-            ${qrCodeUrl ? `
+            ${
+              qrCodeUrl
+                ? `
               <div class="qr-code">
                 ${qrCodeHtml}
               </div>
-            ` : ""}
+            `
+                : ""
+            }
             
-            ${faturaData.hashFiscal ? `
+            ${
+              faturaData.hashFiscal
+                ? `
               <div class="hash-fiscal">
                 <strong>Hash Fiscal:</strong> ${faturaData.hashFiscal}
               </div>
-            ` : ""}
+            `
+                : ""
+            }
             
             <div class="footer">
               <p>Documento processado por computador - Fatura Eletrónica válida para efeitos fiscais</p>
@@ -696,7 +716,9 @@ export const VisualizarFatura = ({
             <Table className="border">
               <TableHeader className="bg-gray-100">
                 <TableRow>
-                  <TableHead className="text-xs font-semibold">Código</TableHead>
+                  <TableHead className="text-xs font-semibold">
+                    Código
+                  </TableHead>
                   <TableHead className="text-xs font-semibold">
                     Descrição
                   </TableHead>
@@ -755,7 +777,8 @@ export const VisualizarFatura = ({
           {faturaData.retencoes && faturaData.retencoes.length > 0 && (
             <div className="border rounded-lg p-4">
               <p className="text-xs text-gray-500 mb-2">
-                Retenções na Fonte - Valores informativos não integrados no total do documento
+                Retenções na Fonte - Valores informativos não integrados no
+                total do documento
               </p>
               <Table className="border w-full">
                 <TableHeader className="bg-gray-50">
@@ -806,7 +829,9 @@ export const VisualizarFatura = ({
                 </TableRow>
                 {faturaData.totais.descontos > 0 && (
                   <TableRow>
-                    <TableCell className="text-sm">Valor de descontos</TableCell>
+                    <TableCell className="text-sm">
+                      Valor de descontos
+                    </TableCell>
                     <TableCell className="text-sm text-right">
                       {formatCurrency(faturaData.totais.descontos)}
                     </TableCell>
@@ -836,15 +861,19 @@ export const VisualizarFatura = ({
           {/* Rodapé */}
           <div className="border-t pt-4 mt-4 text-center text-xs text-gray-500">
             <p className="mb-2">
-              Documento processado por computador - Fatura Eletrónica válida para efeitos fiscais
+              Documento processado por computador - Fatura Eletrónica válida
+              para efeitos fiscais
             </p>
             <p className="mb-2">
-              Este documento serve como recibo de pagamento e comprovativo de aquisição
+              Este documento serve como recibo de pagamento e comprovativo de
+              aquisição
             </p>
             <p className="text-xs">
               {faturaData.observacoes || "Sujeito a IVA conforme CIVA Artº 14"}
             </p>
-            <p className="mt-4 font-medium">Obrigado pela preferência! Volte sempre.</p>
+            <p className="mt-4 font-medium">
+              Obrigado pela preferência! Volte sempre.
+            </p>
           </div>
         </div>
       </DialogContent>
@@ -861,9 +890,15 @@ export const Vendas = () => {
   const [selectedClient, setSelectedClient] = useState<IClient | null>(null);
   const [visualizerOpen, setVisualizerOpen] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState<IProduct[]>([]);
-  const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>({});
-  const [selectedPayment, setSelectedPayment] = useState<"CACHE" | "TPA" | "MULTICAIXA_EXPRESS" | null>(null);
-  const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(null);
+  const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>(
+    {},
+  );
+  const [selectedPayment, setSelectedPayment] = useState<
+    "CACHE" | "TPA" | "MULTICAIXA_EXPRESS" | null
+  >(null);
+  const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(
+    null,
+  );
 
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
@@ -919,12 +954,12 @@ export const Vendas = () => {
   const generateHashFiscal = (faturaData: any): string => {
     // Função para gerar hash fiscal conforme requisitos da AGT
     const dataString = `${faturaData.numero}|${faturaData.empresa.nif}|${faturaData.cliente.nif || "999999999"}|${faturaData.totais.totalPagar}|${faturaData.dataEmissao.toISOString()}`;
-    
+
     // Simulação de hash (na prática, usar SHA-256 ou algoritmo definido pela AGT)
     let hash = 0;
     for (let i = 0; i < dataString.length; i++) {
       const char = dataString.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
+      hash = (hash << 5) - hash + char;
       hash = hash & hash;
     }
     return Math.abs(hash).toString(16).toUpperCase();
@@ -946,7 +981,8 @@ export const Vendas = () => {
     const empresaInfo = {
       nome: "EKO - COMÉRCIO GERAL (SU), LDA",
       nif: "5003862524",
-      endereco: "Rua Bairro Tala Hady, Nº A, Município do Cazenga - LUANDA, ANGOLA",
+      endereco:
+        "Rua Bairro Tala Hady, Nº A, Município do Cazenga - LUANDA, ANGOLA",
       telefone: "+244 923 456 789",
       email: "eko.comercial@eko.ao",
       regimeIVA: "Regime Normal",
@@ -959,13 +995,13 @@ export const Vendas = () => {
       nif: "999999999",
     };
 
-    const itens: FaturaItem[] = selectedProducts.map(p => {
+    const itens: FaturaItem[] = selectedProducts.map((p) => {
       const quantity = saleQuantities[p.id_product] || 1;
       const precoUnitario = parseFloat(p.price || "0");
       const valor = precoUnitario * quantity;
       const imposto = valor * 0.14; // IVA 14%
       const total = valor + imposto;
-      
+
       return {
         codigo: p.id_product.substring(0, 10),
         descricao: p.name_product || "Produto sem descrição",
@@ -1004,9 +1040,12 @@ export const Vendas = () => {
         descontos,
         totalPagar,
       },
-      formaPagamento: paymentMethods.find(m => m.value === selectedPayment)?.label || "Dinheiro",
+      formaPagamento:
+        paymentMethods.find((m) => m.value === selectedPayment)?.label ||
+        "Dinheiro",
       operador: user?.user?.name || "Sistema",
-      observacoes: "Fatura eletrónica emitida por computador. Válida para todos os efeitos legais.",
+      observacoes:
+        "Fatura eletrónica emitida por computador. Válida para todos os efeitos legais.",
     };
 
     // Gerar hash fiscal
@@ -1071,9 +1110,11 @@ export const Vendas = () => {
       // Gerar dados da fatura
       const faturaData = generateFaturaData();
       setCurrentFaturaData(faturaData);
-      
+
       // Armazenar fatura no localStorage para histórico
-      const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
+      const savedInvoices = JSON.parse(
+        localStorage.getItem("invoices") || "[]",
+      );
       savedInvoices.push(faturaData);
       localStorage.setItem("invoices", JSON.stringify(savedInvoices));
 
@@ -1085,7 +1126,7 @@ export const Vendas = () => {
       setSaleQuantities({});
       setSelectedPayment(null);
       setSelectedClient(null);
-      
+
       toast.success("Venda realizada com sucesso! Fatura eletrônica gerada.");
     } catch (error) {
       console.error("Erro ao finalizar venda:", error);
@@ -1378,9 +1419,7 @@ export const Vendas = () => {
                 </label>
                 <Select
                   onValueChange={(value) => {
-                    const client = clients.find(
-                      (c: IClient) => c.id === value,
-                    );
+                    const client = clients.find((c: IClient) => c.id === value);
                     if (client) setSelectedClient(client);
                   }}
                 >
