@@ -26,6 +26,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import type {
   CreateProductFormValues,
   Product,
@@ -49,28 +56,544 @@ import {
   Clock,
   DollarSign,
   TrendingDown,
+  X,
+  LoaderCircle,
+  FileText,
+  Download,
 } from "lucide-react";
-import {
-  // useCallback,
-  useRef,
-  useState,
-} from "react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-// import { toastPromiseConfig } from "@/components/config/toast";
-// import { api } from "@/modules/services/api/axios";
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
+
+// Componente de Visualização e Impressão da Lista de Produtos
+const VisualizarProdutosModal = ({
+  open,
+  onClose,
+  produtos,
+  onPrintComplete,
+}: {
+  open: boolean;
+  onClose: () => void;
+  produtos: Product[];
+  onPrintComplete?: () => void;
+}) => {
+  const printRef = useRef<HTMLDivElement>(null);
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
+
+  const formatCurrency = (value: number | string) => {
+    const numValue = typeof value === 'string' ? parseFloat(value) : value;
+    return numValue.toLocaleString("pt-PT", {
+      style: "currency",
+      currency: "AOA",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString("pt-PT", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  };
+
+  const getStatusBadge = (quantity: number, dateValidate: string) => {
+    const today = new Date();
+    const validateDate = new Date(dateValidate);
+    const isExpired = validateDate < today;
+    
+    if (isExpired) {
+      return { text: "Expirado", color: "text-red-600", bg: "bg-red-50" };
+    }
+    if (quantity === 0) {
+      return { text: "Esgotado", color: "text-orange-600", bg: "bg-orange-50" };
+    }
+    if (quantity < 10) {
+      return { text: "Estoque Baixo", color: "text-yellow-600", bg: "bg-yellow-50" };
+    }
+    return { text: "Disponível", color: "text-green-600", bg: "bg-green-50" };
+  };
+
+  const generatePDF = async () => {
+    if (!printRef.current) return;
+
+    setIsGeneratingPDF(true);
+    try {
+      const canvas = await html2canvas(printRef.current, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        logging: false,
+      });
+
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF({
+        orientation: "landscape",
+        unit: "mm",
+        format: "a4",
+      });
+
+      const imgWidth = 297;
+      const pageHeight = 210;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+      }
+
+      pdf.save(`Lista_Produtos_${new Date().toISOString().split("T")[0]}.pdf`);
+      toast.success("PDF gerado com sucesso!");
+    } catch (error) {
+      console.error("Erro ao gerar PDF:", error);
+      toast.error("Erro ao gerar PDF!");
+    } finally {
+      setIsGeneratingPDF(false);
+    }
+  };
+
+  const handlePrint = async () => {
+    setIsPrinting(true);
+
+    try {
+      const printContent = generatePrintContent();
+      
+      const iframe = document.createElement("iframe");
+      iframe.style.position = "absolute";
+      iframe.style.width = "0px";
+      iframe.style.height = "0px";
+      iframe.style.border = "none";
+      document.body.appendChild(iframe);
+
+      const iframeDoc = iframe.contentWindow?.document;
+      if (iframeDoc) {
+        iframeDoc.open();
+        iframeDoc.write(printContent);
+        iframeDoc.close();
+
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+          setIsPrinting(false);
+          if (onPrintComplete) {
+            onPrintComplete();
+          }
+          toast.success("Lista enviada para impressão!");
+        }, 1000);
+      }
+    } catch (error) {
+      console.error("Erro ao imprimir:", error);
+      toast.error("Erro ao imprimir lista!");
+      setIsPrinting(false);
+    }
+  };
+
+  const generatePrintContent = () => {
+    const totalValue = produtos.reduce((acc, p) => acc + (parseFloat(p.price) * parseInt(p.quantity)), 0);
+    const totalItems = produtos.length;
+    const totalQuantity = produtos.reduce((acc, p) => acc + parseInt(p.quantity), 0);
+
+    return `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="UTF-8">
+          <title>Lista de Produtos - EKO</title>
+          <style>
+            * {
+              margin: 0;
+              padding: 0;
+              box-sizing: border-box;
+            }
+            
+            body {
+              font-family: 'Arial', sans-serif;
+              font-size: 11px;
+              line-height: 1.4;
+              padding: 20px;
+              background: white;
+            }
+            
+            .container {
+              max-width: 280mm;
+              margin: 0 auto;
+              background: white;
+            }
+            
+            .header {
+              text-align: center;
+              border-bottom: 2px solid #000;
+              padding-bottom: 15px;
+              margin-bottom: 20px;
+            }
+            
+            .empresa-nome {
+              font-size: 20px;
+              font-weight: bold;
+              margin-bottom: 5px;
+              color: #4f46e5;
+            }
+            
+            .empresa-info {
+              font-size: 10px;
+              color: #555;
+              margin-top: 5px;
+            }
+            
+            .titulo-relatorio {
+              font-size: 18px;
+              font-weight: bold;
+              text-align: center;
+              margin: 20px 0;
+              color: #1f2937;
+            }
+            
+            .info-grid {
+              display: grid;
+              grid-template-columns: repeat(3, 1fr);
+              gap: 15px;
+              margin-bottom: 20px;
+              padding: 15px;
+              background: #f8fafc;
+              border-radius: 8px;
+            }
+            
+            .info-card {
+              text-align: center;
+              padding: 10px;
+              border-right: 1px solid #e2e8f0;
+            }
+            
+            .info-card:last-child {
+              border-right: none;
+            }
+            
+            .info-card h4 {
+              font-size: 11px;
+              font-weight: bold;
+              color: #64748b;
+              margin-bottom: 5px;
+            }
+            
+            .info-card p {
+              font-size: 16px;
+              font-weight: bold;
+              color: #4f46e5;
+            }
+            
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin: 20px 0;
+            }
+            
+            th {
+              background: #f1f5f9;
+              padding: 10px;
+              text-align: left;
+              font-weight: bold;
+              font-size: 10px;
+              border: 1px solid #e2e8f0;
+            }
+            
+            td {
+              padding: 8px;
+              text-align: left;
+              border: 1px solid #e2e8f0;
+              font-size: 10px;
+            }
+            
+            .text-right {
+              text-align: right;
+            }
+            
+            .text-center {
+              text-align: center;
+            }
+            
+            .footer {
+              margin-top: 30px;
+              padding-top: 15px;
+              border-top: 1px dashed #cbd5e1;
+              text-align: center;
+              font-size: 9px;
+              color: #64748b;
+            }
+            
+            .status-badge {
+              display: inline-block;
+              padding: 2px 6px;
+              border-radius: 4px;
+              font-size: 9px;
+              font-weight: bold;
+            }
+            
+            @media print {
+              body {
+                padding: 0;
+                margin: 0;
+              }
+              .no-print {
+                display: none;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="container">
+            <div class="header">
+              <div class="empresa-nome">EKO - COMÉRCIO GERAL (SU), LDA</div>
+              <div class="empresa-info">
+                NIF: 5003862524 | Tel: +244 923 456 789
+              </div>
+              <div class="empresa-info">
+                Rua Bairro Tala Hady, Nº A, Município do Cazenga - LUANDA, ANGOLA
+              </div>
+            </div>
+            
+            <div class="titulo-relatorio">
+              RELATÓRIO DE ESTOQUE - PRODUTOS
+            </div>
+            
+            <div class="info-grid">
+              <div class="info-card">
+                <h4>Total de Produtos</h4>
+                <p>${totalItems}</p>
+              </div>
+              <div class="info-card">
+                <h4>Quantidade em Estoque</h4>
+                <p>${totalQuantity} unidades</p>
+              </div>
+              <div class="info-card">
+                <h4>Valor Total do Estoque</h4>
+                <p>${totalValue.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}</p>
+              </div>
+            </div>
+            
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Nome do Produto</th>
+                  <th>Categoria</th>
+                  <th class="text-right">Preço Unit.</th>
+                  <th class="text-right">Quantidade</th>
+                  <th class="text-right">Valor Total</th>
+                  <th>Validade</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${produtos.map((p, index) => {
+                  const status = getStatusBadge(parseInt(p.quantity), new Date(p.date_validate).toString());
+                  const totalProduto = parseFloat(p.price) * parseInt(p.quantity);
+                  return `
+                    <tr>
+                      <td class="text-center">${index + 1}</td>
+                      <td>${p.name_product}</td>
+                      <td>${p.category}</td>
+                      <td class="text-right">${formatCurrency(p.price)}</td>
+                      <td class="text-right">${p.quantity}</td>
+                      <td class="text-right">${formatCurrency(totalProduto)}</td>
+                      <td class="text-center">${formatDate(p.date_validate.toDateString())}</td>
+                      <td class="text-center">
+                        <span class="status-badge" style="background: ${status.bg === 'bg-red-50' ? '#fee2e2' : status.bg === 'bg-orange-50' ? '#ffedd5' : status.bg === 'bg-yellow-50' ? '#fef9c3' : '#dcfce7'}; color: ${status.color === 'text-red-600' ? '#dc2626' : status.color === 'text-orange-600' ? '#ea580c' : status.color === 'text-yellow-600' ? '#ca8a04' : '#16a34a'}">
+                          ${status.text}
+                        </span>
+                      </td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+            
+            <div class="footer">
+              <p>Documento gerado em ${new Date().toLocaleDateString("pt-PT")} às ${new Date().toLocaleTimeString("pt-PT")}</p>
+              <p>Este documento é válido para consulta de estoque e gestão de produtos</p>
+              <p>Sistema de Gestão EKO - Todos os direitos reservados</p>
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto p-0">
+        <div className="sticky top-0 z-10 bg-white border-b px-6 py-4 flex justify-between items-center">
+          <DialogHeader className="p-0">
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <FileText className="w-5 h-5 text-violet-600" />
+              Visualizar Lista de Produtos
+            </DialogTitle>
+            <DialogDescription>
+              Visualize e imprima o relatório completo de produtos
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2">
+            <Button
+              onClick={generatePDF}
+              disabled={isGeneratingPDF}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {isGeneratingPDF ? (
+                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4 mr-2" />
+              )}
+              {isGeneratingPDF ? "Gerando..." : "Download PDF"}
+            </Button>
+            <Button
+              onClick={handlePrint}
+              disabled={isPrinting}
+              className="bg-violet-600 hover:bg-violet-700"
+            >
+              {isPrinting ? (
+                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Printer className="w-4 h-4 mr-2" />
+              )}
+              {isPrinting ? "Imprimindo..." : "Imprimir"}
+            </Button>
+            <Button variant="outline" onClick={onClose}>
+              <X className="w-4 h-4 mr-2" />
+              Fechar
+            </Button>
+          </div>
+        </div>
+
+        <div ref={printRef} className="p-6 bg-white">
+          {/* Cabeçalho da Empresa */}
+          <div className="text-center border-b pb-6 mb-6">
+            <h1 className="text-2xl font-bold text-violet-600">EKO - COMÉRCIO GERAL (SU), LDA</h1>
+            <p className="text-sm text-gray-600 mt-1">
+              NIF: 5003862524 | Tel: +244 923 456 789
+            </p>
+            <p className="text-sm text-gray-500">
+              Rua Bairro Tala Hady, Nº A, Município do Cazenga - LUANDA, ANGOLA
+            </p>
+          </div>
+
+          <h2 className="text-xl font-bold text-center text-gray-800 mb-6">
+            RELATÓRIO DE ESTOQUE - PRODUTOS
+          </h2>
+
+          {/* Cards de Resumo */}
+          <div className="grid grid-cols-3 gap-4 mb-6">
+            <div className="bg-gradient-to-r from-violet-50 to-purple-50 rounded-lg p-4 text-center">
+              <p className="text-xs text-gray-600">Total de Produtos</p>
+              <p className="text-2xl font-bold text-violet-600">{produtos.length}</p>
+            </div>
+            <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 text-center">
+              <p className="text-xs text-gray-600">Quantidade em Estoque</p>
+              <p className="text-2xl font-bold text-green-600">
+                {produtos.reduce((acc, p) => acc + parseInt(p.quantity), 0)} un.
+              </p>
+            </div>
+            <div className="bg-gradient-to-r from-blue-50 to-cyan-50 rounded-lg p-4 text-center">
+              <p className="text-xs text-gray-600">Valor Total do Estoque</p>
+              <p className="text-2xl font-bold text-blue-600">
+                {produtos.reduce((acc, p) => acc + (parseFloat(p.price) * parseInt(p.quantity)), 0).toLocaleString("pt-PT", {
+                  style: "currency",
+                  currency: "AOA",
+                  maximumFractionDigits: 0,
+                })}
+              </p>
+            </div>
+          </div>
+
+          {/* Tabela de Produtos */}
+          <div className="overflow-x-auto">
+            <Table className="border">
+              <TableHeader className="bg-gray-100">
+                <TableRow>
+                  <TableHead className="text-xs font-semibold">#</TableHead>
+                  <TableHead className="text-xs font-semibold">Nome</TableHead>
+                  <TableHead className="text-xs font-semibold">Categoria</TableHead>
+                  <TableHead className="text-xs font-semibold text-right">Preço Unit.</TableHead>
+                  <TableHead className="text-xs font-semibold text-right">Quantidade</TableHead>
+                  <TableHead className="text-xs font-semibold text-right">Valor Total</TableHead>
+                  <TableHead className="text-xs font-semibold">Validade</TableHead>
+                  <TableHead className="text-xs font-semibold">Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {produtos.map((p, index) => {
+                  const status = getStatusBadge(parseInt(p.quantity), p.date_validate.toDateString());
+                  const totalProduto = parseFloat(p.price) * parseInt(p.quantity);
+                  return (
+                    <TableRow key={p.id_product}>
+                      <TableCell className="text-xs text-center">{index + 1}</TableCell>
+                      <TableCell className="text-xs font-medium">{p.name_product}</TableCell>
+                      <TableCell className="text-xs">
+                        <Badge variant="outline" className="bg-gray-50">
+                          {p.category}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs text-right">
+                        {parseFloat(p.price).toLocaleString("pt-PT", {
+                          style: "currency",
+                          currency: "AOA",
+                        })}
+                      </TableCell>
+                      <TableCell className="text-xs text-right font-medium">{p.quantity}</TableCell>
+                      <TableCell className="text-xs text-right font-medium text-violet-600">
+                        {totalProduto.toLocaleString("pt-PT", {
+                          style: "currency",
+                          currency: "AOA",
+                        })}
+                      </TableCell>
+                      <TableCell className="text-xs text-center">
+                        {formatDate(p.date_validate.toDateString())}
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={`${status.bg} ${status.color} border-0`}>
+                          {status.text}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Rodapé */}
+          <div className="border-t pt-4 mt-6 text-center text-xs text-gray-500">
+            <p>Documento gerado em {new Date().toLocaleDateString("pt-PT")} às {new Date().toLocaleTimeString("pt-PT")}</p>
+            <p className="mt-2">Este documento é válido para consulta de estoque e gestão de produtos</p>
+            <p className="mt-1">Sistema de Gestão EKO - Todos os direitos reservados</p>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
 
 export const Produtos = () => {
   const queryClient = useQueryClient();
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 5;
-  const printRef = useRef<HTMLDivElement>(null);
   const [isModalProductOpen, setIsModalProductOpen] = useState(false);
   const [, setProductToEdit] = useState<Product | null>(null);
   const [isProductModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [products] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [printModalOpen, setPrintModalOpen] = useState(false);
   const { user } = useAuthStore();
 
   const {
@@ -104,7 +627,7 @@ export const Produtos = () => {
     }
   };
 
-  const role = user?.role.toUpperCase();
+  const role = user?.role?.toUpperCase();
 
   const handleEdit = (p: Product) => {
     setProductToEdit(p);
@@ -160,8 +683,8 @@ export const Produtos = () => {
 
   const filteredProducts = getAllProducts?.filter(
     (p: Product) =>
-      p.name_product.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.category.toLowerCase().includes(searchTerm.toLowerCase()),
+      p.name_product?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.category?.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const totalProducts = getAllProducts?.length || 0;
@@ -173,20 +696,10 @@ export const Produtos = () => {
     getAllProducts?.filter(
       (p: Product) => new Date(p.date_validate) < new Date(),
     ).length || 0;
-  const qty =
-    getAllProducts?.reduce((acc: Record<string, number>, p: Product) => {
-      acc[p.name_product] = (acc[p.name_product] || 0) + parseInt(p.quantity);
-      return acc;
-    }, {}) || {};
   const lowStockProducts =
     getAllProducts?.filter((p: Product) => parseInt(p.quantity) < 10).length ||
     0;
 
-  if (qty === 0) {
-    console.log("Todos os produtos estão esgotados");
-  }
-
- 
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -211,11 +724,11 @@ export const Produtos = () => {
           <div className="flex gap-2">
             <Button
               variant="outline"
-              // onClick={handlePrint}
+              onClick={() => setPrintModalOpen(true)}
               className="border-0 shadow-sm bg-white hover:bg-gray-50"
             >
               <Printer className="w-4 h-4 mr-2" />
-              Imprimir
+              Imprimir Lista
             </Button>
             <Button
               onClick={handleRegisterProduct}
@@ -313,139 +826,136 @@ export const Produtos = () => {
       {/* Products Table */}
       <Card className="border-0 shadow-lg overflow-hidden">
         <CardContent className="p-0">
-          <div ref={printRef}>
-            <Table>
-              <TableHeader className="bg-gray-50">
-                <TableRow>
-                  <TableHead className="text-xs font-semibold text-gray-600 w-16">
-                    Nº
+          <Table>
+            <TableHeader className="bg-gray-50">
+              <TableRow>
+                <TableHead className="text-xs font-semibold text-gray-600 w-16">
+                  Nº
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Nome
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Categoria
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Preço
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Quantidade
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Expiração
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Criação
+                </TableHead>
+                {role === "ADMINISTRADOR" && (
+                  <TableHead
+                    id="acao"
+                    className="text-xs font-semibold text-gray-600 text-right"
+                  >
+                    Ações
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">
-                    Nome
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">
-                    Categoria
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">
-                    Preço
-                  </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">
-                    Quantidade
-                  </TableHead>
-
-                  <TableHead className="text-xs font-semibold text-gray-600">
-                    Expiração
-                  </TableHead>
-
-                  <TableHead className="text-xs font-semibold text-gray-600">
-                    Criação
-                  </TableHead>
-                  {role === "ADMINISTRADOR" && (
-                    <TableHead
-                      id="acao"
-                      className="text-xs font-semibold text-gray-600 text-right"
-                    >
-                      Ações
-                    </TableHead>
-                  )}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {!filteredProducts || filteredProducts.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={role === "ADMINISTRADOR" ? 10 : 9}
-                      className="text-center py-12"
-                    >
-                      <div className="flex flex-col items-center text-gray-500">
-                        <p className="text-sm">Nenhum produto encontrado</p>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredProducts
-                    ?.filter((p: Product) => Number(p.quantity) > 0)
-                    ?.map((p: Product, index: number) => (
-                      <TableRow
-                        key={p.id_product}
-                        className="hover:bg-gray-50 transition-colors group"
-                      >
-                        <TableCell className="font-medium text-gray-500">
-                          {(currentPage - 1) * itemsPerPage + index + 1}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-3">
-                            <span className="font-medium">
-                              {p.name_product}
-                            </span>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="bg-gray-50">
-                            {p.category}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          {parseFloat(p.price).toLocaleString("pt-PT", {
-                            style: "currency",
-                            currency: "AOA",
-                          })}
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-medium">{p.quantity}</span>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1 text-sm text-gray-600">
-                            <Calendar className="w-3 h-3" />
-                            {new Date(p.date_validate).toLocaleDateString(
-                              "pt-PT",
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1 text-sm text-gray-500">
-                            <Clock className="w-3 h-3" />
-                            {new Date(p.created_at).toLocaleDateString("pt-PT")}
-                          </div>
-                        </TableCell>
-                        {role === "ADMINISTRADOR" && (
-                          <TableCell className="text-right">
-                            <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
-                              <Button
-                                onClick={() => handleEdit(p)}
-                                title={`Editar ${p.name_product}`}
-                                className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0"
-                              >
-                                <PencilIcon className="w-4 h-4 text-yellow-600" />
-                              </Button>
-                              <Button
-                                onClick={() => handleDelete(p.id_product)}
-                                title={`Eliminar ${p.name_product}`}
-                                className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
-                              >
-                                <Trash2 className="w-4 h-4 text-red-600" />
-                              </Button>
-                              <Button
-                                title={`Ver detalhes de ${p.name_product}`}
-                                className="h-8 w-8 bg-transparent hover:bg-violet-100 shadow-none p-0"
-                              >
-                                <Eye className="w-4 h-4 text-violet-600" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                        )}
-                      </TableRow>
-                    ))
                 )}
-              </TableBody>
-            </Table>
-          </div>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {!filteredProducts || filteredProducts.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={role === "ADMINISTRADOR" ? 8 : 7}
+                    className="text-center py-12"
+                  >
+                    <div className="flex flex-col items-center text-gray-500">
+                      <p className="text-sm">Nenhum produto encontrado</p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                filteredProducts
+                  ?.filter((p: Product) => Number(p.quantity) > 0)
+                  ?.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+                  ?.map((p: Product, index: number) => (
+                    <TableRow
+                      key={p.id_product}
+                      className="hover:bg-gray-50 transition-colors group"
+                    >
+                      <TableCell className="font-medium text-gray-500">
+                        {(currentPage - 1) * itemsPerPage + index + 1}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <span className="font-medium">
+                            {p.name_product}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="bg-gray-50">
+                          {p.category}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {parseFloat(p.price).toLocaleString("pt-PT", {
+                          style: "currency",
+                          currency: "AOA",
+                        })}
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-medium">{p.quantity}</span>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1 text-sm text-gray-600">
+                          <Calendar className="w-3 h-3" />
+                          {new Date(p.date_validate).toLocaleDateString(
+                            "pt-PT",
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1 text-sm text-gray-500">
+                          <Clock className="w-3 h-3" />
+                          {new Date(p.created_at).toLocaleDateString("pt-PT")}
+                        </div>
+                      </TableCell>
+                      {role === "ADMINISTRADOR" && (
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              onClick={() => handleEdit(p)}
+                              title={`Editar ${p.name_product}`}
+                              className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0"
+                            >
+                              <PencilIcon className="w-4 h-4 text-yellow-600" />
+                            </Button>
+                            <Button
+                              onClick={() => handleDelete(p.id_product)}
+                              title={`Eliminar ${p.name_product}`}
+                              className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600" />
+                            </Button>
+                            <Button
+                              title={`Ver detalhes de ${p.name_product}`}
+                              className="h-8 w-8 bg-transparent hover:bg-violet-100 shadow-none p-0"
+                            >
+                              <Eye className="w-4 h-4 text-violet-600" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))
+              )}
+            </TableBody>
+          </Table>
         </CardContent>
         <CardFooter className="border-t bg-gray-50 px-6 py-3">
           <Pagination
             currentPage={currentPage}
             totalPages={Math.ceil(
-              (filteredProducts?.length || 0) / itemsPerPage,
+              (filteredProducts?.filter((p: Product) => Number(p.quantity) > 0)?.length || 0) / itemsPerPage,
             )}
             onPageChange={setCurrentPage}
           />
@@ -459,6 +969,16 @@ export const Produtos = () => {
           onClose={() => setIsModalProductOpen(false)}
         />
       )}
+
+      {/* Modal de Visualização e Impressão */}
+      <VisualizarProdutosModal
+        open={printModalOpen}
+        onClose={() => setPrintModalOpen(false)}
+        produtos={filteredProducts?.filter((p: Product) => Number(p.quantity) > 0) || []}
+        onPrintComplete={() => {
+          toast.success("Lista impressa com sucesso!");
+        }}
+      />
 
       {/* Modal de Selecionar Produto (não usado) */}
       {isProductModalOpen && (
