@@ -22,6 +22,8 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import {
@@ -44,6 +46,7 @@ import {
   LoaderCircle,
   RefreshCw,
   Filter,
+  AlertTriangle,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -104,7 +107,247 @@ interface FaturaData {
   observacoes?: string;
 }
 
-// Componente de Visualização da Fatura
+// Modal de Confirmação Personalizado
+const ConfirmModal = ({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  confirmText = "Confirmar",
+  cancelText = "Cancelar",
+  variant = "default",
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title: string;
+  description: string;
+  confirmText?: string;
+  cancelText?: string;
+  variant?: "default" | "danger" | "success";
+}) => {
+  const getVariantStyles = () => {
+    switch (variant) {
+      case "danger":
+        return {
+          button: "bg-red-600 hover:bg-red-700",
+          icon: <AlertTriangle className="w-6 h-6 text-red-600" />,
+          bg: "bg-red-50",
+        };
+      case "success":
+        return {
+          button: "bg-green-600 hover:bg-green-700",
+          icon: <CheckCircle2 className="w-6 h-6 text-green-600" />,
+          bg: "bg-green-50",
+        };
+      default:
+        return {
+          button: "bg-violet-600 hover:bg-violet-700",
+          icon: <AlertCircle className="w-6 h-6 text-violet-600" />,
+          bg: "bg-violet-50",
+        };
+    }
+  };
+
+  const styles = getVariantStyles();
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <div
+            className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full ${styles.bg} mb-4`}
+          >
+            {styles.icon}
+          </div>
+          <DialogTitle className="text-center text-xl">{title}</DialogTitle>
+          <DialogDescription className="text-center pt-2">
+            {description}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter className="flex flex-col sm:flex-row gap-2 mt-4">
+          <Button variant="outline" onClick={onClose} className="flex-1">
+            {cancelText}
+          </Button>
+          <Button
+            onClick={() => {
+              onConfirm();
+              onClose();
+            }}
+            className={`flex-1 ${styles.button}`}
+          >
+            {confirmText}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// Modal de Detalhes da Fatura
+const DetalhesFaturaModal = ({
+  open,
+  onClose,
+  fatura,
+}: {
+  open: boolean;
+  onClose: () => void;
+  fatura: FaturaData | null;
+}) => {
+  if (!fatura) return null;
+
+  const formatCurrency = (value: number) => {
+    return value.toLocaleString("pt-PT", {
+      style: "currency",
+      currency: "AOA",
+      minimumFractionDigits: 2,
+    });
+  };
+
+  const formatDate = (date: Date) => {
+    return format(new Date(date), "dd/MM/yyyy HH:mm", { locale: pt });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-xl">
+            <FileText className="w-5 h-5 text-violet-600" />
+            Detalhes da Fatura - {fatura.numero}
+          </DialogTitle>
+          <DialogDescription>
+            Visualização completa dos detalhes da fatura eletrônica
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          {/* Status e Informações Básicas */}
+          <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg">
+            <div>
+              <p className="text-xs text-gray-500">Status</p>
+              <Badge
+                className={`mt-1 ${
+                  fatura.status === "EMITIDA"
+                    ? "bg-blue-100 text-blue-700"
+                    : fatura.status === "PAGA"
+                      ? "bg-green-100 text-green-700"
+                      : "bg-red-100 text-red-700"
+                } border-0`}
+              >
+                {fatura.status === "EMITIDA"
+                  ? "Emitida"
+                  : fatura.status === "PAGA"
+                    ? "Paga"
+                    : "Cancelada"}
+              </Badge>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-gray-500">Data de Emissão</p>
+              <p className="text-sm font-medium">
+                {formatDate(fatura.dataEmissao)}
+              </p>
+            </div>
+          </div>
+
+          {/* Cliente */}
+          <div className="border rounded-lg p-4">
+            <h3 className="font-semibold flex items-center gap-2 mb-3">
+              <User className="w-4 h-4 text-violet-600" />
+              Dados do Cliente
+            </h3>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <p className="text-sm font-medium">{fatura.cliente.nome}</p>
+                {fatura.cliente.nif && (
+                  <p className="text-xs text-gray-500">
+                    NIF: {fatura.cliente.nif}
+                  </p>
+                )}
+              </div>
+              <div>
+                {fatura.cliente.telefone && (
+                  <p className="text-xs text-gray-500 flex items-center gap-1">
+                    <Phone className="w-3 h-3" />
+                    {fatura.cliente.telefone}
+                  </p>
+                )}
+                {fatura.cliente.email && (
+                  <p className="text-xs text-gray-500 flex items-center gap-1 mt-1">
+                    <Mail className="w-3 h-3" />
+                    {fatura.cliente.email}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Itens */}
+          <div className="border rounded-lg overflow-hidden">
+            <Table>
+              <TableHeader className="bg-gray-50">
+                <TableRow>
+                  <TableHead className="text-xs">Produto</TableHead>
+                  <TableHead className="text-xs text-center">Qtd</TableHead>
+                  <TableHead className="text-xs text-right">
+                    Preço Unit
+                  </TableHead>
+                  <TableHead className="text-xs text-right">Subtotal</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {fatura.itens.map((item, index) => (
+                  <TableRow key={index}>
+                    <TableCell className="text-sm">{item.descricao}</TableCell>
+                    <TableCell className="text-sm text-center">
+                      {item.quantidade}
+                    </TableCell>
+                    <TableCell className="text-sm text-right">
+                      {formatCurrency(item.precoUnitario)}
+                    </TableCell>
+                    <TableCell className="text-sm text-right">
+                      {formatCurrency(item.valor)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Totais */}
+          <div className="border rounded-lg p-4 bg-gray-50">
+            <div className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>Subtotal</span>
+                <span>{formatCurrency(fatura.totais.semImpostos)}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span>IVA (14%)</span>
+                <span>{formatCurrency(fatura.totais.impostos)}</span>
+              </div>
+              <div className="border-t pt-2 mt-2">
+                <div className="flex justify-between font-bold text-lg">
+                  <span>Total</span>
+                  <span className="text-violet-600">
+                    {formatCurrency(fatura.totais.totalPagar)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-4">
+            <Button variant="outline" onClick={onClose}>
+              Fechar
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// Componente de Visualização e Impressão da Fatura
 const VisualizarFaturaModal = ({
   open,
   onClose,
@@ -397,8 +640,12 @@ const VisualizarFaturaModal = ({
         <div ref={faturaRef} className="p-6 space-y-6 bg-white">
           {/* Cabeçalho da Empresa */}
           <div className="text-center border-b pb-6">
-            <h1 className="text-2xl font-bold text-gray-800">{fatura.empresa.nome}</h1>
-            <p className="text-sm text-gray-600 mt-1">{fatura.empresa.endereco}</p>
+            <h1 className="text-2xl font-bold text-gray-800">
+              {fatura.empresa.nome}
+            </h1>
+            <p className="text-sm text-gray-600 mt-1">
+              {fatura.empresa.endereco}
+            </p>
             <div className="flex justify-center gap-4 mt-2 text-sm text-gray-500">
               <span className="flex items-center gap-1">
                 <Phone className="w-3 h-3" />
@@ -417,7 +664,9 @@ const VisualizarFaturaModal = ({
           </div>
 
           <div className="text-center">
-            <h2 className="text-3xl font-bold text-violet-600">FATURA ELETRÔNICA</h2>
+            <h2 className="text-3xl font-bold text-violet-600">
+              FATURA ELETRÔNICA
+            </h2>
           </div>
 
           <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg">
@@ -444,7 +693,9 @@ const VisualizarFaturaModal = ({
               <div>
                 <p className="text-sm font-medium">{fatura.cliente.nome}</p>
                 {fatura.cliente.nif && (
-                  <p className="text-xs text-gray-500">NIF: {fatura.cliente.nif}</p>
+                  <p className="text-xs text-gray-500">
+                    NIF: {fatura.cliente.nif}
+                  </p>
                 )}
               </div>
               <div>
@@ -468,25 +719,51 @@ const VisualizarFaturaModal = ({
             <Table className="border">
               <TableHeader className="bg-gray-100">
                 <TableRow>
-                  <TableHead className="text-xs font-semibold">Código</TableHead>
-                  <TableHead className="text-xs font-semibold">Descrição</TableHead>
-                  <TableHead className="text-xs font-semibold text-center">Qt</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Preço Unit</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Base</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">IVA</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Total</TableHead>
+                  <TableHead className="text-xs font-semibold">
+                    Código
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold">
+                    Descrição
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-center">
+                    Qt
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-right">
+                    Preço Unit
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-right">
+                    Base
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-right">
+                    IVA
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-right">
+                    Total
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {fatura.itens.map((item, index) => (
                   <TableRow key={index}>
-                    <TableCell className="text-xs font-mono">{item.codigo || "-"}</TableCell>
+                    <TableCell className="text-xs font-mono">
+                      {item.codigo || "-"}
+                    </TableCell>
                     <TableCell className="text-xs">{item.descricao}</TableCell>
-                    <TableCell className="text-xs text-center">{item.quantidade}</TableCell>
-                    <TableCell className="text-xs text-right">{formatCurrency(item.precoUnitario)}</TableCell>
-                    <TableCell className="text-xs text-right">{formatCurrency(item.valor)}</TableCell>
-                    <TableCell className="text-xs text-right">{formatCurrency(item.imposto)}</TableCell>
-                    <TableCell className="text-xs text-right font-medium">{formatCurrency(item.total)}</TableCell>
+                    <TableCell className="text-xs text-center">
+                      {item.quantidade}
+                    </TableCell>
+                    <TableCell className="text-xs text-right">
+                      {formatCurrency(item.precoUnitario)}
+                    </TableCell>
+                    <TableCell className="text-xs text-right">
+                      {formatCurrency(item.valor)}
+                    </TableCell>
+                    <TableCell className="text-xs text-right">
+                      {formatCurrency(item.imposto)}
+                    </TableCell>
+                    <TableCell className="text-xs text-right font-medium">
+                      {formatCurrency(item.total)}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -497,17 +774,23 @@ const VisualizarFaturaModal = ({
             <Table className="w-full">
               <TableBody>
                 <TableRow className="bg-gray-50">
-                  <TableCell className="text-sm font-medium">Subtotal (sem impostos)</TableCell>
+                  <TableCell className="text-sm font-medium">
+                    Subtotal (sem impostos)
+                  </TableCell>
                   <TableCell className="text-sm text-right font-medium">
                     {formatCurrency(fatura.totais.semImpostos)}
                   </TableCell>
                 </TableRow>
                 <TableRow>
                   <TableCell className="text-sm">Valor de IVA (14%)</TableCell>
-                  <TableCell className="text-sm text-right">{formatCurrency(fatura.totais.impostos)}</TableCell>
+                  <TableCell className="text-sm text-right">
+                    {formatCurrency(fatura.totais.impostos)}
+                  </TableCell>
                 </TableRow>
                 <TableRow className="bg-violet-50">
-                  <TableCell className="text-base font-bold">Valor total a pagar</TableCell>
+                  <TableCell className="text-base font-bold">
+                    Valor total a pagar
+                  </TableCell>
                   <TableCell className="text-base font-bold text-right text-violet-700">
                     {formatCurrency(fatura.totais.totalPagar)}
                   </TableCell>
@@ -525,8 +808,13 @@ const VisualizarFaturaModal = ({
           )}
 
           <div className="border-t pt-4 mt-4 text-center text-xs text-gray-500">
-            <p className="mb-2">Documento processado por computador - Fatura Eletrónica válida para efeitos fiscais</p>
-            <p className="mt-4 font-medium">Obrigado pela preferência! Volte sempre.</p>
+            <p className="mb-2">
+              Documento processado por computador - Fatura Eletrónica válida
+              para efeitos fiscais
+            </p>
+            <p className="mt-4 font-medium">
+              Obrigado pela preferência! Volte sempre.
+            </p>
           </div>
         </div>
       </DialogContent>
@@ -544,10 +832,17 @@ export const Faturas = () => {
   const [filterDate, setFilterDate] = useState<string>("");
   const [selectedFatura, setSelectedFatura] = useState<FaturaData | null>(null);
   const [visualizerOpen, setVisualizerOpen] = useState(false);
+  const [detalhesOpen, setDetalhesOpen] = useState(false);
+  const [confirmModalOpen, setConfirmModalOpen] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<{
+    type: "cancelar" | "pagar";
+    fatura: FaturaData | null;
+  }>({ type: "cancelar", fatura: null });
   const [isLoading, setIsLoading] = useState(true);
 
   // Verificar se o usuário é operador
-  const isOperator = user?.role === "OPERADOR" || user?.role === "ADMINISTRADOR";
+  const isOperator =
+    user?.role === "OPERADOR" || user?.role === "ADMINISTRADOR";
 
   useEffect(() => {
     loadFaturas();
@@ -556,11 +851,12 @@ export const Faturas = () => {
   const loadFaturas = () => {
     setIsLoading(true);
     try {
-      const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
-      // Ordenar por data de emissão (mais recentes primeiro)
+      const savedInvoices = JSON.parse(
+        localStorage.getItem("invoices") || "[]",
+      );
       const sortedInvoices = savedInvoices.sort(
         (a: FaturaData, b: FaturaData) =>
-          new Date(b.dataEmissao).getTime() - new Date(a.dataEmissao).getTime()
+          new Date(b.dataEmissao).getTime() - new Date(a.dataEmissao).getTime(),
       );
       setFaturas(sortedInvoices);
     } catch (error) {
@@ -571,41 +867,52 @@ export const Faturas = () => {
     }
   };
 
-  const cancelarFatura = (fatura: FaturaData) => {
+  const handleCancelarFatura = (fatura: FaturaData) => {
     if (fatura.status === "CANCELADA") {
       toast.error("Esta fatura já está cancelada!");
       return;
     }
-
-    if (confirm(`Tem certeza que deseja cancelar a fatura ${fatura.numero}?`)) {
-      const updatedFaturas = faturas.map((f) =>
-        f.id === fatura.id ? { ...f, status: "CANCELADA" as const } : f
-      );
-      setFaturas(updatedFaturas);
-      localStorage.setItem("invoices", JSON.stringify(updatedFaturas));
-      toast.success(`Fatura ${fatura.numero} cancelada com sucesso!`);
-      queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
-    }
+    setConfirmAction({ type: "cancelar", fatura });
+    setConfirmModalOpen(true);
   };
 
-  const marcarComoPaga = (fatura: FaturaData) => {
+  const handleMarcarComoPaga = (fatura: FaturaData) => {
     if (fatura.status === "PAGA") {
       toast.error("Esta fatura já está paga!");
       return;
     }
-
     if (fatura.status === "CANCELADA") {
       toast.error("Não é possível pagar uma fatura cancelada!");
       return;
     }
+    setConfirmAction({ type: "pagar", fatura });
+    setConfirmModalOpen(true);
+  };
 
-    if (confirm(`Confirmar pagamento da fatura ${fatura.numero}?`)) {
+  const executeConfirmAction = () => {
+    if (!confirmAction.fatura) return;
+
+    if (confirmAction.type === "cancelar") {
       const updatedFaturas = faturas.map((f) =>
-        f.id === fatura.id ? { ...f, status: "PAGA" as const } : f
+        f.id === confirmAction.fatura?.id
+          ? { ...f, status: "CANCELADA" as const }
+          : f,
       );
       setFaturas(updatedFaturas);
       localStorage.setItem("invoices", JSON.stringify(updatedFaturas));
-      toast.success(`Fatura ${fatura.numero} marcada como paga!`);
+      toast.success(
+        `Fatura ${confirmAction.fatura.numero} cancelada com sucesso!`,
+      );
+      queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
+    } else if (confirmAction.type === "pagar") {
+      const updatedFaturas = faturas.map((f) =>
+        f.id === confirmAction.fatura?.id
+          ? { ...f, status: "PAGA" as const }
+          : f,
+      );
+      setFaturas(updatedFaturas);
+      localStorage.setItem("invoices", JSON.stringify(updatedFaturas));
+      toast.success(`Fatura ${confirmAction.fatura.numero} marcada como paga!`);
     }
   };
 
@@ -624,13 +931,21 @@ export const Faturas = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "EMITIDA":
-        return <Badge className="bg-blue-100 text-blue-700 border-0">Emitida</Badge>;
+        return (
+          <Badge className="bg-blue-100 text-blue-700 border-0">Emitida</Badge>
+        );
       case "PAGA":
-        return <Badge className="bg-green-100 text-green-700 border-0">Paga</Badge>;
+        return (
+          <Badge className="bg-green-100 text-green-700 border-0">Paga</Badge>
+        );
       case "CANCELADA":
-        return <Badge className="bg-red-100 text-red-700 border-0">Cancelada</Badge>;
+        return (
+          <Badge className="bg-red-100 text-red-700 border-0">Cancelada</Badge>
+        );
       default:
-        return <Badge className="bg-gray-100 text-gray-700 border-0">{status}</Badge>;
+        return (
+          <Badge className="bg-gray-100 text-gray-700 border-0">{status}</Badge>
+        );
     }
   };
 
@@ -640,7 +955,8 @@ export const Faturas = () => {
       fatura.cliente.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (fatura.cliente.nif && fatura.cliente.nif.includes(searchTerm));
 
-    const matchesStatus = filterStatus === "todos" || fatura.status === filterStatus;
+    const matchesStatus =
+      filterStatus === "todos" || fatura.status === filterStatus;
 
     let matchesDate = true;
     if (filterDate) {
@@ -652,8 +968,13 @@ export const Faturas = () => {
   });
 
   const totalFaturas = filteredFaturas.length;
-  const totalValor = filteredFaturas.reduce((sum, f) => sum + f.totais.totalPagar, 0);
-  const totalEmitidas = filteredFaturas.filter((f) => f.status === "EMITIDA").length;
+  const totalValor = filteredFaturas.reduce(
+    (sum, f) => sum + f.totais.totalPagar,
+    0,
+  );
+  const totalEmitidas = filteredFaturas.filter(
+    (f) => f.status === "EMITIDA",
+  ).length;
   const totalPagas = filteredFaturas.filter((f) => f.status === "PAGA").length;
 
   if (!isOperator) {
@@ -668,7 +989,8 @@ export const Faturas = () => {
               Acesso Restrito
             </h3>
             <p className="text-sm text-gray-500 mb-4">
-              Esta página é exclusiva para operadores. Você não tem permissão para acessar este conteúdo.
+              Esta página é exclusiva para operadores. Você não tem permissão
+              para acessar este conteúdo.
             </p>
             <Button variant="outline" onClick={() => window.history.back()}>
               Voltar
@@ -699,7 +1021,11 @@ export const Faturas = () => {
             Gerencie, visualize e imprima todas as faturas emitidas
           </p>
         </div>
-        <Button onClick={loadFaturas} variant="outline" className="border-violet-200 text-violet-600 hover:bg-violet-50">
+        <Button
+          onClick={loadFaturas}
+          variant="outline"
+          className="border-violet-200 text-violet-600 hover:bg-violet-50"
+        >
           <RefreshCw className="w-4 h-4 mr-2" />
           Atualizar
         </Button>
@@ -812,15 +1138,33 @@ export const Faturas = () => {
             <Table>
               <TableHeader className="bg-gray-50">
                 <TableRow>
-                  <TableHead className="text-xs font-semibold text-gray-600">Nº Fatura</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Data</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Cliente</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">NIF</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600 text-right">Total</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Forma Pagamento</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Operador</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Status</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600 text-right">Ações</TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Nº Fatura
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Data
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Cliente
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    NIF
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 text-right">
+                    Total
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Forma Pagamento
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Operador
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Status
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 text-right">
+                    Ações
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -829,7 +1173,9 @@ export const Faturas = () => {
                     <TableCell colSpan={9} className="text-center py-12">
                       <div className="flex flex-col items-center gap-2">
                         <FileText className="w-12 h-12 text-gray-300" />
-                        <p className="text-gray-500">Nenhuma fatura encontrada</p>
+                        <p className="text-gray-500">
+                          Nenhuma fatura encontrada
+                        </p>
                         <p className="text-sm text-gray-400">
                           Tente ajustar os filtros de pesquisa
                         </p>
@@ -838,7 +1184,10 @@ export const Faturas = () => {
                   </TableRow>
                 ) : (
                   filteredFaturas.map((fatura) => (
-                    <TableRow key={fatura.id || fatura.numero} className="hover:bg-gray-50">
+                    <TableRow
+                      key={fatura.id || fatura.numero}
+                      className="hover:bg-gray-50"
+                    >
                       <TableCell className="font-mono font-medium text-sm">
                         {fatura.numero}
                       </TableCell>
@@ -863,10 +1212,14 @@ export const Faturas = () => {
                       <TableCell>
                         <div className="flex items-center gap-1">
                           <CreditCard className="w-3 h-3 text-gray-400" />
-                          <span className="text-sm">{fatura.formaPagamento}</span>
+                          <span className="text-sm">
+                            {fatura.formaPagamento}
+                          </span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-sm">{fatura.operador}</TableCell>
+                      <TableCell className="text-sm">
+                        {fatura.operador}
+                      </TableCell>
                       <TableCell>{getStatusBadge(fatura.status)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
@@ -875,20 +1228,33 @@ export const Faturas = () => {
                             size="sm"
                             onClick={() => {
                               setSelectedFatura(fatura);
+                              setDetalhesOpen(true);
+                            }}
+                            className="h-8"
+                            title="Ver detalhes"
+                          >
+                            <Eye className="w-3 h-3 mr-1" />
+                            Detalhes
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setSelectedFatura(fatura);
                               setVisualizerOpen(true);
                             }}
                             className="h-8"
-                            title="Visualizar"
+                            title="Imprimir fatura"
                           >
-                            <Eye className="w-3 h-3 mr-1" />
-                            Ver
+                            <Printer className="w-3 h-3 mr-1" />
+                            Imprimir
                           </Button>
                           {fatura.status === "EMITIDA" && (
                             <>
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => marcarComoPaga(fatura)}
+                                onClick={() => handleMarcarComoPaga(fatura)}
                                 className="h-8 bg-green-50 hover:bg-green-100 border-green-200"
                                 title="Marcar como paga"
                               >
@@ -898,7 +1264,7 @@ export const Faturas = () => {
                               <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={() => cancelarFatura(fatura)}
+                                onClick={() => handleCancelarFatura(fatura)}
                                 className="h-8 bg-red-50 hover:bg-red-100 border-red-200"
                                 title="Cancelar fatura"
                               >
@@ -918,7 +1284,17 @@ export const Faturas = () => {
         </CardContent>
       </Card>
 
-      {/* Modal de Visualização */}
+      {/* Modal de Detalhes */}
+      <DetalhesFaturaModal
+        open={detalhesOpen}
+        onClose={() => {
+          setDetalhesOpen(false);
+          setSelectedFatura(null);
+        }}
+        fatura={selectedFatura}
+      />
+
+      {/* Modal de Visualização/Impressão */}
       <VisualizarFaturaModal
         open={visualizerOpen}
         onClose={() => {
@@ -927,9 +1303,33 @@ export const Faturas = () => {
         }}
         fatura={selectedFatura}
         onPrintComplete={() => {
-          // Recarregar faturas após impressão
           loadFaturas();
         }}
+      />
+
+      {/* Modal de Confirmação Moderno */}
+      <ConfirmModal
+        open={confirmModalOpen}
+        onClose={() => {
+          setConfirmModalOpen(false);
+          setConfirmAction({ type: "cancelar", fatura: null });
+        }}
+        onConfirm={executeConfirmAction}
+        title={
+          confirmAction.type === "cancelar"
+            ? "Cancelar Fatura"
+            : "Confirmar Pagamento"
+        }
+        description={
+          confirmAction.type === "cancelar"
+            ? `Tem certeza que deseja cancelar a fatura ${confirmAction.fatura?.numero}? Esta ação não pode ser desfeita.`
+            : `Confirmar o pagamento da fatura ${confirmAction.fatura?.numero} no valor total de ${formatCurrency(confirmAction.fatura?.totais.totalPagar || 0)}?`
+        }
+        confirmText={
+          confirmAction.type === "cancelar" ? "Sim, cancelar" : "Sim, confirmar"
+        }
+        cancelText="Não, voltar"
+        variant={confirmAction.type === "cancelar" ? "danger" : "success"}
       />
     </div>
   );
