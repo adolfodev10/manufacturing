@@ -138,7 +138,7 @@ interface FaturaProps {
 }
 
 interface IClient {
-  id: string;
+  id_client: string;
   name: string;
   nif?: string;
   email?: string;
@@ -1003,12 +1003,10 @@ export const Vendas = () => {
     };
 
     const clienteInfo = selectedClient || {
-      id: "999",
+      id_client: "999",
       name: "Consumidor Final",
       nif: "999999999",
     };
-
-      console.log("Gerando fatura para cliente:", clienteInfo); 
 
     const itens: FaturaItem[] = selectedProducts.map((p) => {
       const quantity = saleQuantities[p.id_product] || 1;
@@ -1046,7 +1044,7 @@ export const Vendas = () => {
         endereco: clienteInfo.endereco,
         telefone: clienteInfo.telefone,
         email: clienteInfo.email,
-        codigoCliente: clienteInfo.id,
+        codigoCliente: clienteInfo.id_client,
       },
       empresa: empresaInfo,
       itens: itens,
@@ -1391,27 +1389,26 @@ export const Vendas = () => {
                   Cliente
                 </label>
                 <Select
-                value={selectedClient?.id || ""}
+                value={selectedClient?.id_client || ""}
                   onValueChange={(value) => {
                     if(value === "999"){
                       setSelectedClient({
-                        id: "999",
+                        id_client: "999",
                         name: "Consumidor Final",
                         nif: "999999999",
                       })
                     } 
                     else {
-                      const client = clients.find((c: IClient) => c.id === value);
+                      const client = clients.find((c: IClient) => c.id_client === value);
                       if (client){
                         setSelectedClient(client);
-                        console.log("Cliente selecionado: ", client);
                       } 
                     }
                   }}
                 >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Selecione um cliente" />
-                    {selectedClient && (
+                    {/* {selectedClient && (
                       <div className="flex items-center gap-2">
                         <User className="w-4 h-4" />
                         <span>{selectedClient.name}</span>
@@ -1419,11 +1416,11 @@ export const Vendas = () => {
                           <span className="text-xs text-gray-500">({selectedClient.nif})</span>
                         )}
                       </div>
-                    )}
+                    )} */}
                   </SelectTrigger>
                   <SelectContent>
                     {clients.map((client: IClient) => (
-                      <SelectItem key={client.id} value={client.id}>
+                      <SelectItem key={client.id_client} value={client.id_client}>
                         <div className="flex items-center gap-2">
                           <User className="w-4 h-4" />
                           <span>{client.name}</span>
