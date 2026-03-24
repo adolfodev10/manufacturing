@@ -11,12 +11,13 @@ export const CreateClient = async (app: FastifyInstance) => {
             body: z.object({
                 name: z.string().min(1, "Nome é obrigatório"),
                 telefone: z.string().optional(),
+                nif: z.string().optional(),
             }),
         },
     },
         async (req, reply) => {
             const startTime = Date.now();
-            const { name, telefone } = req.body;
+            const { name, telefone, nif } = req.body;
             const ip = req.ip || req.socket.remoteAddress || "unknown";
             const user = (req as any).user?.email || "sistema";
             const userId = (req as any).user?.id;
@@ -26,6 +27,7 @@ export const CreateClient = async (app: FastifyInstance) => {
                     data: {
                         name,
                         telefone: telefone || "",
+                        nif: nif || "",
                         created_at: new Date(), // Campo obrigatório
                         updated_at: new Date(), // Campo obrigatório
                         id_client: randomUUID(), 

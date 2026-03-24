@@ -15,13 +15,14 @@ export const UpdateClient = async (app: FastifyInstance) => {
                 body: z.object({
                     name: z.string(),
                     telefone: z.string().optional(),
+                    nif: z.string().optional(),
                 }),
             },
         },
         async (req, res) => {
             const startTime = Date.now();
             const { id_client } = req.params;
-            const { name, telefone } = req.body;
+            const { name, telefone, nif } = req.body;
             const ip = req.ip || req.socket.remoteAddress || 'unknown';
             const user = (req as any).user?.email || 'sistema';
             const userId = (req as any).user?.id;
@@ -68,12 +69,17 @@ export const UpdateClient = async (app: FastifyInstance) => {
                 const oldValues = {
                     name: existingClient.name,
                     telefone: existingClient.telefone,
+                    nif: existingClient.nif
                 };
 
                 // Prepara os dados a atualizar
-                const updateData: { name: string; telefone?: string } = {
+                const updateData: { name: string; telefone?: string; nif?: string } = {
                     name,
                 };
+
+                if(typeof nif === "string" && nif.trim() !== "") {
+                    updateData.nif = nif;
+                }
 
                 if (typeof telefone === "string" && telefone.trim() !== "") {
                     updateData.telefone = telefone;
@@ -99,6 +105,7 @@ export const UpdateClient = async (app: FastifyInstance) => {
                     new_value: {
                         name: client.name,
                         telefone: client.telefone,
+                        nif: client.nif
                     },
                     duration,
                 });
