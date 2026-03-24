@@ -968,7 +968,7 @@ export const Vendas = () => {
       
       return {
         codigo: p.id_product.substring(0, 10),
-        descricao: p.name_product,
+        descricao: p.name_product || "Produto sem descrição",
         quantidade: quantity,
         precoUnitario: precoUnitario,
         desconto: 0,
