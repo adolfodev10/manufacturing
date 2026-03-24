@@ -39,12 +39,14 @@ interface Client {
   id_client: string;
   name: string;
   telefone: string;
+  nif?:string;
   invoices?: string[];
 }
 
 interface ClientForm {
   name: string;
   telefone?: string;
+  nif?: string;
 }
 
 interface Invoice {
@@ -113,6 +115,7 @@ export const Clientes = () => {
     mutationFn: async (data: {id: string, client: ClientForm}) => {
       const clientPayload = {
         name: data.client.name,
+        ...(data.client.nif?.trim() && { nif: data.client.nif.trim() }),
         ...(data.client.telefone?.trim() && { telefone: data.client.telefone.trim() }),
       };
       return await clientRoutes.updateClient(data.id, clientPayload);
@@ -193,8 +196,10 @@ export const Clientes = () => {
     setClientToEdit(client);
     setValue("name", client.name);
     setValue("telefone", client.telefone || "");
+    setValue("nif", client.nif || "");
     setIsEditModalOpen(true);
   };
+
 
   const loadClientInvoices = async (clientId: string) => {
     setIsLoadingInvoices(true);
@@ -361,6 +366,7 @@ export const Clientes = () => {
             <TableHeader className="bg-gray-50">
               <TableRow>
                 <TableHead className="text-xs font-semibold text-gray-600">Cliente</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">NIF</TableHead>
                 <TableHead className="text-xs font-semibold text-gray-600">Telefone</TableHead>
                 <TableHead className="text-xs font-semibold text-gray-600 text-right">Ações</TableHead>
               </TableRow>
@@ -386,6 +392,14 @@ export const Clientes = () => {
                         <div>
                           <p className="font-medium text-sm">{client.name}</p>
                         </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <Phone className="w-3 h-3 text-gray-400" />
+                        <span className="text-sm text-gray-600">
+                          {client.nif && client.nif !== "0" ? client.nif : "Não tem NIF"}
+                        </span>
                       </div>
                     </TableCell>
                     <TableCell>
@@ -627,6 +641,20 @@ export const Clientes = () => {
                   />
                   {errors.name && (
                     <p className="text-xs text-red-500">{errors.name.message}</p>
+                  )}
+                </div>
+
+                   <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                    <User className="w-4 h-4 text-yellow-600" />
+                    NIF
+                  </label>
+                  <Input
+                    {...register("nif")}
+                    className="focus-visible:ring-yellow-500"
+                  />
+                  {errors.nif && (
+                    <p className="text-xs text-red-500">{errors?.nif.message}</p>
                   )}
                 </div>
 
