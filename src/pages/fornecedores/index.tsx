@@ -136,13 +136,13 @@ export const Fornecedores = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (!isAdmin) {
-      toast.error("Apenas administradores podem eliminar fornecedores!");
-      return;
-    }
+    // if (!isAdmin) {
+    //   toast.error("Apenas administradores podem eliminar fornecedores!");
+    //   return;
+    // }
 
     try {
-      await api.delete(`/fornecedores/${id}`);
+      await api.delete(`/fornecedor/delete/${id}`);
       toast.success("Fornecedor eliminado com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["fornecedores"] });
     } catch (error) {
@@ -359,7 +359,6 @@ export const Fornecedores = () => {
                             >
                               <PencilIcon className="w-4 h-4 text-yellow-600" />
                             </Button>
-                            {isAdmin && (
                               <Button
                                 onClick={() => handleDelete(fornecedor.id)}
                                 className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
@@ -367,7 +366,6 @@ export const Fornecedores = () => {
                               >
                                 <Trash2Icon className="w-4 h-4 text-red-600" />
                               </Button>
-                            )}
                           </>
                         )}
                       </div>
