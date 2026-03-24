@@ -127,7 +127,7 @@ const DetalhesProdutoModal = ({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px] max-h-[550px] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl">
             <Package className="w-5 h-5 text-violet-600" />
@@ -718,7 +718,7 @@ export const Produtos = () => {
               className="border-0 shadow-sm bg-white hover:bg-gray-50"
             >
               <Printer className="w-4 h-4 mr-2" />
-              Imprimir Lista
+              Imprimir
             </Button>
             <Button
               onClick={handleRegisterProduct}
