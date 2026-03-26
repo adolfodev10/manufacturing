@@ -63,7 +63,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { pt } from "date-fns/locale";
-import QRCode from "qrcode";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 
@@ -146,6 +145,8 @@ interface IClient {
 // ============================================
 // COMPONENTE DE FATURA NO FORMATO ANGOLANO
 // ============================================
+// Substitua completamente o componente VisualizarFatura por este:
+
 export const VisualizarFatura = ({
   open,
   onClose,
@@ -167,29 +168,6 @@ export const VisualizarFatura = ({
 
   const formatDate = (date: Date) => {
     return format(date, "dd/MM/yyyy - HH:mm", { locale: pt });
-  };
-
-  const generateQRCode = async () => {
-    try {
-      const qrData = {
-        numeroFatura: faturaData.numero,
-        nifEmitente: faturaData.empresa.nif,
-        nifCliente: faturaData.cliente.nif || "999999999",
-        dataEmissao: format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss"),
-        total: faturaData.totais.totalPagar.toFixed(2),
-        hash: faturaData.hashFiscal || "",
-      };
-      const qrString = JSON.stringify(qrData);
-      const qrCodeUrl = await QRCode.toDataURL(qrString, {
-        width: 120,
-        margin: 1,
-        color: { dark: "#000000", light: "#ffffff" },
-      });
-      return qrCodeUrl;
-    } catch (error) {
-      console.error("Erro ao gerar QR Code:", error);
-      return null;
-    }
   };
 
   const generatePDF = async () => {
@@ -232,9 +210,7 @@ export const VisualizarFatura = ({
   const handlePrint = async () => {
     setIsPrinting(true);
     try {
-      const qrCodeUrl = await generateQRCode();
-      const printContent = generatePrintContent(qrCodeUrl);
-
+      const printContent = generatePrintContent();
       const iframe = document.createElement("iframe");
       iframe.style.position = "absolute";
       iframe.style.width = "0px";
@@ -247,7 +223,6 @@ export const VisualizarFatura = ({
         iframeDoc.open();
         iframeDoc.write(printContent);
         iframeDoc.close();
-
         iframe.contentWindow?.focus();
         iframe.contentWindow?.print();
 
@@ -265,11 +240,7 @@ export const VisualizarFatura = ({
     }
   };
 
-  const generatePrintContent = (qrCodeUrl: string | null) => {
-    const qrCodeHtml = qrCodeUrl
-      ? `<img src="${qrCodeUrl}" style="width: 100px; height: 100px; margin-top: 10px;" />`
-      : "";
-
+  const generatePrintContent = () => {
     return `
       <!DOCTYPE html>
       <html>
@@ -277,43 +248,135 @@ export const VisualizarFatura = ({
           <meta charset="UTF-8">
           <title>Fatura - ${faturaData.numero}</title>
           <style>
-            * { margin: 0; padding: 0; box-sizing: border-box; }
+            * {
+              margin: 0;
+              padding: 0;
+              box-sizing: border-box;
+            }
             body {
               font-family: 'Courier New', 'Arial', monospace;
               font-size: 10px;
               padding: 15px;
               background: white;
             }
-            .fatura { max-width: 210mm; margin: 0 auto; }
+            .fatura {
+              max-width: 210mm;
+              margin: 0 auto;
+            }
             .text-center { text-align: center; }
             .text-right { text-align: right; }
             .text-left { text-align: left; }
-            .border { border: 1px solid #000; }
-            .border-top { border-top: 1px solid #000; }
-            .border-bottom { border-bottom: 1px solid #000; }
-            .p-1 { padding: 4px; }
-            .p-2 { padding: 8px; }
+            .font-bold { font-weight: bold; }
             .mb-1 { margin-bottom: 4px; }
             .mb-2 { margin-bottom: 8px; }
             .mt-1 { margin-top: 4px; }
             .mt-2 { margin-top: 8px; }
-            .font-bold { font-weight: bold; }
-            .inline-block { display: inline-block; }
-            table { width: 100%; border-collapse: collapse; margin: 8px 0; }
-            th, td { border: 1px solid #000; padding: 6px 4px; vertical-align: top; }
-            th { background: #f5f5f5; }
-            .header-agt { font-size: 9px; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 12px; }
-            .empresa { text-align: center; margin-bottom: 15px; }
-            .empresa-nome { font-size: 14px; font-weight: bold; }
-            .fatura-title { text-align: center; margin: 15px 0; }
-            .fatura-title span { border: 1px solid #000; padding: 4px 20px; font-size: 18px; font-weight: bold; }
-            .info-row { display: flex; justify-content: space-between; margin-bottom: 10px; }
-            .info-box { border: 1px solid #000; padding: 8px; width: 48%; }
-            .cliente-box { border: 1px solid #000; padding: 8px; margin-bottom: 15px; }
-            .totals { text-align: right; margin-top: 15px; }
-            .footer { text-align: center; margin-top: 20px; font-size: 8px; border-top: 1px dashed #000; padding-top: 10px; }
-            .qr-code { text-align: center; margin-top: 10px; }
-            .hash { font-family: monospace; font-size: 7px; text-align: center; word-break: break-all; }
+            .p-1 { padding: 4px; }
+            .p-2 { padding: 8px; }
+            
+            /* Estilo da Cooperativa */
+            .cooperativa {
+              text-align: center;
+              margin-bottom: 20px;
+            }
+            .cooperativa-nome {
+              font-size: 14px;
+              font-weight: bold;
+            }
+            .cooperativa-endereco {
+              font-size: 9px;
+            }
+            
+            /* AGT */
+            .agt {
+              text-align: center;
+              font-size: 9px;
+              border-bottom: 2px solid #000;
+              padding-bottom: 8px;
+              margin-bottom: 15px;
+            }
+            
+            /* Título FACTURA */
+            .fatura-title {
+              text-align: center;
+              margin: 15px 0;
+            }
+            .fatura-title span {
+              border: 1px solid #000;
+              padding: 4px 20px;
+              font-size: 16px;
+              font-weight: bold;
+              display: inline-block;
+            }
+            
+            /* Info row (número e data) */
+            .info-row {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 15px;
+            }
+            .info-box {
+              border: 1px solid #000;
+              padding: 6px 10px;
+              width: 48%;
+            }
+            
+            /* Tabela principal */
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              margin: 10px 0;
+            }
+            th, td {
+              border: 1px solid #000;
+              padding: 6px 4px;
+              vertical-align: top;
+            }
+            th {
+              background: #f5f5f5;
+              font-weight: bold;
+            }
+            
+            /* Retenções */
+            .retencoes-title {
+              font-size: 8px;
+              font-style: italic;
+              margin-top: 10px;
+              margin-bottom: 5px;
+            }
+            
+            /* Totais */
+            .totals {
+              margin-top: 15px;
+              text-align: right;
+            }
+            .totals-box {
+              border: 1px solid #000;
+              padding: 10px;
+              display: inline-block;
+              width: 100%;
+            }
+            .totals-row {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 5px;
+            }
+            .totals-final {
+              border-top: 1px solid #000;
+              margin-top: 8px;
+              padding-top: 8px;
+              font-weight: bold;
+            }
+            
+            /* Rodapé */
+            .footer {
+              text-align: center;
+              margin-top: 20px;
+              font-size: 8px;
+              border-top: 1px dashed #000;
+              padding-top: 10px;
+            }
+            
             @media print {
               body { padding: 0; margin: 0; }
               .no-print { display: none; }
@@ -322,46 +385,32 @@ export const VisualizarFatura = ({
         </head>
         <body>
           <div class="fatura">
-            <!-- AGT Header -->
-            <div class="header-agt text-center">
+            <!-- COOPERATIVA -->
+            <div class="cooperativa">
+              <div class="cooperativa-nome">${faturaData.empresa.nome}</div>
+              <div class="cooperativa-endereco">${faturaData.empresa.endereco}</div>
+              <div class="cooperativa-endereco">Contacto: ${faturaData.empresa.telefone}</div>
+              <div class="cooperativa-endereco">NIF: ${faturaData.empresa.nif}</div>
+            </div>
+            
+            <!-- Nº FACTURA e DATA -->
+            <div class="info-row">
+              <div class="info-box">
+                <strong>Factura nº</strong> ${faturaData.numero}
+              </div>
+              <div class="info-box">
+                <strong>Data de emissão:</strong> ${formatDate(faturaData.dataEmissao)}
+              </div>
+            </div>
+            
+            <!-- AGT -->
+            <div class="agt">
               <div>Administração Geral Tributária</div>
               <div>Nº de Contribuinte: ${faturaData.empresa.nif}</div>
               <div>Rua Marechal Broz Tito nº 42 - Bairro Cruzeiro - Tel: +244 222 706 000</div>
             </div>
-
-            <!-- Empresa -->
-            <div class="empresa">
-              <div class="empresa-nome">${faturaData.empresa.nome}</div>
-              <div>${faturaData.empresa.endereco}</div>
-              <div>Contacto: ${faturaData.empresa.telefone}</div>
-              <div>NIF: ${faturaData.empresa.nif}</div>
-            </div>
-
-            <!-- Título FACTURA -->
-            <div class="fatura-title">
-              <span>FACTURA</span>
-            </div>
-
-            <!-- Nº Factura e Data -->
-            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
-              <div style="border: 1px solid #000; padding: 8px; flex: 1;">
-                <strong>Factura nº:</strong> ${faturaData.numero}
-              </div>
-              <div style="border: 1px solid #000; padding: 8px; flex: 1;">
-                <strong>Data de emissão:</strong> ${formatDate(faturaData.dataEmissao)}
-              </div>
-            </div>
-
-            <!-- Contribuinte/Cliente -->
-            <div class="cliente-box">
-              <strong>CONTRIBUINTE / CLIENTE</strong><br/>
-              Nome: ${faturaData.cliente.nome}<br/>
-              NIF: ${faturaData.cliente.nif || "999999999"}<br/>
-              Endereço: ${faturaData.cliente.endereco || "Não informado"}<br/>
-              ${faturaData.cliente.telefone ? `Telefone: ${faturaData.cliente.telefone}<br/>` : ""}
-            </div>
-
-            <!-- Tabela de Produtos -->
+            
+            <!-- TABELA PRINCIPAL -->
             <table>
               <thead>
                 <tr>
@@ -374,81 +423,98 @@ export const VisualizarFatura = ({
                   <th class="text-right">Valor</th>
                   <th class="text-right">Impostos</th>
                   <th class="text-right">Total</th>
-                </tr>
+                 </tr>
               </thead>
               <tbody>
-                ${faturaData.itens.map((item) => `
+                ${faturaData.itens.length > 0 ? faturaData.itens.map((item) => `
                   <tr>
                     <td>-</td>
                     <td>${item.codigo || "-"}</td>
                     <td>${item.descricao}</td>
                     <td class="text-center">${item.quantidade}</td>
                     <td class="text-right">${formatCurrency(item.precoUnitario)}</td>
-                    <td class="text-right">${item.desconto ? formatCurrency(item.desconto) : "-"}</td>
+                    <td class="text-right">${item.desconto && item.desconto > 0 ? formatCurrency(item.desconto) : "-"}</td>
                     <td class="text-right">${formatCurrency(item.valor)}</td>
                     <td class="text-right">${formatCurrency(item.imposto)}</td>
                     <td class="text-right">${formatCurrency(item.total)}</td>
                   </tr>
-                `).join("")}
+                `).join("") : `
+                  <tr>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td class="text-center">-</td>
+                    <td class="text-right">-</td>
+                    <td class="text-right">-</td>
+                    <td class="text-right">-</td>
+                    <td class="text-right">-</td>
+                    <td class="text-right">-</td>
+                  </tr>
+                `}
               </tbody>
             </table>
-
-            <!-- Retenções na Fonte -->
-            ${faturaData.retencoes && faturaData.retencoes.length > 0 ? `
-              <div style="margin-top: 10px;">
-                <div style="font-size: 9px; font-style: italic;">Totais retidos na fonte ou cativados pelo adquirente (valores informativos não integrados no total do documento)</div>
-                <table>
-                  <thead>
-                    <tr><th>Tipo</th><th>Imposto</th><th class="text-right">Taxa</th><th class="text-right">Valor</th></tr>
-                  </thead>
-                  <tbody>
-                    ${faturaData.retencoes.map((ret) => `
-                      <tr>
-                        <td>${ret.tipo}</td>
-                        <td>${ret.imposto}</td>
-                        <td class="text-right">${ret.taxa}%</td>
-                        <td class="text-right">${formatCurrency(ret.valor)}</td>
-                      </tr>
-                    `).join("")}
-                  </tbody>
-                </table>
-              </div>
-            ` : ""}
-
-            <!-- Totais do Documento -->
-            <div style="margin-top: 15px;">
-              <div style="font-weight: bold; margin-bottom: 5px;">Totais do documento (valores em kwanzas)</div>
-              <div style="border: 1px solid #000; padding: 10px;">
-                <div style="display: flex; justify-content: space-between;">
+            
+            <!-- TOTAIS RETIDOS NA FONTE -->
+            <div class="retencoes-title">
+              Totais retidos na fonte ou cativados pelo adquirente (valores informativos não integrados no total do documento)
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Tipo</th>
+                  <th>Imposto</th>
+                  <th class="text-right">Taxa</th>
+                  <th class="text-right">Valor</th>
+                 </tr>
+              </thead>
+              <tbody>
+                ${faturaData.retencoes && faturaData.retencoes.length > 0 ? faturaData.retencoes.map((ret) => `
+                  <tr>
+                    <td>${ret.tipo}</td>
+                    <td>${ret.imposto}</td>
+                    <td class="text-right">${ret.taxa}%</td>
+                    <td class="text-right">${formatCurrency(ret.valor)}</td>
+                  </tr>
+                `).join("") : `
+                  <tr>
+                    <td>-</td>
+                    <td>-</td>
+                    <td class="text-right">-</td>
+                    <td class="text-right">-</td>
+                  </tr>
+                `}
+              </tbody>
+            </table>
+            
+            <!-- TOTAIS DO DOCUMENTO -->
+            <div class="totals">
+              <div class="totals-box">
+                <div class="totals-row">
                   <span>Totais sem impostos</span>
                   <span>${formatCurrency(faturaData.totais.semImpostos)}</span>
                 </div>
-                <div style="display: flex; justify-content: space-between;">
+                <div class="totals-row">
                   <span>Valor de impostos</span>
                   <span>${formatCurrency(faturaData.totais.impostos)}</span>
                 </div>
-                <div style="display: flex; justify-content: space-between;">
+                <div class="totals-row">
                   <span>Valor de descontos</span>
                   <span>${formatCurrency(faturaData.totais.descontos)}</span>
                 </div>
-                <div style="display: flex; justify-content: space-between; font-weight: bold; border-top: 1px solid #000; margin-top: 5px; padding-top: 5px;">
+                <div class="totals-row totals-final">
                   <span>Valor total a pagar</span>
                   <span>${formatCurrency(faturaData.totais.totalPagar)}</span>
                 </div>
               </div>
             </div>
-
-            <!-- Forma de Pagamento e Operador -->
+            
+            <!-- FORMA DE PAGAMENTO E OPERADOR (opcional, não está na imagem mas útil) -->
             <div style="margin-top: 10px; font-size: 9px;">
               <div>Forma de Pagamento: ${faturaData.formaPagamento}</div>
               <div>Operador: ${faturaData.operador}</div>
             </div>
-
-            <!-- QR Code e Hash Fiscal -->
-            ${qrCodeUrl ? `<div class="qr-code">${qrCodeHtml}</div>` : ""}
-            ${faturaData.hashFiscal ? `<div class="hash"><strong>Hash Fiscal:</strong> ${faturaData.hashFiscal}</div>` : ""}
-
-            <!-- Rodapé -->
+            
+            <!-- RODAPÉ -->
             <div class="footer">
               <div>${faturaData.observacoes || "Sujeito a IVA conforme CIVA Artº 14"}</div>
               <div class="mt-1">Obrigado pela preferência! Volte sempre.</div>
@@ -489,48 +555,35 @@ export const VisualizarFatura = ({
           </div>
         </div>
 
-        {/* Conteúdo da Fatura - Formato Angolano */}
+        {/* CONTEÚDO DA FATURA - EXATAMENTE COMO NA IMAGEM */}
         <div ref={faturaRef} className="p-8 bg-white m-6 shadow-lg rounded-lg" style={{ fontFamily: "'Courier New', monospace", fontSize: "11px" }}>
-          {/* AGT Header */}
-          <div className="text-center border-b-2 border-black pb-3 mb-4">
-            <div className="text-xs">Administração Geral Tributária</div>
-            <div className="text-xs">Nº de Contribuinte: {faturaData.empresa.nif}</div>
-            <div className="text-xs">Rua Marechal Broz Tito nº 42 - Bairro Cruzeiro - Tel: +244 222 706 000</div>
-          </div>
-
-          {/* Empresa */}
+          
+          {/* COOPERATIVA */}
           <div className="text-center mb-5">
-            <div className="font-bold text-lg">{faturaData.empresa.nome}</div>
+            <div className="font-bold text-base">{faturaData.empresa.nome}</div>
             <div className="text-xs">{faturaData.empresa.endereco}</div>
             <div className="text-xs">Contacto: {faturaData.empresa.telefone}</div>
             <div className="text-xs">NIF: {faturaData.empresa.nif}</div>
           </div>
 
-          {/* Título FACTURA */}
-          <div className="text-center my-4">
-            <span className="border border-black px-8 py-1 text-xl font-bold inline-block">FACTURA</span>
-          </div>
-
-          {/* Nº Factura e Data */}
+          {/* Nº FACTURA e DATA */}
           <div className="flex gap-3 mb-4">
             <div className="border border-black p-2 flex-1">
-              <span className="font-bold">Factura nº:</span> {faturaData.numero}
+              <span className="font-bold">Factura nº</span> {faturaData.numero}
             </div>
             <div className="border border-black p-2 flex-1">
               <span className="font-bold">Data de emissão:</span> {formatDate(faturaData.dataEmissao)}
             </div>
           </div>
 
-          {/* Contribuinte/Cliente */}
-          <div className="border border-black p-2 mb-5">
-            <div className="font-bold">CONTRIBUINTE / CLIENTE</div>
-            <div>Nome: {faturaData.cliente.nome}</div>
-            <div>NIF: {faturaData.cliente.nif || "999999999"}</div>
-            <div>Endereço: {faturaData.cliente.endereco || "Não informado"}</div>
-            {faturaData.cliente.telefone && <div>Telefone: {faturaData.cliente.telefone}</div>}
+          {/* AGT */}
+          <div className="text-center border-b-2 border-black pb-2 mb-4">
+            <div className="text-xs">Administração Geral Tributária</div>
+            <div className="text-xs">Nº de Contribuinte: {faturaData.empresa.nif}</div>
+            <div className="text-xs">Rua Marechal Broz Tito nº 42 - Bairro Cruzeiro - Tel: +244 222 706 000</div>
           </div>
 
-          {/* Tabela de Produtos */}
+          {/* TABELA PRINCIPAL */}
           <div className="overflow-x-auto">
             <table className="w-full border-collapse border border-black text-xs">
               <thead>
@@ -554,7 +607,7 @@ export const VisualizarFatura = ({
                     <td className="border border-black p-1">{item.descricao}</td>
                     <td className="border border-black p-1 text-center">{item.quantidade}</td>
                     <td className="border border-black p-1 text-right">{formatCurrency(item.precoUnitario)}</td>
-                    <td className="border border-black p-1 text-right">{item.desconto ? formatCurrency(item.desconto) : "-"}</td>
+                    <td className="border border-black p-1 text-right">{item.desconto && item.desconto > 0 ? formatCurrency(item.desconto) : "-"}</td>
                     <td className="border border-black p-1 text-right">{formatCurrency(item.valor)}</td>
                     <td className="border border-black p-1 text-right">{formatCurrency(item.imposto)}</td>
                     <td className="border border-black p-1 text-right font-medium">{formatCurrency(item.total)}</td>
@@ -564,36 +617,43 @@ export const VisualizarFatura = ({
             </table>
           </div>
 
-          {/* Retenções na Fonte */}
-          {faturaData.retencoes && faturaData.retencoes.length > 0 && (
-            <div className="mt-4">
-              <div className="text-xs italic mb-1">
-                Totais retidos na fonte ou cativados pelo adquirente (valores informativos não integrados no total do documento)
-              </div>
-              <table className="w-full border-collapse border border-black text-xs">
-                <thead>
-                  <tr>
-                    <th className="border border-black p-1">Tipo</th>
-                    <th className="border border-black p-1">Imposto</th>
-                    <th className="border border-black p-1 text-right">Taxa</th>
-                    <th className="border border-black p-1 text-right">Valor</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {faturaData.retencoes.map((ret, idx) => (
+          {/* TOTAIS RETIDOS NA FONTE */}
+          <div className="mt-4">
+            <div className="text-xs italic mb-1">
+              Totais retidos na fonte ou cativados pelo adquirente (valores informativos não integrados no total do documento)
+            </div>
+            <table className="w-full border-collapse border border-black text-xs">
+              <thead>
+                <tr>
+                  <th className="border border-black p-1 text-left">Tipo</th>
+                  <th className="border border-black p-1 text-left">Imposto</th>
+                  <th className="border border-black p-1 text-right">Taxa</th>
+                  <th className="border border-black p-1 text-right">Valor</th>
+                </tr>
+              </thead>
+              <tbody>
+                {faturaData.retencoes && faturaData.retencoes.length > 0 ? (
+                  faturaData.retencoes.map((ret, idx) => (
                     <tr key={idx}>
                       <td className="border border-black p-1">{ret.tipo}</td>
                       <td className="border border-black p-1">{ret.imposto}</td>
                       <td className="border border-black p-1 text-right">{ret.taxa}%</td>
                       <td className="border border-black p-1 text-right">{formatCurrency(ret.valor)}</td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  ))
+                ) : (
+                  <tr>
+                    <td className="border border-black p-1">-</td>
+                    <td className="border border-black p-1">-</td>
+                    <td className="border border-black p-1 text-right">-</td>
+                    <td className="border border-black p-1 text-right">-</td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
 
-          {/* Totais do Documento */}
+          {/* TOTAIS DO DOCUMENTO */}
           <div className="mt-5">
             <div className="font-bold text-xs mb-1">Totais do documento (valores em kwanzas)</div>
             <div className="border border-black p-3">
@@ -616,13 +676,13 @@ export const VisualizarFatura = ({
             </div>
           </div>
 
-          {/* Forma de Pagamento e Operador */}
+          {/* FORMA DE PAGAMENTO E OPERADOR */}
           <div className="mt-3 text-xs">
             <div>Forma de Pagamento: {faturaData.formaPagamento}</div>
             <div>Operador: {faturaData.operador}</div>
           </div>
 
-          {/* Rodapé */}
+          {/* RODAPÉ */}
           <div className="mt-5 pt-3 border-t border-dashed text-center text-xs text-gray-600">
             <div>{faturaData.observacoes || "Sujeito a IVA conforme CIVA Artº 14"}</div>
             <div className="mt-2">Obrigado pela preferência! Volte sempre.</div>
@@ -821,16 +881,19 @@ export const Vendas = () => {
     return Math.abs(hash).toString(16).toUpperCase();
   };
 
-  const getNextInvoiceNumber = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = today.getMonth() + 1;
-    const key = `invoice-counter-${year}-${month}`;
-    const current = parseInt(localStorage.getItem(key) || "0", 10);
-    const next = current + 1;
-    localStorage.setItem(key, next.toString());
-    return `${year}${month.toString().padStart(2, "0")}${next.toString().padStart(4, "0")}`;
-  };
+const getNextInvoiceNumber = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth() + 1;
+  const key = `invoice-counter-${year}-${month}`;
+  const current = parseInt(localStorage.getItem(key) || "0", 10);
+  const next = current + 1;
+  localStorage.setItem(key, next.toString());
+  
+  // Formato: 000AB.2025/0000001
+  const monthFormatted = month.toString().padStart(2, "0");
+  return `000AB.${year}/${monthFormatted}${next.toString().padStart(5, "0")}`;
+};
 
   const generateFaturaData = (): FaturaData => {
     const invoiceNumber = getNextInvoiceNumber();
