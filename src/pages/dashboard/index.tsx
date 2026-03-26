@@ -274,10 +274,25 @@ const RecentSalesCard = ({
   loading?: boolean;
 }) => {
 
-  // const AnoAtual = new Date().toISOString();
-  // const t = vendas.map((t)=> t.date_venda)
+  const now = new Date();
+  const vendasOrdenadas = [...(vendas || [])].sort((a,b) => 
+    new Date(b.date_venda).getTime() - new Date(a.date_venda).getTime());
 
-  // const vendasRecentes = t.filter((e)=> e.date_venda === t)
+  const vendasMesAtual = vendasOrdenadas.filter((v) => {
+    if (!v.date_venda) return false;
+    const date = new Date(v.date_venda);
+
+    return (
+      date.getMonth() === now.getMonth() &&
+      date.getFullYear() === now.getFullYear()
+    );
+  });
+
+   const vendasRecentes =
+    vendasMesAtual.length >= 5
+      ? vendasMesAtual.slice(0, 5)
+      : vendasOrdenadas.slice(0, 5);
+
 
   return (
     <Card className="border-0 shadow-lg col-span-2">
@@ -297,7 +312,7 @@ const RecentSalesCard = ({
               <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
-        ) : vendas.length === 0 ? (
+        ) : vendasRecentes.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
             <ShoppingCart className="w-12 h-12 mx-auto mb-3 opacity-20" />
             <p>Nenhuma venda recente</p>
@@ -314,7 +329,7 @@ const RecentSalesCard = ({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {vendas.slice(0, 5).map((venda) => (
+              {vendasRecentes.map((venda) => (
                 <TableRow
                   key={venda.id}
                   className="cursor-pointer hover:bg-gray-50"
