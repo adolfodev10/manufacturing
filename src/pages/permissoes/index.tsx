@@ -438,16 +438,20 @@ const AtribuirPermissoesModal = ({
                     <TableCell>{usuario.email}</TableCell>
                     {perfil.map((role) => {
                       const atribuicao = atribuicoes.find(
-                        (a) => a.usuario_id === usuario.id,
+                        (a) => a.usuario_nome === usuario.nome,
                       );
-                      const temRole = atribuicao?.perfil.includes(role.id);
+                      console.log("Atribuição: ", atribuicao);
 
+                      const temRole = atribuicao?.perfil.includes(role.nome);
+
+                      console.log("Tem Role: ", temRole);
                       return (
                         <TableCell key={role.id} className="text-center">
                           <Checkbox
+                            id={role.id}
                             checked={temRole}
                             onCheckedChange={() =>
-                              handleToggleRole(usuario.id, role.id)
+                              handleToggleRole(usuario.nome, role.nome)
                             }
                           />
                         </TableCell>
@@ -502,7 +506,6 @@ export const Permissoes = () => {
     return permissoes?.data || [];
   }, [permissoes]);
 
-
   const { data: usuarios = [] } = useQuery({
     queryKey: ["usuarios"],
     queryFn: async () => {
@@ -513,7 +516,7 @@ export const Permissoes = () => {
 
   // Agrupar permissões por módulo para facilitar
   const permissoesPorModulo = useMemo<Record<string, Permissao[]>>(() => {
-   if(!permissoesArray.length) return {};
+    if (!permissoesArray.length) return {};
     return permissoesArray.reduce(
       (acc: Record<string, Permissao[]>, permissao: Permissao) => {
         const moduloId = permissao.modulo.id;
@@ -695,7 +698,8 @@ export const Permissoes = () => {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {perfisProcessados?.filter(
+                    {perfisProcessados
+                      ?.filter(
                         (perfil: Perfil) =>
                           perfil.nome
                             .toLowerCase()
@@ -915,7 +919,9 @@ export const Permissoes = () => {
                                       </span>
                                     </div>
                                   </TableCell>
-                                  {perfisProcessados?.map((perfil: Perfil & {
+                                  {perfisProcessados?.map(
+                                    (
+                                      perfil: Perfil & {
                                         permissoesArray: string[];
                                       },
                                     ) => (

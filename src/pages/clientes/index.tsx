@@ -14,10 +14,10 @@ import {
 import { clientRoutes } from "@/modules/services/api/clients";
 import { invoiceRoutes } from "@/modules/services/api/invoices";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { 
-  EyeIcon, 
-  PencilIcon, 
-  Trash2Icon, 
+import {
+  EyeIcon,
+  PencilIcon,
+  Trash2Icon,
   X,
   User,
   Phone,
@@ -30,16 +30,24 @@ import {
   CheckCircle2,
   XCircle,
   Receipt,
+  PanelTopInactiveIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface Client {
   id_client: string;
   name: string;
   telefone: string;
-  nif?:string;
+  nif?: string;
   invoices?: string[];
 }
 
@@ -53,13 +61,14 @@ interface Invoice {
   id_invoice: string;
   price: string;
   date: string;
-  approval: 'PAGAS' | 'NAO_PAGAS';
+  approval: "PAGAS" | "NAO_PAGAS";
   client_id: string;
 }
 
 export const Clientes = () => {
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isAddInvoiceModal, setIsAddInvoiceModal] = useState(false);
   const [isModalInvoiceOpen, setIsModalInvoiceOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [clientInvoices, setClientInvoices] = useState<Invoice[]>([]);
@@ -86,7 +95,35 @@ export const Clientes = () => {
     refetchInterval: 3000,
   });
 
-  const comDividas = localClients.filter((e: any)=> e?.invoices?.find((e: any)=>  e.approval === "NAO_PAGAS"));
+  const comDividas = localClients.filter((e: any) =>
+    e?.invoices?.find((e: any) => e.approval === "NAO_PAGAS"),
+  );
+
+  const createInvoiceMutation = useMutation({
+    mutationFn: async (data: Invoice) => {
+      const invoicePayload = {
+        id_invoice: data.id_invoice,
+        client_id: data.client_id,
+        price: data.price,
+        date: data.date,
+        approval: data.approval,
+      };
+      const response = await invoiceRoutes.createInvoice(invoicePayload as any);
+      return response;
+    },
+    onSuccess: () => {
+      toast.success("Dívida cadastrada com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      reset();
+      setIsAddInvoiceModal(false);
+    },
+    onError: (error: any) => {
+      const errorMessage =
+        error?.response?.data?.error || "Erro ao cadastrar dívida";
+      toast.error(errorMessage);
+      console.error("Erro detalhado: ", error?.response?.data || error);
+    },
+  });
 
   const createMutation = useMutation({
     mutationFn: async (data: ClientForm) => {
@@ -112,11 +149,13 @@ export const Clientes = () => {
   });
 
   const editMutation = useMutation({
-    mutationFn: async (data: {id: string, client: ClientForm}) => {
+    mutationFn: async (data: { id: string; client: ClientForm }) => {
       const clientPayload = {
         name: data.client.name,
         ...(data.client.nif?.trim() && { nif: data.client.nif.trim() }),
-        ...(data.client.telefone?.trim() && { telefone: data.client.telefone.trim() }),
+        ...(data.client.telefone?.trim() && {
+          telefone: data.client.telefone.trim(),
+        }),
       };
       return await clientRoutes.updateClient(data.id, clientPayload);
     },
@@ -135,10 +174,22 @@ export const Clientes = () => {
   });
 
   const onSubmit = async (data: ClientForm) => {
-    if(isEditModalOpen && clientToEdit) {
-      await editMutation.mutateAsync({ id: clientToEdit.id_client, client: data });
+    if (isEditModalOpen && clientToEdit) {
+      await editMutation.mutateAsync({
+        id: clientToEdit.id_client,
+        client: data,
+      });
     } else {
       await createMutation.mutateAsync(data);
+    }
+  };
+
+  const Submeter = async (data: Invoice) => {
+    if (isAddInvoiceModal) {
+      await createInvoiceMutation.mutateAsync(data);
+    } else {
+      console.error("Erro ao criar dívida");
+      return;
     }
   };
 
@@ -161,7 +212,8 @@ export const Clientes = () => {
       }
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
     } catch (error: any) {
-      const errorMessage = error?.response?.data?.error || "Erro ao eliminar dívida";
+      const errorMessage =
+        error?.response?.data?.error || "Erro ao eliminar dívida";
       console.error("Erro detalhado: ", error?.response?.data || error);
       toast.error(errorMessage);
     }
@@ -169,22 +221,22 @@ export const Clientes = () => {
 
   const handleToggleApproval = async (invoice: Invoice) => {
     try {
-      const newApproval = invoice.approval === 'PAGAS' ? 'NAO_PAGAS' : 'PAGAS';
-      
+      const newApproval = invoice.approval === "PAGAS" ? "NAO_PAGAS" : "PAGAS";
+
       const updatedInvoice = await invoiceRoutes.update(invoice.id_invoice, {
         ...invoice,
         approval: newApproval,
       });
 
-      setClientInvoices(prevInvoices => 
-        prevInvoices.map(inv => 
-          inv.id_invoice === invoice.id_invoice 
-            ? updatedInvoice
-            : inv
-        )
+      setClientInvoices((prevInvoices) =>
+        prevInvoices.map((inv) =>
+          inv.id_invoice === invoice.id_invoice ? updatedInvoice : inv,
+        ),
       );
 
-      toast.success(`Dívida marcada como ${newApproval === 'PAGAS' ? 'Paga' : 'Não Paga'}`);
+      toast.success(
+        `Dívida marcada como ${newApproval === "PAGAS" ? "Paga" : "Não Paga"}`,
+      );
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
     } catch (error) {
       console.error("Erro ao atualizar estado da dívida:", error);
@@ -200,19 +252,20 @@ export const Clientes = () => {
     setIsEditModalOpen(true);
   };
 
-
   const loadClientInvoices = async (clientId: string) => {
     setIsLoadingInvoices(true);
     try {
       const response = await invoiceRoutes.getById(clientId);
-      const invoices = Array.isArray(response) ? response : response.invoices || [];
+      const invoices = Array.isArray(response)
+        ? response
+        : response.invoices || [];
       setClientInvoices(invoices);
     } catch (error) {
       setClientInvoices([]);
-      if(error && (error as any)?.response?.status === 404) {
-      return;
+      if (error && (error as any)?.response?.status === 404) {
+        return;
       } else {
-      toast.info("Erro ao carregar dívidas do cliente");
+        toast.info("Erro ao carregar dívidas do cliente");
       }
     } finally {
       setIsLoadingInvoices(false);
@@ -225,29 +278,14 @@ export const Clientes = () => {
     setIsModalInvoiceOpen(true);
   };
 
-  // const handleSaveEdit = useMutation({
-  //   mutationFn: async (client: Client) => {
-  //     const { id_client, ...data } = client;
-  //     return await clientRoutes.updateClient(id_client, data);
-  //   },
-  //   onSuccess: async () => {
-  //     toast.success("Cliente editado com sucesso!");
-  //     await queryClient.invalidateQueries();
-  //     setIsEditModalOpen(false);
-  //   },
-  //   onError: (error) => {
-  //     console.error("Erro: ", error);
-  //     toast.error("Erro ao editar Cliente");
-  //   },
-  // });
-
-  const filteredClients = localClients?.filter(client => 
-    client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    client.telefone?.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredClients = localClients?.filter(
+    (client) =>
+      client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      client.telefone?.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const getStatusBadge = (approval: string) => {
-    if (approval === 'PAGAS') {
+    if (approval === "PAGAS") {
       return (
         <Badge className="bg-green-100 text-green-700 border-0">
           <CheckCircle2 className="w-3 h-3 mr-1" />
@@ -266,7 +304,7 @@ export const Clientes = () => {
   const getInitials = (name: string) => {
     return name
       .split(" ")
-      .map(word => word[0])
+      .map((word) => word[0])
       .join("")
       .toUpperCase()
       .slice(0, 2);
@@ -283,6 +321,13 @@ export const Clientes = () => {
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {/* Header */}
+      <Button
+        onClick={() => setIsAddInvoiceModal(true)}
+        className="bg-gradient-to-r from-black to-black hover:from-black hover:to-black text-white shadow-lg shadow-violet-200"
+      >
+        <PanelTopInactiveIcon className="w-4 h-4 mr-2" />
+        Dívida
+      </Button>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
@@ -308,7 +353,9 @@ export const Clientes = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Total de Clientes</p>
-                <p className="text-2xl font-bold text-violet-700">{localClients?.length || 0}</p>
+                <p className="text-2xl font-bold text-violet-700">
+                  {localClients?.length || 0}
+                </p>
               </div>
               <div className="p-2 bg-violet-100 rounded-lg">
                 <Users className="w-5 h-5 text-violet-600" />
@@ -322,7 +369,9 @@ export const Clientes = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Com Dívidas</p>
-                <p className="text-2xl font-bold text-green-700">{comDividas?.length}</p>
+                <p className="text-2xl font-bold text-green-700">
+                  {comDividas?.length}
+                </p>
               </div>
               <div className="p-2 bg-green-100 rounded-lg">
                 <Receipt className="w-5 h-5 text-green-600" />
@@ -337,7 +386,8 @@ export const Clientes = () => {
               <div>
                 <p className="text-xs text-gray-600">Com Telefone</p>
                 <p className="text-2xl font-bold text-blue-700">
-                  {localClients?.filter(c => c.telefone && c.telefone !== "0").length || 0}
+                  {localClients?.filter((c) => c.telefone && c.telefone !== "0")
+                    .length || 0}
                 </p>
               </div>
               <div className="p-2 bg-blue-100 rounded-lg">
@@ -365,10 +415,18 @@ export const Clientes = () => {
           <Table>
             <TableHeader className="bg-gray-50">
               <TableRow>
-                <TableHead className="text-xs font-semibold text-gray-600">Cliente</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">NIF</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Telefone</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600 text-right">Ações</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Cliente
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  NIF
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Telefone
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600 text-right">
+                  Ações
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -383,7 +441,10 @@ export const Clientes = () => {
                 </TableRow>
               ) : (
                 filteredClients?.map((client: Client) => (
-                  <TableRow key={client.id_client} className="hover:bg-gray-50 transition-colors group">
+                  <TableRow
+                    key={client.id_client}
+                    className="hover:bg-gray-50 transition-colors group"
+                  >
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <div className="h-8 w-8 rounded-full bg-gradient-to-br from-violet-500 to-purple-500 flex items-center justify-center text-white text-xs font-medium">
@@ -398,7 +459,9 @@ export const Clientes = () => {
                       <div className="flex items-center gap-2">
                         <Phone className="w-3 h-3 text-gray-400" />
                         <span className="text-sm text-gray-600">
-                          {client.nif && client.nif !== "0" ? client.nif : "Não tem NIF"}
+                          {client.nif && client.nif !== "0"
+                            ? client.nif
+                            : "Não tem NIF"}
                         </span>
                       </div>
                     </TableCell>
@@ -406,7 +469,9 @@ export const Clientes = () => {
                       <div className="flex items-center gap-2">
                         <Phone className="w-3 h-3 text-gray-400" />
                         <span className="text-sm text-gray-600">
-                          {client.telefone && client.telefone !== "0" ? client.telefone : "Não tem telefone"}
+                          {client.telefone && client.telefone !== "0"
+                            ? client.telefone
+                            : "Não tem telefone"}
                         </span>
                       </div>
                     </TableCell>
@@ -478,7 +543,9 @@ export const Clientes = () => {
                     className="focus-visible:ring-violet-500"
                   />
                   {errors.name && (
-                    <p className="text-xs text-red-500">{errors.name.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.name.message}
+                    </p>
                   )}
                 </div>
 
@@ -508,6 +575,82 @@ export const Clientes = () => {
                     disabled={createMutation.isPending}
                   >
                     {createMutation.isPending ? "Cadastrando..." : "Cadastrar"}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {isAddInvoiceModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <Card className="w-full max-w-md">
+            <CardHeader className="bg-gradient-to-r from-black to-gray-600 text-white">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <UserPlus className="w-5 h-5" />
+                  Cadastrar Dívidas
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsModalOpen(false)}
+                  className="text-white hover:bg-white/20"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6">
+              <form className="space-y-4">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                    <User className="w-4 h-4 text-black" />
+                    Clientes
+                  </label>
+                  <Select>
+                    <SelectTrigger className="mt-1">
+                      <SelectValue placeholder="Selecione um cliente" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {localClients.map((p) => (
+                        <SelectItem key={p.id_client} value={p.id_client}>
+                          {p.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                    <DollarSign className="w-4 h-4 text-black" />
+                    Preço
+                  </label>
+                  <Input
+                    {...register("telefone")}
+                    placeholder="Digite o telefone"
+                    className="focus-visible:ring-black"
+                  />
+                </div>
+
+                <div className="flex justify-end gap-2 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsModalInvoiceOpen(false)}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    onClick={() => Submeter}
+                    className="bg-gradient-to-r from-black to-gray-600 hover:from-black hover:to-gray-700"
+                    disabled={createInvoiceMutation.isPending}
+                  >
+                    {createInvoiceMutation.isPending
+                      ? "Cadastrando..."
+                      : "Cadastrar"}
                   </Button>
                 </div>
               </form>
@@ -556,7 +699,10 @@ export const Clientes = () => {
               ) : (
                 <div className="space-y-4">
                   {clientInvoices.map((invoice: Invoice) => (
-                    <Card key={invoice.id_invoice} className="border border-gray-200">
+                    <Card
+                      key={invoice.id_invoice}
+                      className="border border-gray-200"
+                    >
                       <CardContent className="p-4">
                         <div className="flex items-center justify-between mb-3">
                           <div className="flex items-center gap-2">
@@ -564,31 +710,39 @@ export const Clientes = () => {
                               <DollarSign className="w-4 h-4 text-violet-600" />
                             </div>
                             <span className="font-medium">
-                              {new Intl.NumberFormat('pt-AO', { 
-                                style: 'currency', 
-                                currency: 'AOA' 
+                              {new Intl.NumberFormat("pt-AO", {
+                                style: "currency",
+                                currency: "AOA",
                               }).format(Number(invoice.price) || 0)}
                             </span>
                           </div>
                           {getStatusBadge(invoice.approval)}
                         </div>
-                        
+
                         <div className="flex items-center justify-between text-sm">
                           <div className="flex items-center gap-2 text-gray-600">
                             <Calendar className="w-3 h-3" />
-                            {new Date(invoice.date).toLocaleDateString('pt-PT')}
+                            {new Date(invoice.date).toLocaleDateString("pt-PT")}
                           </div>
-                          
+
                           <div className="flex items-center gap-2">
                             <Switch
-                              checked={invoice.approval === 'PAGAS'}
-                              onCheckedChange={() => handleToggleApproval(invoice)}
-                              className={invoice.approval === 'PAGAS' ? 'bg-green-500' : 'bg-red-500'}
+                              checked={invoice.approval === "PAGAS"}
+                              onCheckedChange={() =>
+                                handleToggleApproval(invoice)
+                              }
+                              className={
+                                invoice.approval === "PAGAS"
+                                  ? "bg-green-500"
+                                  : "bg-red-500"
+                              }
                             />
                             <Button
                               type="button"
                               className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
-                              onClick={() => handleDeleteInvoice(invoice.id_invoice)}
+                              onClick={() =>
+                                handleDeleteInvoice(invoice.id_invoice)
+                              }
                               title="Eliminar dívida"
                             >
                               <Trash2Icon className="w-4 h-4 text-red-600" />
@@ -640,11 +794,13 @@ export const Clientes = () => {
                     className="focus-visible:ring-yellow-500"
                   />
                   {errors.name && (
-                    <p className="text-xs text-red-500">{errors.name.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.name.message}
+                    </p>
                   )}
                 </div>
 
-                   <div className="space-y-2">
+                <div className="space-y-2">
                   <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                     <User className="w-4 h-4 text-yellow-600" />
                     NIF
@@ -654,7 +810,9 @@ export const Clientes = () => {
                     className="focus-visible:ring-yellow-500"
                   />
                   {errors.nif && (
-                    <p className="text-xs text-red-500">{errors?.nif.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors?.nif.message}
+                    </p>
                   )}
                 </div>
 
@@ -685,7 +843,9 @@ export const Clientes = () => {
                     className="bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-600 hover:to-orange-600"
                     disabled={editMutation.isPending}
                   >
-                    {editMutation.isPending ? "Salvando..." : "Salvar Alterações"}
+                    {editMutation.isPending
+                      ? "Salvando..."
+                      : "Salvar Alterações"}
                   </Button>
                 </div>
               </form>
