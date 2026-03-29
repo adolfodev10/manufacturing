@@ -630,7 +630,8 @@ export const Clientes = () => {
                   </label>
                   <Input
                     {...register("telefone")}
-                    placeholder="Digite o telefone"
+                    type="number"
+                    placeholder="Digite o preço"
                     className="focus-visible:ring-black"
                   />
                 </div>
