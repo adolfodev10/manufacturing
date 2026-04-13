@@ -10,13 +10,13 @@ export const CreateInvoice = async (app: FastifyInstance) => {
         },
     },
         async (req, reply) => {
-            const { id_invoice, client_id, product_id, price, date, approval } = req.body;
+            const { id_invoice, client_id, product_id = "", price, date, approval = 'NAO_PAGAS' } = req.body;
 
             const invoice = await prisma.invoices.create({
                 data: {
                     id_invoice,
                     client_id,
-                    product_id,
+                    ...(product_id && { product_id }),
                     price,
                     date,
                     approval: 'NAO_PAGAS',

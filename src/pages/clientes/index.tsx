@@ -57,6 +57,12 @@ interface ClientForm {
   nif?: string;
 }
 
+interface InvoiceForm {
+  client_id: string;
+  price: number;
+  product_id?: string;
+}
+
 interface Invoice {
   id_invoice: string;
   price: string;
@@ -86,6 +92,20 @@ export const Clientes = () => {
     setValue,
   } = useForm<ClientForm>();
 
+  // Form específico para dívidas
+  const {
+    register: registerInvoice,
+    handleSubmit: handleSubmitInvoice,
+    reset: resetInvoice,
+    setValue: setValueInvoice,
+    formState: { errors: errorsInvoice },
+  } = useForm<InvoiceForm>({
+    defaultValues: {
+      price:0,
+      client_id: "",
+    },
+  });
+
   const { data: localClients = [], isLoading } = useQuery<Client[]>({
     queryKey: ["localClients"],
     queryFn: async () => {
@@ -100,13 +120,14 @@ export const Clientes = () => {
   );
 
   const createInvoiceMutation = useMutation({
-    mutationFn: async (data: Invoice) => {
+    mutationFn: async (data: InvoiceForm) => {
       const invoicePayload = {
-        id_invoice: data.id_invoice,
+        id_invoice: crypto.randomUUID(),
         client_id: data.client_id,
-        price: data.price,
-        date: data.date,
-        approval: data.approval,
+        product_id: data.product_id || crypto.randomUUID(),
+        price: data.price.toString(),
+        date: new Date().toISOString(),
+        approval: "NAO_PAGAS" as const,
       };
       const response = await invoiceRoutes.createInvoice(invoicePayload as any);
       return response;
@@ -114,7 +135,8 @@ export const Clientes = () => {
     onSuccess: () => {
       toast.success("Dívida cadastrada com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
-      reset();
+      queryClient.invalidateQueries({ queryKey: ["localClients"] });
+      resetInvoice();
       setIsAddInvoiceModal(false);
     },
     onError: (error: any) => {
@@ -184,13 +206,8 @@ export const Clientes = () => {
     }
   };
 
-  const Submeter = async (data: Invoice) => {
-    if (isAddInvoiceModal) {
-      await createInvoiceMutation.mutateAsync(data);
-    } else {
-      console.error("Erro ao criar dívida");
-      return;
-    }
+  const onSubmitInvoice = async (data: InvoiceForm) => {
+    await createInvoiceMutation.mutateAsync(data);
   };
 
   const handleDelete = async (id: string) => {
@@ -211,6 +228,7 @@ export const Clientes = () => {
         await loadClientInvoices(selectedClient.id_client);
       }
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["localClients"] });
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.error || "Erro ao eliminar dívida";
@@ -238,6 +256,7 @@ export const Clientes = () => {
         `Dívida marcada como ${newApproval === "PAGAS" ? "Paga" : "Não Paga"}`,
       );
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["localClients"] });
     } catch (error) {
       console.error("Erro ao atualizar estado da dívida:", error);
       toast.error("Erro ao atualizar estado da dívida");
@@ -432,7 +451,7 @@ export const Clientes = () => {
             <TableBody>
               {filteredClients?.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="text-center py-12">
+                  <TableCell colSpan={4} className="text-center py-12">
                     <div className="flex flex-col items-center text-gray-500">
                       <Users className="w-12 h-12 mb-3 opacity-20" />
                       <p className="text-sm">Nenhum cliente encontrado</p>
@@ -457,7 +476,6 @@ export const Clientes = () => {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <Phone className="w-3 h-3 text-gray-400" />
                         <span className="text-sm text-gray-600">
                           {client.nif && client.nif !== "0"
                             ? client.nif
@@ -510,7 +528,7 @@ export const Clientes = () => {
         </CardContent>
       </Card>
 
-      {/* Modal de Cadastro */}
+      {/* Modal de Cadastro de Cliente */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-md">
@@ -583,6 +601,7 @@ export const Clientes = () => {
         </div>
       )}
 
+      {/* Modal de Cadastro de Dívida - CORRIGIDO */}
       {isAddInvoiceModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-md">
@@ -595,7 +614,11 @@ export const Clientes = () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setIsModalOpen(false)}
+                  onClick={() => {
+                    setIsAddInvoiceModal(false)
+                    resetInvoice();
+                  }
+                  }
                   className="text-white hover:bg-white/20"
                 >
                   <X className="w-4 h-4" />
@@ -603,13 +626,15 @@ export const Clientes = () => {
               </div>
             </CardHeader>
             <CardContent className="p-6">
-              <form className="space-y-4">
+              <form onSubmit={handleSubmitInvoice(onSubmitInvoice)} className="space-y-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                     <User className="w-4 h-4 text-black" />
-                    Clientes
+                    Clientes <span className="text-red-500">*</span>
                   </label>
-                  <Select>
+                  <Select
+                    onValueChange={(value) => setValueInvoice("client_id", value)}
+                  >
                     <SelectTrigger className="mt-1">
                       <SelectValue placeholder="Selecione um cliente" />
                     </SelectTrigger>
@@ -626,26 +651,40 @@ export const Clientes = () => {
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                     <DollarSign className="w-4 h-4 text-black" />
-                    Preço
+                    Preço (AOA) <span className="text-red-500">*</span>
                   </label>
                   <Input
-                    {...register("telefone")}
+                    {...registerInvoice("price", { 
+                      required: "Preço é obrigatório",
+                      valueAsNumber: true,
+                      min: { value: 0.01, message: "Preço deve ser positivo" }
+                    })}
                     type="number"
+                    step="0.01"
+                    min="0.01"
                     placeholder="Digite o preço"
                     className="focus-visible:ring-black"
                   />
+                  {errorsInvoice.price && (
+                    <p className="text-xs text-red-500">
+                      {errorsInvoice.price.message}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex justify-end gap-2 pt-4">
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setIsModalInvoiceOpen(false)}
+                    onClick={() => {
+                      setIsAddInvoiceModal(false);
+                      resetInvoice();
+                    }} 
                   >
                     Cancelar
                   </Button>
                   <Button
-                    onClick={() => Submeter}
+                    type="submit"
                     className="bg-gradient-to-r from-black to-gray-600 hover:from-black hover:to-gray-700"
                     disabled={createInvoiceMutation.isPending}
                   >
