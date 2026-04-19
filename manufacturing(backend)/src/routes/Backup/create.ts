@@ -37,7 +37,6 @@ export const CreateBackup = async (app: FastifyInstance) => {
                     ? JSON.stringify(tables) 
                     : JSON.stringify([]); // Sempre string JSON válida
 
-                console.log("Salvando tables como:", tablesValue); // Debug
 
                 // Criar registro do backup no banco
                 const backup = await prisma.backups.create({

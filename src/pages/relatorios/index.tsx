@@ -20,13 +20,13 @@ import {
 } from "@/components/ui/select";
 import type { IProduct, ProductTotal } from "@/interfaces/routes/product";
 import { vendaRoutes } from "@/modules/services/api/vendas";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { 
-  Printer, 
-  Calendar, 
-  Clock, 
-  DollarSign, 
-  Package, 
+import { useQuery } from "@tanstack/react-query";
+import {
+  Printer,
+  Calendar,
+  Clock,
+  DollarSign,
+  Package,
   BarChart3,
   Search,
   LoaderCircle,
@@ -38,14 +38,20 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { subDays, startOfDay, format, parseISO, isWithinInterval } from "date-fns";
+import {
+  subDays,
+  startOfDay,
+  format,
+  parseISO,
+  isWithinInterval,
+} from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { DatePicker } from "@/components/ui/date-picker";
 
 interface CaixaStatus {
   isOpen: boolean;
   openingDate: string | null;
-  openingValue: number;
+  initialValue: number;
   closingDate: string | null;
   totalVendas: number;
   totalReceita: number;
@@ -57,16 +63,21 @@ interface CaixaStatus {
 
 export const Relatorios = () => {
   const printRef = useRef<HTMLDivElement>(null);
-  const queryClient = useQueryClient();
-  
+
   // Estados para relatórios
-  const [selectedPeriod, setSelectedPeriod] = useState<"today" | "week" | "month" | "year" | "custom">("today");
+  const [selectedPeriod, setSelectedPeriod] = useState<
+    "today" | "week" | "month" | "year" | "custom"
+  >("today");
   const [searchTerm, setSearchTerm] = useState("");
   const [customStartDate, setCustomStartDate] = useState<Date | undefined>();
   const [customEndDate, setCustomEndDate] = useState<Date | undefined>();
-  const [selectedMonth, setSelectedMonth] = useState<string>(format(new Date(), "yyyy-MM"));
-  const [selectedYear, setSelectedYear] = useState<string>(format(new Date(), "yyyy"));
-  
+  const [selectedMonth, setSelectedMonth] = useState<string>(
+    format(new Date(), "yyyy-MM"),
+  );
+  const [selectedYear, setSelectedYear] = useState<string>(
+    format(new Date(), "yyyy"),
+  );
+
   // Estados para fechamento de caixa
   const [showCashierModal, setShowCashierModal] = useState(false);
   const [cashierStatus, setCashierStatus] = useState<CaixaStatus>(() => {
@@ -77,7 +88,7 @@ export const Relatorios = () => {
     return {
       isOpen: false,
       openingDate: null,
-      openingValue: 0,
+      initialValue: 0,
       closingDate: null,
       totalVendas: 0,
       totalReceita: 0,
@@ -87,8 +98,8 @@ export const Relatorios = () => {
       vendasCartao: 0,
     };
   });
-  
-  const [openingValue, setOpeningValue] = useState<number>(0);
+
+  const [, setInitialValue] = useState<number>(0);
   const [cashInHand, setCashInHand] = useState<number>(0);
   const [cardSales, setCardSales] = useState<number>(0);
 
@@ -100,49 +111,38 @@ export const Relatorios = () => {
     },
   });
 
-  // Mutation para salvar venda (atualiza caixa)
-  const saveSaleMutation = useMutation({
-    mutationFn: async (saleData: any) => {
-      const response = await vendaRoutes.createVenda(saleData);
-      return response;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["produtos"] });
-    },
-  });
-
   const filterByPeriod = (items: IProduct[]) => {
     const now = new Date();
     const today = startOfDay(now);
-    
+
     switch (selectedPeriod) {
       case "today":
-        return items.filter(p => new Date(p.created_at) >= today);
+        return items.filter((p) => new Date(p.created_at) >= today);
       case "week":
         const weekAgo = subDays(now, 7);
-        return items.filter(p => new Date(p.created_at) >= weekAgo);
+        return items.filter((p) => new Date(p.created_at) >= weekAgo);
       case "month":
         const [year, month] = selectedMonth.split("-");
         const startMonth = new Date(parseInt(year), parseInt(month) - 1, 1);
         const endMonth = new Date(parseInt(year), parseInt(month), 0);
-        return items.filter(p => {
+        return items.filter((p) => {
           const saleDate = new Date(p.created_at);
           return saleDate >= startMonth && saleDate <= endMonth;
         });
       case "year":
         const startYear = new Date(parseInt(selectedYear), 0, 1);
         const endYear = new Date(parseInt(selectedYear), 11, 31);
-        return items.filter(p => {
+        return items.filter((p) => {
           const saleDate = new Date(p.created_at);
           return saleDate >= startYear && saleDate <= endYear;
         });
       case "custom":
         if (customStartDate && customEndDate) {
-          return items.filter(p => {
+          return items.filter((p) => {
             const saleDate = new Date(p.created_at);
             return isWithinInterval(saleDate, {
               start: startOfDay(customStartDate),
-              end: startOfDay(customEndDate)
+              end: startOfDay(customEndDate),
             });
           });
         }
@@ -154,7 +154,7 @@ export const Relatorios = () => {
 
   // Função para abrir caixa
   const handleOpenCashier = () => {
-    if (openingValue <= 0) {
+    if (initialValue <= 0) {
       toast.error("Informe um valor inicial válido");
       return;
     }
@@ -163,14 +163,14 @@ export const Relatorios = () => {
       ...cashierStatus,
       isOpen: true,
       openingDate: new Date().toISOString(),
-      openingValue: openingValue,
-      dinheiroInicial: openingValue,
+      initialValue: initialValue,
+      dinheiroInicial: initialValue,
     };
-    
+
     setCashierStatus(newStatus);
     localStorage.setItem("caixaStatus", JSON.stringify(newStatus));
     toast.success("Caixa aberto com sucesso!");
-    setOpeningValue(0);
+    setInitialValue(0);
   };
 
   // Função para fechar caixa
@@ -194,12 +194,16 @@ export const Relatorios = () => {
     }
 
     const vendasPeriodo = filterByPeriod(products || []);
-    const totalReceita = vendasPeriodo.reduce((acc: number, p: ProductTotal) => {
-      return acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0);
-    }, 0);
+
+    const totalReceita = vendasPeriodo.reduce(
+      (acc: number, p: ProductTotal) => {
+        return acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0);
+      },
+      0,
+    );
 
     const totalVendas = vendasPeriodo.length;
-    
+
     const newStatus = {
       ...cashierStatus,
       isOpen: false,
@@ -210,12 +214,12 @@ export const Relatorios = () => {
       vendasDinheiro: cashInHand - cashierStatus.dinheiroInicial,
       vendasCartao: cardSales,
     };
-    
+
     setCashierStatus(newStatus);
     localStorage.setItem("caixaStatus", JSON.stringify(newStatus));
     setShowCashierModal(false);
     toast.success("Caixa fechado com sucesso! Relatório gerado.");
-    
+
     // Imprimir relatório de fechamento
     printCashierReport(newStatus);
   };
@@ -223,7 +227,7 @@ export const Relatorios = () => {
   // Imprimir relatório de fechamento
   const printCashierReport = (status: CaixaStatus) => {
     const printWindow = window.open("", "", "width=800,height=600");
-    
+
     if (printWindow) {
       printWindow.document.writeln(`
         <html>
@@ -242,7 +246,7 @@ export const Relatorios = () => {
         </head>
         <body>
           <div class="header">
-            <h1>📊 RELATÓRIO DE FECHAMENTO DE CAIXA</h1>
+            <h1>RELATÓRIO DE FECHAMENTO DE CAIXA</h1>
             <p>Data: ${format(new Date(), "dd/MM/yyyy HH:mm:ss")}</p>
           </div>
           
@@ -254,7 +258,7 @@ export const Relatorios = () => {
               <tr><td><strong>Receita Total:</strong></td><td class="total">${status.totalReceita.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
             </table>
             
-            <h3>💰 Movimentação Financeira</h3>
+            <h3>Movimentação Financeira</h3>
             <table>
               <tr><td>Dinheiro Inicial:</td><td>${status.dinheiroInicial.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
               <tr><td>Vendas em Dinheiro:</td><td>${status.vendasDinheiro.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
@@ -270,7 +274,7 @@ export const Relatorios = () => {
         </body>
         </html>
       `);
-      
+
       printWindow.document.close();
       printWindow.focus();
       printWindow.print();
@@ -342,15 +346,15 @@ export const Relatorios = () => {
           </style>
         </head>
         <body>
-          <h2>📊 Relatório de Vendas</h2>
+          <h2>Relatório de Vendas</h2>
           <p>Período: ${periodoTexto}</p>
           <p>Data de emissão: ${new Date().toLocaleDateString("pt-AO")} às ${new Date().toLocaleTimeString("pt-AO")}</p>
           ${content}
           <div class="total-container">
-            💰 Total: ${total.toLocaleString("pt-PT", {
-              style: "currency",
-              currency: "AOA",
-            })}
+             Total: ${total.toLocaleString("pt-PT", {
+               style: "currency",
+               currency: "AOA",
+             })}
           </div>
         </body>
         </html>
@@ -367,21 +371,36 @@ export const Relatorios = () => {
   const grouped = filteredProducts ? groupProductsByDate(filteredProducts) : {};
 
   const totalVendas = filteredProducts?.length || 0;
-  const totalReceita = filteredProducts?.reduce((acc: number, p: ProductTotal) => {
-    return acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0);
-  }, 0) || 0;
-  const totalItens = filteredProducts?.reduce((acc: number, p: ProductTotal) => {
-    return acc + (parseFloat(p.quantity) || 0);
-  }, 0) || 0;
+  const totalReceita =
+    filteredProducts?.reduce((acc: number, p: ProductTotal) => {
+      return acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0);
+    }, 0) || 0;
+  let initialValue = totalReceita;
+  const totalItens =
+    filteredProducts?.reduce((acc: number, p: ProductTotal) => {
+      return acc + (parseFloat(p.quantity) || 0);
+    }, 0) || 0;
 
   // Gerar anos para seleção (últimos 5 anos)
   const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: 5 }, (_, i) => (currentYear - i).toString());
-  
+  const years = Array.from({ length: 5 }, (_, i) =>
+    (currentYear - i).toString(),
+  );
+
   // Gerar meses para seleção
   const months = [
-    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
-    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+    "Janeiro",
+    "Fevereiro",
+    "Março",
+    "Abril",
+    "Maio",
+    "Junho",
+    "Julho",
+    "Agosto",
+    "Setembro",
+    "Outubro",
+    "Novembro",
+    "Dezembro",
   ];
 
   if (isLoading) {
@@ -444,16 +463,27 @@ export const Relatorios = () => {
                   <DollarSign className="w-5 h-5 text-green-600" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-green-900">Caixa Aberto</p>
+                  <p className="text-sm font-medium text-green-900">
+                    Caixa Aberto
+                  </p>
                   <p className="text-xs text-green-700">
-                    Aberto em: {cashierStatus.openingDate ? format(parseISO(cashierStatus.openingDate), "dd/MM/yyyy HH:mm") : "-"}
+                    Aberto em:{" "}
+                    {cashierStatus.openingDate
+                      ? format(
+                          parseISO(cashierStatus.openingDate),
+                          "dd/MM/yyyy HH:mm",
+                        )
+                      : "-"}
                   </p>
                 </div>
               </div>
               <div className="text-right">
                 <p className="text-sm text-green-700">Dinheiro Inicial</p>
                 <p className="text-xl font-bold text-green-700">
-                  {cashierStatus.dinheiroInicial.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}
+                  {cashierStatus.dinheiroInicial.toLocaleString("pt-PT", {
+                    style: "currency",
+                    currency: "AOA",
+                  })}
                 </p>
               </div>
             </div>
@@ -468,7 +498,9 @@ export const Relatorios = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Total de Vendas</p>
-                <p className="text-2xl font-bold text-violet-700">{totalVendas}</p>
+                <p className="text-2xl font-bold text-violet-700">
+                  {totalVendas}
+                </p>
               </div>
               <div className="p-2 bg-violet-100 rounded-lg">
                 <ShoppingBag className="w-5 h-5 text-violet-600" />
@@ -516,7 +548,10 @@ export const Relatorios = () => {
       <Card className="border-0 shadow-sm">
         <CardContent className="p-4">
           <div className="space-y-4">
-            <Tabs value={selectedPeriod} onValueChange={(v: any) => setSelectedPeriod(v)}>
+            <Tabs
+              value={selectedPeriod}
+              onValueChange={(v: any) => setSelectedPeriod(v)}
+            >
               <TabsList className="grid grid-cols-5 w-full">
                 <TabsTrigger value="today" className="text-xs">
                   <Calendar className="w-3 h-3 mr-2" />
@@ -550,7 +585,10 @@ export const Relatorios = () => {
                   </SelectTrigger>
                   <SelectContent>
                     {months.map((month, index) => (
-                      <SelectItem key={month} value={`${currentYear}-${String(index + 1).padStart(2, "0")}`}>
+                      <SelectItem
+                        key={month}
+                        value={`${currentYear}-${String(index + 1).padStart(2, "0")}`}
+                      >
                         {month} {currentYear}
                       </SelectItem>
                     ))}
@@ -566,8 +604,10 @@ export const Relatorios = () => {
                     <SelectValue placeholder="Selecione o ano" />
                   </SelectTrigger>
                   <SelectContent>
-                    {years.map(year => (
-                      <SelectItem key={year} value={year}>{year}</SelectItem>
+                    {years.map((year) => (
+                      <SelectItem key={year} value={year}>
+                        {year}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -628,8 +668,11 @@ export const Relatorios = () => {
                   <Input
                     type="number"
                     placeholder="0,00"
-                    value={openingValue}
-                    onChange={(e) => setOpeningValue(parseFloat(e.target.value))}
+                    value={initialValue}
+                    disabled={true}
+                    onChange={(e) =>
+                      setInitialValue(parseFloat(e.target.value))
+                    }
                     className="mb-4"
                   />
                   <Button
@@ -644,14 +687,21 @@ export const Relatorios = () => {
                 // Formulário de Fechamento
                 <div className="space-y-4">
                   <div className="p-4 bg-gray-50 rounded-lg">
-                    <p className="text-sm text-gray-600">Total de Vendas no Período</p>
-                    <p className="text-2xl font-bold text-green-700">{totalVendas}</p>
+                    <p className="text-sm text-gray-600">
+                      Total de Vendas no Período
+                    </p>
+                    <p className="text-2xl font-bold text-green-700">
+                      {totalVendas}
+                    </p>
                     <p className="text-sm text-gray-600 mt-2">Receita Total</p>
                     <p className="text-xl font-bold text-violet-700">
-                      {totalReceita.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}
+                      {totalReceita.toLocaleString("pt-PT", {
+                        style: "currency",
+                        currency: "AOA",
+                      })}
                     </p>
                   </div>
-                  
+
                   <div>
                     <label className="text-sm font-medium mb-2 block">
                       Dinheiro em Caixa (Kz)
@@ -660,10 +710,12 @@ export const Relatorios = () => {
                       type="number"
                       placeholder="0,00"
                       value={cashInHand}
-                      onChange={(e) => setCashInHand(parseFloat(e.target.value))}
+                      onChange={(e) =>
+                        setCashInHand(parseFloat(e.target.value))
+                      }
                     />
                   </div>
-                  
+
                   <div>
                     <label className="text-sm font-medium mb-2 block">
                       Vendas no Cartão (Kz)
@@ -675,19 +727,43 @@ export const Relatorios = () => {
                       onChange={(e) => setCardSales(parseFloat(e.target.value))}
                     />
                   </div>
-                  
+
                   <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
                     <div className="flex items-start gap-2">
                       <AlertCircle className="w-4 h-4 text-yellow-600 mt-0.5" />
                       <div className="text-xs text-yellow-800">
                         <p className="font-medium">Conferência de valores:</p>
-                        <p>Vendas Dinheiro: {(cashInHand - cashierStatus.dinheiroInicial).toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</p>
-                        <p>Vendas Cartão: {cardSales.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</p>
-                        <p className="font-bold mt-1">Total: {(cashInHand - cashierStatus.dinheiroInicial + cardSales).toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</p>
+                        <p>
+                          Vendas Dinheiro:{" "}
+                          {(
+                            cashInHand - cashierStatus.dinheiroInicial
+                          ).toLocaleString("pt-PT", {
+                            style: "currency",
+                            currency: "AOA",
+                          })}
+                        </p>
+                        <p>
+                          Vendas Cartão:{" "}
+                          {cardSales.toLocaleString("pt-PT", {
+                            style: "currency",
+                            currency: "AOA",
+                          })}
+                        </p>
+                        <p className="font-bold mt-1">
+                          Total:{" "}
+                          {(
+                            cashInHand -
+                            cashierStatus.dinheiroInicial +
+                            cardSales
+                          ).toLocaleString("pt-PT", {
+                            style: "currency",
+                            currency: "AOA",
+                          })}
+                        </p>
                       </div>
                     </div>
                   </div>
-                  
+
                   <Button
                     onClick={handleCloseCashier}
                     className="w-full bg-gradient-to-r from-red-600 to-rose-600"
@@ -714,15 +790,15 @@ export const Relatorios = () => {
                 Nenhum relatório disponível
               </h3>
               <p className="text-sm text-gray-500 max-w-md">
-                {selectedPeriod === "today" 
-                  ? "Nenhuma venda registrada hoje." 
+                {selectedPeriod === "today"
+                  ? "Nenhuma venda registrada hoje."
                   : selectedPeriod === "week"
-                  ? "Nenhuma venda registrada nos últimos 7 dias."
-                  : selectedPeriod === "month"
-                  ? `Nenhuma venda registrada em ${months[parseInt(selectedMonth.split("-")[1]) - 1]}.`
-                  : selectedPeriod === "year"
-                  ? `Nenhuma venda registrada em ${selectedYear}.`
-                  : "Nenhuma venda registrada no período selecionado."}
+                    ? "Nenhuma venda registrada nos últimos 7 dias."
+                    : selectedPeriod === "month"
+                      ? `Nenhuma venda registrada em ${months[parseInt(selectedMonth.split("-")[1]) - 1]}.`
+                      : selectedPeriod === "year"
+                        ? `Nenhuma venda registrada em ${selectedYear}.`
+                        : "Nenhuma venda registrada no período selecionado."}
               </p>
             </div>
           </CardContent>
@@ -731,13 +807,18 @@ export const Relatorios = () => {
         <div ref={printRef} className="space-y-6">
           {Object.entries(grouped).map(([date, group]) => {
             const groupTotal = group.reduce((acc, p) => {
-              return acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0);
+              return (
+                acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0)
+              );
             }, 0);
 
             const isToday = date === new Date().toLocaleDateString("pt-AO");
 
             return (
-              <Card key={`group-${date}`} className="border-0 shadow-lg overflow-hidden">
+              <Card
+                key={`group-${date}`}
+                className="border-0 shadow-lg overflow-hidden"
+              >
                 <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -753,7 +834,8 @@ export const Relatorios = () => {
                       )}
                     </div>
                     <Badge className="bg-green-100 text-green-700 border-0 text-sm px-3 py-1">
-                      {group.length} {group.length === 1 ? "venda" : "vendas"} • {groupTotal.toLocaleString("pt-PT", {
+                      {group.length} {group.length === 1 ? "venda" : "vendas"} •{" "}
+                      {groupTotal.toLocaleString("pt-PT", {
                         style: "currency",
                         currency: "AOA",
                       })}
@@ -764,25 +846,46 @@ export const Relatorios = () => {
                   <Table>
                     <TableHeader className="bg-gray-50">
                       <TableRow>
-                        <TableHead className="text-xs font-semibold text-gray-600">Produto</TableHead>
-                        <TableHead className="text-xs font-semibold text-gray-600">Categoria</TableHead>
-                        <TableHead className="text-xs font-semibold text-gray-600">Preço</TableHead>
-                        <TableHead className="text-xs font-semibold text-gray-600">Qtd</TableHead>
-                        <TableHead className="text-xs font-semibold text-gray-600">Expiração</TableHead>
-                        <TableHead className="text-xs font-semibold text-gray-600">Vendido em</TableHead>
+                        <TableHead className="text-xs font-semibold text-gray-600">
+                          Produto
+                        </TableHead>
+                        <TableHead className="text-xs font-semibold text-gray-600">
+                          Categoria
+                        </TableHead>
+                        <TableHead className="text-xs font-semibold text-gray-600">
+                          Preço
+                        </TableHead>
+                        <TableHead className="text-xs font-semibold text-gray-600">
+                          Qtd
+                        </TableHead>
+                        <TableHead className="text-xs font-semibold text-gray-600">
+                          Expiração
+                        </TableHead>
+                        <TableHead className="text-xs font-semibold text-gray-600">
+                          Vendido em
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {group
-                        .filter(p => p?.name_product?.toLowerCase().includes(searchTerm.toLowerCase()))
+                        .filter((p) =>
+                          p?.name_product
+                            ?.toLowerCase()
+                            .includes(searchTerm.toLowerCase()),
+                        )
                         .map((p) => (
-                          <TableRow key={p.id_product} className="hover:bg-gray-50 transition-colors">
+                          <TableRow
+                            key={p.id_product}
+                            className="hover:bg-gray-50 transition-colors"
+                          >
                             <TableCell>
                               <div className="flex items-center gap-2">
                                 <div className="p-1 bg-violet-100 rounded">
                                   <Package className="w-3 h-3 text-violet-600" />
                                 </div>
-                                <span className="font-medium">{p.name_product}</span>
+                                <span className="font-medium">
+                                  {p.name_product}
+                                </span>
                               </div>
                             </TableCell>
                             <TableCell>
@@ -804,17 +907,25 @@ export const Relatorios = () => {
                             <TableCell>
                               <div className="flex items-center gap-1 text-sm text-gray-600">
                                 <Calendar className="w-3 h-3" />
-                                {new Date(p.date_validate).toLocaleDateString("pt-PT")}
+                                {new Date(p.date_validate).toLocaleDateString(
+                                  "pt-PT",
+                                )}
                               </div>
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center gap-1 text-sm text-gray-600">
                                 <Clock className="w-3 h-3" />
-                                {new Date(p.updated_at).toLocaleDateString("pt-PT")} às{" "}
-                                {new Date(p.updated_at).toLocaleTimeString("pt-AO", {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
+                                {new Date(p.updated_at).toLocaleDateString(
+                                  "pt-PT",
+                                )}{" "}
+                                às{" "}
+                                {new Date(p.updated_at).toLocaleTimeString(
+                                  "pt-AO",
+                                  {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  },
+                                )}
                               </div>
                             </TableCell>
                           </TableRow>
@@ -837,11 +948,15 @@ export const Relatorios = () => {
                 <p className="text-sm text-violet-100">Total de Vendas</p>
                 <p className="text-2xl font-bold">{totalVendas}</p>
                 <p className="text-xs text-violet-200">
-                  {selectedPeriod === "today" ? "hoje" : 
-                   selectedPeriod === "week" ? "nos últimos 7 dias" :
-                   selectedPeriod === "month" ? `em ${months[parseInt(selectedMonth.split("-")[1]) - 1]}` :
-                   selectedPeriod === "year" ? `em ${selectedYear}` :
-                   "no período selecionado"}
+                  {selectedPeriod === "today"
+                    ? "hoje"
+                    : selectedPeriod === "week"
+                      ? "nos últimos 7 dias"
+                      : selectedPeriod === "month"
+                        ? `em ${months[parseInt(selectedMonth.split("-")[1]) - 1]}`
+                        : selectedPeriod === "year"
+                          ? `em ${selectedYear}`
+                          : "no período selecionado"}
                 </p>
               </div>
               <div className="space-y-1">

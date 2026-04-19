@@ -86,7 +86,7 @@ const DetalhesProdutoModal = ({
   if (!produto) return null;
 
   const formatCurrency = (value: number | string) => {
-    const numValue = typeof value === 'string' ? parseFloat(value) : value;
+    const numValue = typeof value === "string" ? parseFloat(value) : value;
     return numValue.toLocaleString("pt-PT", {
       style: "currency",
       currency: "AOA",
@@ -108,22 +108,45 @@ const DetalhesProdutoModal = ({
     const validateDate = new Date(produto.date_validate);
     const isExpired = validateDate < today;
     const quantity = parseInt(produto.quantity);
-    
+
     if (isExpired) {
-      return { text: "Expirado", color: "text-red-600", bg: "bg-red-100", icon: <AlertTriangle className="w-5 h-5" /> };
+      return {
+        text: "Expirado",
+        color: "text-red-600",
+        bg: "bg-red-100",
+        icon: <AlertTriangle className="w-5 h-5" />,
+      };
     }
     if (quantity === 0) {
-      return { text: "Esgotado", color: "text-orange-600", bg: "bg-orange-100", icon: <AlertTriangle className="w-5 h-5" /> };
+      return {
+        text: "Esgotado",
+        color: "text-orange-600",
+        bg: "bg-orange-100",
+        icon: <AlertTriangle className="w-5 h-5" />,
+      };
     }
     if (quantity < 10) {
-      return { text: "Estoque Baixo", color: "text-yellow-600", bg: "bg-yellow-100", icon: <TrendingDown className="w-5 h-5" /> };
+      return {
+        text: "Estoque Baixo",
+        color: "text-yellow-600",
+        bg: "bg-yellow-100",
+        icon: <TrendingDown className="w-5 h-5" />,
+      };
     }
-    return { text: "Disponível", color: "text-green-600", bg: "bg-green-100", icon: <Package className="w-5 h-5" /> };
+    return {
+      text: "Disponível",
+      color: "text-green-600",
+      bg: "bg-green-100",
+      icon: <Package className="w-5 h-5" />,
+    };
   };
 
   const status = getStatusInfo();
   const totalValue = parseFloat(produto.price) * parseInt(produto.quantity);
-  const daysUntilExpiry = Math.ceil((new Date(produto.date_validate).getTime() - new Date().getTime()) / (1000 * 3600 * 24));
+  const daysUntilExpiry = Math.ceil(
+    (new Date(produto.date_validate).getTime() - new Date().getTime()) /
+      (1000 * 3600 * 24),
+  );
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -140,15 +163,23 @@ const DetalhesProdutoModal = ({
 
         <div className="space-y-5 py-4">
           {/* Status Banner */}
-          <div className={`${status.bg} rounded-lg p-4 flex items-center gap-3`}>
+          <div
+            className={`${status.bg} rounded-lg p-4 flex items-center gap-3`}
+          >
             <div className={`${status.color}`}>{status.icon}</div>
             <div>
-              <p className={`text-sm font-semibold ${status.color}`}>Status: {status.text}</p>
+              <p className={`text-sm font-semibold ${status.color}`}>
+                Status: {status.text}
+              </p>
               {status.text === "Estoque Baixo" && (
-                <p className="text-xs text-gray-600 mt-1">Recomendamos repor o estoque em breve</p>
+                <p className="text-xs text-gray-600 mt-1">
+                  Recomendamos repor o estoque em breve
+                </p>
               )}
               {status.text === "Expirado" && (
-                <p className="text-xs text-gray-600 mt-1">Produto fora da validade, recomenda-se descarte</p>
+                <p className="text-xs text-gray-600 mt-1">
+                  Produto fora da validade, recomenda-se descarte
+                </p>
               )}
             </div>
           </div>
@@ -161,7 +192,9 @@ const DetalhesProdutoModal = ({
               </div>
               <div className="flex-1">
                 <p className="text-xs text-gray-500">Nome do Produto</p>
-                <p className="font-medium text-gray-900">{produto.name_product}</p>
+                <p className="font-medium text-gray-900">
+                  {produto.name_product}
+                </p>
               </div>
             </div>
 
@@ -181,7 +214,9 @@ const DetalhesProdutoModal = ({
               </div>
               <div className="flex-1">
                 <p className="text-xs text-gray-500">Preço Unitário</p>
-                <p className="font-medium text-gray-900">{formatCurrency(produto.price)}</p>
+                <p className="font-medium text-gray-900">
+                  {formatCurrency(produto.price)}
+                </p>
               </div>
             </div>
 
@@ -191,7 +226,9 @@ const DetalhesProdutoModal = ({
               </div>
               <div className="flex-1">
                 <p className="text-xs text-gray-500">Quantidade em Estoque</p>
-                <p className="font-medium text-gray-900">{produto.quantity} unidades</p>
+                <p className="font-medium text-gray-900">
+                  {produto.quantity} unidades
+                </p>
               </div>
             </div>
 
@@ -201,7 +238,9 @@ const DetalhesProdutoModal = ({
               </div>
               <div className="flex-1">
                 <p className="text-xs text-gray-500">Valor Total em Estoque</p>
-                <p className="font-medium text-gray-900">{formatCurrency(totalValue)}</p>
+                <p className="font-medium text-gray-900">
+                  {formatCurrency(totalValue)}
+                </p>
               </div>
             </div>
 
@@ -211,7 +250,9 @@ const DetalhesProdutoModal = ({
               </div>
               <div className="flex-1">
                 <p className="text-xs text-gray-500">Data de Validade</p>
-                <p className="font-medium text-gray-900">{formatDate(new Date(produto.date_validate).toDateString())}</p>
+                <p className="font-medium text-gray-900">
+                  {formatDate(new Date(produto.date_validate).toDateString())}
+                </p>
                 {daysUntilExpiry > 0 && daysUntilExpiry <= 30 && (
                   <p className="text-xs text-yellow-600 mt-1">
                     ⚠️ Atenção: Faltam {daysUntilExpiry} dias para expirar
@@ -231,7 +272,9 @@ const DetalhesProdutoModal = ({
               </div>
               <div className="flex-1">
                 <p className="text-xs text-gray-500">Data de Cadastro</p>
-                <p className="font-medium text-gray-900">{formatDate(produto.created_at)}</p>
+                <p className="font-medium text-gray-900">
+                  {formatDate(produto.created_at)}
+                </p>
               </div>
             </div>
 
@@ -241,7 +284,9 @@ const DetalhesProdutoModal = ({
                   <User className="w-4 h-4 text-indigo-600" />
                 </div>
                 <div className="flex-1">
-                  <p className="text-xs text-gray-500">Responsável pelo Cadastro</p>
+                  <p className="text-xs text-gray-500">
+                    Responsável pelo Cadastro
+                  </p>
                   <p className="font-medium text-gray-900">{produto.user_id}</p>
                 </div>
               </div>
@@ -276,7 +321,7 @@ const VisualizarProdutosModal = ({
   const [isPrinting, setIsPrinting] = useState(false);
 
   const formatCurrency = (value: number | string) => {
-    const numValue = typeof value === 'string' ? parseFloat(value) : value;
+    const numValue = typeof value === "string" ? parseFloat(value) : value;
     return numValue.toLocaleString("pt-PT", {
       style: "currency",
       currency: "AOA",
@@ -297,7 +342,7 @@ const VisualizarProdutosModal = ({
     const today = new Date();
     const validateDate = new Date(dateValidate);
     const isExpired = validateDate < today;
-    
+
     if (isExpired) {
       return { text: "Expirado", color: "text-red-600", bg: "bg-red-50" };
     }
@@ -305,7 +350,11 @@ const VisualizarProdutosModal = ({
       return { text: "Esgotado", color: "text-orange-600", bg: "bg-orange-50" };
     }
     if (quantity < 10) {
-      return { text: "Estoque Baixo", color: "text-yellow-600", bg: "bg-yellow-50" };
+      return {
+        text: "Estoque Baixo",
+        color: "text-yellow-600",
+        bg: "bg-yellow-50",
+      };
     }
     return { text: "Disponível", color: "text-green-600", bg: "bg-green-50" };
   };
@@ -359,7 +408,7 @@ const VisualizarProdutosModal = ({
 
     try {
       const printContent = generatePrintContent();
-      
+
       const iframe = document.createElement("iframe");
       iframe.style.position = "absolute";
       iframe.style.width = "0px";
@@ -393,9 +442,15 @@ const VisualizarProdutosModal = ({
   };
 
   const generatePrintContent = () => {
-    const totalValue = produtos.reduce((acc, p) => acc + (parseFloat(p.price) * parseInt(p.quantity)), 0);
+    const totalValue = produtos.reduce(
+      (acc, p) => acc + parseFloat(p.price) * parseInt(p.quantity),
+      0,
+    );
     const totalItems = produtos.length;
-    const totalQuantity = produtos.reduce((acc, p) => acc + parseInt(p.quantity), 0);
+    const totalQuantity = produtos.reduce(
+      (acc, p) => acc + parseInt(p.quantity),
+      0,
+    );
 
     return `
       <!DOCTYPE html>
@@ -442,10 +497,15 @@ const VisualizarProdutosModal = ({
             <table>
               <thead><tr><th>#</th><th>Nome do Produto</th><th>Categoria</th><th class="text-right">Preço Unit.</th><th class="text-right">Quantidade</th><th class="text-right">Valor Total</th><th>Validade</th><th>Status</th></tr></thead>
               <tbody>
-                ${produtos.map((p, index) => {
-                  const status = getStatusBadge(parseInt(p.quantity), new Date(p.date_validate).toDateString());
-                  const totalProduto = parseFloat(p.price) * parseInt(p.quantity);
-                  return `
+                ${produtos
+                  .map((p, index) => {
+                    const status = getStatusBadge(
+                      parseInt(p.quantity),
+                      new Date(p.date_validate).toDateString(),
+                    );
+                    const totalProduto =
+                      parseFloat(p.price) * parseInt(p.quantity);
+                    return `
                     <tr>
                       <td class="text-center">${index + 1}</td>
                       <td>${p.name_product}</td>
@@ -454,10 +514,11 @@ const VisualizarProdutosModal = ({
                       <td class="text-right">${p.quantity}</td>
                       <td class="text-right">${formatCurrency(totalProduto)}</td>
                       <td class="text-center">${formatDate(new Date(p.date_validate).toDateString())}</td>
-                      <td class="text-center"><span class="status-badge" style="background: ${status.bg === 'bg-red-50' ? '#fee2e2' : status.bg === 'bg-orange-50' ? '#ffedd5' : status.bg === 'bg-yellow-50' ? '#fef9c3' : '#dcfce7'}; color: ${status.color === 'text-red-600' ? '#dc2626' : status.color === 'text-orange-600' ? '#ea580c' : status.color === 'text-yellow-600' ? '#ca8a04' : '#16a34a'}">${status.text}</span></td>
+                      <td class="text-center"><span class="status-badge" style="background: ${status.bg === "bg-red-50" ? "#fee2e2" : status.bg === "bg-orange-50" ? "#ffedd5" : status.bg === "bg-yellow-50" ? "#fef9c3" : "#dcfce7"}; color: ${status.color === "text-red-600" ? "#dc2626" : status.color === "text-orange-600" ? "#ea580c" : status.color === "text-yellow-600" ? "#ca8a04" : "#16a34a"}">${status.text}</span></td>
                     </tr>
                   `;
-                }).join("")}
+                  })
+                  .join("")}
               </tbody>
             </table>
             <div class="footer">
@@ -485,38 +546,81 @@ const VisualizarProdutosModal = ({
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">
-            <Button onClick={generatePDF} disabled={isGeneratingPDF} className="bg-green-600 hover:bg-green-700">
-              {isGeneratingPDF ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+            <Button
+              onClick={generatePDF}
+              disabled={isGeneratingPDF}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {isGeneratingPDF ? (
+                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4 mr-2" />
+              )}
               {isGeneratingPDF ? "Gerando..." : "Download PDF"}
             </Button>
-            <Button onClick={handlePrint} disabled={isPrinting} className="bg-violet-600 hover:bg-violet-700">
-              {isPrinting ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" /> : <Printer className="w-4 h-4 mr-2" />}
+            <Button
+              onClick={handlePrint}
+              disabled={isPrinting}
+              className="bg-violet-600 hover:bg-violet-700"
+            >
+              {isPrinting ? (
+                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Printer className="w-4 h-4 mr-2" />
+              )}
               {isPrinting ? "Imprimindo..." : "Imprimir"}
             </Button>
-            <Button variant="outline" onClick={onClose}><X className="w-4 h-4 mr-2" />Fechar</Button>
+            <Button variant="outline" onClick={onClose}>
+              <X className="w-4 h-4 mr-2" />
+              Fechar
+            </Button>
           </div>
         </div>
 
         <div ref={printRef} className="p-6 bg-white">
           <div className="text-center border-b pb-6 mb-6">
-            <h1 className="text-2xl font-bold text-violet-600">EKO - COMÉRCIO GERAL (SU), LDA</h1>
-            <p className="text-sm text-gray-600 mt-1">NIF: 5003862524 | Tel: +244 923 456 789</p>
-            <p className="text-sm text-gray-500">Rua Bairro Tala Hady, Nº A, Município do Cazenga - LUANDA, ANGOLA</p>
+            <h1 className="text-2xl font-bold text-violet-600">
+              EKO - COMÉRCIO GERAL (SU), LDA
+            </h1>
+            <p className="text-sm text-gray-600 mt-1">
+              NIF: 5003862524 | Tel: +244 923 456 789
+            </p>
+            <p className="text-sm text-gray-500">
+              Rua Bairro Tala Hady, Nº A, Município do Cazenga - LUANDA, ANGOLA
+            </p>
           </div>
-          <h2 className="text-xl font-bold text-center text-gray-800 mb-6">RELATÓRIO DE ESTOQUE - PRODUTOS</h2>
-          
+          <h2 className="text-xl font-bold text-center text-gray-800 mb-6">
+            RELATÓRIO DE ESTOQUE - PRODUTOS
+          </h2>
+
           <div className="grid grid-cols-3 gap-4 mb-6">
             <div className="bg-gradient-to-r from-violet-50 to-purple-50 rounded-lg p-4 text-center">
               <p className="text-xs text-gray-600">Total de Produtos</p>
-              <p className="text-2xl font-bold text-violet-600">{produtos.length}</p>
+              <p className="text-2xl font-bold text-violet-600">
+                {produtos.length}
+              </p>
             </div>
             <div className="bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg p-4 text-center">
               <p className="text-xs text-gray-600">Quantidade em Estoque</p>
-              <p className="text-2xl font-bold text-green-600">{produtos.reduce((acc, p) => acc + parseInt(p.quantity), 0)} un.</p>
+              <p className="text-2xl font-bold text-green-600">
+                {produtos.reduce((acc, p) => acc + parseInt(p.quantity), 0)} un.
+              </p>
             </div>
             <div className="bg-gradient-to-r from-blue-50 to-cyan-50 rounded-lg p-4 text-center">
               <p className="text-xs text-gray-600">Valor Total do Estoque</p>
-              <p className="text-2xl font-bold text-blue-600">{produtos.reduce((acc, p) => acc + (parseFloat(p.price) * parseInt(p.quantity)), 0).toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}</p>
+              <p className="text-2xl font-bold text-blue-600">
+                {produtos
+                  .reduce(
+                    (acc, p) =>
+                      acc + parseFloat(p.price) * parseInt(p.quantity),
+                    0,
+                  )
+                  .toLocaleString("pt-PT", {
+                    style: "currency",
+                    currency: "AOA",
+                    maximumFractionDigits: 0,
+                  })}
+              </p>
             </div>
           </div>
 
@@ -526,28 +630,66 @@ const VisualizarProdutosModal = ({
                 <TableRow>
                   <TableHead className="text-xs font-semibold">#</TableHead>
                   <TableHead className="text-xs font-semibold">Nome</TableHead>
-                  <TableHead className="text-xs font-semibold">Categoria</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Preço Unit.</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Quantidade</TableHead>
-                  <TableHead className="text-xs font-semibold text-right">Valor Total</TableHead>
-                  <TableHead className="text-xs font-semibold">Validade</TableHead>
-                  <TableHead className="text-xs font-semibold">Status</TableHead>
+                  <TableHead className="text-xs font-semibold">
+                    Categoria
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-right">
+                    Preço Unit.
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-right">
+                    Quantidade
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-right">
+                    Valor Total
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold">
+                    Validade
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold">
+                    Status
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {produtos.map((p, index) => {
-                  const status = getStatusBadge(parseInt(p.quantity), new Date(p.date_validate).toDateString());
-                  const totalProduto = parseFloat(p.price) * parseInt(p.quantity);
+                  const status = getStatusBadge(
+                    parseInt(p.quantity),
+                    new Date(p.date_validate).toDateString(),
+                  );
+                  const totalProduto =
+                    parseFloat(p.price) * parseInt(p.quantity);
                   return (
                     <TableRow key={p.id_product}>
-                      <TableCell className="text-xs text-center">{index + 1}</TableCell>
-                      <TableCell className="text-xs font-medium">{p.name_product}</TableCell>
-                      <TableCell className="text-xs"><Badge variant="outline" className="bg-gray-50">{p.category}</Badge></TableCell>
-                      <TableCell className="text-xs text-right">{formatCurrency(p.price)}</TableCell>
-                      <TableCell className="text-xs text-right font-medium">{p.quantity}</TableCell>
-                      <TableCell className="text-xs text-right font-medium text-violet-600">{formatCurrency(totalProduto)}</TableCell>
-                      <TableCell className="text-xs text-center">{formatDate(new Date(p.date_validate).toDateString())}</TableCell>
-                      <TableCell><Badge className={`${status.bg} ${status.color} border-0`}>{status.text}</Badge></TableCell>
+                      <TableCell className="text-xs text-center">
+                        {index + 1}
+                      </TableCell>
+                      <TableCell className="text-xs font-medium">
+                        {p.name_product}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        <Badge variant="outline" className="bg-gray-50">
+                          {p.category}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs text-right">
+                        {formatCurrency(p.price)}
+                      </TableCell>
+                      <TableCell className="text-xs text-right font-medium">
+                        {p.quantity}
+                      </TableCell>
+                      <TableCell className="text-xs text-right font-medium text-violet-600">
+                        {formatCurrency(totalProduto)}
+                      </TableCell>
+                      <TableCell className="text-xs text-center">
+                        {formatDate(new Date(p.date_validate).toDateString())}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          className={`${status.bg} ${status.color} border-0`}
+                        >
+                          {status.text}
+                        </Badge>
+                      </TableCell>
                     </TableRow>
                   );
                 })}
@@ -556,9 +698,17 @@ const VisualizarProdutosModal = ({
           </div>
 
           <div className="border-t pt-4 mt-6 text-center text-xs text-gray-500">
-            <p>Documento gerado em {new Date().toLocaleDateString("pt-PT")} às {new Date().toLocaleTimeString("pt-PT")}</p>
-            <p className="mt-2">Este documento é válido para consulta de estoque e gestão de produtos</p>
-            <p className="mt-1">Sistema de Gestão EKO - Todos os direitos reservados</p>
+            <p>
+              Documento gerado em {new Date().toLocaleDateString("pt-PT")} às{" "}
+              {new Date().toLocaleTimeString("pt-PT")}
+            </p>
+            <p className="mt-2">
+              Este documento é válido para consulta de estoque e gestão de
+              produtos
+            </p>
+            <p className="mt-1">
+              Sistema de Gestão EKO - Todos os direitos reservados
+            </p>
           </div>
         </div>
       </DialogContent>
@@ -645,8 +795,7 @@ export const Produtos = () => {
       await queryClient.invalidateQueries();
       setIsEditModalOpen(false);
     },
-    onError: (error) => {
-      console.log(error);
+    onError: () => {
       toast.error("Erro ao editar produto!");
     },
   });
@@ -738,9 +887,13 @@ export const Produtos = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Total de Produtos</p>
-                <p className="text-2xl font-bold text-violet-700">{totalProducts}</p>
+                <p className="text-2xl font-bold text-violet-700">
+                  {totalProducts}
+                </p>
               </div>
-              <div className="p-2 bg-violet-100 rounded-lg"><Package className="w-5 h-5 text-violet-600" /></div>
+              <div className="p-2 bg-violet-100 rounded-lg">
+                <Package className="w-5 h-5 text-violet-600" />
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -749,9 +902,17 @@ export const Produtos = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Valor em Estoque</p>
-                <p className="text-2xl font-bold text-green-700">{totalValue.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}</p>
+                <p className="text-2xl font-bold text-green-700">
+                  {totalValue.toLocaleString("pt-PT", {
+                    style: "currency",
+                    currency: "AOA",
+                    maximumFractionDigits: 0,
+                  })}
+                </p>
               </div>
-              <div className="p-2 bg-green-100 rounded-lg"><DollarSign className="w-5 h-5 text-green-600" /></div>
+              <div className="p-2 bg-green-100 rounded-lg">
+                <DollarSign className="w-5 h-5 text-green-600" />
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -760,9 +921,13 @@ export const Produtos = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Produtos Expirados</p>
-                <p className="text-2xl font-bold text-red-700">{expiredProducts}</p>
+                <p className="text-2xl font-bold text-red-700">
+                  {expiredProducts}
+                </p>
               </div>
-              <div className="p-2 bg-red-100 rounded-lg"><AlertTriangle className="w-5 h-5 text-red-600" /></div>
+              <div className="p-2 bg-red-100 rounded-lg">
+                <AlertTriangle className="w-5 h-5 text-red-600" />
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -771,9 +936,13 @@ export const Produtos = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Estoque Baixo</p>
-                <p className="text-2xl font-bold text-yellow-700">{lowStockProducts}</p>
+                <p className="text-2xl font-bold text-yellow-700">
+                  {lowStockProducts}
+                </p>
               </div>
-              <div className="p-2 bg-yellow-100 rounded-lg"><TrendingDown className="w-5 h-5 text-yellow-600" /></div>
+              <div className="p-2 bg-yellow-100 rounded-lg">
+                <TrendingDown className="w-5 h-5 text-yellow-600" />
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -796,22 +965,41 @@ export const Produtos = () => {
           <Table>
             <TableHeader className="bg-gray-50">
               <TableRow>
-                <TableHead className="text-xs font-semibold text-gray-600 w-16">Nº</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Nome</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Categoria</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Preço</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Quantidade</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Expiração</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Criação</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600 w-16">
+                  Nº
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Nome
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Categoria
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Preço
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Quantidade
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Expiração
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Criação
+                </TableHead>
                 {role === "ADMINISTRADOR" && (
-                  <TableHead className="text-xs font-semibold text-gray-600 text-right">Ações</TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 text-right">
+                    Ações
+                  </TableHead>
                 )}
               </TableRow>
             </TableHeader>
             <TableBody>
               {!filteredProducts || filteredProducts.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={role === "ADMINISTRADOR" ? 8 : 7} className="text-center py-12">
+                  <TableCell
+                    colSpan={role === "ADMINISTRADOR" ? 8 : 7}
+                    className="text-center py-12"
+                  >
                     <div className="flex flex-col items-center text-gray-500">
                       <p className="text-sm">Nenhum produto encontrado</p>
                     </div>
@@ -820,16 +1008,49 @@ export const Produtos = () => {
               ) : (
                 filteredProducts
                   ?.filter((p: Product) => Number(p.quantity) > 0)
-                  ?.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+                  ?.slice(
+                    (currentPage - 1) * itemsPerPage,
+                    currentPage * itemsPerPage,
+                  )
                   ?.map((p: Product, index: number) => (
-                    <TableRow key={p.id_product} className="hover:bg-gray-50 transition-colors group">
-                      <TableCell className="font-medium text-gray-500">{(currentPage - 1) * itemsPerPage + index + 1}</TableCell>
-                      <TableCell><span className="font-medium">{p.name_product}</span></TableCell>
-                      <TableCell><Badge variant="outline" className="bg-gray-50">{p.category}</Badge></TableCell>
-                      <TableCell className="font-medium">{parseFloat(p.price).toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</TableCell>
-                      <TableCell><span className="font-medium">{p.quantity}</span></TableCell>
-                      <TableCell><div className="flex items-center gap-1 text-sm text-gray-600"><Calendar className="w-3 h-3" />{new Date(p.date_validate).toLocaleDateString("pt-PT")}</div></TableCell>
-                      <TableCell><div className="flex items-center gap-1 text-sm text-gray-500"><Clock className="w-3 h-3" />{new Date(p.created_at).toLocaleDateString("pt-PT")}</div></TableCell>
+                    <TableRow
+                      key={p.id_product}
+                      className="hover:bg-gray-50 transition-colors group"
+                    >
+                      <TableCell className="font-medium text-gray-500">
+                        {(currentPage - 1) * itemsPerPage + index + 1}
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-medium">{p.name_product}</span>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="bg-gray-50">
+                          {p.category}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {parseFloat(p.price).toLocaleString("pt-PT", {
+                          style: "currency",
+                          currency: "AOA",
+                        })}
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-medium">{p.quantity}</span>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1 text-sm text-gray-600">
+                          <Calendar className="w-3 h-3" />
+                          {new Date(p.date_validate).toLocaleDateString(
+                            "pt-PT",
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1 text-sm text-gray-500">
+                          <Clock className="w-3 h-3" />
+                          {new Date(p.created_at).toLocaleDateString("pt-PT")}
+                        </div>
+                      </TableCell>
                       {role === "ADMINISTRADOR" && (
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
@@ -867,7 +1088,8 @@ export const Produtos = () => {
           <Pagination
             currentPage={currentPage}
             totalPages={Math.ceil(
-              (filteredProducts?.filter((p: Product) => Number(p.quantity) > 0)?.length || 0) / itemsPerPage,
+              (filteredProducts?.filter((p: Product) => Number(p.quantity) > 0)
+                ?.length || 0) / itemsPerPage,
             )}
             onPageChange={setCurrentPage}
           />
@@ -876,14 +1098,19 @@ export const Produtos = () => {
 
       {/* Modal de Criar Produto */}
       {isModalProductOpen && (
-        <ModalCreateProductEKO open onClose={() => setIsModalProductOpen(false)} />
+        <ModalCreateProductEKO
+          open
+          onClose={() => setIsModalProductOpen(false)}
+        />
       )}
 
       {/* Modal de Visualização e Impressão */}
       <VisualizarProdutosModal
         open={printModalOpen}
         onClose={() => setPrintModalOpen(false)}
-        produtos={filteredProducts?.filter((p: Product) => Number(p.quantity) > 0) || []}
+        produtos={
+          filteredProducts?.filter((p: Product) => Number(p.quantity) > 0) || []
+        }
         onPrintComplete={() => toast.success("Lista impressa com sucesso!")}
       />
 
@@ -901,17 +1128,33 @@ export const Produtos = () => {
       {isProductModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-md">
-            <CardHeader><CardTitle className="flex items-center gap-2"><Package className="w-5 h-5 text-violet-600" />Selecionar Produto</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Package className="w-5 h-5 text-violet-600" />
+                Selecionar Produto
+              </CardTitle>
+            </CardHeader>
             <CardContent>
               <Label>Escolha um produto</Label>
               <Select>
-                <SelectTrigger className="mt-1"><SelectValue placeholder="Selecione um produto" /></SelectTrigger>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Selecione um produto" />
+                </SelectTrigger>
                 <SelectContent>
-                  {products.map((p) => (<SelectItem key={p.id_product} value={p.id_product}>{p.name_product}</SelectItem>))}
+                  {products.map((p) => (
+                    <SelectItem key={p.id_product} value={p.id_product}>
+                      {p.name_product}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </CardContent>
-            <CardFooter className="flex justify-end gap-2"><Button variant="outline">Cancelar</Button><Button className="bg-gradient-to-r from-violet-600 to-purple-600">Selecionar</Button></CardFooter>
+            <CardFooter className="flex justify-end gap-2">
+              <Button variant="outline">Cancelar</Button>
+              <Button className="bg-gradient-to-r from-violet-600 to-purple-600">
+                Selecionar
+              </Button>
+            </CardFooter>
           </Card>
         </div>
       )}
@@ -920,15 +1163,98 @@ export const Produtos = () => {
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-md">
-            <CardHeader><CardTitle className="flex items-center gap-2"><PencilIcon className="w-5 h-5 text-yellow-600" />Editar Produto</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <PencilIcon className="w-5 h-5 text-yellow-600" />
+                Editar Produto
+              </CardTitle>
+            </CardHeader>
             <CardContent>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                <div className="space-y-2"><Label className="text-sm font-medium">Nome</Label><Input {...register("name")} className="focus-visible:ring-violet-500" />{errors.name && <p className="text-xs text-red-500">{errors.name.message}</p>}</div>
-                <div className="space-y-2"><Label className="text-sm font-medium">Preço</Label><Input type="number" step="0.01" {...register("price")} className="focus-visible:ring-violet-500" />{errors.price && <p className="text-xs text-red-500">{errors.price.message}</p>}</div>
-                <div className="space-y-2"><Label className="text-sm font-medium">Quantidade</Label><Input type="number" {...register("quantity")} className="focus-visible:ring-violet-500" />{errors.quantity && <p className="text-xs text-red-500">{errors.quantity.message}</p>}</div>
-                <div className="space-y-2"><Label className="text-sm font-medium">Categoria</Label><Input {...register("category")} className="focus-visible:ring-violet-500" />{errors.category && <p className="text-xs text-red-500">{errors.category.message}</p>}</div>
-                <div className="space-y-2"><Label className="text-sm font-medium">Data de Expiração</Label><Input type="date" {...register("date_validate")} className="focus-visible:ring-violet-500" />{errors.date_validate && <p className="text-xs text-red-500">{errors.date_validate.message}</p>}</div>
-                <div className="flex justify-end gap-2 pt-4"><Button type="button" variant="outline" onClick={() => setIsEditModalOpen(false)}>Cancelar</Button><Button type="submit" className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700" disabled={handleSaveEdit.isPending}>{handleSaveEdit.isPending ? "Salvando..." : "Salvar Alterações"}</Button></div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Nome</Label>
+                  <Input
+                    {...register("name")}
+                    className="focus-visible:ring-violet-500"
+                  />
+                  {errors.name && (
+                    <p className="text-xs text-red-500">
+                      {errors.name.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Preço</Label>
+                  <Input
+                    type="number"
+                    step="0.01"
+                    {...register("price")}
+                    className="focus-visible:ring-violet-500"
+                  />
+                  {errors.price && (
+                    <p className="text-xs text-red-500">
+                      {errors.price.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Quantidade</Label>
+                  <Input
+                    type="number"
+                    {...register("quantity")}
+                    className="focus-visible:ring-violet-500"
+                  />
+                  {errors.quantity && (
+                    <p className="text-xs text-red-500">
+                      {errors.quantity.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">Categoria</Label>
+                  <Input
+                    {...register("category")}
+                    className="focus-visible:ring-violet-500"
+                  />
+                  {errors.category && (
+                    <p className="text-xs text-red-500">
+                      {errors.category.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-sm font-medium">
+                    Data de Expiração
+                  </Label>
+                  <Input
+                    type="date"
+                    {...register("date_validate")}
+                    className="focus-visible:ring-violet-500"
+                  />
+                  {errors.date_validate && (
+                    <p className="text-xs text-red-500">
+                      {errors.date_validate.message}
+                    </p>
+                  )}
+                </div>
+                <div className="flex justify-end gap-2 pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsEditModalOpen(false)}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
+                    disabled={handleSaveEdit.isPending}
+                  >
+                    {handleSaveEdit.isPending
+                      ? "Salvando..."
+                      : "Salvar Alterações"}
+                  </Button>
+                </div>
               </form>
             </CardContent>
           </Card>

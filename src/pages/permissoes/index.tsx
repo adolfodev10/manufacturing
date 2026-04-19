@@ -440,11 +440,7 @@ const AtribuirPermissoesModal = ({
                       const atribuicao = atribuicoes.find(
                         (a) => a.usuario_nome === usuario.nome,
                       );
-                      console.log("Atribuição: ", atribuicao);
-
                       const temRole = atribuicao?.perfil.includes(role.nome);
-
-                      console.log("Tem Role: ", temRole);
                       return (
                         <TableCell key={role.id} className="text-center">
                           <Checkbox

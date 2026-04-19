@@ -85,7 +85,6 @@ export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({
       ) {
         toast.error("Produto Já Cadastrado");
       } else {
-        console.log(error?.response);
         toast.error("Erro ao criar produto");
       }
     },

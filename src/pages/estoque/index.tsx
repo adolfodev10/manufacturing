@@ -235,8 +235,7 @@ export const Estoque = () => {
       await queryClient.invalidateQueries();
       setIsEditModalOpen(false);
     },
-    onError: (error) => {
-      console.log("Erro: ", error);
+    onError: () => {
       toast.error("Erro ao editar produto e estoque");
     },
   });

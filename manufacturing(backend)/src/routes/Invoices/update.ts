@@ -31,7 +31,6 @@ export const UpdateInvoice = async (app: FastifyInstance) => {
                     approval,
                 }
             });
-            console.log("🍀Invoice atualizada com sucesso: ", { invoice });
             return reply.status(200).send(invoice);
         }
     )

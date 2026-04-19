@@ -27,7 +27,6 @@ export const GetInvoicesByClientId = async (app: FastifyInstance) => {
                 return reply.status(404).send({ message: "Cliente sem dividas" });
             }
             
-            console.log("🍀Dívidas encontradas com sucesso: ", { invoices });
             return reply.status(200).send(invoices);
         }
     )
