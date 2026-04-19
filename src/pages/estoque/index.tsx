@@ -325,7 +325,7 @@ export const Estoque = () => {
     return (
       <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0">
         <CheckCircle2 className="w-3 h-3 mr-1" />
-        Vendendo
+        Pronto para venda
       </Badge>
     );
   };
