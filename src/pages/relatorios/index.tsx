@@ -11,9 +11,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import type { IProduct, ProductTotal } from "@/interfaces/routes/product";
 import { vendaRoutes } from "@/modules/services/api/vendas";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { 
   Printer, 
   Calendar, 
@@ -25,35 +32,82 @@ import {
   LoaderCircle,
   ShoppingBag,
   Sparkles,
+  X,
+  CheckCircle,
+  AlertCircle,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { subDays, startOfDay } from "date-fns";
+import { subDays, startOfDay, format, parseISO, isWithinInterval } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { DatePicker } from "@/components/ui/date-picker";
 
+interface CaixaStatus {
+  isOpen: boolean;
+  openingDate: string | null;
+  openingValue: number;
+  closingDate: string | null;
+  totalVendas: number;
+  totalReceita: number;
+  dinheiroInicial: number;
+  dinheiroFinal: number;
+  vendasDinheiro: number;
+  vendasCartao: number;
+}
 
 export const Relatorios = () => {
   const printRef = useRef<HTMLDivElement>(null);
-  const [selectedPeriod, setSelectedPeriod] = useState<"today" | "week" | "month">("today");
+  const queryClient = useQueryClient();
+  
+  // Estados para relatórios
+  const [selectedPeriod, setSelectedPeriod] = useState<"today" | "week" | "month" | "year" | "custom">("today");
   const [searchTerm, setSearchTerm] = useState("");
-
-  const groupProductsByDate = (p: IProduct[]) => {
-    return p.reduce((acc: Record<string, IProduct[]>, p) => {
-      const dateKey = new Date(p.created_at)
-        .toLocaleDateString("pt-AO")
-        .slice(0, 10);
-      if (!acc[dateKey]) {
-        acc[dateKey] = [];
-      }
-      acc[dateKey].push(p);
-      return acc;
-    }, {});
-  };
+  const [customStartDate, setCustomStartDate] = useState<Date | undefined>();
+  const [customEndDate, setCustomEndDate] = useState<Date | undefined>();
+  const [selectedMonth, setSelectedMonth] = useState<string>(format(new Date(), "yyyy-MM"));
+  const [selectedYear, setSelectedYear] = useState<string>(format(new Date(), "yyyy"));
+  
+  // Estados para fechamento de caixa
+  const [showCashierModal, setShowCashierModal] = useState(false);
+  const [cashierStatus, setCashierStatus] = useState<CaixaStatus>(() => {
+    const saved = localStorage.getItem("caixaStatus");
+    if (saved) {
+      return JSON.parse(saved);
+    }
+    return {
+      isOpen: false,
+      openingDate: null,
+      openingValue: 0,
+      closingDate: null,
+      totalVendas: 0,
+      totalReceita: 0,
+      dinheiroInicial: 0,
+      dinheiroFinal: 0,
+      vendasDinheiro: 0,
+      vendasCartao: 0,
+    };
+  });
+  
+  const [openingValue, setOpeningValue] = useState<number>(0);
+  const [cashInHand, setCashInHand] = useState<number>(0);
+  const [cardSales, setCardSales] = useState<number>(0);
 
   const { data: products, isLoading } = useQuery({
     queryKey: ["produtos"],
     queryFn: async () => {
       const response = await vendaRoutes.getAll();
       return response;
+    },
+  });
+
+  // Mutation para salvar venda (atualiza caixa)
+  const saveSaleMutation = useMutation({
+    mutationFn: async (saleData: any) => {
+      const response = await vendaRoutes.createVenda(saleData);
+      return response;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["produtos"] });
     },
   });
 
@@ -68,10 +122,159 @@ export const Relatorios = () => {
         const weekAgo = subDays(now, 7);
         return items.filter(p => new Date(p.created_at) >= weekAgo);
       case "month":
-        const monthAgo = subDays(now, 30);
-        return items.filter(p => new Date(p.created_at) >= monthAgo);
+        const [year, month] = selectedMonth.split("-");
+        const startMonth = new Date(parseInt(year), parseInt(month) - 1, 1);
+        const endMonth = new Date(parseInt(year), parseInt(month), 0);
+        return items.filter(p => {
+          const saleDate = new Date(p.created_at);
+          return saleDate >= startMonth && saleDate <= endMonth;
+        });
+      case "year":
+        const startYear = new Date(parseInt(selectedYear), 0, 1);
+        const endYear = new Date(parseInt(selectedYear), 11, 31);
+        return items.filter(p => {
+          const saleDate = new Date(p.created_at);
+          return saleDate >= startYear && saleDate <= endYear;
+        });
+      case "custom":
+        if (customStartDate && customEndDate) {
+          return items.filter(p => {
+            const saleDate = new Date(p.created_at);
+            return isWithinInterval(saleDate, {
+              start: startOfDay(customStartDate),
+              end: startOfDay(customEndDate)
+            });
+          });
+        }
+        return items;
       default:
         return items;
+    }
+  };
+
+  // Função para abrir caixa
+  const handleOpenCashier = () => {
+    if (openingValue <= 0) {
+      toast.error("Informe um valor inicial válido");
+      return;
+    }
+
+    const newStatus = {
+      ...cashierStatus,
+      isOpen: true,
+      openingDate: new Date().toISOString(),
+      openingValue: openingValue,
+      dinheiroInicial: openingValue,
+    };
+    
+    setCashierStatus(newStatus);
+    localStorage.setItem("caixaStatus", JSON.stringify(newStatus));
+    toast.success("Caixa aberto com sucesso!");
+    setOpeningValue(0);
+  };
+
+  // Função para fechar caixa
+  const groupProductsByDate = (p: IProduct[]) => {
+    return p.reduce((acc: Record<string, IProduct[]>, p) => {
+      const dateKey = new Date(p.created_at)
+        .toLocaleDateString("pt-AO")
+        .slice(0, 10);
+      if (!acc[dateKey]) {
+        acc[dateKey] = [];
+      }
+      acc[dateKey].push(p);
+      return acc;
+    }, {});
+  };
+
+  const handleCloseCashier = () => {
+    if (!cashierStatus.isOpen) {
+      toast.error("O caixa não está aberto");
+      return;
+    }
+
+    const vendasPeriodo = filterByPeriod(products || []);
+    const totalReceita = vendasPeriodo.reduce((acc: number, p: ProductTotal) => {
+      return acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0);
+    }, 0);
+
+    const totalVendas = vendasPeriodo.length;
+    
+    const newStatus = {
+      ...cashierStatus,
+      isOpen: false,
+      closingDate: new Date().toISOString(),
+      totalVendas: totalVendas,
+      totalReceita: totalReceita,
+      dinheiroFinal: cashInHand,
+      vendasDinheiro: cashInHand - cashierStatus.dinheiroInicial,
+      vendasCartao: cardSales,
+    };
+    
+    setCashierStatus(newStatus);
+    localStorage.setItem("caixaStatus", JSON.stringify(newStatus));
+    setShowCashierModal(false);
+    toast.success("Caixa fechado com sucesso! Relatório gerado.");
+    
+    // Imprimir relatório de fechamento
+    printCashierReport(newStatus);
+  };
+
+  // Imprimir relatório de fechamento
+  const printCashierReport = (status: CaixaStatus) => {
+    const printWindow = window.open("", "", "width=800,height=600");
+    
+    if (printWindow) {
+      printWindow.document.writeln(`
+        <html>
+        <head>
+          <title>Relatório de Fechamento de Caixa</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 20px; }
+            h1 { color: #333; text-align: center; }
+            .header { text-align: center; margin-bottom: 30px; }
+            .info { margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 8px; }
+            table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+            td { padding: 10px; border-bottom: 1px solid #ddd; }
+            .total { font-size: 18px; font-weight: bold; color: #28a745; }
+            .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #666; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h1>📊 RELATÓRIO DE FECHAMENTO DE CAIXA</h1>
+            <p>Data: ${format(new Date(), "dd/MM/yyyy HH:mm:ss")}</p>
+          </div>
+          
+          <div class="info">
+            <table>
+              <tr><td><strong>Abertura do Caixa:</strong></td><td>${status.openingDate ? format(parseISO(status.openingDate), "dd/MM/yyyy HH:mm") : "-"}</td></tr>
+              <tr><td><strong>Fechamento do Caixa:</strong></td><td>${status.closingDate ? format(parseISO(status.closingDate), "dd/MM/yyyy HH:mm") : "-"}</td></tr>
+              <tr><td><strong>Total de Vendas:</strong></td><td>${status.totalVendas}</td></tr>
+              <tr><td><strong>Receita Total:</strong></td><td class="total">${status.totalReceita.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
+            </table>
+            
+            <h3>💰 Movimentação Financeira</h3>
+            <table>
+              <tr><td>Dinheiro Inicial:</td><td>${status.dinheiroInicial.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
+              <tr><td>Vendas em Dinheiro:</td><td>${status.vendasDinheiro.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
+              <tr><td>Vendas em Cartão:</td><td>${status.vendasCartao.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
+              <tr><td><strong>Dinheiro Final em Caixa:</strong></td><td class="total">${status.dinheiroFinal.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
+            </table>
+          </div>
+          
+          <div class="footer">
+            <p>Este relatório é uma comprovação de fechamento de caixa</p>
+            <p>Emitido por Sistema de Gestão de Vendas</p>
+          </div>
+        </body>
+        </html>
+      `);
+      
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+      printWindow.close();
     }
   };
 
@@ -91,6 +294,25 @@ export const Relatorios = () => {
     const printWindow = window.open("", "", "width=1000,height=700");
 
     if (printWindow) {
+      let periodoTexto = "";
+      switch (selectedPeriod) {
+        case "today":
+          periodoTexto = "Hoje";
+          break;
+        case "week":
+          periodoTexto = "Últimos 7 dias";
+          break;
+        case "month":
+          periodoTexto = `Mês: ${format(parseISO(`${selectedMonth}-01`), "MMMM yyyy", { locale: ptBR })}`;
+          break;
+        case "year":
+          periodoTexto = `Ano: ${selectedYear}`;
+          break;
+        case "custom":
+          periodoTexto = `${customStartDate ? format(customStartDate, "dd/MM/yyyy") : ""} a ${customEndDate ? format(customEndDate, "dd/MM/yyyy") : ""}`;
+          break;
+      }
+
       printWindow.document.writeln(`
         <html>
         <head>
@@ -121,7 +343,7 @@ export const Relatorios = () => {
         </head>
         <body>
           <h2>📊 Relatório de Vendas</h2>
-          <p>Período: ${selectedPeriod === "today" ? "Hoje" : selectedPeriod === "week" ? "Últimos 7 dias" : "Últimos 30 dias"}</p>
+          <p>Período: ${periodoTexto}</p>
           <p>Data de emissão: ${new Date().toLocaleDateString("pt-AO")} às ${new Date().toLocaleTimeString("pt-AO")}</p>
           ${content}
           <div class="total-container">
@@ -152,6 +374,16 @@ export const Relatorios = () => {
     return acc + (parseFloat(p.quantity) || 0);
   }, 0) || 0;
 
+  // Gerar anos para seleção (últimos 5 anos)
+  const currentYear = new Date().getFullYear();
+  const years = Array.from({ length: 5 }, (_, i) => (currentYear - i).toString());
+  
+  // Gerar meses para seleção
+  const months = [
+    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+  ];
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -162,26 +394,72 @@ export const Relatorios = () => {
 
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
-      {/* Header */}
+      {/* Header com status do caixa */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
-            Relatórios
+            Relatórios e Caixa
           </h1>
           <p className="text-sm text-gray-600 mt-1">
-            Visualize e analise as vendas do sistema
+            Visualize vendas e gerencie o fechamento do caixa
           </p>
         </div>
-        {filteredProducts.length > 0 && (
-          <Button
-            onClick={handlePrintPDF}
-            className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
-          >
-            <Printer className="w-4 h-4 mr-2" />
-            Imprimir Relatório
-          </Button>
-        )}
+        <div className="flex gap-2">
+          {!cashierStatus.isOpen ? (
+            <Button
+              onClick={() => setShowCashierModal(true)}
+              className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
+            >
+              <DollarSign className="w-4 h-4 mr-2" />
+              Abrir Caixa
+            </Button>
+          ) : (
+            <Button
+              onClick={() => setShowCashierModal(true)}
+              className="bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700"
+            >
+              <CheckCircle className="w-4 h-4 mr-2" />
+              Fechar Caixa
+            </Button>
+          )}
+          {filteredProducts.length > 0 && (
+            <Button
+              onClick={handlePrintPDF}
+              className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
+            >
+              <Printer className="w-4 h-4 mr-2" />
+              Imprimir Relatório
+            </Button>
+          )}
+        </div>
       </div>
+
+      {/* Status do Caixa */}
+      {cashierStatus.isOpen && (
+        <Card className="border-0 shadow-sm bg-gradient-to-r from-green-50 to-emerald-50">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="p-2 bg-green-100 rounded-lg">
+                  <DollarSign className="w-5 h-5 text-green-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-green-900">Caixa Aberto</p>
+                  <p className="text-xs text-green-700">
+                    Aberto em: {cashierStatus.openingDate ? format(parseISO(cashierStatus.openingDate), "dd/MM/yyyy HH:mm") : "-"}
+                  </p>
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-sm text-green-700">Dinheiro Inicial</p>
+                <p className="text-xl font-bold text-green-700">
+                  {cashierStatus.dinheiroInicial.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -234,28 +512,84 @@ export const Relatorios = () => {
         </Card>
       </div>
 
-      {/* Filters */}
+      {/* Filters Avançados */}
       <Card className="border-0 shadow-sm">
         <CardContent className="p-4">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <Tabs value={selectedPeriod} onValueChange={(v: any) => setSelectedPeriod(v)} className="flex-1">
-              <TabsList className="grid grid-cols-3 w-full sm:w-auto">
+          <div className="space-y-4">
+            <Tabs value={selectedPeriod} onValueChange={(v: any) => setSelectedPeriod(v)}>
+              <TabsList className="grid grid-cols-5 w-full">
                 <TabsTrigger value="today" className="text-xs">
                   <Calendar className="w-3 h-3 mr-2" />
                   Hoje
                 </TabsTrigger>
                 <TabsTrigger value="week" className="text-xs">
                   <Calendar className="w-3 h-3 mr-2" />
-                  Últimos 7 dias
+                  Semana
                 </TabsTrigger>
                 <TabsTrigger value="month" className="text-xs">
                   <Calendar className="w-3 h-3 mr-2" />
-                  Últimos 30 dias
+                  Mês
+                </TabsTrigger>
+                <TabsTrigger value="year" className="text-xs">
+                  <Calendar className="w-3 h-3 mr-2" />
+                  Ano
+                </TabsTrigger>
+                <TabsTrigger value="custom" className="text-xs">
+                  <Calendar className="w-3 h-3 mr-2" />
+                  Personalizado
                 </TabsTrigger>
               </TabsList>
             </Tabs>
 
-            <div className="relative flex-1">
+            {/* Seletores específicos por período */}
+            {selectedPeriod === "month" && (
+              <div className="flex gap-2">
+                <Select value={selectedMonth} onValueChange={setSelectedMonth}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Selecione o mês" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {months.map((month, index) => (
+                      <SelectItem key={month} value={`${currentYear}-${String(index + 1).padStart(2, "0")}`}>
+                        {month} {currentYear}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {selectedPeriod === "year" && (
+              <div className="flex gap-2">
+                <Select value={selectedYear} onValueChange={setSelectedYear}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Selecione o ano" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {years.map(year => (
+                      <SelectItem key={year} value={year}>{year}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            {selectedPeriod === "custom" && (
+              <div className="flex gap-2">
+                <DatePicker
+                  date={customStartDate}
+                  setDate={setCustomStartDate}
+                  placeholder="Data inicial"
+                />
+                <DatePicker
+                  date={customEndDate}
+                  setDate={setCustomEndDate}
+                  placeholder="Data final"
+                />
+              </div>
+            )}
+
+            <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
               <Input
                 placeholder="Pesquisar produtos..."
@@ -268,7 +602,107 @@ export const Relatorios = () => {
         </CardContent>
       </Card>
 
-      {/* Empty State */}
+      {/* Modal de Abertura/Fechamento de Caixa */}
+      {showCashierModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <Card className="w-full max-w-md mx-4">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <CardTitle>
+                {!cashierStatus.isOpen ? "Abrir Caixa" : "Fechar Caixa"}
+              </CardTitle>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setShowCashierModal(false)}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {!cashierStatus.isOpen ? (
+                // Formulário de Abertura
+                <div>
+                  <label className="text-sm font-medium mb-2 block">
+                    Valor Inicial em Caixa (Kz)
+                  </label>
+                  <Input
+                    type="number"
+                    placeholder="0,00"
+                    value={openingValue}
+                    onChange={(e) => setOpeningValue(parseFloat(e.target.value))}
+                    className="mb-4"
+                  />
+                  <Button
+                    onClick={handleOpenCashier}
+                    className="w-full bg-gradient-to-r from-green-600 to-emerald-600"
+                  >
+                    <DollarSign className="w-4 h-4 mr-2" />
+                    Abrir Caixa
+                  </Button>
+                </div>
+              ) : (
+                // Formulário de Fechamento
+                <div className="space-y-4">
+                  <div className="p-4 bg-gray-50 rounded-lg">
+                    <p className="text-sm text-gray-600">Total de Vendas no Período</p>
+                    <p className="text-2xl font-bold text-green-700">{totalVendas}</p>
+                    <p className="text-sm text-gray-600 mt-2">Receita Total</p>
+                    <p className="text-xl font-bold text-violet-700">
+                      {totalReceita.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}
+                    </p>
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">
+                      Dinheiro em Caixa (Kz)
+                    </label>
+                    <Input
+                      type="number"
+                      placeholder="0,00"
+                      value={cashInHand}
+                      onChange={(e) => setCashInHand(parseFloat(e.target.value))}
+                    />
+                  </div>
+                  
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">
+                      Vendas no Cartão (Kz)
+                    </label>
+                    <Input
+                      type="number"
+                      placeholder="0,00"
+                      value={cardSales}
+                      onChange={(e) => setCardSales(parseFloat(e.target.value))}
+                    />
+                  </div>
+                  
+                  <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
+                    <div className="flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 text-yellow-600 mt-0.5" />
+                      <div className="text-xs text-yellow-800">
+                        <p className="font-medium">Conferência de valores:</p>
+                        <p>Vendas Dinheiro: {(cashInHand - cashierStatus.dinheiroInicial).toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</p>
+                        <p>Vendas Cartão: {cardSales.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</p>
+                        <p className="font-bold mt-1">Total: {(cashInHand - cashierStatus.dinheiroInicial + cardSales).toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</p>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <Button
+                    onClick={handleCloseCashier}
+                    className="w-full bg-gradient-to-r from-red-600 to-rose-600"
+                  >
+                    <CheckCircle className="w-4 h-4 mr-2" />
+                    Fechar Caixa e Imprimir Relatório
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Empty State e Listagem de Vendas (mesmo código anterior) */}
       {filteredProducts.length === 0 ? (
         <Card className="border-0 shadow-lg">
           <CardContent className="p-12">
@@ -284,7 +718,11 @@ export const Relatorios = () => {
                   ? "Nenhuma venda registrada hoje." 
                   : selectedPeriod === "week"
                   ? "Nenhuma venda registrada nos últimos 7 dias."
-                  : "Nenhuma venda registrada nos últimos 30 dias."}
+                  : selectedPeriod === "month"
+                  ? `Nenhuma venda registrada em ${months[parseInt(selectedMonth.split("-")[1]) - 1]}.`
+                  : selectedPeriod === "year"
+                  ? `Nenhuma venda registrada em ${selectedYear}.`
+                  : "Nenhuma venda registrada no período selecionado."}
               </p>
             </div>
           </CardContent>
@@ -348,7 +786,7 @@ export const Relatorios = () => {
                               </div>
                             </TableCell>
                             <TableCell>
-                              <Badge key={`category-${p.id_product}`} variant="outline" className="bg-gray-50">
+                              <Badge variant="outline" className="bg-gray-50">
                                 {p.category}
                               </Badge>
                             </TableCell>
@@ -399,7 +837,11 @@ export const Relatorios = () => {
                 <p className="text-sm text-violet-100">Total de Vendas</p>
                 <p className="text-2xl font-bold">{totalVendas}</p>
                 <p className="text-xs text-violet-200">
-                  {selectedPeriod === "today" ? "hoje" : selectedPeriod === "week" ? "nos últimos 7 dias" : "nos últimos 30 dias"}
+                  {selectedPeriod === "today" ? "hoje" : 
+                   selectedPeriod === "week" ? "nos últimos 7 dias" :
+                   selectedPeriod === "month" ? `em ${months[parseInt(selectedMonth.split("-")[1]) - 1]}` :
+                   selectedPeriod === "year" ? `em ${selectedYear}` :
+                   "no período selecionado"}
                 </p>
               </div>
               <div className="space-y-1">
