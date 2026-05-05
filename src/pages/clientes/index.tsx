@@ -96,7 +96,6 @@ interface Invoice {
   product_id?: string;
   product_name?: string;
   quantity?: number;
-
 }
 
 export const Clientes = () => {
@@ -433,7 +432,6 @@ const handlePrintInvoice = (invoice: Invoice) => {
 
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
-      {/* Header */}
       <Button
         onClick={() => setIsAddInvoiceModal(true)}
         className="bg-gradient-to-r from-black to-black hover:from-black hover:to-black text-white shadow-lg shadow-violet-200"
