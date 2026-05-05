@@ -6,7 +6,7 @@ interface IProduct {
     name_product?: string;
     category?: string;
     logo?: string | null;
-    created_at: string;
+    created_at?: string;
     updated_at: string;
     date_validate: Date;
     date_venda?: Date;
