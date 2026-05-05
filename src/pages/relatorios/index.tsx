@@ -44,6 +44,10 @@ import {
   format,
   parseISO,
   isWithinInterval,
+  startOfMonth,
+  endOfMonth,
+  startOfYear,
+  endOfYear,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -78,6 +82,18 @@ export const Relatorios = () => {
     format(new Date(), "yyyy"),
   );
 
+  function getFormattedDate(date: Date | string | undefined): string {
+    if (!date) return "";
+    const parsedDate = typeof date === "string" ? parseISO(date) : date;
+    return format(parsedDate, "dd/MM/yyyy");
+  }
+
+  function getDateTime(date: Date | string | undefined): string {
+    if (!date) return "";
+    const parsedDate = typeof date === "string" ? parseISO(date) : date;
+    return format(parsedDate, "dd/MM/yyyy HH:mm");
+  }
+
   // Estados para fechamento de caixa
   const [showCashierModal, setShowCashierModal] = useState(false);
   const [cashierStatus, setCashierStatus] = useState<CaixaStatus>(() => {
@@ -99,7 +115,7 @@ export const Relatorios = () => {
     };
   });
 
-  const [, setInitialValue] = useState<number>(0);
+  const [initialValue, setInitialValue] = useState<number>(0);
   const [cashInHand, setCashInHand] = useState<number>(0);
   const [cardSales, setCardSales] = useState<number>(0);
 
@@ -111,35 +127,51 @@ export const Relatorios = () => {
     },
   });
 
+  // Função corrigida para filtrar por período
   const filterByPeriod = (items: IProduct[]) => {
     const now = new Date();
     const today = startOfDay(now);
 
     switch (selectedPeriod) {
-      case "today":
-        return items.filter((p) => new Date(p.created_at) >= today);
-      case "week":
-        const weekAgo = subDays(now, 7);
-        return items.filter((p) => new Date(p.created_at) >= weekAgo);
-      case "month":
-        const [year, month] = selectedMonth.split("-");
-        const startMonth = new Date(parseInt(year), parseInt(month) - 1, 1);
-        const endMonth = new Date(parseInt(year), parseInt(month), 0);
+      case "today": {
         return items.filter((p) => {
-          const saleDate = new Date(p.created_at);
+          const saleDate = p.created_at ? parseISO(p.created_at) : null;
+          if (!saleDate) return false;
+          return startOfDay(saleDate) >= today;
+        });
+      }
+      case "week": {
+        const weekAgo = subDays(now, 7);
+        return items.filter((p) => {
+          const saleDate = p.created_at ? parseISO(p.created_at) : null;
+          if (!saleDate) return false;
+          return saleDate >= weekAgo;
+        });
+      }
+      case "month": {
+        const [year, month] = selectedMonth.split("-");
+        const startMonth = startOfMonth(new Date(parseInt(year), parseInt(month) - 1));
+        const endMonth = endOfMonth(new Date(parseInt(year), parseInt(month) - 1));
+        return items.filter((p) => {
+          const saleDate = p.created_at ? parseISO(p.created_at) : null;
+          if (!saleDate) return false;
           return saleDate >= startMonth && saleDate <= endMonth;
         });
-      case "year":
-        const startYear = new Date(parseInt(selectedYear), 0, 1);
-        const endYear = new Date(parseInt(selectedYear), 11, 31);
+      }
+      case "year": {
+        const startYear = startOfYear(new Date(parseInt(selectedYear), 0));
+        const endYear = endOfYear(new Date(parseInt(selectedYear), 0));
         return items.filter((p) => {
-          const saleDate = new Date(p.created_at);
+          const saleDate = p.created_at ? parseISO(p.created_at) : null;
+          if (!saleDate) return false;
           return saleDate >= startYear && saleDate <= endYear;
         });
-      case "custom":
+      }
+      case "custom": {
         if (customStartDate && customEndDate) {
           return items.filter((p) => {
-            const saleDate = new Date(p.created_at);
+            const saleDate = p.created_at ? parseISO(p.created_at) : null;
+            if (!saleDate) return false;
             return isWithinInterval(saleDate, {
               start: startOfDay(customStartDate),
               end: startOfDay(customEndDate),
@@ -147,6 +179,7 @@ export const Relatorios = () => {
           });
         }
         return items;
+      }
       default:
         return items;
     }
@@ -173,20 +206,21 @@ export const Relatorios = () => {
     setInitialValue(0);
   };
 
-  // Função para fechar caixa
-  const groupProductsByDate = (p: IProduct[]) => {
-    return p.reduce((acc: Record<string, IProduct[]>, p) => {
-      const dateKey = new Date(p.created_at)
-        .toLocaleDateString("pt-AO")
-        .slice(0, 10);
+  // Função para agrupar produtos por data
+  const groupProductsByDate = (items: IProduct[]) => {
+    return items.reduce((acc: Record<string, IProduct[]>, item) => {
+      const dateKey = item.created_at 
+        ? format(parseISO(item.created_at), "yyyy-MM-dd")
+        : "data-desconhecida";
       if (!acc[dateKey]) {
         acc[dateKey] = [];
       }
-      acc[dateKey].push(p);
+      acc[dateKey].push(item);
       return acc;
     }, {});
   };
 
+  // Função para fechar caixa
   const handleCloseCashier = () => {
     if (!cashierStatus.isOpen) {
       toast.error("O caixa não está aberto");
@@ -252,8 +286,8 @@ export const Relatorios = () => {
           
           <div class="info">
             <table>
-              <tr><td><strong>Abertura do Caixa:</strong></td><td>${status.openingDate ? format(parseISO(status.openingDate), "dd/MM/yyyy HH:mm") : "-"}</td></tr>
-              <tr><td><strong>Fechamento do Caixa:</strong></td><td>${status.closingDate ? format(parseISO(status.closingDate), "dd/MM/yyyy HH:mm") : "-"}</td></tr>
+              <tr><td><strong>Abertura do Caixa:</strong></td><td>${status.openingDate ? getDateTime(status.openingDate) : "-"}</td></tr>
+              <tr><td><strong>Fechamento do Caixa:</strong></td><td>${status.closingDate ? getDateTime(status.closingDate) : "-"}</td></tr>
               <tr><td><strong>Total de Vendas:</strong></td><td>${status.totalVendas}</td></tr>
               <tr><td><strong>Receita Total:</strong></td><td class="total">${status.totalReceita.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
             </table>
@@ -283,7 +317,7 @@ export const Relatorios = () => {
   };
 
   const handlePrintPDF = () => {
-    if (!products || products?.length === 0) {
+    if (!products || products.length === 0) {
       toast.error("Sem relatório disponível");
       return;
     }
@@ -313,7 +347,7 @@ export const Relatorios = () => {
           periodoTexto = `Ano: ${selectedYear}`;
           break;
         case "custom":
-          periodoTexto = `${customStartDate ? format(customStartDate, "dd/MM/yyyy") : ""} a ${customEndDate ? format(customEndDate, "dd/MM/yyyy") : ""}`;
+          periodoTexto = `${customStartDate ? getFormattedDate(customStartDate) : ""} a ${customEndDate ? getFormattedDate(customEndDate) : ""}`;
           break;
       }
 
@@ -348,7 +382,7 @@ export const Relatorios = () => {
         <body>
           <h2>Relatório de Vendas</h2>
           <p>Período: ${periodoTexto}</p>
-          <p>Data de emissão: ${new Date().toLocaleDateString("pt-AO")} às ${new Date().toLocaleTimeString("pt-AO")}</p>
+          <p>Data de emissão: ${format(new Date(), "dd/MM/yyyy")} às ${format(new Date(), "HH:mm:ss")}</p>
           ${content}
           <div class="total-container">
              Total: ${total.toLocaleString("pt-PT", {
@@ -375,7 +409,6 @@ export const Relatorios = () => {
     filteredProducts?.reduce((acc: number, p: ProductTotal) => {
       return acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0);
     }, 0) || 0;
-  let initialValue = totalReceita;
   const totalItens =
     filteredProducts?.reduce((acc: number, p: ProductTotal) => {
       return acc + (parseFloat(p.quantity) || 0);
@@ -469,10 +502,7 @@ export const Relatorios = () => {
                   <p className="text-xs text-green-700">
                     Aberto em:{" "}
                     {cashierStatus.openingDate
-                      ? format(
-                          parseISO(cashierStatus.openingDate),
-                          "dd/MM/yyyy HH:mm",
-                        )
+                      ? getDateTime(cashierStatus.openingDate)
                       : "-"}
                   </p>
                 </div>
@@ -550,7 +580,7 @@ export const Relatorios = () => {
           <div className="space-y-4">
             <Tabs
               value={selectedPeriod}
-              onValueChange={(v: any) => setSelectedPeriod(v)}
+              onValueChange={(v: string) => setSelectedPeriod(v as any)}
             >
               <TabsList className="grid grid-cols-5 w-full">
                 <TabsTrigger value="today" className="text-xs">
@@ -669,10 +699,7 @@ export const Relatorios = () => {
                     type="number"
                     placeholder="0,00"
                     value={initialValue}
-                    disabled={true}
-                    onChange={(e) =>
-                      setInitialValue(parseFloat(e.target.value))
-                    }
+                    onChange={(e) => setInitialValue(parseFloat(e.target.value))}
                     className="mb-4"
                   />
                   <Button
@@ -710,9 +737,7 @@ export const Relatorios = () => {
                       type="number"
                       placeholder="0,00"
                       value={cashInHand}
-                      onChange={(e) =>
-                        setCashInHand(parseFloat(e.target.value))
-                      }
+                      onChange={(e) => setCashInHand(parseFloat(e.target.value))}
                     />
                   </div>
 
@@ -778,7 +803,7 @@ export const Relatorios = () => {
         </div>
       )}
 
-      {/* Empty State e Listagem de Vendas (mesmo código anterior) */}
+      {/* Empty State e Listagem de Vendas */}
       {filteredProducts.length === 0 ? (
         <Card className="border-0 shadow-lg">
           <CardContent className="p-12">
@@ -812,7 +837,7 @@ export const Relatorios = () => {
               );
             }, 0);
 
-            const isToday = date === new Date().toLocaleDateString("pt-AO");
+            const isToday = date === format(new Date(), "yyyy-MM-dd");
 
             return (
               <Card
@@ -824,7 +849,7 @@ export const Relatorios = () => {
                     <div className="flex items-center gap-2">
                       <Calendar className="w-5 h-5 text-violet-600" />
                       <CardTitle className="text-lg">
-                        {isToday ? "Hoje" : date}
+                        {isToday ? "Hoje" : getFormattedDate(parseISO(date))}
                       </CardTitle>
                       {isToday && (
                         <Badge className="bg-violet-100 text-violet-700 border-0">
@@ -907,25 +932,13 @@ export const Relatorios = () => {
                             <TableCell>
                               <div className="flex items-center gap-1 text-sm text-gray-600">
                                 <Calendar className="w-3 h-3" />
-                                {new Date(p.date_validate).toLocaleDateString(
-                                  "pt-PT",
-                                )}
+                                {p.date_validate ? getFormattedDate(p.date_validate) : "-"}
                               </div>
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center gap-1 text-sm text-gray-600">
                                 <Clock className="w-3 h-3" />
-                                {new Date(p.updated_at).toLocaleDateString(
-                                  "pt-PT",
-                                )}{" "}
-                                às{" "}
-                                {new Date(p.updated_at).toLocaleTimeString(
-                                  "pt-AO",
-                                  {
-                                    hour: "2-digit",
-                                    minute: "2-digit",
-                                  },
-                                )}
+                                {p.created_at ? getDateTime(p.created_at) : "-"}
                               </div>
                             </TableCell>
                           </TableRow>

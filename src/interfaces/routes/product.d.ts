@@ -7,8 +7,8 @@ interface IProduct {
     category?: string;
     logo?: string | null;
     created_at?: string;
-    updated_at: string;
-    date_validate: Date;
+    updated_at?: string;
+    date_validate?: Date;
     date_venda?: Date;
     price: string;
     quantity: string;
@@ -26,10 +26,10 @@ interface Product {
     user_id: string;
     price: string;
     quantity: string;
-    date_validate: Date;
+    date_validate?: Date;
     estado: "NAO_VENDIDO" | "VENDIDO" | "EXPIRADO" | "VENDENDO";
-    created_at: string;
-    updated_at: string;
+    created_at?: string;
+    updated_at?: string;
     logo?: string | null;
     vendas?: {
         id_venda: string;

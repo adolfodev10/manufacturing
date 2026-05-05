@@ -12,13 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableBody,
   TableCell,
@@ -72,6 +65,44 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import { format, parseISO, isValid, differenceInDays, isBefore, startOfDay } from "date-fns";
+import { ptBR } from "date-fns/locale";
+
+// Funções auxiliares de data
+function parseDate(date: string | Date | undefined): Date | null {
+  if (!date) return null;
+  if (date instanceof Date) return date;
+  try {
+    const parsed = parseISO(date);
+    return isValid(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function formatDateBR(date: string | Date | undefined): string {
+  const parsed = parseDate(date);
+  if (!parsed) return "-";
+  return format(parsed, "dd/MM/yyyy", { locale: ptBR });
+}
+
+function formatDateTimeBR(date: string | Date | undefined): string {
+  const parsed = parseDate(date);
+  if (!parsed) return "-";
+  return format(parsed, "dd/MM/yyyy HH:mm", { locale: ptBR });
+}
+
+function isDateExpired(date: string | Date | undefined): boolean {
+  const parsed = parseDate(date);
+  if (!parsed) return true;
+  return isBefore(parsed, startOfDay(new Date()));
+}
+
+function daysUntilExpiry(date: string | Date | undefined): number {
+  const parsed = parseDate(date);
+  if (!parsed) return 0;
+  return differenceInDays(parsed, new Date());
+}
 
 // Componente de Detalhes do Produto
 const DetalhesProdutoModal = ({
@@ -95,18 +126,14 @@ const DetalhesProdutoModal = ({
     });
   };
 
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString("pt-PT", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
+  const formatDate = (date: string | Date | undefined) => {
+    return formatDateBR(date);
   };
 
   const getStatusInfo = () => {
     const today = new Date();
-    const validateDate = new Date(produto.date_validate);
-    const isExpired = validateDate < today;
+    const validateDate = parseDate(produto.date_validate);
+    const isExpired = validateDate ? isBefore(validateDate, today) : true;
     const quantity = parseInt(produto.quantity);
 
     if (isExpired) {
@@ -143,10 +170,7 @@ const DetalhesProdutoModal = ({
 
   const status = getStatusInfo();
   const totalValue = parseFloat(produto.price) * parseInt(produto.quantity);
-  const daysUntilExpiry = Math.ceil(
-    (new Date(produto.date_validate).getTime() - new Date().getTime()) /
-      (1000 * 3600 * 24),
-  );
+  const daysLeft = daysUntilExpiry(produto.date_validate);
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -163,9 +187,7 @@ const DetalhesProdutoModal = ({
 
         <div className="space-y-5 py-4">
           {/* Status Banner */}
-          <div
-            className={`${status.bg} rounded-lg p-4 flex items-center gap-3`}
-          >
+          <div className={`${status.bg} rounded-lg p-4 flex items-center gap-3`}>
             <div className={`${status.color}`}>{status.icon}</div>
             <div>
               <p className={`text-sm font-semibold ${status.color}`}>
@@ -251,16 +273,16 @@ const DetalhesProdutoModal = ({
               <div className="flex-1">
                 <p className="text-xs text-gray-500">Data de Validade</p>
                 <p className="font-medium text-gray-900">
-                  {formatDate(new Date(produto.date_validate).toDateString())}
+                  {formatDate(produto.date_validate)}
                 </p>
-                {daysUntilExpiry > 0 && daysUntilExpiry <= 30 && (
+                {daysLeft > 0 && daysLeft <= 30 && (
                   <p className="text-xs text-yellow-600 mt-1">
-                    ⚠️ Atenção: Faltam {daysUntilExpiry} dias para expirar
+                    ⚠️ Atenção: Faltam {daysLeft} dias para expirar
                   </p>
                 )}
-                {daysUntilExpiry <= 0 && (
+                {daysLeft <= 0 && daysLeft > -365 && (
                   <p className="text-xs text-red-600 mt-1">
-                    ⚠️ Produto expirado há {Math.abs(daysUntilExpiry)} dias
+                    ⚠️ Produto expirado há {Math.abs(daysLeft)} dias
                   </p>
                 )}
               </div>
@@ -330,18 +352,8 @@ const VisualizarProdutosModal = ({
     });
   };
 
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString("pt-PT", {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    });
-  };
-
-  const getStatusBadge = (quantity: number, dateValidate: string) => {
-    const today = new Date();
-    const validateDate = new Date(dateValidate);
-    const isExpired = validateDate < today;
+  const getStatusBadge = (quantity: number, dateValidate: string | Date | undefined) => {
+    const isExpired = isDateExpired(dateValidate);
 
     if (isExpired) {
       return { text: "Expirado", color: "text-red-600", bg: "bg-red-50" };
@@ -495,13 +507,15 @@ const VisualizarProdutosModal = ({
               <div class="info-card"><h4>Valor Total do Estoque</h4><p>${totalValue.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}</p></div>
             </div>
             <table>
-              <thead><tr><th>#</th><th>Nome do Produto</th><th>Categoria</th><th class="text-right">Preço Unit.</th><th class="text-right">Quantidade</th><th class="text-right">Valor Total</th><th>Validade</th><th>Status</th></tr></thead>
+              <thead>
+                <tr><th>#</th><th>Nome do Produto</th><th>Categoria</th><th class="text-right">Preço Unit.</th><th class="text-right">Quantidade</th><th class="text-right">Valor Total</th><th>Validade</th><th>Status</th></tr>
+              </thead>
               <tbody>
                 ${produtos
                   .map((p, index) => {
                     const status = getStatusBadge(
                       parseInt(p.quantity),
-                      new Date(p.date_validate).toDateString(),
+                      p.date_validate,
                     );
                     const totalProduto =
                       parseFloat(p.price) * parseInt(p.quantity);
@@ -513,8 +527,12 @@ const VisualizarProdutosModal = ({
                       <td class="text-right">${formatCurrency(p.price)}</td>
                       <td class="text-right">${p.quantity}</td>
                       <td class="text-right">${formatCurrency(totalProduto)}</td>
-                      <td class="text-center">${formatDate(new Date(p.date_validate).toDateString())}</td>
-                      <td class="text-center"><span class="status-badge" style="background: ${status.bg === "bg-red-50" ? "#fee2e2" : status.bg === "bg-orange-50" ? "#ffedd5" : status.bg === "bg-yellow-50" ? "#fef9c3" : "#dcfce7"}; color: ${status.color === "text-red-600" ? "#dc2626" : status.color === "text-orange-600" ? "#ea580c" : status.color === "text-yellow-600" ? "#ca8a04" : "#16a34a"}">${status.text}</span></td>
+                      <td class="text-center">${formatDateBR(p.date_validate)}</td>
+                      <td class="text-center"><span class="status-badge" style="background: ${
+                        status.bg === "bg-red-50" ? "#fee2e2" : status.bg === "bg-orange-50" ? "#ffedd5" : status.bg === "bg-yellow-50" ? "#fef9c3" : "#dcfce7"
+                      }; color: ${
+                        status.color === "text-red-600" ? "#dc2626" : status.color === "text-orange-600" ? "#ea580c" : status.color === "text-yellow-600" ? "#ca8a04" : "#16a34a"
+                      }">${status.text}</span></td>
                     </tr>
                   `;
                   })
@@ -522,7 +540,7 @@ const VisualizarProdutosModal = ({
               </tbody>
             </table>
             <div class="footer">
-              <p>Documento gerado em ${new Date().toLocaleDateString("pt-PT")} às ${new Date().toLocaleTimeString("pt-PT")}</p>
+              <p>Documento gerado em ${formatDateTimeBR(new Date())}</p>
               <p>Este documento é válido para consulta de estoque e gestão de produtos</p>
               <p>Sistema de Gestão EKO - Todos os direitos reservados</p>
             </div>
@@ -534,7 +552,7 @@ const VisualizarProdutosModal = ({
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto p-0">
+      <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto p-0 bg-white">
         <div className="sticky top-0 z-10 bg-white border-b px-6 py-4 flex justify-between items-center">
           <DialogHeader className="p-0">
             <DialogTitle className="flex items-center gap-2 text-xl">
@@ -654,7 +672,7 @@ const VisualizarProdutosModal = ({
                 {produtos.map((p, index) => {
                   const status = getStatusBadge(
                     parseInt(p.quantity),
-                    new Date(p.date_validate).toDateString(),
+                    p.date_validate,
                   );
                   const totalProduto =
                     parseFloat(p.price) * parseInt(p.quantity);
@@ -681,7 +699,7 @@ const VisualizarProdutosModal = ({
                         {formatCurrency(totalProduto)}
                       </TableCell>
                       <TableCell className="text-xs text-center">
-                        {formatDate(new Date(p.date_validate).toDateString())}
+                        {formatDateBR(p.date_validate)}
                       </TableCell>
                       <TableCell>
                         <Badge
@@ -698,13 +716,9 @@ const VisualizarProdutosModal = ({
           </div>
 
           <div className="border-t pt-4 mt-6 text-center text-xs text-gray-500">
-            <p>
-              Documento gerado em {new Date().toLocaleDateString("pt-PT")} às{" "}
-              {new Date().toLocaleTimeString("pt-PT")}
-            </p>
+            <p>Documento gerado em {formatDateTimeBR(new Date())}</p>
             <p className="mt-2">
-              Este documento é válido para consulta de estoque e gestão de
-              produtos
+              Este documento é válido para consulta de estoque e gestão de produtos
             </p>
             <p className="mt-1">
               Sistema de Gestão EKO - Todos os direitos reservados
@@ -722,11 +736,9 @@ export const Produtos = () => {
   const itemsPerPage = 5;
   const [isModalProductOpen, setIsModalProductOpen] = useState(false);
   const [, setProductToEdit] = useState<Product | null>(null);
-  const [isProductModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
-  const [products] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const { user } = useAuthStore();
@@ -736,12 +748,13 @@ export const Produtos = () => {
     handleSubmit,
     formState: { errors },
     setValue,
+    reset,
   } = useForm<CreateProductFormValues>({
     resolver: zodResolver(schema),
   });
 
   const { data: getAllProducts, isLoading } = useQuery({
-    queryKey: ["getAllPoducts"],
+    queryKey: ["getAllProducts"],
     queryFn: async () => {
       const response = await productRoutes.getAll();
       return response;
@@ -779,7 +792,7 @@ export const Produtos = () => {
     setValue(
       "date_validate",
       p.date_validate
-        ? new Date(p.date_validate).toISOString().split("T")[0]
+        ? format(parseDate(p.date_validate) || new Date(), "yyyy-MM-dd")
         : "",
     );
     setIsEditModalOpen(true);
@@ -788,12 +801,51 @@ export const Produtos = () => {
   const handleSaveEdit = useMutation({
     mutationFn: async (p: Product) => {
       const { id_product, ...data } = p;
-      return await productRoutes.updateProduct(id_product, data);
+
+      let dateValidate: Date;
+      if(data.date_validate){
+        const parsedDate = parseDate(data.date_validate);
+        if(parsedDate && isValid(parsedDate)){
+          dateValidate = parsedDate;
+        }
+        else {
+          dateValidate = new Date();
+        }
+      }
+      else {
+        dateValidate = new Date();
+        dateValidate.setFullYear(dateValidate.getFullYear() + 1);
+      }
+
+      let createdAt: string;
+
+      if(data.created_at){
+        createdAt = data.created_at;
+      }
+      else {
+        createdAt = new Date().toISOString();
+      }
+
+      const updateData = {
+        name_product: data.name_product,
+        category: data.category,
+        price: data.price,
+        quantity: data.quantity,
+        date_validate: dateValidate,
+        estado: data.estado,
+        user_id: data.user_id || "",
+        created_at: createdAt,
+        updated_at: new Date().toISOString(),
+        logo: data.logo || null,
+      };
+
+      return await productRoutes.updateProduct(id_product, updateData);
     },
     onSuccess: async () => {
       toast.success("Produto editado com sucesso!");
-      await queryClient.invalidateQueries();
+      await queryClient.invalidateQueries({ queryKey: ["getAllProducts"] });
       setIsEditModalOpen(false);
+      reset();
     },
     onError: () => {
       toast.error("Erro ao editar produto!");
@@ -801,9 +853,9 @@ export const Produtos = () => {
   });
 
   const onSubmit = async (data: CreateProductFormValues) => {
-    const validateDate = new Date(data.date_validate);
+    const validateDate = parseDate(data.date_validate);
     const today = new Date();
-    const isExpired = validateDate < today;
+    const isExpired = validateDate ? isBefore(validateDate, today) : false;
 
     handleSaveEdit.mutate({
       id_product: data.id_product!,
@@ -814,7 +866,7 @@ export const Produtos = () => {
       created_at: new Date().toISOString(),
       estado: isExpired ? "EXPIRADO" : "NAO_VENDIDO",
       updated_at: new Date().toISOString(),
-      date_validate: data.date_validate,
+      date_validate: data.date_validate || "",
       logo: null,
       user_id: "",
     });
@@ -832,9 +884,8 @@ export const Produtos = () => {
       return acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0);
     }, 0) || 0;
   const expiredProducts =
-    getAllProducts?.filter(
-      (p: Product) => new Date(p.date_validate) < new Date(),
-    ).length || 0;
+    getAllProducts?.filter((p: Product) => isDateExpired(p.date_validate))
+      .length || 0;
   const lowStockProducts =
     getAllProducts?.filter((p: Product) => parseInt(p.quantity) < 10).length ||
     0;
@@ -859,7 +910,7 @@ export const Produtos = () => {
             Gerencie o estoque e produtos do sistema
           </p>
         </div>
-        {role === "ADMINISTRADOR" && (
+        {role === "ADMIN" && (
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -986,7 +1037,7 @@ export const Produtos = () => {
                 <TableHead className="text-xs font-semibold text-gray-600">
                   Criação
                 </TableHead>
-                {role === "ADMINISTRADOR" && (
+                {role === "ADMIN" && (
                   <TableHead className="text-xs font-semibold text-gray-600 text-right">
                     Ações
                   </TableHead>
@@ -997,7 +1048,7 @@ export const Produtos = () => {
               {!filteredProducts || filteredProducts.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={role === "ADMINISTRADOR" ? 8 : 7}
+                    colSpan={role === "ADMIN" ? 8 : 7}
                     className="text-center py-12"
                   >
                     <div className="flex flex-col items-center text-gray-500">
@@ -1040,18 +1091,16 @@ export const Produtos = () => {
                       <TableCell>
                         <div className="flex items-center gap-1 text-sm text-gray-600">
                           <Calendar className="w-3 h-3" />
-                          {new Date(p.date_validate).toLocaleDateString(
-                            "pt-PT",
-                          )}
+                          {formatDateBR(p.date_validate)}
                         </div>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1 text-sm text-gray-500">
                           <Clock className="w-3 h-3" />
-                          {new Date(p.created_at).toLocaleDateString("pt-PT")}
+                          {formatDateBR(p.created_at)}
                         </div>
                       </TableCell>
-                      {role === "ADMINISTRADOR" && (
+                      {role === "ADMIN" && (
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
                             <Button
@@ -1123,41 +1172,6 @@ export const Produtos = () => {
         }}
         produto={selectedProduct}
       />
-
-      {/* Modal de Selecionar Produto (não usado) */}
-      {isProductModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="w-full max-w-md">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Package className="w-5 h-5 text-violet-600" />
-                Selecionar Produto
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Label>Escolha um produto</Label>
-              <Select>
-                <SelectTrigger className="mt-1">
-                  <SelectValue placeholder="Selecione um produto" />
-                </SelectTrigger>
-                <SelectContent>
-                  {products.map((p) => (
-                    <SelectItem key={p.id_product} value={p.id_product}>
-                      {p.name_product}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </CardContent>
-            <CardFooter className="flex justify-end gap-2">
-              <Button variant="outline">Cancelar</Button>
-              <Button className="bg-gradient-to-r from-violet-600 to-purple-600">
-                Selecionar
-              </Button>
-            </CardFooter>
-          </Card>
-        </div>
-      )}
 
       {/* Modal de Editar Produto */}
       {isEditModalOpen && (
