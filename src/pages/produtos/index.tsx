@@ -65,7 +65,14 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
-import { format, parseISO, isValid, differenceInDays, isBefore, startOfDay } from "date-fns";
+import {
+  format,
+  parseISO,
+  isValid,
+  differenceInDays,
+  isBefore,
+  startOfDay,
+} from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 // Funções auxiliares de data
@@ -187,7 +194,9 @@ const DetalhesProdutoModal = ({
 
         <div className="space-y-5 py-4">
           {/* Status Banner */}
-          <div className={`${status.bg} rounded-lg p-4 flex items-center gap-3`}>
+          <div
+            className={`${status.bg} rounded-lg p-4 flex items-center gap-3`}
+          >
             <div className={`${status.color}`}>{status.icon}</div>
             <div>
               <p className={`text-sm font-semibold ${status.color}`}>
@@ -352,7 +361,10 @@ const VisualizarProdutosModal = ({
     });
   };
 
-  const getStatusBadge = (quantity: number, dateValidate: string | Date | undefined) => {
+  const getStatusBadge = (
+    quantity: number,
+    dateValidate: string | Date | undefined,
+  ) => {
     const isExpired = isDateExpired(dateValidate);
 
     if (isExpired) {
@@ -529,9 +541,21 @@ const VisualizarProdutosModal = ({
                       <td class="text-right">${formatCurrency(totalProduto)}</td>
                       <td class="text-center">${formatDateBR(p.date_validate)}</td>
                       <td class="text-center"><span class="status-badge" style="background: ${
-                        status.bg === "bg-red-50" ? "#fee2e2" : status.bg === "bg-orange-50" ? "#ffedd5" : status.bg === "bg-yellow-50" ? "#fef9c3" : "#dcfce7"
+                        status.bg === "bg-red-50"
+                          ? "#fee2e2"
+                          : status.bg === "bg-orange-50"
+                            ? "#ffedd5"
+                            : status.bg === "bg-yellow-50"
+                              ? "#fef9c3"
+                              : "#dcfce7"
                       }; color: ${
-                        status.color === "text-red-600" ? "#dc2626" : status.color === "text-orange-600" ? "#ea580c" : status.color === "text-yellow-600" ? "#ca8a04" : "#16a34a"
+                        status.color === "text-red-600"
+                          ? "#dc2626"
+                          : status.color === "text-orange-600"
+                            ? "#ea580c"
+                            : status.color === "text-yellow-600"
+                              ? "#ca8a04"
+                              : "#16a34a"
                       }">${status.text}</span></td>
                     </tr>
                   `;
@@ -718,7 +742,8 @@ const VisualizarProdutosModal = ({
           <div className="border-t pt-4 mt-6 text-center text-xs text-gray-500">
             <p>Documento gerado em {formatDateTimeBR(new Date())}</p>
             <p className="mt-2">
-              Este documento é válido para consulta de estoque e gestão de produtos
+              Este documento é válido para consulta de estoque e gestão de
+              produtos
             </p>
             <p className="mt-1">
               Sistema de Gestão EKO - Todos os direitos reservados
@@ -803,26 +828,23 @@ export const Produtos = () => {
       const { id_product, ...data } = p;
 
       let dateValidate: Date;
-      if(data.date_validate){
+      if (data.date_validate) {
         const parsedDate = parseDate(data.date_validate);
-        if(parsedDate && isValid(parsedDate)){
+        if (parsedDate && isValid(parsedDate)) {
           dateValidate = parsedDate;
-        }
-        else {
+        } else {
           dateValidate = new Date();
         }
-      }
-      else {
+      } else {
         dateValidate = new Date();
         dateValidate.setFullYear(dateValidate.getFullYear() + 1);
       }
 
       let createdAt: string;
 
-      if(data.created_at){
+      if (data.created_at) {
         createdAt = data.created_at;
-      }
-      else {
+      } else {
         createdAt = new Date().toISOString();
       }
 
