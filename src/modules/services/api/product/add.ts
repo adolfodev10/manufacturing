@@ -1,3 +1,4 @@
+import type { IProduct } from "@/interfaces/routes/product";
 import { api } from "../axios";
 
 class AddProductRoutes {
