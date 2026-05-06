@@ -96,6 +96,20 @@ interface Invoice {
   product_id?: string;
   product_name?: string;
   quantity?: number;
+  products?: {
+    id_product: string;
+    name_product: string;
+    logo: null;
+    created_at: string;
+    updated_at: string;
+    date_validate: string;
+    price: string;
+    quantity: string;
+    methodPayment: "CACHE" | "TPA" | "MULTICAIXA_EXPRESS";
+    totalLucro: null;
+    estado: "NAO_VENDIDO" | "VENDIDO";
+    category: string;
+  };
 }
 
 export const Clientes = () => {
@@ -105,6 +119,7 @@ export const Clientes = () => {
   const [isModalInvoiceOpen, setIsModalInvoiceOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [clientInvoices, setClientInvoices] = useState<Invoice[]>([]);
+
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -122,7 +137,6 @@ export const Clientes = () => {
     setValue,
   } = useForm<ClientForm>();
 
-  // Form específico para dívidas
   const {
     register: registerInvoice,
     handleSubmit: handleSubmitInvoice,
@@ -142,6 +156,15 @@ export const Clientes = () => {
     queryFn: async () => {
       const response = await clientRoutes.getAll();
       return response;
+    },
+    refetchInterval: 3000,
+  });
+
+  const { data: localInvoices = [] } = useQuery({
+    queryKey: ["localInvoices"],
+    queryFn: async () => {
+      const response = await invoiceRoutes.getAll();
+      return response.invoices;
     },
     refetchInterval: 3000,
   });
@@ -183,7 +206,6 @@ export const Clientes = () => {
       const errorMessage =
         error?.response?.data?.error || "Erro ao cadastrar dívida";
       toast.error(errorMessage);
-      console.error("Erro detalhado: ", error?.response?.data || error);
     },
   });
 
@@ -206,7 +228,6 @@ export const Clientes = () => {
       const errorMessage =
         error?.response?.data?.error || "Erro ao cadastrar cliente";
       toast.error(errorMessage);
-      console.error("Erro detalhado: ", error?.response?.data || error);
     },
   });
 
@@ -231,7 +252,6 @@ export const Clientes = () => {
       const errorMessage =
         error?.response?.data?.error || "Erro ao atualizar cliente";
       toast.error(errorMessage);
-      console.error("Erro detalhado: ", error?.response?.data || error);
     },
   });
 
@@ -272,7 +292,6 @@ export const Clientes = () => {
     } catch (error: any) {
       const errorMessage =
         error?.response?.data?.error || "Erro ao eliminar dívida";
-      console.error("Erro detalhado: ", error?.response?.data || error);
       toast.error(errorMessage);
     }
   };
@@ -298,7 +317,6 @@ export const Clientes = () => {
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
       queryClient.invalidateQueries({ queryKey: ["localClients"] });
     } catch (error) {
-      console.error("Erro ao atualizar estado da dívida:", error);
       toast.error("Erro ao atualizar estado da dívida");
     }
   };
@@ -311,17 +329,14 @@ export const Clientes = () => {
     setIsEditModalOpen(true);
   };
 
+  const handleViewInvoiceDetails = (invoice: Invoice) => {
+    setSelectedInvoice(invoice);
+  };
 
-  // Função para ver detalhes da dívida
-const handleViewInvoiceDetails = (invoice: Invoice) => {
-  setSelectedInvoice(invoice);
-};
-
-// Função para imprimir comprovante
-const handlePrintInvoice = (invoice: Invoice) => {
-  const printWindow = window.open("", "_blank");
-  if (printWindow) {
-    printWindow.document.write(`
+  const handlePrintInvoice = (invoice: Invoice) => {
+    const printWindow = window.open("", "_blank");
+    if (printWindow) {
+      printWindow.document.write(`
       <html>
         <head>
           <title>Comprovante - ${invoice.id_invoice}</title>
@@ -345,10 +360,13 @@ const handlePrintInvoice = (invoice: Invoice) => {
               <tr><td><strong>Cliente:</strong></td><td>${selectedClient?.name}</td></tr>
               <tr><td><strong>Produto:</strong></td><td>${invoice.product_name || "N/A"}</td></tr>
               <tr><td><strong>Quantidade:</strong></td><td>${invoice.quantity || 1}</td></tr>
-              <tr><td><strong>Valor:</strong></td><td>${new Intl.NumberFormat("pt-AO", {
-                style: "currency",
-                currency: "AOA",
-              }).format(Number(invoice.price) || 0)}</td></tr>
+              <tr><td><strong>Valor:</strong></td><td>${new Intl.NumberFormat(
+                "pt-AO",
+                {
+                  style: "currency",
+                  currency: "AOA",
+                },
+              ).format(Number(invoice.price) || 0)}</td></tr>
               <tr><td><strong>Data:</strong></td><td>${new Date(invoice.date).toLocaleString("pt-PT")}</td></tr>
               <tr><td><strong>Status:</strong></td><td>${invoice.approval}</td></tr>
             </table>
@@ -360,10 +378,10 @@ const handlePrintInvoice = (invoice: Invoice) => {
         </body>
       </html>
     `);
-    printWindow.print();
-    printWindow.close();
-  }
-};
+      printWindow.print();
+      printWindow.close();
+    }
+  };
   const loadClientInvoices = async (clientId: string) => {
     setIsLoadingInvoices(true);
     try {
@@ -807,11 +825,17 @@ const handlePrintInvoice = (invoice: Invoice) => {
                                 <div className="flex flex-col">
                                   <span>{product.name_product}</span>
                                   <span className="text-xs text-gray-500">
-                                    Preço: Kz {(product.price || product.preco || 0).toLocaleString()}</span>
-                                </div>
-                                  <span className="ml-auto text-xs text-gray-500">
-                                    {product.category || "Sem categoria"}
+                                    Preço: Kz{" "}
+                                    {(
+                                      product.price ||
+                                      product.preco ||
+                                      0
+                                    ).toLocaleString()}
                                   </span>
+                                </div>
+                                <span className="ml-auto text-xs text-gray-500">
+                                  {product.category || "Sem categoria"}
+                                </span>
                               </CommandItem>
                             ))}
                           </CommandGroup>
@@ -838,7 +862,7 @@ const handlePrintInvoice = (invoice: Invoice) => {
                     placeholder="Digite o preço"
                     className="focus-visible:ring-black"
                     value={watchInvoice("price") || ""}
-                    onChange={(e)=> {
+                    onChange={(e) => {
                       const value = parseFloat(e.target.value);
                       setValueInvoice("price", isNaN(value) ? 0 : value);
                     }}
@@ -879,361 +903,399 @@ const handlePrintInvoice = (invoice: Invoice) => {
       )}
 
       {isModalInvoiceOpen && selectedClient && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-    <Card className="w-full max-w-4xl max-h-[90vh] overflow-y-auto">
-      <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white sticky top-0 z-10">
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <Receipt className="w-5 h-5" />
-            Dívidas de {selectedClient.name}
-          </CardTitle>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setIsModalInvoiceOpen(false)}
-            className="text-white hover:bg-white/20"
-          >
-            <X className="w-4 h-4" />
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="p-6">
-        {/* Informações do Cliente */}
-        <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-          <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
-            <User className="w-4 h-4 text-violet-600" />
-            Informações do Cliente
-          </h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div>
-              <p className="text-xs text-gray-500">Nome</p>
-              <p className="text-sm font-medium">{selectedClient.name}</p>
-            </div>
-            <div>
-              <p className="text-xs text-gray-500">NIF</p>
-              <p className="text-sm">{selectedClient.nif || "Não informado"}</p>
-            </div>
-            <div>
-              <p className="text-xs text-gray-500">Telefone</p>
-              <p className="text-sm">{selectedClient.telefone || "Não informado"}</p>
-            </div>
-            <div>
-              <p className="text-xs text-gray-500">Total em Dívida</p>
-              <p className="text-sm font-bold text-red-600">
-                {new Intl.NumberFormat("pt-AO", {
-                  style: "currency",
-                  currency: "AOA",
-                }).format(
-                  clientInvoices
-                    .filter((inv) => inv.approval !== "PAGAS")
-                    .reduce((sum, inv) => sum + (Number(inv.price) || 0), 0)
-                )}
-              </p>
-            </div>
-          </div>
-        </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <Card className="w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white sticky top-0 z-10">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <Receipt className="w-5 h-5" />
+                  Dívidas de {selectedClient.name}
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsModalInvoiceOpen(false)}
+                  className="text-white hover:bg-white/20"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6">
+              {/* Informações do Cliente */}
+              <div className="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <h3 className="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-2">
+                  <User className="w-4 h-4 text-violet-600" />
+                  Informações do Cliente
+                </h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div>
+                    <p className="text-xs text-gray-500">Nome</p>
+                    <p className="text-sm font-medium">{selectedClient.name}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">NIF</p>
+                    <p className="text-sm">
+                      {selectedClient.nif || "Não informado"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Telefone</p>
+                    <p className="text-sm">
+                      {selectedClient.telefone || "Não informado"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs text-gray-500">Total em Dívida</p>
+                    <p className="text-sm font-bold text-red-600">
+                      {new Intl.NumberFormat("pt-AO", {
+                        style: "currency",
+                        currency: "AOA",
+                      }).format(
+                        clientInvoices
+                          .filter((inv) => inv.approval !== "PAGAS")
+                          .reduce(
+                            (sum, inv) => sum + (Number(inv.price) || 0),
+                            0,
+                          ),
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </div>
 
-        {isLoadingInvoices ? (
-          <div className="flex items-center justify-center py-8">
-            <LoaderCircle className="h-8 w-8 animate-spin text-violet-600" />
-          </div>
-        ) : clientInvoices.length === 0 ? (
-          <div className="text-center py-8">
-            <div className="inline-flex p-4 bg-gray-100 rounded-full mb-4">
-              <Receipt className="w-12 h-12 text-gray-400" />
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">
-              Nenhuma dívida encontrada
-            </h3>
-            <p className="text-sm text-gray-500">
-              Este cliente não possui dívidas registradas
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {/* Resumo das dívidas */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-              <div className="bg-red-50 rounded-lg p-3 border border-red-200">
-                <p className="text-xs text-red-600">Total em Débito</p>
-                <p className="text-lg font-bold text-red-700">
-                  {new Intl.NumberFormat("pt-AO", {
-                    style: "currency",
-                    currency: "AOA",
-                  }).format(
-                    clientInvoices
-                      .filter((inv) => inv.approval !== "PAGAS")
-                      .reduce((sum, inv) => sum + (Number(inv.price) || 0), 0)
-                  )}
-                </p>
-              </div>
-              <div className="bg-green-50 rounded-lg p-3 border border-green-200">
-                <p className="text-xs text-green-600">Total Pago</p>
-                <p className="text-lg font-bold text-green-700">
-                  {new Intl.NumberFormat("pt-AO", {
-                    style: "currency",
-                    currency: "AOA",
-                  }).format(
-                    clientInvoices
-                      .filter((inv) => inv.approval === "PAGAS")
-                      .reduce((sum, inv) => sum + (Number(inv.price) || 0), 0)
-                  )}
-                </p>
-              </div>
-              <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
-                <p className="text-xs text-blue-600">Total Geral</p>
-                <p className="text-lg font-bold text-blue-700">
-                  {new Intl.NumberFormat("pt-AO", {
-                    style: "currency",
-                    currency: "AOA",
-                  }).format(
-                    clientInvoices.reduce(
-                      (sum, inv) => sum + (Number(inv.price) || 0),
-                      0
-                    )
-                  )}
-                </p>
-              </div>
-              <div className="bg-purple-50 rounded-lg p-3 border border-purple-200">
-                <p className="text-xs text-purple-600">Quantidade</p>
-                <p className="text-lg font-bold text-purple-700">
-                  {clientInvoices.length} dívida(s)
-                </p>
-              </div>
-            </div>
-
-            {/* Lista de Dívidas */}
-            {clientInvoices.map((invoice: Invoice) => (
-              <Card
-                key={invoice.id_invoice}
-                className={`border-l-4 ${
-                  invoice.approval === "PAGAS"
-                    ? "border-l-green-500"
-                    : "border-l-red-500"
-                } border border-gray-200 hover:shadow-md transition-shadow`}
-              >
-                <CardContent className="p-4">
-                  {/* Cabeçalho da Dívida */}
-                  <div className="flex items-center justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`p-2 rounded-lg ${
-                          invoice.approval === "PAGAS"
-                            ? "bg-green-100"
-                            : "bg-red-100"
-                        }`}
-                      >
-                        {invoice.approval === "PAGAS" ? (
-                          <CheckCircle className="w-5 h-5 text-green-600" />
-                        ) : (
-                          <AlertCircle className="w-5 h-5 text-red-600" />
+              {isLoadingInvoices ? (
+                <div className="flex items-center justify-center py-8">
+                  <LoaderCircle className="h-8 w-8 animate-spin text-violet-600" />
+                </div>
+              ) : clientInvoices.length === 0 ? (
+                <div className="text-center py-8">
+                  <div className="inline-flex p-4 bg-gray-100 rounded-full mb-4">
+                    <Receipt className="w-12 h-12 text-gray-400" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                    Nenhuma dívida encontrada
+                  </h3>
+                  <p className="text-sm text-gray-500">
+                    Este cliente não possui dívidas registradas
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Resumo das dívidas */}
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div className="bg-red-50 rounded-lg p-3 border border-red-200">
+                      <p className="text-xs text-red-600">Total em Débito</p>
+                      <p className="text-lg font-bold text-red-700">
+                        {new Intl.NumberFormat("pt-AO", {
+                          style: "currency",
+                          currency: "AOA",
+                        }).format(
+                          clientInvoices
+                            .filter((inv) => inv.approval !== "PAGAS")
+                            .reduce(
+                              (sum, inv) => sum + (Number(inv.price) || 0),
+                              0,
+                            ),
                         )}
-                      </div>
-                      <div>
-                        <p className="font-semibold text-gray-900">
-                          {new Intl.NumberFormat("pt-AO", {
-                            style: "currency",
-                            currency: "AOA",
-                          }).format(Number(invoice.price) || 0)}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          ID: {invoice.id_invoice.slice(0, 8)}...
-                        </p>
-                      </div>
+                      </p>
                     </div>
-                    {getStatusBadge(invoice.approval)}
-                  </div>
-
-                  {/* Detalhes da Dívida */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-sm">
-                        <Calendar className="w-4 h-4 text-gray-400" />
-                        <span className="text-gray-600">Data da Compra:</span>
-                        <span className="font-medium">
-                          {new Date(invoice.date).toLocaleDateString("pt-PT")}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <Clock className="w-4 h-4 text-gray-400" />
-                        <span className="text-gray-600">Hora:</span>
-                        <span className="font-medium">
-                          {new Date(invoice.date).toLocaleTimeString("pt-PT")}
-                        </span>
-                      </div>
-                      {invoice.date && (
-                        <div className="flex items-center gap-2 text-sm">
-                          <Calendar className="w-4 h-4 text-gray-400" />
-                          <span className="text-gray-600">Data de Vencimento:</span>
-                          <span
-                            className={`font-medium ${
-                              new Date(invoice.date) < new Date() &&
-                              invoice.approval !== "PAGAS"
-                                ? "text-red-600"
-                                : "text-gray-900"
-                            }`}
-                          >
-                            {new Date(invoice.date).toLocaleDateString(
-                              "pt-PT"
-                            )}
-                          </span>
-                        </div>
-                      )}
+                    <div className="bg-green-50 rounded-lg p-3 border border-green-200">
+                      <p className="text-xs text-green-600">Total Pago</p>
+                      <p className="text-lg font-bold text-green-700">
+                        {new Intl.NumberFormat("pt-AO", {
+                          style: "currency",
+                          currency: "AOA",
+                        }).format(
+                          clientInvoices
+                            .filter((inv) => inv.approval === "PAGAS")
+                            .reduce(
+                              (sum, inv) => sum + (Number(inv.price) || 0),
+                              0,
+                            ),
+                        )}
+                      </p>
                     </div>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2 text-sm">
-                        <Package className="w-4 h-4 text-gray-400" />
-                        <span className="text-gray-600">Produto:</span>
-                        <span className="font-medium">
-                          {invoice.product_name || "Produto não especificado"}
-                        </span>
-                      </div>
-                      {invoice.quantity && (
-                        <div className="flex items-center gap-2 text-sm">
-                          <span className="text-gray-600">Quantidade:</span>
-                          <span className="font-medium">
-                            {invoice.quantity} unidade(s)
-                          </span>
-                        </div>
-                      )}
-                      
+                    <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
+                      <p className="text-xs text-blue-600">Total Geral</p>
+                      <p className="text-lg font-bold text-blue-700">
+                        {new Intl.NumberFormat("pt-AO", {
+                          style: "currency",
+                          currency: "AOA",
+                        }).format(
+                          clientInvoices.reduce(
+                            (sum, inv) => sum + (Number(inv.price) || 0),
+                            0,
+                          ),
+                        )}
+                      </p>
+                    </div>
+                    <div className="bg-purple-50 rounded-lg p-3 border border-purple-200">
+                      <p className="text-xs text-purple-600">Quantidade</p>
+                      <p className="text-lg font-bold text-purple-700">
+                        {clientInvoices.length} dívida(s)
+                      </p>
                     </div>
                   </div>
 
-                  {/* Ações */}
-                  <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                    <div className="flex items-center gap-2">
-                      <Switch
-                        checked={invoice.approval === "PAGAS"}
-                        onCheckedChange={() => handleToggleApproval(invoice)}
-                        className={
+                  {/* Lista de Dívidas */}
+                  {(localInvoices || clientInvoices)?.map(
+                    (invoice: Invoice) => (
+                      <Card
+                        key={invoice.id_invoice}
+                        className={`border-l-4 ${
                           invoice.approval === "PAGAS"
-                            ? "bg-green-500"
-                            : "bg-red-500"
-                        }
-                      />
-                      <span className="text-sm text-gray-600">
-                        {invoice.approval === "PAGAS" ? "Pago" : "Pendente"}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleViewInvoiceDetails(invoice)}
-                        className="text-blue-600 border-blue-200 hover:bg-blue-50"
+                            ? "border-l-green-500"
+                            : "border-l-red-500"
+                        } border border-gray-200 hover:shadow-md transition-shadow`}
                       >
-                        <Eye className="w-4 h-4 mr-1" />
-                        Detalhes
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handlePrintInvoice(invoice)}
-                        className="text-gray-600"
-                      >
-                        <Printer className="w-4 h-4 mr-1" />
-                        Imprimir
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleDeleteInvoice(invoice.id_invoice)}
-                        className="text-red-600 hover:bg-red-50"
-                        title="Eliminar dívida"
-                      >
-                        <Trash2Icon className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  </div>
-)}
+                        <CardContent className="p-4">
+                          {/* Cabeçalho da Dívida */}
+                          <div className="flex items-center justify-between mb-4">
+                            <div className="flex items-center gap-3">
+                              <div
+                                className={`p-2 rounded-lg ${
+                                  invoice.approval === "PAGAS"
+                                    ? "bg-green-100"
+                                    : "bg-red-100"
+                                }`}
+                              >
+                                {invoice.approval === "PAGAS" ? (
+                                  <CheckCircle className="w-5 h-5 text-green-600" />
+                                ) : (
+                                  <AlertCircle className="w-5 h-5 text-red-600" />
+                                )}
+                              </div>
+                              <div>
+                                <p className="font-semibold text-gray-900">
+                                  {new Intl.NumberFormat("pt-AO", {
+                                    style: "currency",
+                                    currency: "AOA",
+                                  }).format(Number(invoice.price) || 0)}
+                                </p>
+                                <p className="text-xs text-gray-500">
+                                  ID: {invoice.id_invoice.slice(0, 8)}...
+                                </p>
+                              </div>
+                            </div>
+                            {getStatusBadge(invoice.approval)}
+                          </div>
 
+                          {/* Detalhes da Dívida */}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2 text-sm">
+                                <Calendar className="w-4 h-4 text-gray-400" />
+                                <span className="text-gray-600">
+                                  Data da Compra:
+                                </span>
+                                <span className="font-medium">
+                                  {new Date(invoice.date).toLocaleDateString(
+                                    "pt-PT",
+                                  )}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 text-sm">
+                                <Clock className="w-4 h-4 text-gray-400" />
+                                <span className="text-gray-600">Hora:</span>
+                                <span className="font-medium">
+                                  {new Date(invoice.date).toLocaleTimeString(
+                                    "pt-PT",
+                                  )}
+                                </span>
+                              </div>
+                              {invoice.date && (
+                                <div className="flex items-center gap-2 text-sm">
+                                  <Calendar className="w-4 h-4 text-gray-400" />
+                                  <span className="text-gray-600">
+                                    Data de Vencimento:
+                                  </span>
+                                  <span
+                                    className={`font-medium ${
+                                      new Date(invoice.date) < new Date() &&
+                                      invoice.approval !== "PAGAS"
+                                        ? "text-red-600"
+                                        : "text-gray-900"
+                                    }`}
+                                  >
+                                    {new Date(invoice.date).toLocaleDateString(
+                                      "pt-PT",
+                                    )}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
 
-{/* Modal de Detalhes da Dívida */}
-{selectedInvoice && (
-  <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-    <Card className="w-full max-w-lg">
-      <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white">
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="w-5 h-5" />
-            Detalhes da Dívida
-          </CardTitle>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setSelectedInvoice(null)}
-            className="text-white hover:bg-white/20"
-          >
-            <X className="w-4 h-4" />
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="p-6 space-y-4">
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <p className="text-xs text-gray-500">ID da Dívida</p>
-            <p className="text-sm font-mono">{selectedInvoice.id_invoice}</p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-500">Status</p>
-            {getStatusBadge(selectedInvoice.approval)}
-          </div>
-          <div>
-            <p className="text-xs text-gray-500">Valor</p>
-            <p className="text-xl font-bold text-violet-600">
-              {new Intl.NumberFormat("pt-AO", {
-                style: "currency",
-                currency: "AOA",
-              }).format(Number(selectedInvoice.price) || 0)}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-500">Data</p>
-            <p className="text-sm">
-              {new Date(selectedInvoice.date).toLocaleString("pt-PT")}
-            </p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-500">Produto</p>
-            <p className="text-sm">{selectedInvoice.product_name || "N/A"}</p>
-          </div>
-          <div>
-            <p className="text-xs text-gray-500">Quantidade</p>
-            <p className="text-sm">{selectedInvoice.quantity || 1} unidade(s)</p>
-          </div>
-        </div>
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-2 text-sm">
+                                <Package className="w-4 h-4 text-gray-400" />
+                                <span className="text-gray-600">Produto:</span>
+                                <span className="font-medium">
+                                  {invoice.products?.name_product ||
+                                    "Produto não especificado"}
+                                </span>
+                              </div>
+                              {invoice.quantity && (
+                                <div className="flex items-center gap-2 text-sm">
+                                  <span className="text-gray-600">
+                                    Quantidade:
+                                  </span>
+                                  <span className="font-medium">
+                                    {invoice.quantity} unidade(s)
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
 
-        <div className="flex justify-end gap-2 pt-4">
-          <Button
-            variant="outline"
-            onClick={() => setSelectedInvoice(null)}
-          >
-            Fechar
-          </Button>
-          <Button
-            onClick={() => handlePrintInvoice(selectedInvoice)}
-            className="bg-violet-600 hover:bg-violet-700"
-          >
-            <Printer className="w-4 h-4 mr-2" />
-            Imprimir Comprovante
-          </Button>
+                          {/* Ações */}
+                          <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                            <div className="flex items-center gap-2">
+                              <Switch
+                                checked={invoice.approval === "PAGAS"}
+                                onCheckedChange={() =>
+                                  handleToggleApproval(invoice)
+                                }
+                                className={
+                                  invoice.approval === "PAGAS"
+                                    ? "bg-green-500"
+                                    : "bg-red-500"
+                                }
+                              />
+                              <span className="text-sm text-gray-600">
+                                {invoice.approval === "PAGAS"
+                                  ? "Pago"
+                                  : "Pendente"}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  handleViewInvoiceDetails(invoice)
+                                }
+                                className="text-blue-600 border-blue-200 hover:bg-blue-50"
+                              >
+                                <Eye className="w-4 h-4 mr-1" />
+                                Detalhes
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => handlePrintInvoice(invoice)}
+                                className="text-gray-600"
+                              >
+                                <Printer className="w-4 h-4 mr-1" />
+                                Imprimir
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() =>
+                                  handleDeleteInvoice(invoice.id_invoice)
+                                }
+                                className="text-red-600 hover:bg-red-50"
+                                title="Eliminar dívida"
+                              >
+                                <Trash2Icon className="w-4 h-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ),
+                  )}
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
-      </CardContent>
-    </Card>
-  </div>
-)}
+      )}
+
+      {/* Modal de Detalhes da Dívida */}
+      {(selectedInvoice && localInvoices)?.map((invoice: Invoice) => (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <Card className="w-full max-w-lg">
+            <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <FileText className="w-5 h-5" />
+                  Detalhes da Dívida
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelectedInvoice(null)}
+                  className="text-white hover:bg-white/20"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs text-gray-500">ID da Dívida</p>
+                  <p className="text-sm font-mono">
+                    {selectedInvoice.id_invoice}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Status</p>
+                  {getStatusBadge(selectedInvoice.approval)}
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Valor</p>
+                  <p className="text-xl font-bold text-violet-600">
+                    {new Intl.NumberFormat("pt-AO", {
+                      style: "currency",
+                      currency: "AOA",
+                    }).format(Number(selectedInvoice.price) || 0)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Data</p>
+                  <p className="text-sm">
+                    {new Date(selectedInvoice.date).toLocaleString("pt-PT")}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Produto</p>
+                  <p className="text-sm">
+                    {invoice.products?.name_product || "N/A"}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500">Quantidade</p>
+                  <p className="text-sm">
+                    {selectedInvoice.quantity || 1} unidade(s)
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4">
+                <Button
+                  variant="outline"
+                  onClick={() => setSelectedInvoice(null)}
+                >
+                  Fechar
+                </Button>
+                <Button
+                  onClick={() => handlePrintInvoice(selectedInvoice)}
+                  className="bg-violet-600 hover:bg-violet-700"
+                >
+                  <Printer className="w-4 h-4 mr-2" />
+                  Imprimir Comprovante
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      ))}
 
       {/* Modal de Edição */}
       {isEditModalOpen && (

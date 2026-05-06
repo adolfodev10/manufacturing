@@ -68,7 +68,6 @@ export const Fornecedores = () => {
   const [selectedFornecedor, setSelectedFornecedor] =
     useState<Fornecedor | null>(null);
 
-  // Form states
   const [formData, setFormData] = useState({
     nome: "",
     email: "",
@@ -78,12 +77,10 @@ export const Fornecedores = () => {
     prazo_pagamento: 30,
   });
 
-  // Verificar permissões
   const isAdmin = currentUser?.role === "ADMINISTRADOR";
   const isGerente = currentUser?.role === "GERENTE";
   const canEdit = isAdmin || isGerente;
 
-  // Buscar fornecedores
   const { data: fornecedores } = useQuery({
     queryKey: ["fornecedores"],
     queryFn: async () => {
@@ -91,7 +88,6 @@ export const Fornecedores = () => {
       return response.data.data || [];
     },
   });
-
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -136,17 +132,11 @@ export const Fornecedores = () => {
   };
 
   const handleDelete = async (id: string) => {
-    // if (!isAdmin) {
-    //   toast.error("Apenas administradores podem eliminar fornecedores!");
-    //   return;
-    // }
-
     try {
       await api.delete(`/fornecedor/delete/${id}`);
       toast.success("Fornecedor eliminado com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["fornecedores"] });
     } catch (error) {
-      console.error(error);
       toast.error("Erro ao eliminar fornecedor!");
     }
   };
@@ -170,7 +160,6 @@ export const Fornecedores = () => {
       setIsAddModalOpen(false);
       queryClient.invalidateQueries({ queryKey: ["fornecedores"] });
     } catch (error) {
-      console.error(error);
       toast.error("Erro ao criar fornecedor!");
     }
   };
@@ -191,7 +180,6 @@ export const Fornecedores = () => {
       setIsEditModalOpen(false);
       queryClient.invalidateQueries({ queryKey: ["fornecedores"] });
     } catch (error) {
-      console.error(error);
       toast.error("Erro ao atualizar fornecedor!");
     }
   };
@@ -359,13 +347,13 @@ export const Fornecedores = () => {
                             >
                               <PencilIcon className="w-4 h-4 text-yellow-600" />
                             </Button>
-                              <Button
-                                onClick={() => handleDelete(fornecedor.id)}
-                                className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
-                                title="Eliminar"
-                              >
-                                <Trash2Icon className="w-4 h-4 text-red-600" />
-                              </Button>
+                            <Button
+                              onClick={() => handleDelete(fornecedor.id)}
+                              className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
+                              title="Eliminar"
+                            >
+                              <Trash2Icon className="w-4 h-4 text-red-600" />
+                            </Button>
                           </>
                         )}
                       </div>

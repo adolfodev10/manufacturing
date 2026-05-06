@@ -3,7 +3,13 @@ import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -43,15 +49,15 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 type Product = {
-  id_product?: string;
+  id_product: string;
   id_estoque?: string;
   name_product: string;
   category?: string;
   price: string;
   quantity: string;
   user_id?: string;
-  date_validate?: Date | string;
-  estado?: string;
+  date_validate?: Date;
+  estado: "NAO_VENDIDO" | "VENDIDO" | "EXPIRADO" | "VENDENDO";
   created_at?: string;
   updated_at?: string;
 } & ({ id_product: string } | { id_estoque: string });
@@ -131,7 +137,6 @@ export const Estoque = () => {
     } catch (error: any) {
       const message = error?.response?.data?.error || "Erro desconhecido";
       toast.error(message);
-      console.error("Erro ao apagar produto do estoque", error);
     }
   };
 
@@ -150,7 +155,6 @@ export const Estoque = () => {
         await queryClient.invalidateQueries({ queryKey: ["estoque"] });
       }
     } catch (error) {
-      console.error("Erro ao adicionar produto à venda:", error);
       toast.error("Erro ao adicionar produto à venda.");
     }
   };
@@ -170,18 +174,18 @@ export const Estoque = () => {
 
   const total = totalEntrada + totalSaida;
 
-  const filteredEstoque = estoque?.filter((e: Estoque) =>
-    e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    e.category?.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredEstoque = estoque?.filter(
+    (e: Estoque) =>
+      e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      e.category?.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const totalProducts = estoque?.length || 0;
-  const expiredProducts = estoque?.filter((e: Estoque) => 
-    new Date(e.date_validate) < new Date()
-  ).length || 0;
-  const lowStockProducts = estoque?.filter((e: Estoque) => 
-    parseInt(e.quantity) < 10
-  ).length || 0;
+  const expiredProducts =
+    estoque?.filter((e: Estoque) => new Date(e.date_validate) < new Date())
+      .length || 0;
+  const lowStockProducts =
+    estoque?.filter((e: Estoque) => parseInt(e.quantity) < 10).length || 0;
 
   const onSubmit = async (data: CreateEstoqueFormValues) => {
     if (!data.id_estoque) {
@@ -220,7 +224,7 @@ export const Estoque = () => {
       "date_validate",
       e.date_validate
         ? new Date(e.date_validate).toISOString().split("T")[0]
-        : ""
+        : "",
     );
     setIsEditModalOpen(true);
   };
@@ -388,7 +392,9 @@ export const Estoque = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Total em Estoque</p>
-                <p className="text-2xl font-bold text-violet-700">{totalProducts}</p>
+                <p className="text-2xl font-bold text-violet-700">
+                  {totalProducts}
+                </p>
               </div>
               <div className="p-2 bg-violet-100 rounded-lg">
                 <Warehouse className="w-5 h-5 text-violet-600" />
@@ -422,7 +428,9 @@ export const Estoque = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Expirados</p>
-                <p className="text-2xl font-bold text-red-700">{expiredProducts}</p>
+                <p className="text-2xl font-bold text-red-700">
+                  {expiredProducts}
+                </p>
               </div>
               <div className="p-2 bg-red-100 rounded-lg">
                 <AlertTriangle className="w-5 h-5 text-red-600" />
@@ -436,7 +444,9 @@ export const Estoque = () => {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-gray-600">Estoque Baixo</p>
-                <p className="text-2xl font-bold text-yellow-700">{lowStockProducts}</p>
+                <p className="text-2xl font-bold text-yellow-700">
+                  {lowStockProducts}
+                </p>
               </div>
               <div className="p-2 bg-yellow-100 rounded-lg">
                 <TrendingDown className="w-5 h-5 text-yellow-600" />
@@ -464,17 +474,38 @@ export const Estoque = () => {
             <Table>
               <TableHeader className="bg-gray-50">
                 <TableRow>
-                  <TableHead className="text-xs font-semibold text-gray-600 w-16">Nº</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Produto</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Categoria</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Preço</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Qtd</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Estoque</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Expiração</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Status</TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">Criação</TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600 w-16">
+                    Nº
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Produto
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Categoria
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Preço
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Qtd
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Estoque
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Expiração
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Status
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Criação
+                  </TableHead>
                   {role === "ADMINISTRADOR" && (
-                    <TableHead id="acao" className="text-xs font-semibold text-gray-600 text-right">
+                    <TableHead
+                      id="acao"
+                      className="text-xs font-semibold text-gray-600 text-right"
+                    >
                       Ações
                     </TableHead>
                   )}
@@ -483,7 +514,10 @@ export const Estoque = () => {
               <TableBody>
                 {!filteredEstoque || filteredEstoque.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={role === "ADMINISTRADOR" ? 10 : 9} className="text-center py-12">
+                    <TableCell
+                      colSpan={role === "ADMINISTRADOR" ? 10 : 9}
+                      className="text-center py-12"
+                    >
                       <div className="flex flex-col items-center text-gray-500">
                         <Package className="w-12 h-12 mb-3 opacity-20" />
                         <p className="text-sm">Nenhum produto em estoque</p>
@@ -494,8 +528,13 @@ export const Estoque = () => {
                   filteredEstoque?.map((e: Estoque, index: number) => {
                     const isExpired = new Date(e.date_validate) < new Date();
                     return (
-                      <TableRow key={e.id_estoque} className="hover:bg-gray-50 transition-colors group">
-                        <TableCell className="font-medium text-gray-500">{index + 1}</TableCell>
+                      <TableRow
+                        key={e.id_estoque}
+                        className="hover:bg-gray-50 transition-colors group"
+                      >
+                        <TableCell className="font-medium text-gray-500">
+                          {index + 1}
+                        </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-3">
                             <span className="font-medium">{e.name}</span>
@@ -515,13 +554,13 @@ export const Estoque = () => {
                         <TableCell>
                           <span className="font-medium">{e.quantity}</span>
                         </TableCell>
-                        <TableCell>
-                          {getStockBadge(e.quantity)}
-                        </TableCell>
+                        <TableCell>{getStockBadge(e.quantity)}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1 text-sm text-gray-600">
                             <Calendar className="w-3 h-3" />
-                            {new Date(e.date_validate).toLocaleDateString("pt-PT")}
+                            {new Date(e.date_validate).toLocaleDateString(
+                              "pt-PT",
+                            )}
                           </div>
                         </TableCell>
                         <TableCell>
@@ -589,7 +628,9 @@ export const Estoque = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               <div className="space-y-2">
                 <p className="text-sm text-gray-600">Total de Produtos</p>
-                <p className="text-2xl font-bold text-violet-700">{estoque?.length || 0}</p>
+                <p className="text-2xl font-bold text-violet-700">
+                  {estoque?.length || 0}
+                </p>
               </div>
               <div className="space-y-2">
                 <p className="text-sm text-gray-600">Entradas (valor total)</p>
@@ -635,7 +676,7 @@ export const Estoque = () => {
             <CardContent>
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
                 <input type="hidden" {...register("id_estoque")} />
-                
+
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Nome</label>
                   <Input
@@ -643,7 +684,9 @@ export const Estoque = () => {
                     className="focus-visible:ring-violet-500"
                   />
                   {errors.name && (
-                    <p className="text-xs text-red-500">{errors.name.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.name.message}
+                    </p>
                   )}
                 </div>
 
@@ -654,7 +697,9 @@ export const Estoque = () => {
                     className="focus-visible:ring-violet-500"
                   />
                   {errors.category && (
-                    <p className="text-xs text-red-500">{errors.category.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.category.message}
+                    </p>
                   )}
                 </div>
 
@@ -667,7 +712,9 @@ export const Estoque = () => {
                     className="focus-visible:ring-violet-500"
                   />
                   {errors.price && (
-                    <p className="text-xs text-red-500">{errors.price.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.price.message}
+                    </p>
                   )}
                 </div>
 
@@ -679,12 +726,16 @@ export const Estoque = () => {
                     className="focus-visible:ring-violet-500"
                   />
                   {errors.quantity && (
-                    <p className="text-xs text-red-500">{errors.quantity.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.quantity.message}
+                    </p>
                   )}
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">Data de Validade</label>
+                  <label className="text-sm font-medium">
+                    Data de Validade
+                  </label>
                   <p className="text-xs text-gray-500 mb-1">
                     * Coloque a data correta!
                   </p>
@@ -694,7 +745,9 @@ export const Estoque = () => {
                     className="focus-visible:ring-violet-500"
                   />
                   {errors.date_validate && (
-                    <p className="text-xs text-red-500">{errors.date_validate.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.date_validate.message}
+                    </p>
                   )}
                 </div>
 

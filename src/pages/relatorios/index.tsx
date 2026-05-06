@@ -68,7 +68,6 @@ interface CaixaStatus {
 export const Relatorios = () => {
   const printRef = useRef<HTMLDivElement>(null);
 
-  // Estados para relatórios
   const [selectedPeriod, setSelectedPeriod] = useState<
     "today" | "week" | "month" | "year" | "custom"
   >("today");
@@ -94,7 +93,6 @@ export const Relatorios = () => {
     return format(parsedDate, "dd/MM/yyyy HH:mm");
   }
 
-  // Estados para fechamento de caixa
   const [showCashierModal, setShowCashierModal] = useState(false);
   const [cashierStatus, setCashierStatus] = useState<CaixaStatus>(() => {
     const saved = localStorage.getItem("caixaStatus");
@@ -127,7 +125,6 @@ export const Relatorios = () => {
     },
   });
 
-  // Função corrigida para filtrar por período
   const filterByPeriod = (items: IProduct[]) => {
     const now = new Date();
     const today = startOfDay(now);
@@ -150,8 +147,12 @@ export const Relatorios = () => {
       }
       case "month": {
         const [year, month] = selectedMonth.split("-");
-        const startMonth = startOfMonth(new Date(parseInt(year), parseInt(month) - 1));
-        const endMonth = endOfMonth(new Date(parseInt(year), parseInt(month) - 1));
+        const startMonth = startOfMonth(
+          new Date(parseInt(year), parseInt(month) - 1),
+        );
+        const endMonth = endOfMonth(
+          new Date(parseInt(year), parseInt(month) - 1),
+        );
         return items.filter((p) => {
           const saleDate = p.created_at ? parseISO(p.created_at) : null;
           if (!saleDate) return false;
@@ -185,7 +186,6 @@ export const Relatorios = () => {
     }
   };
 
-  // Função para abrir caixa
   const handleOpenCashier = () => {
     if (initialValue <= 0) {
       toast.error("Informe um valor inicial válido");
@@ -206,10 +206,9 @@ export const Relatorios = () => {
     setInitialValue(0);
   };
 
-  // Função para agrupar produtos por data
   const groupProductsByDate = (items: IProduct[]) => {
     return items.reduce((acc: Record<string, IProduct[]>, item) => {
-      const dateKey = item.created_at 
+      const dateKey = item.created_at
         ? format(parseISO(item.created_at), "yyyy-MM-dd")
         : "data-desconhecida";
       if (!acc[dateKey]) {
@@ -220,7 +219,6 @@ export const Relatorios = () => {
     }, {});
   };
 
-  // Função para fechar caixa
   const handleCloseCashier = () => {
     if (!cashierStatus.isOpen) {
       toast.error("O caixa não está aberto");
@@ -254,11 +252,9 @@ export const Relatorios = () => {
     setShowCashierModal(false);
     toast.success("Caixa fechado com sucesso! Relatório gerado.");
 
-    // Imprimir relatório de fechamento
     printCashierReport(newStatus);
   };
 
-  // Imprimir relatório de fechamento
   const printCashierReport = (status: CaixaStatus) => {
     const printWindow = window.open("", "", "width=800,height=600");
 
@@ -414,13 +410,11 @@ export const Relatorios = () => {
       return acc + (parseFloat(p.quantity) || 0);
     }, 0) || 0;
 
-  // Gerar anos para seleção (últimos 5 anos)
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) =>
     (currentYear - i).toString(),
   );
 
-  // Gerar meses para seleção
   const months = [
     "Janeiro",
     "Fevereiro",
@@ -690,7 +684,6 @@ export const Relatorios = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               {!cashierStatus.isOpen ? (
-                // Formulário de Abertura
                 <div>
                   <label className="text-sm font-medium mb-2 block">
                     Valor Inicial em Caixa (Kz)
@@ -699,7 +692,9 @@ export const Relatorios = () => {
                     type="number"
                     placeholder="0,00"
                     value={initialValue}
-                    onChange={(e) => setInitialValue(parseFloat(e.target.value))}
+                    onChange={(e) =>
+                      setInitialValue(parseFloat(e.target.value))
+                    }
                     className="mb-4"
                   />
                   <Button
@@ -711,7 +706,6 @@ export const Relatorios = () => {
                   </Button>
                 </div>
               ) : (
-                // Formulário de Fechamento
                 <div className="space-y-4">
                   <div className="p-4 bg-gray-50 rounded-lg">
                     <p className="text-sm text-gray-600">
@@ -737,7 +731,9 @@ export const Relatorios = () => {
                       type="number"
                       placeholder="0,00"
                       value={cashInHand}
-                      onChange={(e) => setCashInHand(parseFloat(e.target.value))}
+                      onChange={(e) =>
+                        setCashInHand(parseFloat(e.target.value))
+                      }
                     />
                   </div>
 
@@ -932,7 +928,9 @@ export const Relatorios = () => {
                             <TableCell>
                               <div className="flex items-center gap-1 text-sm text-gray-600">
                                 <Calendar className="w-3 h-3" />
-                                {p.date_validate ? getFormattedDate(p.date_validate) : "-"}
+                                {p.date_validate
+                                  ? getFormattedDate(p.date_validate)
+                                  : "-"}
                               </div>
                             </TableCell>
                             <TableCell>

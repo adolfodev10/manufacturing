@@ -66,7 +66,6 @@ import { pt } from "date-fns/locale";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 
-// Interface para itens da fatura
 interface FaturaItem {
   codigo?: string;
   descricao: string;
@@ -79,7 +78,6 @@ interface FaturaItem {
   taxaIVA?: number;
 }
 
-// Interface para retenções na fonte
 interface Retencao {
   tipo: string;
   imposto: string;
@@ -87,7 +85,6 @@ interface Retencao {
   valor: number;
 }
 
-// Interface para dados da fatura
 interface FaturaData {
   id?: string;
   numero: string;
@@ -142,11 +139,6 @@ interface IClient {
   endereco?: string;
 }
 
-// ============================================
-// COMPONENTE DE FATURA NO FORMATO ANGOLANO
-// ============================================
-// Substitua completamente o componente VisualizarFatura por este:
-
 export const VisualizarFatura = ({
   open,
   onClose,
@@ -180,7 +172,11 @@ export const VisualizarFatura = ({
         logging: false,
       });
       const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+      });
       const imgWidth = 190;
       const pageHeight = 277;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
@@ -200,7 +196,6 @@ export const VisualizarFatura = ({
       pdf.save(`Fatura_${faturaData.numero}.pdf`);
       toast.success("PDF gerado com sucesso!");
     } catch (error) {
-      console.error("Erro ao gerar PDF:", error);
       toast.error("Erro ao gerar PDF!");
     } finally {
       setIsGeneratingPDF(false);
@@ -234,7 +229,6 @@ export const VisualizarFatura = ({
         }, 1000);
       }
     } catch (error) {
-      console.error("Erro ao imprimir:", error);
       toast.error("Erro ao imprimir fatura!");
       setIsPrinting(false);
     }
@@ -426,7 +420,11 @@ export const VisualizarFatura = ({
                  </tr>
               </thead>
               <tbody>
-                ${faturaData.itens.length > 0 ? faturaData.itens.map((item) => `
+                ${
+                  faturaData.itens.length > 0
+                    ? faturaData.itens
+                        .map(
+                          (item) => `
                   <tr>
                     <td>-</td>
                     <td>${item.codigo || "-"}</td>
@@ -438,7 +436,10 @@ export const VisualizarFatura = ({
                     <td class="text-right">${formatCurrency(item.imposto)}</td>
                     <td class="text-right">${formatCurrency(item.total)}</td>
                   </tr>
-                `).join("") : `
+                `,
+                        )
+                        .join("")
+                    : `
                   <tr>
                     <td>-</td>
                     <td>-</td>
@@ -450,7 +451,8 @@ export const VisualizarFatura = ({
                     <td class="text-right">-</td>
                     <td class="text-right">-</td>
                   </tr>
-                `}
+                `
+                }
               </tbody>
             </table>
             
@@ -468,21 +470,29 @@ export const VisualizarFatura = ({
                  </tr>
               </thead>
               <tbody>
-                ${faturaData.retencoes && faturaData.retencoes.length > 0 ? faturaData.retencoes.map((ret) => `
+                ${
+                  faturaData.retencoes && faturaData.retencoes.length > 0
+                    ? faturaData.retencoes
+                        .map(
+                          (ret) => `
                   <tr>
                     <td>${ret.tipo}</td>
                     <td>${ret.imposto}</td>
                     <td class="text-right">${ret.taxa}%</td>
                     <td class="text-right">${formatCurrency(ret.valor)}</td>
                   </tr>
-                `).join("") : `
+                `,
+                        )
+                        .join("")
+                    : `
                   <tr>
                     <td>-</td>
                     <td>-</td>
                     <td class="text-right">-</td>
                     <td class="text-right">-</td>
                   </tr>
-                `}
+                `
+                }
               </tbody>
             </table>
             
@@ -540,12 +550,28 @@ export const VisualizarFatura = ({
             </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">
-            <Button onClick={generatePDF} disabled={isGeneratingPDF} className="bg-green-600 hover:bg-green-700">
-              {isGeneratingPDF ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+            <Button
+              onClick={generatePDF}
+              disabled={isGeneratingPDF}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {isGeneratingPDF ? (
+                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4 mr-2" />
+              )}
               {isGeneratingPDF ? "Gerando PDF..." : "Download PDF"}
             </Button>
-            <Button onClick={handlePrint} disabled={isPrinting} className="bg-violet-600 hover:bg-violet-700">
-              {isPrinting ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" /> : <Printer className="w-4 h-4 mr-2" />}
+            <Button
+              onClick={handlePrint}
+              disabled={isPrinting}
+              className="bg-violet-600 hover:bg-violet-700"
+            >
+              {isPrinting ? (
+                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Printer className="w-4 h-4 mr-2" />
+              )}
               {isPrinting ? "Imprimindo..." : "Imprimir"}
             </Button>
             <Button variant="outline" onClick={onClose}>
@@ -556,13 +582,18 @@ export const VisualizarFatura = ({
         </div>
 
         {/* CONTEÚDO DA FATURA - EXATAMENTE COMO NA IMAGEM */}
-        <div ref={faturaRef} className="p-8 bg-white m-6 shadow-lg rounded-lg" style={{ fontFamily: "'Courier New', monospace", fontSize: "11px" }}>
-          
+        <div
+          ref={faturaRef}
+          className="p-8 bg-white m-6 shadow-lg rounded-lg"
+          style={{ fontFamily: "'Courier New', monospace", fontSize: "11px" }}
+        >
           {/* COOPERATIVA */}
           <div className="text-center mb-5">
             <div className="font-bold text-base">{faturaData.empresa.nome}</div>
             <div className="text-xs">{faturaData.empresa.endereco}</div>
-            <div className="text-xs">Contacto: {faturaData.empresa.telefone}</div>
+            <div className="text-xs">
+              Contacto: {faturaData.empresa.telefone}
+            </div>
             <div className="text-xs">NIF: {faturaData.empresa.nif}</div>
           </div>
 
@@ -572,15 +603,21 @@ export const VisualizarFatura = ({
               <span className="font-bold">Factura nº</span> {faturaData.numero}
             </div>
             <div className="border border-black p-2 flex-1">
-              <span className="font-bold">Data de emissão:</span> {formatDate(faturaData.dataEmissao)}
+              <span className="font-bold">Data de emissão:</span>{" "}
+              {formatDate(faturaData.dataEmissao)}
             </div>
           </div>
 
           {/* AGT */}
           <div className="text-center border-b-2 border-black pb-2 mb-4">
             <div className="text-xs">Administração Geral Tributária</div>
-            <div className="text-xs">Nº de Contribuinte: {faturaData.empresa.nif}</div>
-            <div className="text-xs">Rua Marechal Broz Tito nº 42 - Bairro Cruzeiro - Tel: +244 222 706 000</div>
+            <div className="text-xs">
+              Nº de Contribuinte: {faturaData.empresa.nif}
+            </div>
+            <div className="text-xs">
+              Rua Marechal Broz Tito nº 42 - Bairro Cruzeiro - Tel: +244 222 706
+              000
+            </div>
           </div>
 
           {/* TABELA PRINCIPAL */}
@@ -590,12 +627,20 @@ export const VisualizarFatura = ({
                 <tr className="bg-gray-100">
                   <th className="border border-black p-1 text-left">Tipo</th>
                   <th className="border border-black p-1 text-left">Código</th>
-                  <th className="border border-black p-1 text-left">Descrição</th>
+                  <th className="border border-black p-1 text-left">
+                    Descrição
+                  </th>
                   <th className="border border-black p-1 text-center">Qt</th>
-                  <th className="border border-black p-1 text-right">Preço Unit</th>
-                  <th className="border border-black p-1 text-right">Desconto</th>
+                  <th className="border border-black p-1 text-right">
+                    Preço Unit
+                  </th>
+                  <th className="border border-black p-1 text-right">
+                    Desconto
+                  </th>
                   <th className="border border-black p-1 text-right">Valor</th>
-                  <th className="border border-black p-1 text-right">Impostos</th>
+                  <th className="border border-black p-1 text-right">
+                    Impostos
+                  </th>
                   <th className="border border-black p-1 text-right">Total</th>
                 </tr>
               </thead>
@@ -603,14 +648,32 @@ export const VisualizarFatura = ({
                 {faturaData.itens.map((item, idx) => (
                   <tr key={idx}>
                     <td className="border border-black p-1">-</td>
-                    <td className="border border-black p-1">{item.codigo || "-"}</td>
-                    <td className="border border-black p-1">{item.descricao}</td>
-                    <td className="border border-black p-1 text-center">{item.quantidade}</td>
-                    <td className="border border-black p-1 text-right">{formatCurrency(item.precoUnitario)}</td>
-                    <td className="border border-black p-1 text-right">{item.desconto && item.desconto > 0 ? formatCurrency(item.desconto) : "-"}</td>
-                    <td className="border border-black p-1 text-right">{formatCurrency(item.valor)}</td>
-                    <td className="border border-black p-1 text-right">{formatCurrency(item.imposto)}</td>
-                    <td className="border border-black p-1 text-right font-medium">{formatCurrency(item.total)}</td>
+                    <td className="border border-black p-1">
+                      {item.codigo || "-"}
+                    </td>
+                    <td className="border border-black p-1">
+                      {item.descricao}
+                    </td>
+                    <td className="border border-black p-1 text-center">
+                      {item.quantidade}
+                    </td>
+                    <td className="border border-black p-1 text-right">
+                      {formatCurrency(item.precoUnitario)}
+                    </td>
+                    <td className="border border-black p-1 text-right">
+                      {item.desconto && item.desconto > 0
+                        ? formatCurrency(item.desconto)
+                        : "-"}
+                    </td>
+                    <td className="border border-black p-1 text-right">
+                      {formatCurrency(item.valor)}
+                    </td>
+                    <td className="border border-black p-1 text-right">
+                      {formatCurrency(item.imposto)}
+                    </td>
+                    <td className="border border-black p-1 text-right font-medium">
+                      {formatCurrency(item.total)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -620,7 +683,8 @@ export const VisualizarFatura = ({
           {/* TOTAIS RETIDOS NA FONTE */}
           <div className="mt-4">
             <div className="text-xs italic mb-1">
-              Totais retidos na fonte ou cativados pelo adquirente (valores informativos não integrados no total do documento)
+              Totais retidos na fonte ou cativados pelo adquirente (valores
+              informativos não integrados no total do documento)
             </div>
             <table className="w-full border-collapse border border-black text-xs">
               <thead>
@@ -637,8 +701,12 @@ export const VisualizarFatura = ({
                     <tr key={idx}>
                       <td className="border border-black p-1">{ret.tipo}</td>
                       <td className="border border-black p-1">{ret.imposto}</td>
-                      <td className="border border-black p-1 text-right">{ret.taxa}%</td>
-                      <td className="border border-black p-1 text-right">{formatCurrency(ret.valor)}</td>
+                      <td className="border border-black p-1 text-right">
+                        {ret.taxa}%
+                      </td>
+                      <td className="border border-black p-1 text-right">
+                        {formatCurrency(ret.valor)}
+                      </td>
                     </tr>
                   ))
                 ) : (
@@ -655,7 +723,9 @@ export const VisualizarFatura = ({
 
           {/* TOTAIS DO DOCUMENTO */}
           <div className="mt-5">
-            <div className="font-bold text-xs mb-1">Totais do documento (valores em kwanzas)</div>
+            <div className="font-bold text-xs mb-1">
+              Totais do documento (valores em kwanzas)
+            </div>
             <div className="border border-black p-3">
               <div className="flex justify-between text-xs">
                 <span>Totais sem impostos</span>
@@ -671,7 +741,9 @@ export const VisualizarFatura = ({
               </div>
               <div className="flex justify-between font-bold text-sm mt-2 pt-2 border-t border-black">
                 <span>Valor total a pagar</span>
-                <span className="text-violet-700">{formatCurrency(faturaData.totais.totalPagar)}</span>
+                <span className="text-violet-700">
+                  {formatCurrency(faturaData.totais.totalPagar)}
+                </span>
               </div>
             </div>
           </div>
@@ -684,9 +756,14 @@ export const VisualizarFatura = ({
 
           {/* RODAPÉ */}
           <div className="mt-5 pt-3 border-t border-dashed text-center text-xs text-gray-600">
-            <div>{faturaData.observacoes || "Sujeito a IVA conforme CIVA Artº 14"}</div>
+            <div>
+              {faturaData.observacoes || "Sujeito a IVA conforme CIVA Artº 14"}
+            </div>
             <div className="mt-2">Obrigado pela preferência! Volte sempre.</div>
-            <div className="mt-1">Documento processado por computador - Fatura válida para efeitos fiscais</div>
+            <div className="mt-1">
+              Documento processado por computador - Fatura válida para efeitos
+              fiscais
+            </div>
           </div>
         </div>
       </DialogContent>
@@ -694,10 +771,11 @@ export const VisualizarFatura = ({
   );
 };
 
-// ============================================
-// COMPONENTE DE HISTÓRICO DE FATURAS
-// ============================================
-export const HistoricoFaturas = ({ onSelectFatura }: { onSelectFatura: (fatura: FaturaData) => void }) => {
+export const HistoricoFaturas = ({
+  onSelectFatura,
+}: {
+  onSelectFatura: (fatura: FaturaData) => void;
+}) => {
   const [faturas, setFaturas] = useState<FaturaData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("todos");
@@ -707,10 +785,12 @@ export const HistoricoFaturas = ({ onSelectFatura }: { onSelectFatura: (fatura: 
     setFaturas(savedInvoices);
   }, []);
 
-  const filteredFaturas = faturas.filter(fatura => {
-    const matchesSearch = fatura.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          fatura.cliente.nome.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = filterStatus === "todos" || fatura.status === filterStatus;
+  const filteredFaturas = faturas.filter((fatura) => {
+    const matchesSearch =
+      fatura.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      fatura.cliente.nome.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus =
+      filterStatus === "todos" || fatura.status === filterStatus;
     return matchesSearch && matchesStatus;
   });
 
@@ -774,32 +854,55 @@ export const HistoricoFaturas = ({ onSelectFatura }: { onSelectFatura: (fatura: 
               <TableBody>
                 {filteredFaturas.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-gray-500">
+                    <TableCell
+                      colSpan={7}
+                      className="text-center py-8 text-gray-500"
+                    >
                       Nenhuma fatura encontrada
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredFaturas.map((fatura) => (
                     <TableRow key={fatura.numero} className="hover:bg-gray-50">
-                      <TableCell className="font-mono font-medium">{fatura.numero}</TableCell>
-                      <TableCell className="text-sm">{formatDate(fatura.dataEmissao)}</TableCell>
+                      <TableCell className="font-mono font-medium">
+                        {fatura.numero}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {formatDate(fatura.dataEmissao)}
+                      </TableCell>
                       <TableCell>{fatura.cliente.nome}</TableCell>
                       <TableCell>{fatura.cliente.nif || "---"}</TableCell>
                       <TableCell className="text-right font-medium">
                         {formatCurrency(fatura.totais.totalPagar)}
                       </TableCell>
                       <TableCell>
-                        <Badge className={fatura.status === "EMITIDA" ? "bg-blue-100 text-blue-700" : "bg-green-100 text-green-700"}>
+                        <Badge
+                          className={
+                            fatura.status === "EMITIDA"
+                              ? "bg-blue-100 text-blue-700"
+                              : "bg-green-100 text-green-700"
+                          }
+                        >
                           {fatura.status || "EMITIDA"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button variant="outline" size="sm" onClick={() => onSelectFatura(fatura)} className="h-8">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onSelectFatura(fatura)}
+                            className="h-8"
+                          >
                             <Eye className="w-3 h-3 mr-1" />
                             Visualizar
                           </Button>
-                          <Button variant="outline" size="sm" onClick={() => onSelectFatura(fatura)} className="h-8 bg-violet-50 hover:bg-violet-100">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onSelectFatura(fatura)}
+                            className="h-8 bg-violet-50 hover:bg-violet-100"
+                          >
                             <Printer className="w-3 h-3 mr-1" />
                             Reimprimir
                           </Button>
@@ -816,10 +919,6 @@ export const HistoricoFaturas = ({ onSelectFatura }: { onSelectFatura: (fatura: 
     </Card>
   );
 };
-
-// ============================================
-// COMPONENTE PRINCIPAL DE VENDAS
-// ============================================
 export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
@@ -829,9 +928,15 @@ export const Vendas = () => {
   const [visualizerOpen, setVisualizerOpen] = useState(false);
   const [historicoOpen, setHistoricoOpen] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState<IProduct[]>([]);
-  const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>({});
-  const [selectedPayment, setSelectedPayment] = useState<"CACHE" | "TPA" | "MULTICAIXA_EXPRESS" | null>(null);
-  const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(null);
+  const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>(
+    {},
+  );
+  const [selectedPayment, setSelectedPayment] = useState<
+    "CACHE" | "TPA" | "MULTICAIXA_EXPRESS" | null
+  >(null);
+  const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(
+    null,
+  );
 
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
@@ -844,16 +949,28 @@ export const Vendas = () => {
   });
 
   const paymentMethods = [
-    { value: "CACHE", label: "Dinheiro", icon: <Banknote className="w-4 h-4" /> },
+    {
+      value: "CACHE",
+      label: "Dinheiro",
+      icon: <Banknote className="w-4 h-4" />,
+    },
     { value: "TPA", label: "TPA", icon: <CreditCard className="w-4 h-4" /> },
-    { value: "MULTICAIXA_EXPRESS", label: "Multicaixa Express", icon: <Smartphone className="w-4 h-4" /> },
+    {
+      value: "MULTICAIXA_EXPRESS",
+      label: "Multicaixa Express",
+      icon: <Smartphone className="w-4 h-4" />,
+    },
   ];
-
   const toggleProduct = (p: IProduct, checked: boolean) => {
     setSelectedProducts((prev) =>
-      checked ? [...prev, p] : prev.filter((x) => x.id_product !== p.id_product)
+      checked
+        ? [...prev, p]
+        : prev.filter((x) => x.id_product !== p.id_product),
     );
-    setSaleQuantities((prev) => ({ ...prev, [p.id_product]: prev[p.id_product] || 1 }));
+    setSaleQuantities((prev) => ({
+      ...prev,
+      [p.id_product]: prev[p.id_product] || 1,
+    }));
   };
 
   const handleQuantityChange = (id: string, qty: number) => {
@@ -881,26 +998,26 @@ export const Vendas = () => {
     return Math.abs(hash).toString(16).toUpperCase();
   };
 
-const getNextInvoiceNumber = () => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = today.getMonth() + 1;
-  const key = `invoice-counter-${year}-${month}`;
-  const current = parseInt(localStorage.getItem(key) || "0", 10);
-  const next = current + 1;
-  localStorage.setItem(key, next.toString());
-  
-  // Formato: 000AB.2025/0000001
-  const monthFormatted = month.toString().padStart(2, "0");
-  return `000AB.${year}/${monthFormatted}${next.toString().padStart(5, "0")}`;
-};
+  const getNextInvoiceNumber = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth() + 1;
+    const key = `invoice-counter-${year}-${month}`;
+    const current = parseInt(localStorage.getItem(key) || "0", 10);
+    const next = current + 1;
+    localStorage.setItem(key, next.toString());
+
+    const monthFormatted = month.toString().padStart(2, "0");
+    return `000AB.${year}/${monthFormatted}${next.toString().padStart(5, "0")}`;
+  };
 
   const generateFaturaData = (): FaturaData => {
     const invoiceNumber = getNextInvoiceNumber();
     const empresaInfo = {
       nome: "EKO - COMÉRCIO GERAL (SU), LDA",
       nif: "5003862524",
-      endereco: "Rua Bairro Tala Hady, Nº A, Município do Cazenga - LUANDA, ANGOLA",
+      endereco:
+        "Rua Bairro Tala Hady, Nº A, Município do Cazenga - LUANDA, ANGOLA",
       telefone: "+244 923 456 789",
       email: "eko.comercial@eko.ao",
       regimeIVA: "Regime Normal",
@@ -955,7 +1072,9 @@ const getNextInvoiceNumber = () => {
       empresa: empresaInfo,
       itens: itens,
       totais: { semImpostos, impostos, descontos, totalPagar },
-      formaPagamento: paymentMethods.find((m) => m.value === selectedPayment)?.label || "Dinheiro",
+      formaPagamento:
+        paymentMethods.find((m) => m.value === selectedPayment)?.label ||
+        "Dinheiro",
       operador: user?.user?.name || "Sistema",
       observacoes: "Sujeito a IVA conforme CIVA Artº 14",
       status: "EMITIDA",
@@ -995,15 +1114,19 @@ const getNextInvoiceNumber = () => {
           quantity: newQuantity.toString(),
           estado: newQuantity === 0 ? "VENDIDO" : "VENDENDO",
           category: p.category ?? "Sem categoria",
-          created_at: new Date(p.created_at).toISOString(),
+          created_at: new Date(p.created_at as any).toISOString() as any,
           updated_at: new Date().toISOString(),
+          date_validate: p.date_validate as any,
+          date_venda: new Date(),
+          name_product: p.name_product,
+          price: p.price,
         });
 
         await vendaRoutes.createVenda({
           name_product: p.name_product,
           category: p.category ?? "Sem categoria",
           methodPayment: selectedPayment,
-          date_validate: p.date_validate,
+          date_validate: new Date(p.date_validate as any),
           price: p.price,
           quantity: String(qty),
           estado: "VENDIDO",
@@ -1016,7 +1139,9 @@ const getNextInvoiceNumber = () => {
       const faturaData = generateFaturaData();
       setCurrentFaturaData(faturaData);
 
-      const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
+      const savedInvoices = JSON.parse(
+        localStorage.getItem("invoices") || "[]",
+      );
       savedInvoices.push(faturaData);
       localStorage.setItem("invoices", JSON.stringify(savedInvoices));
 
@@ -1030,7 +1155,6 @@ const getNextInvoiceNumber = () => {
 
       toast.success("Venda realizada com sucesso! Fatura eletrônica gerada.");
     } catch (error) {
-      console.error("Erro ao finalizar venda:", error);
       toast.error("Erro ao finalizar venda!");
     }
   };
@@ -1044,7 +1168,7 @@ const getNextInvoiceNumber = () => {
 
   const filteredProducts = products
     ?.filter((product: IProduct) =>
-      product?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase())
+      product?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase()),
     )
     ?.filter((product: IProduct) => Number(product.quantity) > 0);
 
@@ -1091,7 +1215,8 @@ const getNextInvoiceNumber = () => {
               className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg shadow-green-200"
             >
               <ShoppingCart className="w-4 h-4 mr-2" />
-              Finalizar Venda ({selectedProducts.length} {selectedProducts.length === 1 ? "produto" : "produtos"})
+              Finalizar Venda ({selectedProducts.length}{" "}
+              {selectedProducts.length === 1 ? "produto" : "produtos"})
             </Button>
           )}
         </div>
@@ -1119,7 +1244,9 @@ const getNextInvoiceNumber = () => {
                 </div>
                 <div>
                   <p className="text-sm text-white/80">Produtos selecionados</p>
-                  <p className="text-2xl font-bold">{selectedProducts.length}</p>
+                  <p className="text-2xl font-bold">
+                    {selectedProducts.length}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -1148,23 +1275,42 @@ const getNextInvoiceNumber = () => {
           <Table>
             <TableHeader className="bg-gray-50">
               <TableRow>
-                <TableHead className="text-xs font-semibold text-gray-600">Produto</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Preço</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Qtd</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Categoria</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Validade</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">Status</TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600 text-right">Ações</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Produto
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Preço
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Qtd
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Categoria
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Validade
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Status
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600 text-right">
+                  Ações
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredProducts?.map((e: IProduct) => {
-                const checked = selectedProducts.some((x) => x.id_product === e.id_product);
-                const validateDate = new Date(e.date_validate);
+                const checked = selectedProducts.some(
+                  (x) => x.id_product === e.id_product,
+                );
+                const validateDate = new Date(e.date_validate as any);
                 const today = new Date();
                 const isExpired = validateDate < today;
                 return (
-                  <TableRow key={e.id_product} className="hover:bg-gray-50 transition-colors group">
+                  <TableRow
+                    key={e.id_product}
+                    className="hover:bg-gray-50 transition-colors group"
+                  >
                     <TableCell>
                       <div className="flex items-center gap-2">
                         <div className="p-1.5 bg-violet-100 rounded-lg">
@@ -1192,7 +1338,9 @@ const getNextInvoiceNumber = () => {
                     <TableCell>
                       <div className="flex items-center gap-1 text-sm text-gray-600">
                         <Calendar className="w-3 h-3" />
-                        {new Date(e.date_validate).toLocaleDateString("pt-PT")}
+                        {new Date(e.date_validate as any).toLocaleDateString(
+                          "pt-PT",
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -1225,7 +1373,9 @@ const getNextInvoiceNumber = () => {
                             </span>
                             <Switch
                               checked={checked}
-                              onCheckedChange={(checked) => toggleProduct(e, checked)}
+                              onCheckedChange={(checked) =>
+                                toggleProduct(e, checked)
+                              }
                               className="data-[state=checked]:bg-green-500"
                             />
                           </div>
@@ -1272,7 +1422,9 @@ const getNextInvoiceNumber = () => {
                     <Button
                       key={method.value}
                       type="button"
-                      variant={selectedPayment === method.value ? "default" : "outline"}
+                      variant={
+                        selectedPayment === method.value ? "default" : "outline"
+                      }
                       className={`h-auto py-3 px-2 flex flex-col items-center gap-1 ${
                         selectedPayment === method.value
                           ? "bg-violet-600 text-white border-violet-600"
@@ -1304,7 +1456,9 @@ const getNextInvoiceNumber = () => {
                         endereco: "Não informado",
                       });
                     } else {
-                      const client = clients.find((c: IClient) => c.id_client === value);
+                      const client = clients.find(
+                        (c: IClient) => c.id_client === value,
+                      );
                       if (client) setSelectedClient(client);
                     }
                   }}
@@ -1314,11 +1468,18 @@ const getNextInvoiceNumber = () => {
                   </SelectTrigger>
                   <SelectContent>
                     {clients.map((client: IClient) => (
-                      <SelectItem key={client.id_client} value={client.id_client}>
+                      <SelectItem
+                        key={client.id_client}
+                        value={client.id_client}
+                      >
                         <div className="flex items-center gap-2">
                           <User className="w-4 h-4" />
                           <span>{client.name}</span>
-                          {client.nif && <span className="text-xs text-gray-500">({client.nif})</span>}
+                          {client.nif && (
+                            <span className="text-xs text-gray-500">
+                              ({client.nif})
+                            </span>
+                          )}
                         </div>
                       </SelectItem>
                     ))}
@@ -1326,7 +1487,9 @@ const getNextInvoiceNumber = () => {
                       <div className="flex items-center gap-2">
                         <User className="w-4 h-4" />
                         <span>Consumidor Final</span>
-                        <span className="text-xs text-gray-500">(999999999)</span>
+                        <span className="text-xs text-gray-500">
+                          (999999999)
+                        </span>
                       </div>
                     </SelectItem>
                   </SelectContent>
@@ -1351,14 +1514,20 @@ const getNextInvoiceNumber = () => {
                             <div className="p-1.5 bg-violet-100 rounded">
                               <Box className="w-4 h-4 text-violet-600" />
                             </div>
-                            <span className="font-medium">{p.name_product}</span>
+                            <span className="font-medium">
+                              {p.name_product}
+                            </span>
                           </div>
-                          <Badge variant="outline">Disponível: {p.quantity}</Badge>
+                          <Badge variant="outline">
+                            Disponível: {p.quantity}
+                          </Badge>
                         </div>
 
                         <div className="flex items-center gap-4">
                           <div className="flex-1">
-                            <label className="text-xs text-gray-500 mb-1 block">Quantidade</label>
+                            <label className="text-xs text-gray-500 mb-1 block">
+                              Quantidade
+                            </label>
                             <div className="flex items-center gap-2">
                               <Button
                                 type="button"
@@ -1366,8 +1535,13 @@ const getNextInvoiceNumber = () => {
                                 size="sm"
                                 className="h-8 w-8 p-0"
                                 onClick={() => {
-                                  const current = saleQuantities[p.id_product] || 1;
-                                  if (current > 1) handleQuantityChange(p.id_product, current - 1);
+                                  const current =
+                                    saleQuantities[p.id_product] || 1;
+                                  if (current > 1)
+                                    handleQuantityChange(
+                                      p.id_product,
+                                      current - 1,
+                                    );
                                 }}
                               >
                                 <MinusCircle className="w-4 h-4" />
@@ -1377,7 +1551,12 @@ const getNextInvoiceNumber = () => {
                                 min={1}
                                 max={Number(p.quantity)}
                                 value={saleQuantities[p.id_product] ?? 1}
-                                onChange={(e) => handleQuantityChange(p.id_product, Number(e.target.value))}
+                                onChange={(e) =>
+                                  handleQuantityChange(
+                                    p.id_product,
+                                    Number(e.target.value),
+                                  )
+                                }
                                 className="w-20 text-center"
                               />
                               <Button
@@ -1386,8 +1565,13 @@ const getNextInvoiceNumber = () => {
                                 size="sm"
                                 className="h-8 w-8 p-0"
                                 onClick={() => {
-                                  const current = saleQuantities[p.id_product] || 1;
-                                  if (current < Number(p.quantity)) handleQuantityChange(p.id_product, current + 1);
+                                  const current =
+                                    saleQuantities[p.id_product] || 1;
+                                  if (current < Number(p.quantity))
+                                    handleQuantityChange(
+                                      p.id_product,
+                                      current + 1,
+                                    );
                                 }}
                               >
                                 <PlusCircle className="w-4 h-4" />
@@ -1396,7 +1580,9 @@ const getNextInvoiceNumber = () => {
                           </div>
 
                           <div className="text-right">
-                            <label className="text-xs text-gray-500 mb-1 block">Subtotal (+IVA)</label>
+                            <label className="text-xs text-gray-500 mb-1 block">
+                              Subtotal (+IVA)
+                            </label>
                             <p className="font-semibold text-violet-600">
                               {(
                                 parseFloat(p.price) *

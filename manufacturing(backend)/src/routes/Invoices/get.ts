@@ -9,6 +9,7 @@ export const GetAllInvoice = async (app: FastifyInstance) => {
             const invoices = await prisma.invoices.findMany({
                 include: {
                     clients: true,
+                    products:true
                 }
             });
 

@@ -171,7 +171,6 @@ export const Usuarios = () => {
       toast.success("Usuário eliminado com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
-      console.error(error);
       toast.error("Erro ao apagar usuário.");
     }
   };
@@ -221,7 +220,6 @@ export const Usuarios = () => {
       setIsEditModalUserOpen(false);
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
-      console.error(error);
       toast.error("Erro ao editar usuário!");
     }
   };
@@ -269,7 +267,6 @@ export const Usuarios = () => {
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
-      console.error(error);
       toast.error("Erro ao adicionar usuário!");
     }
   };

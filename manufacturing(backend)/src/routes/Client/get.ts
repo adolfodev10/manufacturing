@@ -19,6 +19,7 @@ export const GetClient = async (app: FastifyInstance) => {
                 name: client.name,
                 telefone:client.telefone,
                 nif:client.nif,
+                invoices: client.invoices
             }))
             return res.status(200).send(client);
         });

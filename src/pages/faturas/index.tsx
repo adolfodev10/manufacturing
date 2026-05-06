@@ -57,7 +57,6 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { useQueryClient } from "@tanstack/react-query";
 
-// Interfaces
 interface FaturaItem {
   codigo?: string;
   descricao: string;
@@ -107,7 +106,6 @@ interface FaturaData {
   observacoes?: string;
 }
 
-// Modal de Confirmação Personalizado
 const ConfirmModal = ({
   open,
   onClose,
@@ -185,7 +183,6 @@ const ConfirmModal = ({
   );
 };
 
-// Modal de Detalhes da Fatura
 const DetalhesFaturaModal = ({
   open,
   onClose,
@@ -347,7 +344,6 @@ const DetalhesFaturaModal = ({
   );
 };
 
-// Componente de Visualização e Impressão da Fatura
 const VisualizarFaturaModal = ({
   open,
   onClose,
@@ -400,7 +396,6 @@ const VisualizarFaturaModal = ({
       });
       return qrCodeUrl;
     } catch (error) {
-      console.error("Erro ao gerar QR Code:", error);
       return null;
     }
   };
@@ -442,7 +437,6 @@ const VisualizarFaturaModal = ({
       pdf.save(`Fatura_${fatura.numero}.pdf`);
       toast.success("PDF gerado com sucesso!");
     } catch (error) {
-      console.error("Erro ao gerar PDF:", error);
       toast.error("Erro ao gerar PDF!");
     } finally {
       setIsGeneratingPDF(false);
@@ -482,7 +476,6 @@ const VisualizarFaturaModal = ({
         }, 1000);
       }
     } catch (error) {
-      console.error("Erro ao imprimir:", error);
       toast.error("Erro ao imprimir fatura!");
       setIsPrinting(false);
     }
@@ -822,7 +815,6 @@ const VisualizarFaturaModal = ({
   );
 };
 
-// Componente Principal de Faturas
 export const Faturas = () => {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
@@ -840,7 +832,6 @@ export const Faturas = () => {
   }>({ type: "cancelar", fatura: null });
   const [isLoading, setIsLoading] = useState(true);
 
-  // Verificar se o usuário é operador
   const isOperator =
     user?.role === "OPERADOR" || user?.role === "ADMINISTRADOR";
 
@@ -860,7 +851,6 @@ export const Faturas = () => {
       );
       setFaturas(sortedInvoices);
     } catch (error) {
-      console.error("Erro ao carregar faturas:", error);
       toast.error("Erro ao carregar faturas!");
     } finally {
       setIsLoading(false);

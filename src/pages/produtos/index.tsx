@@ -75,7 +75,6 @@ import {
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
-// Funções auxiliares de data
 function parseDate(date: string | Date | undefined): Date | null {
   if (!date) return null;
   if (date instanceof Date) return date;
@@ -111,7 +110,6 @@ function daysUntilExpiry(date: string | Date | undefined): number {
   return differenceInDays(parsed, new Date());
 }
 
-// Componente de Detalhes do Produto
 const DetalhesProdutoModal = ({
   open,
   onClose,
@@ -335,7 +333,6 @@ const DetalhesProdutoModal = ({
   );
 };
 
-// Componente de Visualização e Impressão da Lista de Produtos
 const VisualizarProdutosModal = ({
   open,
   onClose,
@@ -420,7 +417,6 @@ const VisualizarProdutosModal = ({
       pdf.save(`Lista_Produtos_${new Date().toISOString().split("T")[0]}.pdf`);
       toast.success("PDF gerado com sucesso!");
     } catch (error) {
-      console.error("Erro ao gerar PDF:", error);
       toast.error("Erro ao gerar PDF!");
     } finally {
       setIsGeneratingPDF(false);
@@ -459,7 +455,6 @@ const VisualizarProdutosModal = ({
         }, 1000);
       }
     } catch (error) {
-      console.error("Erro ao imprimir:", error);
       toast.error("Erro ao imprimir lista!");
       setIsPrinting(false);
     }
