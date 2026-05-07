@@ -41,10 +41,9 @@
     /* Controle manual de tipos */
     "types": ["node", "react", "react-dom"],
 
-    /* Configuração de alias "@" */
-    "baseUrl": ".",
+    /* NOVA CONFIGURAÇÃO DE ALIAS (sem baseUrl) */
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["./src/*"]
     }
   },
 
