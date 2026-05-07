@@ -24,6 +24,9 @@
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
 
+    /* Importante para resolver index.tsx sem precisar de extensão */
+    "resolveJsonModule": true,
+
     /* Não emitir arquivos JS (Vite cuida disso) */
     "noEmit": true,
 

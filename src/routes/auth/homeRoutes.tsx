@@ -6,7 +6,7 @@ import Faturas from "@/pages/faturas";
 import { Fornecedores } from "@/pages/fornecedores";
 import { Home } from "@/pages/home";
 import { HomeLayout } from "@/pages/layout/homeLayout";
-import { Logs } from "@/pages/logs";
+import { Logs } from "@/pages/logs/index";
 import { NotFound } from "@/pages/not-found";
 import { Permissoes } from "@/pages/permissoes";
 import { Produtos } from "@/pages/produtos";
@@ -30,17 +30,17 @@ export const HomesRoutes: IRouteProps = {
       visibility: "private",
     },
     {
-        path: "/home/clientes",
+      path: "/home/clientes",
       element: Clientes,
       visibility: "private",
     },
     {
-      path:"/home/faturas",
-      element:Faturas,
-      visibility:"private"
+      path: "/home/faturas",
+      element: Faturas,
+      visibility: "private",
     },
     {
-        path: "/home/fornecedores",
+      path: "/home/fornecedores",
       element: Fornecedores,
       visibility: "private",
     },
