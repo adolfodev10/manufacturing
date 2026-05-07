@@ -21,7 +21,6 @@
     /* Modo recomendado para bundlers como Vite */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
     "moduleDetection": "force",
 
     /* Importante para resolver index.tsx sem precisar de extensão */
@@ -44,10 +43,13 @@
     /* Controle manual de tipos */
     "types": ["node", "react", "react-dom"],
 
+    "verbatimModuleSyntax": false,
+
     /* NOVA CONFIGURAÇÃO DE ALIAS (sem baseUrl) */
     "paths": {
       "@/*": ["./src/*"]
-    }
+    },
+    "ignoreDeprecations": "5.0"
   },
 
   /* Pastas incluídas */
