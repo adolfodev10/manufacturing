@@ -51,7 +51,6 @@ import {
   TrendingUp,
   UserPlus,
   Users,
-  Wallet,
   ShoppingCart,
   Clock,
   CheckCircle2,
@@ -106,7 +105,7 @@ const StatCard = ({
 }: {
   title: string;
   value: number | string;
-  icon: React.ReactNode;
+  icon?: React.ReactNode;
   trend?: "up" | "down";
   trendValue?: string;
   color?: string;
@@ -893,7 +892,7 @@ export const Dashboard = () => {
       </div>
 
       {/* Cards de estatísticas baseados no role */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+      <div className="grid grid-cols-1  md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
         {userRole !== "OPERADOR" && (
           <StatCard
             title="Total de Dívidas"
@@ -921,7 +920,7 @@ export const Dashboard = () => {
             currency: "AOA",
             maximumFractionDigits: 0,
           }).format(totalSalesValue)}
-          icon={<Wallet className="w-6 h-6" />}
+          // icon={<Wallet className="w-6 h-6" />}
           color="blue"
           loading={isLoading}
         />
