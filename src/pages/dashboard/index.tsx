@@ -92,7 +92,6 @@ const SimplePieChart = ({ data }: { data: any[] }) => {
   );
 };
 
-// Card de estatística animado
 const StatCard = ({
   title,
   value,
