@@ -359,7 +359,6 @@ const RecentSalesCard = ({
   );
 };
 
-// Card de dívidas recentes
 const RecentDividasCard = ({
   dividas,
   loading,
