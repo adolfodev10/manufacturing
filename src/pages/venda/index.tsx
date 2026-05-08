@@ -940,8 +940,6 @@ export const Vendas = () => {
   const [isNewClient, setIsNewClient] = useState(false);
   const [newClientData, setNewClientData] = useState({
     name: "",
-    nif: "",
-    endereco: "",
   });
 
   const [customerSearch, setCustomerSearch] = useState("");
@@ -1106,8 +1104,8 @@ export const Vendas = () => {
     // Validar cliente
     let clientToUse = selectedClient;
     if (isNewClient) {
-      if (!newClientData.name || !newClientData.nif) {
-        toast.error("Nome e NIF são obrigatórios para novo cliente!");
+      if (!newClientData.name) {
+        toast.error("Nome é obrigatório para novo cliente!");
         return;
       }
       clientToUse = {
@@ -1184,7 +1182,7 @@ export const Vendas = () => {
       setPaymentSplits({ CACHE: 0, TPA: 0 });
       setSelectedClient(null);
       setIsNewClient(false);
-      setNewClientData({ name: "", nif: "", endereco: "" });
+      setNewClientData({ name: "" });
 
       toast.success("Venda realizada com sucesso! Fatura eletrônica gerada.");
     } catch (error) {
@@ -1642,8 +1640,6 @@ export const Vendas = () => {
                             setIsNewClient(false);
                             setNewClientData({
                               name: "",
-                              nif: "",
-                              endereco: "",
                             });
                           }}
                           className="text-violet-600"
@@ -1665,36 +1661,6 @@ export const Vendas = () => {
                               }))
                             }
                             placeholder="Nome completo"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs text-gray-600 mb-1 block">
-                            NIF *
-                          </label>
-                          <Input
-                            value={newClientData.nif}
-                            onChange={(e) =>
-                              setNewClientData((prev) => ({
-                                ...prev,
-                                nif: e.target.value,
-                              }))
-                            }
-                            placeholder="Número de Identificação Fiscal"
-                          />
-                        </div>
-                        <div>
-                          <label className="text-xs text-gray-600 mb-1 block">
-                            Endereço
-                          </label>
-                          <Input
-                            value={newClientData.endereco}
-                            onChange={(e) =>
-                              setNewClientData((prev) => ({
-                                ...prev,
-                                endereco: e.target.value,
-                              }))
-                            }
-                            placeholder="Endereço completo"
                           />
                         </div>
                       </div>
