@@ -2,7 +2,7 @@ interface IVenda {
     id: string;
     name_product?: string;
     category?: string;
-    methodPayment?: "MULTICAIXA_EXPRESS" | "CACHE" | "TPA";
+    methodPayment?: "MISTO" | "CACHE" | "TPA";
     date_validate: Date;
     price: string;
     quantity: string;
@@ -18,7 +18,7 @@ interface IVendaToCreate {
     id?: string;
     name_product?: string;
     category?: string;
-    methodPayment?: "MULTICAIXA_EXPRESS" | "CACHE" | "TPA";
+    methodPayment?: "MISTO" | "CACHE" | "TPA";
     date_validate: Date;
     price: string;
     quantity: string;

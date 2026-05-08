@@ -38,7 +38,6 @@ import {
   Printer,
   LoaderCircle,
   Banknote,
-  Smartphone,
   ShoppingBag,
   User,
   Box,
@@ -518,7 +517,7 @@ export const VisualizarFatura = ({
               </div>
             </div>
             
-            <!-- FORMA DE PAGAMENTO E OPERADOR (opcional, não está na imagem mas útil) -->
+            <!-- FORMA DE PAGAMENTO E OPERADOR -->
             <div style="margin-top: 10px; font-size: 9px;">
               <div>Forma de Pagamento: ${faturaData.formaPagamento}</div>
               <div>Operador: ${faturaData.operador}</div>
@@ -581,7 +580,7 @@ export const VisualizarFatura = ({
           </div>
         </div>
 
-        {/* CONTEÚDO DA FATURA - EXATAMENTE COMO NA IMAGEM */}
+        {/* CONTEÚDO DA FATURA */}
         <div
           ref={faturaRef}
           className="p-8 bg-white m-6 shadow-lg rounded-lg"
@@ -919,6 +918,7 @@ export const HistoricoFaturas = ({
     </Card>
   );
 };
+
 export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
@@ -931,9 +931,20 @@ export const Vendas = () => {
   const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>(
     {},
   );
-  const [selectedPayment, setSelectedPayment] = useState<
-    "CACHE" | "TPA" | "MULTICAIXA_EXPRESS" | null
-  >(null);
+
+  const [paymentSplits, setPaymentSplits] = useState({
+    CACHE: 0,
+    TPA: 0,
+  });
+
+  const [isNewClient, setIsNewClient] = useState(false);
+  const [newClientData, setNewClientData] = useState({
+    name: "",
+    nif: "",
+    endereco: "",
+  });
+
+  const [customerSearch, setCustomerSearch] = useState("");
   const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(
     null,
   );
@@ -948,19 +959,6 @@ export const Vendas = () => {
     queryFn: async () => productRoutes.getAll(),
   });
 
-  const paymentMethods = [
-    {
-      value: "CACHE",
-      label: "Dinheiro",
-      icon: <Banknote className="w-4 h-4" />,
-    },
-    { value: "TPA", label: "TPA", icon: <CreditCard className="w-4 h-4" /> },
-    {
-      value: "MULTICAIXA_EXPRESS",
-      label: "Multicaixa Express",
-      icon: <Smartphone className="w-4 h-4" />,
-    },
-  ];
   const toggleProduct = (p: IProduct, checked: boolean) => {
     setSelectedProducts((prev) =>
       checked
@@ -1056,6 +1054,16 @@ export const Vendas = () => {
     const descontos = 0;
     const totalPagar = semImpostos + impostos - descontos;
 
+    // Determinar forma de pagamento baseado nos splits
+    let formaPagamento = "";
+    if (paymentSplits.CACHE > 0 && paymentSplits.TPA > 0) {
+      formaPagamento = `Numerário: ${paymentSplits.CACHE.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })} + TPA: ${paymentSplits.TPA.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}`;
+    } else if (paymentSplits.CACHE > 0) {
+      formaPagamento = "Numerário";
+    } else if (paymentSplits.TPA > 0) {
+      formaPagamento = "TPA";
+    }
+
     const faturaData: FaturaData = {
       id: Date.now().toString(),
       numero: `FR ${invoiceNumber}`,
@@ -1072,9 +1080,7 @@ export const Vendas = () => {
       empresa: empresaInfo,
       itens: itens,
       totais: { semImpostos, impostos, descontos, totalPagar },
-      formaPagamento:
-        paymentMethods.find((m) => m.value === selectedPayment)?.label ||
-        "Dinheiro",
+      formaPagamento: formaPagamento,
       operador: user?.user?.name || "Sistema",
       observacoes: "Sujeito a IVA conforme CIVA Artº 14",
       status: "EMITIDA",
@@ -1085,13 +1091,33 @@ export const Vendas = () => {
   };
 
   const handleFinalizeSale = async () => {
-    if (!selectedClient) {
-      toast.error("Selecione um cliente para finalizar a venda!");
+    // Validar pagamento
+    const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
+    if (totalPaid !== totalWithIVA) {
+      toast.error("O valor pago deve ser igual ao total da venda!");
       return;
     }
 
-    if (!selectedPayment) {
-      toast.error("Selecione uma forma de pagamento para finalizar a venda!");
+    if (!paymentSplits.CACHE && !paymentSplits.TPA) {
+      toast.error("Selecione pelo menos uma forma de pagamento!");
+      return;
+    }
+
+    // Validar cliente
+    let clientToUse = selectedClient;
+    if (isNewClient) {
+      if (!newClientData.name || !newClientData.nif) {
+        toast.error("Nome e NIF são obrigatórios para novo cliente!");
+        return;
+      }
+      clientToUse = {
+        id_client: "new_temp_id",
+        ...newClientData,
+      };
+    }
+
+    if (!clientToUse) {
+      toast.error("Selecione um cliente para finalizar a venda!");
       return;
     }
 
@@ -1125,7 +1151,12 @@ export const Vendas = () => {
         await vendaRoutes.createVenda({
           name_product: p.name_product,
           category: p.category ?? "Sem categoria",
-          methodPayment: selectedPayment,
+          methodPayment:
+            paymentSplits.CACHE > 0 && paymentSplits.TPA > 0
+              ? "MISTO"
+              : paymentSplits.CACHE > 0
+                ? "CACHE"
+                : "TPA",
           date_validate: new Date(p.date_validate as any),
           price: p.price,
           quantity: String(qty),
@@ -1150,8 +1181,10 @@ export const Vendas = () => {
       setVisualizerOpen(true);
       setSelectedProducts([]);
       setSaleQuantities({});
-      setSelectedPayment(null);
+      setPaymentSplits({ CACHE: 0, TPA: 0 });
       setSelectedClient(null);
+      setIsNewClient(false);
+      setNewClientData({ name: "", nif: "", endereco: "" });
 
       toast.success("Venda realizada com sucesso! Fatura eletrônica gerada.");
     } catch (error) {
@@ -1417,25 +1450,96 @@ export const Vendas = () => {
                   <CreditCard className="w-4 h-4 text-violet-600" />
                   Forma de Pagamento
                 </label>
-                <div className="grid grid-cols-3 gap-3">
-                  {paymentMethods.map((method) => (
-                    <Button
-                      key={method.value}
-                      type="button"
-                      variant={
-                        selectedPayment === method.value ? "default" : "outline"
-                      }
-                      className={`h-auto py-3 px-2 flex flex-col items-center gap-1 ${
-                        selectedPayment === method.value
-                          ? "bg-violet-600 text-white border-violet-600"
-                          : "hover:border-violet-600 hover:text-violet-600"
-                      }`}
-                      onClick={() => setSelectedPayment(method.value as any)}
+
+                {/* Numerário (Cash) */}
+                <div className="p-4 border border-gray-200 rounded-lg space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Banknote className="w-5 h-5 text-green-600" />
+                      <span className="font-medium">Numerário (Dinheiro)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        max={totalWithIVA}
+                        value={paymentSplits.CACHE || ""}
+                        onChange={(e) => {
+                          const value = Math.min(
+                            Number(e.target.value) || 0,
+                            totalWithIVA - (paymentSplits.TPA || 0),
+                          );
+                          setPaymentSplits((prev) => ({
+                            ...prev,
+                            CACHE: value,
+                          }));
+                        }}
+                        className="w-32"
+                        placeholder="0,00"
+                      />
+                      <span className="text-sm text-gray-500">AOA</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* TPA (Card Machine) */}
+                <div className="p-4 border border-gray-200 rounded-lg space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <CreditCard className="w-5 h-5 text-blue-600" />
+                      <span className="font-medium">TPA (Multicaixa)</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        max={totalWithIVA}
+                        value={paymentSplits.TPA || ""}
+                        onChange={(e) => {
+                          const value = Math.min(
+                            Number(e.target.value) || 0,
+                            totalWithIVA - (paymentSplits.CACHE || 0),
+                          );
+                          setPaymentSplits((prev) => ({
+                            ...prev,
+                            TPA: value,
+                          }));
+                        }}
+                        className="w-32"
+                        placeholder="0,00"
+                      />
+                      <span className="text-sm text-gray-500">AOA</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Payment Status */}
+                <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
+                  <div className="flex-1">
+                    <div className="text-sm text-gray-600">Total Pago:</div>
+                    <div className="font-semibold">
+                      {(
+                        (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)
+                      ).toLocaleString("pt-PT", {
+                        style: "currency",
+                        currency: "AOA",
+                      })}
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-sm text-gray-600">Restante:</div>
+                    <div
+                      className={`font-semibold ${totalWithIVA - ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) > 0 ? "text-red-600" : "text-green-600"}`}
                     >
-                      {method.icon}
-                      <span className="text-xs">{method.label}</span>
-                    </Button>
-                  ))}
+                      {(
+                        totalWithIVA -
+                        ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0))
+                      ).toLocaleString("pt-PT", {
+                        style: "currency",
+                        currency: "AOA",
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -1445,60 +1549,162 @@ export const Vendas = () => {
                   <Users className="w-4 h-4 text-violet-600" />
                   Cliente
                 </label>
-                <Select
-                  value={selectedClient?.id_client || ""}
-                  onValueChange={(value) => {
-                    if (value === "999") {
-                      setSelectedClient({
-                        id_client: "999",
-                        name: "Consumidor Final",
-                        nif: "999999999",
-                        endereco: "Não informado",
-                      });
-                    } else {
-                      const client = clients.find(
-                        (c: IClient) => c.id_client === value,
-                      );
-                      if (client) setSelectedClient(client);
-                    }
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Selecione um cliente" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {clients.map((client: IClient) => (
+                {!isNewClient ? (
+                  <Select
+                    value={selectedClient?.id_client || ""}
+                    onValueChange={(value) => {
+                      if (value === "new") {
+                        setIsNewClient(true);
+                        setSelectedClient(null);
+                      } else if (value === "999") {
+                        setSelectedClient({
+                          id_client: "999",
+                          name: "Consumidor Final",
+                          nif: "999999999",
+                          endereco: "Não informado",
+                        });
+                      } else {
+                        const client = clients.find(
+                          (c: IClient) => c.id_client === value,
+                        );
+                        if (client) setSelectedClient(client);
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Selecione um cliente" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <div className="p-2">
+                        <Input
+                          placeholder="Pesquisar cliente..."
+                          value={customerSearch}
+                          onChange={(e) => setCustomerSearch(e.target.value)}
+                          className="mb-2"
+                        />
+                      </div>
+                      {clients
+                        .filter(
+                          (client: IClient) =>
+                            !customerSearch ||
+                            client.name
+                              .toLowerCase()
+                              .includes(customerSearch.toLowerCase()) ||
+                            (client.nif && client.nif.includes(customerSearch)),
+                        )
+                        .map((client: IClient) => (
+                          <SelectItem
+                            key={client.id_client}
+                            value={client.id_client}
+                          >
+                            <div className="flex items-center gap-2">
+                              <User className="w-4 h-4" />
+                              <span>{client.name}</span>
+                              {client.nif && (
+                                <span className="text-xs text-gray-500">
+                                  ({client.nif})
+                                </span>
+                              )}
+                            </div>
+                          </SelectItem>
+                        ))}
                       <SelectItem
-                        key={client.id_client}
-                        value={client.id_client}
+                        value="new"
+                        className="text-violet-600 font-medium"
                       >
                         <div className="flex items-center gap-2">
-                          <User className="w-4 h-4" />
-                          <span>{client.name}</span>
-                          {client.nif && (
-                            <span className="text-xs text-gray-500">
-                              ({client.nif})
-                            </span>
-                          )}
+                          <PlusCircle className="w-4 h-4" />
+                          <span>Adicionar Novo Cliente</span>
                         </div>
                       </SelectItem>
-                    ))}
-                    <SelectItem value="999">
-                      <div className="flex items-center gap-2">
-                        <User className="w-4 h-4" />
-                        <span>Consumidor Final</span>
-                        <span className="text-xs text-gray-500">
-                          (999999999)
-                        </span>
+                      <SelectItem value="999">
+                        <div className="flex items-center gap-2">
+                          <User className="w-4 h-4" />
+                          <span>Consumidor Final</span>
+                          <span className="text-xs text-gray-500">
+                            (999999999)
+                          </span>
+                        </div>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Card className="border border-violet-200 bg-violet-50">
+                    <CardContent className="p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-medium text-violet-800">
+                          Novo Cliente
+                        </h4>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setIsNewClient(false);
+                            setNewClientData({
+                              name: "",
+                              nif: "",
+                              endereco: "",
+                            });
+                          }}
+                          className="text-violet-600"
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
                       </div>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
+                      <div className="space-y-2">
+                        <div>
+                          <label className="text-xs text-gray-600 mb-1 block">
+                            Nome do Cliente *
+                          </label>
+                          <Input
+                            value={newClientData.name}
+                            onChange={(e) =>
+                              setNewClientData((prev) => ({
+                                ...prev,
+                                name: e.target.value,
+                              }))
+                            }
+                            placeholder="Nome completo"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-600 mb-1 block">
+                            NIF *
+                          </label>
+                          <Input
+                            value={newClientData.nif}
+                            onChange={(e) =>
+                              setNewClientData((prev) => ({
+                                ...prev,
+                                nif: e.target.value,
+                              }))
+                            }
+                            placeholder="Número de Identificação Fiscal"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-600 mb-1 block">
+                            Endereço
+                          </label>
+                          <Input
+                            value={newClientData.endereco}
+                            onChange={(e) =>
+                              setNewClientData((prev) => ({
+                                ...prev,
+                                endereco: e.target.value,
+                              }))
+                            }
+                            placeholder="Endereço completo"
+                          />
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
                 <p className="text-xs text-gray-500">
                   * Para fatura eletrônica válida, é necessário NIF do cliente
                 </p>
               </div>
-
               {/* Produtos Selecionados */}
               <div className="space-y-3">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
@@ -1649,6 +1855,10 @@ export const Vendas = () => {
                 <Button
                   className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
                   onClick={handleFinalizeSale}
+                  disabled={
+                    totalWithIVA !==
+                    (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)
+                  }
                 >
                   <Check className="w-4 h-4 mr-2" />
                   Emitir Fatura Eletrônica
