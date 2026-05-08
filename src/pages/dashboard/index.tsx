@@ -59,7 +59,6 @@ import {
 } from "lucide-react";
 import { productRoutes } from "@/modules/services/api/product";
 
-// Types para roles
 type UserRole = "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
 
 const SimplePieChart = ({ data }: { data: any[] }) => {
@@ -374,7 +373,6 @@ const RecentDividasCard = ({
   loading?: boolean;
   role?: UserRole;
 }) => {
-
   const [isModalVerTodas, setIsModalVerTodas] = useState(false);
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -402,60 +400,58 @@ const RecentDividasCard = ({
   // GERENTE e ADMINISTRADOR veem todas as dívidas, OPERADOR não vê
   if (role === "OPERADOR") return null;
 
-  {!isModalVerTodas && (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="w-full max-w-md">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <PanelTopInactiveIcon className="w-5 h-5 text-yellow-600" />
-                Dívidas
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form className="space-y-4">
-                <input type="hidden"  />
-                
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Nome</label>
-                </div>
+  {
+    !isModalVerTodas && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <Card className="w-full max-w-md">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <PanelTopInactiveIcon className="w-5 h-5 text-yellow-600" />
+              Dívidas
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form className="space-y-4">
+              <input type="hidden" />
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Categoria</label>
-                 
-                </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Nome</label>
+              </div>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Preço</label>
-                 
-                </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Categoria</label>
+              </div>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Quantidade</label>
-                  
-                </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Preço</label>
+              </div>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Data de Validade</label>
-                  <p className="text-xs text-gray-500 mb-1">
-                    * Coloque a data correta!
-                  </p>
-                  
-                </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Quantidade</label>
+              </div>
 
-                <div className="flex justify-end gap-2 pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setIsModalVerTodas(false)}
-                  >
-                    Fechar
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+              <div className="space-y-2">
+                <label className="text-sm font-medium">Data de Validade</label>
+                <p className="text-xs text-gray-500 mb-1">
+                  * Coloque a data correta!
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsModalVerTodas(false)}
+                >
+                  Fechar
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <Card className="border-0 shadow-lg col-span-2">
@@ -465,7 +461,12 @@ const RecentDividasCard = ({
             <ReceiptText className="w-5 h-5 text-orange-500" />
             Dívidas Recentes
           </CardTitle>
-          <Button onClick={()=>setIsModalVerTodas(true)} variant="ghost" size="sm" className="text-xs">
+          <Button
+            onClick={() => setIsModalVerTodas(true)}
+            variant="ghost"
+            size="sm"
+            className="text-xs"
+          >
             Ver todas <ChevronRight className="w-3 h-3 ml-1" />
           </Button>
         </div>
@@ -522,8 +523,6 @@ const RecentDividasCard = ({
     </Card>
   );
 };
-
-
 
 // Card de produtos com estoque baixo (apenas para GERENTE e ADMINISTRADOR)
 const LowStockCard = ({
