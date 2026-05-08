@@ -168,7 +168,6 @@ const StatCard = ({
   );
 };
 
-// Card de atividade recente
 const RecentActivityCard = ({
   activities,
   loading,
@@ -195,7 +194,6 @@ const RecentActivityCard = ({
     }
   };
 
-  // Para OPERADOR, mostrar apenas atividades relacionadas a vendas
   const filteredActivities =
     role === "OPERADOR"
       ? activities.filter((a) => a.tipo === "venda" || a.tipo === "pagamento")
@@ -263,7 +261,6 @@ const RecentActivityCard = ({
   );
 };
 
-// Card de vendas recentes (apenas para OPERADOR)
 const RecentSalesCard = ({
   vendas,
   loading,
