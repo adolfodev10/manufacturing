@@ -52,6 +52,7 @@ import {
   Eye,
   Lock,
   Unlock,
+  AlertTriangle,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
@@ -829,7 +830,6 @@ export const Vendas = () => {
     const dataHoje = new Date().toLocaleDateString("pt-PT");
     const caixaKey = `caixa-${userId}-${dataHoje}`;
 
-
     const caixaData = JSON.parse(localStorage.getItem(caixaKey) || "{}");
     caixaData.aberto = false;
     caixaData.dataFechamento = new Date().toISOString();
@@ -840,7 +840,6 @@ export const Vendas = () => {
   setCaixaAberto(false);
   setShowFecharCaixaModal(false);
   toast.success("Caixa fechado com sucesso! Até a próxima.");
-
 
   const verificarStatusCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
@@ -1121,14 +1120,27 @@ export const Vendas = () => {
       {caixaAberto ? (
         <Card className="border-2 border-green-300 bg-green-50">
           <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <Unlock className="w-5 h-5 text-green-600" />
-              <div>
-                <span className="font-medium text-green-800">Caixa Aberto</span>
-                <span className="text-sm text-green-600 ml-2">
-                  — Pronto para vender
-                </span>
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div className="flex items-center gap-3">
+                <Unlock className="w-5 h-5 text-green-600" />
+                <div>
+                  <span className="font-medium text-green-800">
+                    Caixa Aberto
+                  </span>
+                  <span className="text-sm text-green-600 ml-2">
+                    — Pronto para vender
+                  </span>
+                </div>
               </div>
+              {/* 👇 BOTÃO DE FECHAR CAIXA */}
+              <Button
+                onClick={prepararFechamentoCaixa}
+                variant="outline"
+                className="border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700"
+              >
+                <Lock className="w-4 h-4 mr-2" />
+                Fechar Caixa
+              </Button>
             </div>
           </CardContent>
         </Card>
@@ -1761,6 +1773,106 @@ export const Vendas = () => {
           onPrintComplete={() => toast.success("Fatura impressa!")}
         />
       )}
+
+      {/* Modal de Fechamento de Caixa */}
+      <Dialog
+        open={showFecharCaixaModal}
+        onOpenChange={setShowFecharCaixaModal}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 mb-4">
+              <Lock className="w-6 h-6 text-red-600" />
+            </div>
+            <DialogTitle className="text-center text-xl">
+              Fechar Caixa
+            </DialogTitle>
+            <DialogDescription className="text-center">
+              Confirme o fechamento do caixa. Esta ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            {/* Resumo do Turno */}
+            <div className="bg-gray-50 rounded-lg p-4 space-y-3">
+              <h4 className="font-medium text-gray-700 text-sm">
+                Resumo do Turno
+              </h4>
+
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">Valor Inicial</span>
+                <span className="font-medium">
+                  {formatCurrency(resumoCaixa.valorInicial)}
+                </span>
+              </div>
+
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">Total em Vendas</span>
+                <span className="font-medium text-green-600">
+                  {formatCurrency(resumoCaixa.totalVendas)}
+                </span>
+              </div>
+
+              <div className="border-t pt-2">
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">💰 Dinheiro</span>
+                  <span className="font-medium">
+                    {formatCurrency(resumoCaixa.totalCache)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">💳 TPA</span>
+                  <span className="font-medium">
+                    {formatCurrency(resumoCaixa.totalTPA)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-500">Faturas Emitidas</span>
+                <Badge variant="outline">{resumoCaixa.totalFaturas}</Badge>
+              </div>
+
+              <div className="border-t pt-2">
+                <div className="flex justify-between font-semibold text-base">
+                  <span>Saldo Final</span>
+                  <span className="text-violet-700">
+                    {formatCurrency(resumoCaixa.saldoFinal)}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Aviso */}
+            <div className="flex items-start gap-2 p-3 bg-red-50 rounded-lg text-sm text-red-700">
+              <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+              <div>
+                <p className="font-medium">Atenção!</p>
+                <p>
+                  Ao fechar o caixa, não será possível realizar mais vendas
+                  neste turno.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-2 justify-end">
+            <Button
+              variant="outline"
+              onClick={() => setShowFecharCaixaModal(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleFecharCaixa}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              <Lock className="w-4 h-4 mr-2" />
+              Confirmar Fechamento
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
