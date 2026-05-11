@@ -82,11 +82,6 @@ export const elementOperador = [
     path: "/home/faturas",
   },
   {
-    icon: <Users className="size-4" />,
-    name: "Clientes",
-    path: "/home/clientes",
-  },
-  {
     icon: <Package className="size-4" />,
     name: "Consultar Estoque",
     path: "/home/estoque",
