@@ -206,12 +206,20 @@ const ModalAberturaCaixa = ({
 
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Data de Abertura</label>
-            <Input value={format(new Date(), "dd/MM/yyyy - HH:mm", { locale: pt })} disabled className="bg-gray-50" />
+            <label className="text-sm font-medium text-gray-700">
+              Data de Abertura
+            </label>
+            <Input
+              value={format(new Date(), "dd/MM/yyyy - HH:mm", { locale: pt })}
+              disabled
+              className="bg-gray-50"
+            />
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Operador</label>
+            <label className="text-sm font-medium text-gray-700">
+              Operador
+            </label>
             <Input value={operador} disabled className="bg-gray-50" />
           </div>
 
@@ -230,16 +238,30 @@ const ModalAberturaCaixa = ({
                 className="pl-10"
                 autoFocus
               />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">AOA</span>
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
+                AOA
+              </span>
             </div>
-            <p className="text-xs text-gray-500">Este valor será usado como troco inicial do caixa</p>
+            <p className="text-xs text-gray-500">
+              Este valor será usado como troco inicial do caixa
+            </p>
           </div>
         </div>
 
         <div className="flex gap-2 justify-end">
-          <Button variant="outline" onClick={onClose}>Cancelar</Button>
-          <Button onClick={handleConfirm} disabled={isLoading || !valorInicial} className="bg-yellow-600 hover:bg-yellow-700">
-            {isLoading ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" /> : <Check className="w-4 h-4 mr-2" />}
+          <Button variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            onClick={handleConfirm}
+            disabled={isLoading || !valorInicial}
+            className="bg-yellow-600 hover:bg-yellow-700"
+          >
+            {isLoading ? (
+              <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Check className="w-4 h-4 mr-2" />
+            )}
             Confirmar Abertura
           </Button>
         </div>
@@ -268,9 +290,17 @@ const VisualizarFatura = ({
     if (!faturaRef.current) return;
     setIsGeneratingPDF(true);
     try {
-      const canvas = await html2canvas(faturaRef.current, { scale: 2, backgroundColor: "#ffffff", logging: false });
+      const canvas = await html2canvas(faturaRef.current, {
+        scale: 2,
+        backgroundColor: "#ffffff",
+        logging: false,
+      });
       const imgData = canvas.toDataURL("image/png");
-      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4",
+      });
       const imgWidth = 190;
       const pageHeight = 277;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
@@ -349,10 +379,16 @@ const VisualizarFatura = ({
         <div class="info-box"><strong>Data de emissão:</strong> ${formatDate(faturaData.dataEmissao)}</div></div>
         <table><thead><tr><th>Código</th><th>Descrição</th><th class="text-center">Qt</th>
         <th class="text-right">Preço Unit</th><th class="text-right">Valor</th><th class="text-right">IVA</th><th class="text-right">Total</th></tr></thead>
-        <tbody>${faturaData.itens.map(item => `<tr><td>${item.codigo || "-"}</td><td>${item.descricao}</td>
+        <tbody>${faturaData.itens
+          .map(
+            (
+              item,
+            ) => `<tr><td>${item.codigo || "-"}</td><td>${item.descricao}</td>
         <td class="text-center">${item.quantidade}</td><td class="text-right">${formatCurrency(item.precoUnitario)}</td>
         <td class="text-right">${formatCurrency(item.valor)}</td><td class="text-right">${formatCurrency(item.imposto)}</td>
-        <td class="text-right">${formatCurrency(item.total)}</td></tr>`).join("")}</tbody></table>
+        <td class="text-right">${formatCurrency(item.total)}</td></tr>`,
+          )
+          .join("")}</tbody></table>
         <div class="totals"><div class="totals-box"><div class="totals-row"><span>Subtotal</span><span>${formatCurrency(faturaData.totais.semImpostos)}</span></div>
         <div class="totals-row"><span>IVA (14%)</span><span>${formatCurrency(faturaData.totais.impostos)}</span></div>
         <div class="totals-row totals-final"><span>TOTAL</span><span>${formatCurrency(faturaData.totais.totalPagar)}</span></div></div></div>
@@ -370,32 +406,64 @@ const VisualizarFatura = ({
               <FileText className="w-5 h-5 text-violet-600" />
               Fatura - {faturaData.numero}
             </DialogTitle>
-            <DialogDescription>Documento fiscal válido conforme legislação angolana</DialogDescription>
+            <DialogDescription>
+              Documento fiscal válido conforme legislação angolana
+            </DialogDescription>
           </DialogHeader>
           <div className="flex gap-2">
-            <Button onClick={generatePDF} disabled={isGeneratingPDF} className="bg-green-600 hover:bg-green-700">
-              {isGeneratingPDF ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+            <Button
+              onClick={generatePDF}
+              disabled={isGeneratingPDF}
+              className="bg-green-600 hover:bg-green-700"
+            >
+              {isGeneratingPDF ? (
+                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4 mr-2" />
+              )}
               PDF
             </Button>
-            <Button onClick={handlePrint} disabled={isPrinting} className="bg-violet-600 hover:bg-violet-700">
-              {isPrinting ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" /> : <Printer className="w-4 h-4 mr-2" />}
+            <Button
+              onClick={handlePrint}
+              disabled={isPrinting}
+              className="bg-violet-600 hover:bg-violet-700"
+            >
+              {isPrinting ? (
+                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Printer className="w-4 h-4 mr-2" />
+              )}
               Imprimir
             </Button>
-            <Button variant="outline" onClick={onClose}><X className="w-4 h-4 mr-2" />Fechar</Button>
+            <Button variant="outline" onClick={onClose}>
+              <X className="w-4 h-4 mr-2" />
+              Fechar
+            </Button>
           </div>
         </div>
 
-        <div ref={faturaRef} className="p-8 bg-white m-6 shadow-lg rounded-lg" style={{ fontFamily: "'Courier New', monospace", fontSize: "11px" }}>
+        <div
+          ref={faturaRef}
+          className="p-8 bg-white m-6 shadow-lg rounded-lg"
+          style={{ fontFamily: "'Courier New', monospace", fontSize: "11px" }}
+        >
           <div className="text-center mb-5">
             <div className="font-bold text-base">{faturaData.empresa.nome}</div>
             <div className="text-xs">{faturaData.empresa.endereco}</div>
-            <div className="text-xs">Contacto: {faturaData.empresa.telefone}</div>
+            <div className="text-xs">
+              Contacto: {faturaData.empresa.telefone}
+            </div>
             <div className="text-xs">NIF: {faturaData.empresa.nif}</div>
           </div>
 
           <div className="flex gap-3 mb-4">
-            <div className="border border-black p-2 flex-1"><span className="font-bold">Factura nº</span> {faturaData.numero}</div>
-            <div className="border border-black p-2 flex-1"><span className="font-bold">Data de emissão:</span> {formatDate(faturaData.dataEmissao)}</div>
+            <div className="border border-black p-2 flex-1">
+              <span className="font-bold">Factura nº</span> {faturaData.numero}
+            </div>
+            <div className="border border-black p-2 flex-1">
+              <span className="font-bold">Data de emissão:</span>{" "}
+              {formatDate(faturaData.dataEmissao)}
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -403,9 +471,13 @@ const VisualizarFatura = ({
               <thead>
                 <tr className="bg-gray-100">
                   <th className="border border-black p-1 text-left">Código</th>
-                  <th className="border border-black p-1 text-left">Descrição</th>
+                  <th className="border border-black p-1 text-left">
+                    Descrição
+                  </th>
                   <th className="border border-black p-1 text-center">Qt</th>
-                  <th className="border border-black p-1 text-right">Preço Unit</th>
+                  <th className="border border-black p-1 text-right">
+                    Preço Unit
+                  </th>
                   <th className="border border-black p-1 text-right">Valor</th>
                   <th className="border border-black p-1 text-right">IVA</th>
                   <th className="border border-black p-1 text-right">Total</th>
@@ -414,13 +486,27 @@ const VisualizarFatura = ({
               <tbody>
                 {faturaData.itens.map((item, idx) => (
                   <tr key={idx}>
-                    <td className="border border-black p-1">{item.codigo || "-"}</td>
-                    <td className="border border-black p-1">{item.descricao}</td>
-                    <td className="border border-black p-1 text-center">{item.quantidade}</td>
-                    <td className="border border-black p-1 text-right">{formatCurrency(item.precoUnitario)}</td>
-                    <td className="border border-black p-1 text-right">{formatCurrency(item.valor)}</td>
-                    <td className="border border-black p-1 text-right">{formatCurrency(item.imposto)}</td>
-                    <td className="border border-black p-1 text-right font-medium">{formatCurrency(item.total)}</td>
+                    <td className="border border-black p-1">
+                      {item.codigo || "-"}
+                    </td>
+                    <td className="border border-black p-1">
+                      {item.descricao}
+                    </td>
+                    <td className="border border-black p-1 text-center">
+                      {item.quantidade}
+                    </td>
+                    <td className="border border-black p-1 text-right">
+                      {formatCurrency(item.precoUnitario)}
+                    </td>
+                    <td className="border border-black p-1 text-right">
+                      {formatCurrency(item.valor)}
+                    </td>
+                    <td className="border border-black p-1 text-right">
+                      {formatCurrency(item.imposto)}
+                    </td>
+                    <td className="border border-black p-1 text-right font-medium">
+                      {formatCurrency(item.total)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -428,12 +514,23 @@ const VisualizarFatura = ({
           </div>
 
           <div className="mt-5">
-            <div className="font-bold text-xs mb-1">Totais do documento (valores em kwanzas)</div>
+            <div className="font-bold text-xs mb-1">
+              Totais do documento (valores em kwanzas)
+            </div>
             <div className="border border-black p-3">
-              <div className="flex justify-between text-xs"><span>Totais sem impostos</span><span>{formatCurrency(faturaData.totais.semImpostos)}</span></div>
-              <div className="flex justify-between text-xs mt-1"><span>Valor de impostos</span><span>{formatCurrency(faturaData.totais.impostos)}</span></div>
+              <div className="flex justify-between text-xs">
+                <span>Totais sem impostos</span>
+                <span>{formatCurrency(faturaData.totais.semImpostos)}</span>
+              </div>
+              <div className="flex justify-between text-xs mt-1">
+                <span>Valor de impostos</span>
+                <span>{formatCurrency(faturaData.totais.impostos)}</span>
+              </div>
               <div className="flex justify-between font-bold text-sm mt-2 pt-2 border-t border-black">
-                <span>Valor total a pagar</span><span className="text-violet-700">{formatCurrency(faturaData.totais.totalPagar)}</span>
+                <span>Valor total a pagar</span>
+                <span className="text-violet-700">
+                  {formatCurrency(faturaData.totais.totalPagar)}
+                </span>
               </div>
             </div>
           </div>
@@ -445,7 +542,10 @@ const VisualizarFatura = ({
 
           <div className="mt-5 pt-3 border-t border-dashed text-center text-xs text-gray-600">
             <div>Obrigado pela preferência! Volte sempre.</div>
-            <div className="mt-1">Documento processado por computador - Fatura válida para efeitos fiscais</div>
+            <div className="mt-1">
+              Documento processado por computador - Fatura válida para efeitos
+              fiscais
+            </div>
           </div>
         </div>
       </DialogContent>
@@ -454,10 +554,10 @@ const VisualizarFatura = ({
 };
 
 // --- Histórico de Faturas ---
-const HistoricoFaturas = ({ 
-  onSelectFatura, 
-  operadorNome 
-}: { 
+const HistoricoFaturas = ({
+  onSelectFatura,
+  operadorNome,
+}: {
   onSelectFatura: (fatura: FaturaData) => void;
   operadorNome: string;
 }) => {
@@ -467,31 +567,45 @@ const HistoricoFaturas = ({
 
   useEffect(() => {
     const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
-    const minhasFaturas = savedInvoices.filter((f: FaturaData) => f.operador === operadorNome);
+    const minhasFaturas = savedInvoices.filter(
+      (f: FaturaData) => f.operador === operadorNome,
+    );
     setFaturas(minhasFaturas);
   }, [operadorNome]);
 
   const filteredFaturas = faturas.filter((fatura) => {
-    const matchesSearch = fatura.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    const matchesSearch =
+      fatura.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
       fatura.cliente.nome.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus = filterStatus === "todos" || fatura.status === filterStatus;
+    const matchesStatus =
+      filterStatus === "todos" || fatura.status === filterStatus;
     return matchesSearch && matchesStatus;
   });
 
   return (
     <Card className="border-0 shadow-lg">
       <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white">
-        <CardTitle className="flex items-center gap-2"><History className="w-5 h-5" />Histórico de Faturas</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <History className="w-5 h-5" />
+          Histórico de Faturas
+        </CardTitle>
       </CardHeader>
       <CardContent className="p-6">
         <div className="space-y-4">
           <div className="flex gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-              <Input placeholder="Pesquisar por número ou cliente..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10" />
+              <Input
+                placeholder="Pesquisar por número ou cliente..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
             </div>
             <Select value={filterStatus} onValueChange={setFilterStatus}>
-              <SelectTrigger className="w-40"><SelectValue placeholder="Status" /></SelectTrigger>
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="Status" />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos</SelectItem>
                 <SelectItem value="EMITIDA">Emitidas</SelectItem>
@@ -500,10 +614,12 @@ const HistoricoFaturas = ({
             </Select>
           </div>
 
-            {/* Badge informativo do operador */}
+          {/* Badge informativo do operador */}
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <User className="w-4 h-4" />
-            <span>Operador: <strong>{operadorNome}</strong></span>
+            <span>
+              Operador: <strong>{operadorNome}</strong>
+            </span>
             <Badge variant="outline" className="ml-2">
               {faturas.length} fatura(s)
             </Badge>
@@ -525,28 +641,57 @@ const HistoricoFaturas = ({
               <TableBody>
                 {filteredFaturas.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8 text-gray-500">Nenhuma fatura encontrada</TableCell>
+                    <TableCell
+                      colSpan={7}
+                      className="text-center py-8 text-gray-500"
+                    >
+                      Nenhuma fatura encontrada
+                    </TableCell>
                   </TableRow>
                 ) : (
                   filteredFaturas.map((fatura) => (
                     <TableRow key={fatura.numero} className="hover:bg-gray-50">
-                      <TableCell className="font-mono font-medium">{fatura.numero}</TableCell>
-                      <TableCell className="text-sm">{formatDate(fatura.dataEmissao)}</TableCell>
+                      <TableCell className="font-mono font-medium">
+                        {fatura.numero}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {formatDate(fatura.dataEmissao)}
+                      </TableCell>
                       <TableCell>{fatura.cliente.nome}</TableCell>
                       <TableCell>{fatura.cliente.nif || "---"}</TableCell>
-                      <TableCell className="text-right font-medium">{formatCurrency(fatura.totais.totalPagar)}</TableCell>
+                      <TableCell className="text-right font-medium">
+                        {formatCurrency(fatura.totais.totalPagar)}
+                      </TableCell>
                       <TableCell>
-                        <Badge className={fatura.status === "EMITIDA" ? "bg-blue-100 text-blue-700" : "bg-green-100 text-green-700"}>
+                        <Badge
+                          className={
+                            fatura.status === "EMITIDA"
+                              ? "bg-blue-100 text-blue-700"
+                              : "bg-green-100 text-green-700"
+                          }
+                        >
                           {fatura.status || "EMITIDA"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
-                          <Button variant="outline" size="sm" onClick={() => onSelectFatura(fatura)} className="h-8">
-                            <Eye className="w-3 h-3 mr-1" />Visualizar
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onSelectFatura(fatura)}
+                            className="h-8"
+                          >
+                            <Eye className="w-3 h-3 mr-1" />
+                            Visualizar
                           </Button>
-                          <Button variant="outline" size="sm" onClick={() => onSelectFatura(fatura)} className="h-8 bg-violet-50 hover:bg-violet-100">
-                            <Printer className="w-3 h-3 mr-1" />Reimprimir
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => onSelectFatura(fatura)}
+                            className="h-8 bg-violet-50 hover:bg-violet-100"
+                          >
+                            <Printer className="w-3 h-3 mr-1" />
+                            Reimprimir
                           </Button>
                         </div>
                       </TableCell>
@@ -578,12 +723,16 @@ export const Vendas = () => {
   const [visualizerOpen, setVisualizerOpen] = useState(false);
   const [historicoOpen, setHistoricoOpen] = useState(false);
   const [selectedProducts, setSelectedProducts] = useState<IProduct[]>([]);
-  const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>({});
+  const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>(
+    {},
+  );
   const [paymentSplits, setPaymentSplits] = useState({ CACHE: 0, TPA: 0 });
   const [isNewClient, setIsNewClient] = useState(false);
   const [newClientData, setNewClientData] = useState({ name: "" });
   const [customerSearch, setCustomerSearch] = useState("");
-  const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(null);
+  const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(
+    null,
+  );
 
   // Queries
   const { data: clients = [] } = useQuery({
@@ -636,8 +785,15 @@ export const Vendas = () => {
 
   // Handlers de produtos
   const toggleProduct = (p: IProduct, checked: boolean) => {
-    setSelectedProducts((prev) => checked ? [...prev, p] : prev.filter((x) => x.id_product !== p.id_product));
-    setSaleQuantities((prev) => ({ ...prev, [p.id_product]: prev[p.id_product] || 1 }));
+    setSelectedProducts((prev) =>
+      checked
+        ? [...prev, p]
+        : prev.filter((x) => x.id_product !== p.id_product),
+    );
+    setSaleQuantities((prev) => ({
+      ...prev,
+      [p.id_product]: prev[p.id_product] || 1,
+    }));
   };
 
   const handleQuantityChange = (id: string, qty: number) => {
@@ -669,7 +825,12 @@ export const Vendas = () => {
 
   const generateFaturaData = (cliente: IClient): FaturaData => {
     const invoiceNumber = getNextInvoiceNumber();
-    const clienteInfo = cliente || { id_client: "999", name: "Consumidor Final", nif: "999999999", endereco: "Não informado" };
+    const clienteInfo = cliente || {
+      id_client: "999",
+      name: "Consumidor Final",
+      nif: "999999999",
+      endereco: "Não informado",
+    };
 
     const itens: FaturaItem[] = selectedProducts.map((p) => {
       const quantity = saleQuantities[p.id_product] || 1;
@@ -715,7 +876,12 @@ export const Vendas = () => {
       },
       empresa: EMPRESA_INFO,
       itens,
-      totais: { semImpostos, impostos, descontos: 0, totalPagar: semImpostos + impostos },
+      totais: {
+        semImpostos,
+        impostos,
+        descontos: 0,
+        totalPagar: semImpostos + impostos,
+      },
       formaPagamento,
       operador: user?.user?.name || "Sistema",
       status: "EMITIDA",
@@ -739,7 +905,12 @@ export const Vendas = () => {
         toast.error("Nome é obrigatório para novo cliente!");
         return;
       }
-      clientToUse = { id_client: `new_${Date.now()}`, name: newClientData.name, nif: "Não informado", endereco: "Não informado" };
+      clientToUse = {
+        id_client: `new_${Date.now()}`,
+        name: newClientData.name,
+        nif: "Não informado",
+        endereco: "Não informado",
+      };
     }
     if (!clientToUse) {
       toast.error("Selecione um cliente!");
@@ -755,7 +926,12 @@ export const Vendas = () => {
     }
 
     try {
-      const methodPayment = paymentSplits.CACHE > 0 && paymentSplits.TPA > 0 ? "MISTO" : paymentSplits.CACHE > 0 ? "CACHE" : "TPA";
+      const methodPayment =
+        paymentSplits.CACHE > 0 && paymentSplits.TPA > 0
+          ? "MISTO"
+          : paymentSplits.CACHE > 0
+            ? "CACHE"
+            : "TPA";
 
       for (const p of selectedProducts) {
         const qty = saleQuantities[p.id_product] || 0;
@@ -787,14 +963,20 @@ export const Vendas = () => {
           id: p.id_product,
           client_name: clientToUse?.name || "Consumidor Final",
           client_nif: clientToUse?.nif || "999999999",
-          payment_details: { cache: paymentSplits.CACHE || 0, tpa: paymentSplits.TPA || 0, total: totalPaid },
+          payment_details: {
+            cache: paymentSplits.CACHE || 0,
+            tpa: paymentSplits.TPA || 0,
+            total: totalPaid,
+          },
         });
       }
 
       const faturaData = generateFaturaData(clientToUse);
       setCurrentFaturaData(faturaData);
 
-      const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
+      const savedInvoices = JSON.parse(
+        localStorage.getItem("invoices") || "[]",
+      );
       savedInvoices.push(faturaData);
       localStorage.setItem("invoices", JSON.stringify(savedInvoices));
 
@@ -818,7 +1000,9 @@ export const Vendas = () => {
 
   // Cálculos
   const filteredProducts = products
-    ?.filter((p: IProduct) => p?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase()))
+    ?.filter((p: IProduct) =>
+      p?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase()),
+    )
     ?.filter((p: IProduct) => Number(p.quantity) > 0);
 
   const totalValue = selectedProducts.reduce((sum, p) => {
@@ -848,7 +1032,9 @@ export const Vendas = () => {
               <Unlock className="w-5 h-5 text-green-600" />
               <div>
                 <span className="font-medium text-green-800">Caixa Aberto</span>
-                <span className="text-sm text-green-600 ml-2">— Pronto para vender</span>
+                <span className="text-sm text-green-600 ml-2">
+                  — Pronto para vender
+                </span>
               </div>
             </div>
           </CardContent>
@@ -862,12 +1048,20 @@ export const Vendas = () => {
                   <Lock className="w-6 h-6 text-yellow-700" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-yellow-800">Caixa Fechado</h3>
-                  <p className="text-sm text-yellow-700">É necessário abrir o caixa para realizar vendas</p>
+                  <h3 className="font-semibold text-yellow-800">
+                    Caixa Fechado
+                  </h3>
+                  <p className="text-sm text-yellow-700">
+                    É necessário abrir o caixa para realizar vendas
+                  </p>
                 </div>
               </div>
-              <Button onClick={() => setShowCaixaModal(true)} className="bg-yellow-600 hover:bg-yellow-700">
-                <Banknote className="w-4 h-4 mr-2" />Abrir Caixa
+              <Button
+                onClick={() => setShowCaixaModal(true)}
+                className="bg-yellow-600 hover:bg-yellow-700"
+              >
+                <Banknote className="w-4 h-4 mr-2" />
+                Abrir Caixa
               </Button>
             </div>
           </CardContent>
@@ -877,15 +1071,27 @@ export const Vendas = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">Vendas</h1>
-          <p className="text-sm text-gray-600 mt-1">Gerencie as vendas e realize transações com fatura eletrônica</p>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
+            Vendas
+          </h1>
+          <p className="text-sm text-gray-600 mt-1">
+            Gerencie as vendas e realize transações com fatura eletrônica
+          </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => setHistoricoOpen(true)} className="border-violet-200 text-violet-600 hover:bg-violet-50">
-            <History className="w-4 h-4 mr-2" />Histórico
+          <Button
+            variant="outline"
+            onClick={() => setHistoricoOpen(true)}
+            className="border-violet-200 text-violet-600 hover:bg-violet-50"
+          >
+            <History className="w-4 h-4 mr-2" />
+            Histórico
           </Button>
           {isAnySwitchChecked && caixaAberto && (
-            <Button onClick={() => setIsModalOpen(true)} className="bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-lg">
+            <Button
+              onClick={() => setIsModalOpen(true)}
+              className="bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-lg"
+            >
               <ShoppingCart className="w-4 h-4 mr-2" />
               Finalizar Venda ({selectedProducts.length})
             </Button>
@@ -896,7 +1102,12 @@ export const Vendas = () => {
       {/* Search */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <Input value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} placeholder="Pesquisar produtos..." className="pl-10 border-0 shadow-sm bg-white" />
+        <Input
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          placeholder="Pesquisar produtos..."
+          className="pl-10 border-0 shadow-sm bg-white"
+        />
       </div>
 
       {/* Resumo */}
@@ -905,17 +1116,29 @@ export const Vendas = () => {
           <CardContent className="p-4">
             <div className="flex items-center justify-between flex-wrap gap-4">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-white/20 rounded-lg"><ShoppingBag className="w-5 h-5" /></div>
+                <div className="p-2 bg-white/20 rounded-lg">
+                  <ShoppingBag className="w-5 h-5" />
+                </div>
                 <div>
                   <p className="text-sm text-white/80">Produtos selecionados</p>
-                  <p className="text-2xl font-bold">{selectedProducts.length}</p>
+                  <p className="text-2xl font-bold">
+                    {selectedProducts.length}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-white/20 rounded-lg"><DollarSign className="w-5 h-5" /></div>
+                <div className="p-2 bg-white/20 rounded-lg">
+                  <DollarSign className="w-5 h-5" />
+                </div>
                 <div>
                   <p className="text-sm text-white/80">Valor total (+IVA)</p>
-                  <p className="text-2xl font-bold">{totalWithIVA.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}</p>
+                  <p className="text-2xl font-bold">
+                    {totalWithIVA.toLocaleString("pt-PT", {
+                      style: "currency",
+                      currency: "AOA",
+                      maximumFractionDigits: 0,
+                    })}
+                  </p>
                 </div>
               </div>
             </div>
@@ -932,49 +1155,85 @@ export const Vendas = () => {
                 <TableHead className="text-xs font-semibold">Produto</TableHead>
                 <TableHead className="text-xs font-semibold">Preço</TableHead>
                 <TableHead className="text-xs font-semibold">Qtd</TableHead>
-                <TableHead className="text-xs font-semibold">Categoria</TableHead>
-                <TableHead className="text-xs font-semibold">Validade</TableHead>
+                <TableHead className="text-xs font-semibold">
+                  Categoria
+                </TableHead>
+                <TableHead className="text-xs font-semibold">
+                  Validade
+                </TableHead>
                 <TableHead className="text-xs font-semibold">Status</TableHead>
-                <TableHead className="text-xs font-semibold text-right">Ações</TableHead>
+                <TableHead className="text-xs font-semibold text-right">
+                  Ações
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredProducts?.map((e: IProduct) => {
-                const checked = selectedProducts.some((x) => x.id_product === e.id_product);
+                const checked = selectedProducts.some(
+                  (x) => x.id_product === e.id_product,
+                );
                 const isExpired = new Date(e.date_validate as any) < new Date();
                 return (
                   <TableRow key={e.id_product} className="hover:bg-gray-50">
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <div className="p-1.5 bg-violet-100 rounded-lg"><Box className="w-4 h-4 text-violet-600" /></div>
+                        <div className="p-1.5 bg-violet-100 rounded-lg">
+                          <Box className="w-4 h-4 text-violet-600" />
+                        </div>
                         <span className="font-medium">{e.name_product}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="font-medium">{formatCurrency(parseFloat(e.price))}</TableCell>
-                    <TableCell><Badge variant="outline">{e.quantity}</Badge></TableCell>
-                    <TableCell><Badge variant="outline">{e.category || "Sem categoria"}</Badge></TableCell>
+                    <TableCell className="font-medium">
+                      {formatCurrency(parseFloat(e.price))}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">{e.quantity}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline">
+                        {e.category || "Sem categoria"}
+                      </Badge>
+                    </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1 text-sm text-gray-600">
                         <Calendar className="w-3 h-3" />
-                        {new Date(e.date_validate as any).toLocaleDateString("pt-PT")}
+                        {new Date(e.date_validate as any).toLocaleDateString(
+                          "pt-PT",
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>
                       {isExpired ? (
-                        <Badge className="bg-red-100 text-red-700 border-0"><XCircle className="w-3 h-3 mr-1" />Expirado</Badge>
+                        <Badge className="bg-red-100 text-red-700 border-0">
+                          <XCircle className="w-3 h-3 mr-1" />
+                          Expirado
+                        </Badge>
                       ) : (
-                        <Badge className="bg-green-100 text-green-700 border-0"><CheckCircle2 className="w-3 h-3 mr-1" />Disponível</Badge>
+                        <Badge className="bg-green-100 text-green-700 border-0">
+                          <CheckCircle2 className="w-3 h-3 mr-1" />
+                          Disponível
+                        </Badge>
                       )}
                     </TableCell>
                     <TableCell className="text-right">
                       {isExpired ? (
-                        <Button onClick={() => deleteProduct(e.id_product)} className="h-8 w-8 bg-transparent hover:bg-red-100 p-0" title="Eliminar">
+                        <Button
+                          onClick={() => deleteProduct(e.id_product)}
+                          className="h-8 w-8 bg-transparent hover:bg-red-100 p-0"
+                          title="Eliminar"
+                        >
                           <Trash2Icon className="w-4 h-4 text-red-600" />
                         </Button>
                       ) : (
                         <div className="flex items-center justify-end gap-2">
-                          <span className="text-xs text-gray-400">{checked ? "Selecionado" : "Selecionar"}</span>
-                          <Switch checked={checked} onCheckedChange={(c) => toggleProduct(e, c)} className="data-[state=checked]:bg-green-500" />
+                          <span className="text-xs text-gray-400">
+                            {checked ? "Selecionado" : "Selecionar"}
+                          </span>
+                          <Switch
+                            checked={checked}
+                            onCheckedChange={(c) => toggleProduct(e, c)}
+                            className="data-[state=checked]:bg-green-500"
+                          />
                         </div>
                       )}
                     </TableCell>
@@ -992,42 +1251,105 @@ export const Vendas = () => {
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white sticky top-0 z-10">
               <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2"><ShoppingCart className="w-5 h-5" />Finalizar Venda</CardTitle>
-                <Button variant="ghost" size="sm" onClick={() => setIsModalOpen(false)} className="text-white hover:bg-white/20"><X className="w-4 h-4" /></Button>
+                <CardTitle className="flex items-center gap-2">
+                  <ShoppingCart className="w-5 h-5" />
+                  Finalizar Venda
+                </CardTitle>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setIsModalOpen(false)}
+                  className="text-white hover:bg-white/20"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
               </div>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
               {/* Pagamento */}
               <div className="space-y-3">
-                <label className="text-sm font-medium text-gray-700 flex items-center gap-2"><CreditCard className="w-4 h-4 text-violet-600" />Forma de Pagamento</label>
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-violet-600" />
+                  Forma de Pagamento
+                </label>
 
                 <div className="p-4 border rounded-lg space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2"><Banknote className="w-5 h-5 text-green-600" /><span className="font-medium">Numerário</span></div>
                     <div className="flex items-center gap-2">
-                      <Input type="number" min="0" max={totalWithIVA} value={paymentSplits.CACHE || ""}
-                        onChange={(e) => setPaymentSplits(prev => ({ ...prev, CACHE: Math.min(Number(e.target.value) || 0, totalWithIVA - (paymentSplits.TPA || 0)) }))}
-                        className="w-32" placeholder="0,00" /><span className="text-sm text-gray-500">AOA</span>
+                      <Banknote className="w-5 h-5 text-green-600" />
+                      <span className="font-medium">Numerário</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        max={totalWithIVA}
+                        value={paymentSplits.CACHE || ""}
+                        onChange={(e) =>
+                          setPaymentSplits((prev) => ({
+                            ...prev,
+                            CACHE: Math.min(
+                              Number(e.target.value) || 0,
+                              totalWithIVA - (paymentSplits.TPA || 0),
+                            ),
+                          }))
+                        }
+                        className="w-32"
+                        placeholder="0,00"
+                      />
+                      <span className="text-sm text-gray-500">AOA</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="p-4 border rounded-lg space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2"><CreditCard className="w-5 h-5 text-blue-600" /><span className="font-medium">TPA</span></div>
                     <div className="flex items-center gap-2">
-                      <Input type="number" min="0" max={totalWithIVA} value={paymentSplits.TPA || ""}
-                        onChange={(e) => setPaymentSplits(prev => ({ ...prev, TPA: Math.min(Number(e.target.value) || 0, totalWithIVA - (paymentSplits.CACHE || 0)) }))}
-                        className="w-32" placeholder="0,00" /><span className="text-sm text-gray-500">AOA</span>
+                      <CreditCard className="w-5 h-5 text-blue-600" />
+                      <span className="font-medium">TPA</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        max={totalWithIVA}
+                        value={paymentSplits.TPA || ""}
+                        onChange={(e) =>
+                          setPaymentSplits((prev) => ({
+                            ...prev,
+                            TPA: Math.min(
+                              Number(e.target.value) || 0,
+                              totalWithIVA - (paymentSplits.CACHE || 0),
+                            ),
+                          }))
+                        }
+                        className="w-32"
+                        placeholder="0,00"
+                      />
+                      <span className="text-sm text-gray-500">AOA</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
-                  <div className="flex-1"><div className="text-sm text-gray-600">Total Pago:</div><div className="font-semibold">{formatCurrency((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0))}</div></div>
-                  <div className="flex-1"><div className="text-sm text-gray-600">Restante:</div>
-                    <div className={`font-semibold ${totalWithIVA - ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) > 0 ? "text-red-600" : "text-green-600"}`}>
-                      {formatCurrency(totalWithIVA - ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)))}
+                  <div className="flex-1">
+                    <div className="text-sm text-gray-600">Total Pago:</div>
+                    <div className="font-semibold">
+                      {formatCurrency(
+                        (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0),
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex-1">
+                    <div className="text-sm text-gray-600">Restante:</div>
+                    <div
+                      className={`font-semibold ${totalWithIVA - ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) > 0 ? "text-red-600" : "text-green-600"}`}
+                    >
+                      {formatCurrency(
+                        totalWithIVA -
+                          ((paymentSplits.CACHE || 0) +
+                            (paymentSplits.TPA || 0)),
+                      )}
                     </div>
                   </div>
                 </div>
@@ -1035,36 +1357,122 @@ export const Vendas = () => {
 
               {/* Cliente */}
               <div className="space-y-3">
-                <label className="text-sm font-medium text-gray-700 flex items-center gap-2"><Users className="w-4 h-4 text-violet-600" />Cliente</label>
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Users className="w-4 h-4 text-violet-600" />
+                  Cliente
+                </label>
                 {!isNewClient ? (
-                  <Select value={selectedClient?.id_client || ""} onValueChange={(value) => {
-                    if (value === "new") { setIsNewClient(true); setSelectedClient(null); }
-                    else if (value === "999") { setSelectedClient({ id_client: "999", name: "Consumidor Final", nif: "999999999", endereco: "Não informado" }); }
-                    else { const client = clients.find((c: IClient) => c.id_client === value); if (client) setSelectedClient(client); }
-                  }}>
-                    <SelectTrigger><SelectValue placeholder="Selecione um cliente" /></SelectTrigger>
+                  <Select
+                    value={selectedClient?.id_client || ""}
+                    onValueChange={(value) => {
+                      if (value === "new") {
+                        setIsNewClient(true);
+                        setSelectedClient(null);
+                      } else if (value === "999") {
+                        setSelectedClient({
+                          id_client: "999",
+                          name: "Consumidor Final",
+                          nif: "999999999",
+                          endereco: "Não informado",
+                        });
+                      } else {
+                        const client = clients.find(
+                          (c: IClient) => c.id_client === value,
+                        );
+                        if (client) setSelectedClient(client);
+                      }
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione um cliente" />
+                    </SelectTrigger>
                     <SelectContent>
-                      <div className="p-2"><Input placeholder="Pesquisar cliente..." value={customerSearch} onChange={(e) => setCustomerSearch(e.target.value)} className="mb-2" /></div>
-                      {clients.filter((c: IClient) => !customerSearch || c.name.toLowerCase().includes(customerSearch.toLowerCase()) || (c.nif && c.nif.includes(customerSearch)))
+                      <div className="p-2">
+                        <Input
+                          placeholder="Pesquisar cliente..."
+                          value={customerSearch}
+                          onChange={(e) => setCustomerSearch(e.target.value)}
+                          className="mb-2"
+                        />
+                      </div>
+                      {clients
+                        .filter(
+                          (c: IClient) =>
+                            !customerSearch ||
+                            c.name
+                              .toLowerCase()
+                              .includes(customerSearch.toLowerCase()) ||
+                            (c.nif && c.nif.includes(customerSearch)),
+                        )
                         .map((client: IClient) => (
-                          <SelectItem key={client.id_client} value={client.id_client}>
-                            <div className="flex items-center gap-2"><User className="w-4 h-4" /><span>{client.name}</span>{client.nif && <span className="text-xs text-gray-500">({client.nif})</span>}</div>
+                          <SelectItem
+                            key={client.id_client}
+                            value={client.id_client}
+                          >
+                            <div className="flex items-center gap-2">
+                              <User className="w-4 h-4" />
+                              <span>{client.name}</span>
+                              {client.nif && (
+                                <span className="text-xs text-gray-500">
+                                  ({client.nif})
+                                </span>
+                              )}
+                            </div>
                           </SelectItem>
                         ))}
-                      <SelectItem value="new" className="text-violet-600 font-medium"><div className="flex items-center gap-2"><PlusCircle className="w-4 h-4" />Novo Cliente</div></SelectItem>
-                      <SelectItem value="999"><div className="flex items-center gap-2"><User className="w-4 h-4" />Consumidor Final <span className="text-xs text-gray-500">(999999999)</span></div></SelectItem>
+                      <SelectItem
+                        value="new"
+                        className="text-violet-600 font-medium"
+                      >
+                        <div className="flex items-center gap-2">
+                          <PlusCircle className="w-4 h-4" />
+                          Novo Cliente
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="999">
+                        <div className="flex items-center gap-2">
+                          <User className="w-4 h-4" />
+                          Consumidor Final{" "}
+                          <span className="text-xs text-gray-500">
+                            (999999999)
+                          </span>
+                        </div>
+                      </SelectItem>
                     </SelectContent>
                   </Select>
                 ) : (
                   <Card className="border border-violet-200 bg-violet-50">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <h4 className="font-medium text-violet-800">Novo Cliente</h4>
-                        <Button variant="ghost" size="sm" onClick={() => { setIsNewClient(false); setNewClientData({ name: "" }); }} className="text-violet-600"><X className="w-4 h-4" /></Button>
+                        <h4 className="font-medium text-violet-800">
+                          Novo Cliente
+                        </h4>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setIsNewClient(false);
+                            setNewClientData({ name: "" });
+                          }}
+                          className="text-violet-600"
+                        >
+                          <X className="w-4 h-4" />
+                        </Button>
                       </div>
                       <div>
-                        <label className="text-xs text-gray-600 mb-1 block">Nome do Cliente *</label>
-                        <Input value={newClientData.name} onChange={(e) => setNewClientData(prev => ({ ...prev, name: e.target.value }))} placeholder="Nome completo" />
+                        <label className="text-xs text-gray-600 mb-1 block">
+                          Nome do Cliente *
+                        </label>
+                        <Input
+                          value={newClientData.name}
+                          onChange={(e) =>
+                            setNewClientData((prev) => ({
+                              ...prev,
+                              name: e.target.value,
+                            }))
+                          }
+                          placeholder="Nome completo"
+                        />
                       </div>
                     </CardContent>
                   </Card>
@@ -1073,33 +1481,90 @@ export const Vendas = () => {
 
               {/* Produtos */}
               <div className="space-y-3">
-                <label className="text-sm font-medium text-gray-700 flex items-center gap-2"><Package className="w-4 h-4 text-violet-600" />Produtos</label>
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-violet-600" />
+                  Produtos
+                </label>
                 {selectedProducts.map((p) => (
                   <Card key={p.id_product} className="border border-gray-200">
                     <CardContent className="p-4">
                       <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-2"><div className="p-1.5 bg-violet-100 rounded"><Box className="w-4 h-4 text-violet-600" /></div><span className="font-medium">{p.name_product}</span></div>
-                        <Badge variant="outline">Disponível: {p.quantity}</Badge>
+                        <div className="flex items-center gap-2">
+                          <div className="p-1.5 bg-violet-100 rounded">
+                            <Box className="w-4 h-4 text-violet-600" />
+                          </div>
+                          <span className="font-medium">{p.name_product}</span>
+                        </div>
+                        <Badge variant="outline">
+                          Disponível: {p.quantity}
+                        </Badge>
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="flex-1">
-                          <label className="text-xs text-gray-500 mb-1 block">Quantidade</label>
+                          <label className="text-xs text-gray-500 mb-1 block">
+                            Quantidade
+                          </label>
                           <div className="flex items-center gap-2">
-                            <Button type="button" variant="outline" size="sm" className="h-8 w-8 p-0"
-                              onClick={() => { const current = saleQuantities[p.id_product] || 1; if (current > 1) handleQuantityChange(p.id_product, current - 1); }}>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              onClick={() => {
+                                const current =
+                                  saleQuantities[p.id_product] || 1;
+                                if (current > 1)
+                                  handleQuantityChange(
+                                    p.id_product,
+                                    current - 1,
+                                  );
+                              }}
+                            >
                               <MinusCircle className="w-4 h-4" />
                             </Button>
-                            <Input type="number" min={1} max={Number(p.quantity)} value={saleQuantities[p.id_product] ?? 1}
-                              onChange={(e) => handleQuantityChange(p.id_product, Number(e.target.value))} className="w-20 text-center" />
-                            <Button type="button" variant="outline" size="sm" className="h-8 w-8 p-0"
-                              onClick={() => { const current = saleQuantities[p.id_product] || 1; if (current < Number(p.quantity)) handleQuantityChange(p.id_product, current + 1); }}>
+                            <Input
+                              type="number"
+                              min={1}
+                              max={Number(p.quantity)}
+                              value={saleQuantities[p.id_product] ?? 1}
+                              onChange={(e) =>
+                                handleQuantityChange(
+                                  p.id_product,
+                                  Number(e.target.value),
+                                )
+                              }
+                              className="w-20 text-center"
+                            />
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-8 w-8 p-0"
+                              onClick={() => {
+                                const current =
+                                  saleQuantities[p.id_product] || 1;
+                                if (current < Number(p.quantity))
+                                  handleQuantityChange(
+                                    p.id_product,
+                                    current + 1,
+                                  );
+                              }}
+                            >
                               <PlusCircle className="w-4 h-4" />
                             </Button>
                           </div>
                         </div>
                         <div className="text-right">
-                          <label className="text-xs text-gray-500 mb-1 block">Subtotal (+IVA)</label>
-                          <p className="font-semibold text-violet-600">{formatCurrency(parseFloat(p.price) * (saleQuantities[p.id_product] || 1) * 1.14)}</p>
+                          <label className="text-xs text-gray-500 mb-1 block">
+                            Subtotal (+IVA)
+                          </label>
+                          <p className="font-semibold text-violet-600">
+                            {formatCurrency(
+                              parseFloat(p.price) *
+                                (saleQuantities[p.id_product] || 1) *
+                                1.14,
+                            )}
+                          </p>
                         </div>
                       </div>
                     </CardContent>
@@ -1110,20 +1575,49 @@ export const Vendas = () => {
               {/* Resumo */}
               <Card className="bg-gradient-to-r from-gray-50 to-gray-100 border-0">
                 <CardContent className="p-4">
-                  <h3 className="font-medium mb-3 flex items-center gap-2"><Receipt className="w-4 h-4 text-violet-600" />Resumo da Venda</h3>
+                  <h3 className="font-medium mb-3 flex items-center gap-2">
+                    <Receipt className="w-4 h-4 text-violet-600" />
+                    Resumo da Venda
+                  </h3>
                   <div className="space-y-2">
-                    <div className="flex justify-between text-sm"><span className="text-gray-600">Subtotal (sem IVA)</span><span className="font-medium">{formatCurrency(totalValue)}</span></div>
-                    <div className="flex justify-between text-sm"><span className="text-gray-600">IVA (14%)</span><span className="font-medium">{formatCurrency(totalValue * 0.14)}</span></div>
-                    <div className="border-t pt-2 mt-2"><div className="flex justify-between font-semibold"><span>Total a Pagar</span><span className="text-lg text-violet-600">{formatCurrency(totalWithIVA)}</span></div></div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Subtotal (sem IVA)</span>
+                      <span className="font-medium">
+                        {formatCurrency(totalValue)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">IVA (14%)</span>
+                      <span className="font-medium">
+                        {formatCurrency(totalValue * 0.14)}
+                      </span>
+                    </div>
+                    <div className="border-t pt-2 mt-2">
+                      <div className="flex justify-between font-semibold">
+                        <span>Total a Pagar</span>
+                        <span className="text-lg text-violet-600">
+                          {formatCurrency(totalWithIVA)}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
 
               <div className="flex justify-end gap-2 pt-4">
-                <Button variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
-                <Button className="bg-gradient-to-r from-green-600 to-emerald-600" onClick={handleFinalizeSale}
-                  disabled={totalWithIVA !== (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)}>
-                  <Check className="w-4 h-4 mr-2" />Emitir Fatura
+                <Button variant="outline" onClick={() => setIsModalOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button
+                  className="bg-gradient-to-r from-green-600 to-emerald-600"
+                  onClick={handleFinalizeSale}
+                  disabled={
+                    totalWithIVA !==
+                    (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)
+                  }
+                >
+                  <Check className="w-4 h-4 mr-2" />
+                  Emitir Fatura
                 </Button>
               </div>
             </CardContent>
@@ -1143,17 +1637,22 @@ export const Vendas = () => {
       <Dialog open={historicoOpen} onOpenChange={setHistoricoOpen}>
         <DialogContent className="max-w-5xl min-h-[80vh] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-xl"><History className="w-5 h-5 text-violet-600" />Minhas Faturas</DialogTitle>
-            <DialogDescription>Visualize o histórico de faturas emitidas</DialogDescription>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <History className="w-5 h-5 text-violet-600" />
+              Minhas Faturas
+            </DialogTitle>
+            <DialogDescription>
+              Visualize o histórico de faturas emitidas
+            </DialogDescription>
           </DialogHeader>
-          <HistoricoFaturas 
+          <HistoricoFaturas
             operadorNome={user?.user?.name || "Operador"}
-          onSelectFatura={(fatura) => {
-            setCurrentFaturaData(fatura);
-            setVisualizerOpen(true);
-            setHistoricoOpen(false);
-          }}
-            />
+            onSelectFatura={(fatura) => {
+              setCurrentFaturaData(fatura);
+              setVisualizerOpen(true);
+              setHistoricoOpen(false);
+            }}
+          />
         </DialogContent>
       </Dialog>
 
@@ -1161,7 +1660,10 @@ export const Vendas = () => {
       {currentFaturaData && (
         <VisualizarFatura
           open={visualizerOpen}
-          onClose={() => { setVisualizerOpen(false); setCurrentFaturaData(null); }}
+          onClose={() => {
+            setVisualizerOpen(false);
+            setCurrentFaturaData(null);
+          }}
           faturaData={currentFaturaData}
           onPrintComplete={() => toast.success("Fatura impressa!")}
         />
