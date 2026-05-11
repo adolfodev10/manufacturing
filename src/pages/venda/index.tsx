@@ -1109,9 +1109,9 @@ export const Vendas = () => {
         return;
       }
       clientToUse = {
-        id_client: "new_temp_id",
+        id_client: `new_temp_id_${Date.now()}`,
         name: newClientData.name,
-        nif: "999999999",
+        nif: "Não informado",
         endereco: "Não informado",
       };
     }
