@@ -47,6 +47,7 @@ import {
   RefreshCw,
   Filter,
   AlertTriangle,
+  ShieldAlert,
 } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
@@ -57,6 +58,7 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { useQueryClient } from "@tanstack/react-query";
 
+// Interfaces (mantidas iguais)
 interface FaturaItem {
   codigo?: string;
   descricao: string;
@@ -106,6 +108,7 @@ interface FaturaData {
   observacoes?: string;
 }
 
+// ConfirmModal (mantido igual)
 const ConfirmModal = ({
   open,
   onClose,
@@ -183,6 +186,7 @@ const ConfirmModal = ({
   );
 };
 
+// DetalhesFaturaModal (mantido igual)
 const DetalhesFaturaModal = ({
   open,
   onClose,
@@ -219,7 +223,6 @@ const DetalhesFaturaModal = ({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          {/* Status e Informações Básicas */}
           <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg">
             <div>
               <p className="text-xs text-gray-500">Status</p>
@@ -247,7 +250,6 @@ const DetalhesFaturaModal = ({
             </div>
           </div>
 
-          {/* Cliente */}
           <div className="border rounded-lg p-4">
             <h3 className="font-semibold flex items-center gap-2 mb-3">
               <User className="w-4 h-4 text-violet-600" />
@@ -279,7 +281,6 @@ const DetalhesFaturaModal = ({
             </div>
           </div>
 
-          {/* Itens */}
           <div className="border rounded-lg overflow-hidden">
             <Table>
               <TableHeader className="bg-gray-50">
@@ -311,7 +312,6 @@ const DetalhesFaturaModal = ({
             </Table>
           </div>
 
-          {/* Totais */}
           <div className="border rounded-lg p-4 bg-gray-50">
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
@@ -344,6 +344,7 @@ const DetalhesFaturaModal = ({
   );
 };
 
+// VisualizarFaturaModal (mantido igual)
 const VisualizarFaturaModal = ({
   open,
   onClose,
@@ -815,6 +816,7 @@ const VisualizarFaturaModal = ({
   );
 };
 
+// ==================== COMPONENTE PRINCIPAL ====================
 export const Faturas = () => {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
@@ -832,8 +834,11 @@ export const Faturas = () => {
   }>({ type: "cancelar", fatura: null });
   const [isLoading, setIsLoading] = useState(true);
 
-  const isOperator =
-    user?.role === "OPERADOR" || user?.role === "ADMINISTRADOR";
+  // ===== VERIFICAÇÃO DE PERMISSÃO =====
+  const userRole = user?.role?.toUpperCase();
+  const isAdmin = userRole === "ADMIN" || userRole === "ADMINISTRADOR" || userRole === "GERENTE";
+  const isOperator = userRole === "OPERADOR" || userRole === "OPERADOR_CAIXA";
+  const hasAccess = isAdmin || isOperator;
 
   useEffect(() => {
     loadFaturas();
@@ -857,7 +862,24 @@ export const Faturas = () => {
     }
   };
 
+  // ===== FILTRO POR OPERADOR (apenas para operadores) =====
+  const getFaturasVisiveis = (): FaturaData[] => {
+    if (isAdmin) {
+      // Admin vê TODAS as faturas
+      return faturas;
+    }
+    // Operador vê APENAS as suas próprias faturas
+    const operadorNome = user?.name || user?.email || "Operador";
+    return faturas.filter((f) => f.operador === operadorNome);
+  };
+
+  // ===== AÇÕES PERMITIDAS =====
   const handleCancelarFatura = (fatura: FaturaData) => {
+    // APENAS ADMIN PODE CANCELAR
+    if (!isAdmin) {
+      toast.error("Apenas administradores podem cancelar faturas!");
+      return;
+    }
     if (fatura.status === "CANCELADA") {
       toast.error("Esta fatura já está cancelada!");
       return;
@@ -867,6 +889,7 @@ export const Faturas = () => {
   };
 
   const handleMarcarComoPaga = (fatura: FaturaData) => {
+    // OPERADOR PODE MARCAR COMO PAGA (é parte do fluxo de caixa)
     if (fatura.status === "PAGA") {
       toast.error("Esta fatura já está paga!");
       return;
@@ -881,6 +904,11 @@ export const Faturas = () => {
 
   const executeConfirmAction = () => {
     if (!confirmAction.fatura) return;
+
+    if (confirmAction.type === "cancelar" && !isAdmin) {
+      toast.error("Apenas administradores podem cancelar faturas!");
+      return;
+    }
 
     if (confirmAction.type === "cancelar") {
       const updatedFaturas = faturas.map((f) =>
@@ -939,7 +967,10 @@ export const Faturas = () => {
     }
   };
 
-  const filteredFaturas = faturas.filter((fatura) => {
+  // ===== DADOS FILTRADOS =====
+  const faturasVisiveis = getFaturasVisiveis();
+
+  const filteredFaturas = faturasVisiveis.filter((fatura) => {
     const matchesSearch =
       fatura.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
       fatura.cliente.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -957,6 +988,7 @@ export const Faturas = () => {
     return matchesSearch && matchesStatus && matchesDate;
   });
 
+  // ===== ESTATÍSTICAS (apenas das faturas visíveis) =====
   const totalFaturas = filteredFaturas.length;
   const totalValor = filteredFaturas.reduce(
     (sum, f) => sum + f.totais.totalPagar,
@@ -967,20 +999,21 @@ export const Faturas = () => {
   ).length;
   const totalPagas = filteredFaturas.filter((f) => f.status === "PAGA").length;
 
-  if (!isOperator) {
+  // ===== SEM ACESSO =====
+  if (!hasAccess) {
     return (
       <div className="flex items-center justify-center h-[calc(100vh-200px)]">
         <Card className="max-w-md w-full">
           <CardContent className="p-8 text-center">
             <div className="inline-flex p-4 bg-red-100 rounded-full mb-4">
-              <AlertCircle className="w-12 h-12 text-red-600" />
+              <ShieldAlert className="w-12 h-12 text-red-600" />
             </div>
             <h3 className="text-lg font-semibold text-gray-900 mb-2">
               Acesso Restrito
             </h3>
             <p className="text-sm text-gray-500 mb-4">
-              Esta página é exclusiva para operadores. Você não tem permissão
-              para acessar este conteúdo.
+              Esta página é exclusiva para operadores e administradores. Você
+              não tem permissão para acessar este conteúdo.
             </p>
             <Button variant="outline" onClick={() => window.history.back()}>
               Voltar
@@ -991,6 +1024,7 @@ export const Faturas = () => {
     );
   }
 
+  // ===== LOADING =====
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -999,17 +1033,28 @@ export const Faturas = () => {
     );
   }
 
+  // ===== RENDER =====
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
-            Gestão de Faturas
+            {isAdmin ? "Gestão de Faturas" : "Minhas Faturas"}
           </h1>
           <p className="text-sm text-gray-600 mt-1">
-            Gerencie, visualize e imprima todas as faturas emitidas
+            {isAdmin
+              ? "Gerencie, visualize e imprima todas as faturas emitidas"
+              : "Visualize e imprima as faturas do seu turno"}
           </p>
+          {isOperator && (
+            <div className="mt-2">
+              <Badge className="bg-violet-100 text-violet-700 border-0">
+                <User className="w-3 h-3 mr-1" />
+                Operador: {user?.name || user?.email}
+              </Badge>
+            </div>
+          )}
         </div>
         <Button
           onClick={loadFaturas}
@@ -1027,7 +1072,9 @@ export const Faturas = () => {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-white/80">Total de Faturas</p>
+                <p className="text-sm text-white/80">
+                  {isAdmin ? "Total de Faturas" : "Minhas Faturas"}
+                </p>
                 <p className="text-2xl font-bold">{totalFaturas}</p>
               </div>
               <FileText className="w-8 h-8 text-white/60" />
@@ -1055,7 +1102,7 @@ export const Faturas = () => {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-white/80">Faturas Emitidas</p>
+                <p className="text-sm text-white/80">Emitidas</p>
                 <p className="text-2xl font-bold">{totalEmitidas}</p>
               </div>
               <FileText className="w-8 h-8 text-white/60" />
@@ -1066,7 +1113,7 @@ export const Faturas = () => {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-white/80">Faturas Pagas</p>
+                <p className="text-sm text-white/80">Pagas</p>
                 <p className="text-2xl font-bold">{totalPagas}</p>
               </div>
               <CheckCircle2 className="w-8 h-8 text-white/60" />
@@ -1146,9 +1193,12 @@ export const Faturas = () => {
                   <TableHead className="text-xs font-semibold text-gray-600">
                     Forma Pagamento
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">
-                    Operador
-                  </TableHead>
+                  {/* Operador só vê coluna "Operador" se for admin */}
+                  {isAdmin && (
+                    <TableHead className="text-xs font-semibold text-gray-600">
+                      Operador
+                    </TableHead>
+                  )}
                   <TableHead className="text-xs font-semibold text-gray-600">
                     Status
                   </TableHead>
@@ -1160,11 +1210,16 @@ export const Faturas = () => {
               <TableBody>
                 {filteredFaturas.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-12">
+                    <TableCell
+                      colSpan={isAdmin ? 9 : 8}
+                      className="text-center py-12"
+                    >
                       <div className="flex flex-col items-center gap-2">
                         <FileText className="w-12 h-12 text-gray-300" />
                         <p className="text-gray-500">
-                          Nenhuma fatura encontrada
+                          {isOperator
+                            ? "Nenhuma fatura encontrada no seu turno"
+                            : "Nenhuma fatura encontrada"}
                         </p>
                         <p className="text-sm text-gray-400">
                           Tente ajustar os filtros de pesquisa
@@ -1207,9 +1262,11 @@ export const Faturas = () => {
                           </span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-sm">
-                        {fatura.operador}
-                      </TableCell>
+                      {isAdmin && (
+                        <TableCell className="text-sm">
+                          {fatura.operador}
+                        </TableCell>
+                      )}
                       <TableCell>{getStatusBadge(fatura.status)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
@@ -1241,6 +1298,7 @@ export const Faturas = () => {
                           </Button>
                           {fatura.status === "EMITIDA" && (
                             <>
+                              {/* MARCAR COMO PAGA - Operador e Admin podem */}
                               <Button
                                 variant="outline"
                                 size="sm"
@@ -1251,16 +1309,19 @@ export const Faturas = () => {
                                 <CheckCircle2 className="w-3 h-3 mr-1 text-green-600" />
                                 Pagar
                               </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleCancelarFatura(fatura)}
-                                className="h-8 bg-red-50 hover:bg-red-100 border-red-200"
-                                title="Cancelar fatura"
-                              >
-                                <XCircle className="w-3 h-3 mr-1 text-red-600" />
-                                Cancelar
-                              </Button>
+                              {/* CANCELAR - APENAS ADMIN */}
+                              {isAdmin && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleCancelarFatura(fatura)}
+                                  className="h-8 bg-red-50 hover:bg-red-100 border-red-200"
+                                  title="Cancelar fatura"
+                                >
+                                  <XCircle className="w-3 h-3 mr-1 text-red-600" />
+                                  Cancelar
+                                </Button>
+                              )}
                             </>
                           )}
                         </div>
@@ -1297,7 +1358,7 @@ export const Faturas = () => {
         }}
       />
 
-      {/* Modal de Confirmação Moderno */}
+      {/* Modal de Confirmação */}
       <ConfirmModal
         open={confirmModalOpen}
         onClose={() => {
