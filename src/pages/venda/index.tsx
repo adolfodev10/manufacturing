@@ -922,6 +922,16 @@ export const HistoricoFaturas = ({
 export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
+
+  const [caixaAberto, setCaixaAberto] = useState(false);
+  const [showCaixaModal, setShowCaixaModal] = useState(false);
+  const [valorInicialCaixa, setValorInicialCaixa] = useState("");
+  const [isAbrindoCaixa, setIsAbrindoCaixa] = useState(false);
+
+  useEffect(() => {
+    verificarStatusCaixa();
+  }, []);
+
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<IClient | null>(null);
@@ -931,6 +941,57 @@ export const Vendas = () => {
   const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>(
     {},
   );
+
+  const verificarStatusCaixa = () => {
+    const userId = user?.user?.id_user || user?.user?.email;
+
+    const dataHoje = new Date().toLocaleDateString("pt-PT");
+    const caixaKey = `caixa-${userId}-${dataHoje}`;
+    const caixaData = localStorage.getItem(caixaKey);
+
+    if (caixaData) {
+      const caixa = JSON.parse(caixaData);
+      setCaixaAberto(caixa.aberto === true);
+    } else {
+      setCaixaAberto(false);
+    }
+  };
+
+  const handleAbrirCaixa = () => {
+    if (!valorInicialCaixa || parseFloat(valorInicialCaixa) <= 0) {
+      toast.error("Informe um valor inicial válido para abrir o caixa.");
+      return;
+    }
+    setIsAbrindoCaixa(true);
+
+    setTimeout(() => {
+      const userId = user?.user?.id_user || user?.user?.email;
+      const dataHoje = new Date().toLocaleDateString("pt-PT");
+      const caixaKey = `caixa-${userId}-${dataHoje}`;
+      const caixaData = {
+        aberto: true,
+        valorInicial: parseFloat(valorInicialCaixa),
+        dataAbertura: new Date().toISOString(),
+        operador: user?.user?.name || user?.user?.email || "Desconecido",
+        vendas: [],
+      };
+
+      localStorage.setItem(caixaKey, JSON.stringify(caixaData));
+      setCaixaAberto(true);
+      setShowCaixaModal(false);
+      setValorInicialCaixa("");
+      setIsAbrindoCaixa(false);
+
+      toast.success("Caixa aberto com sucesso!");
+    }, 1000);
+  };
+
+  const handleIniciarVenda = () => {
+    if (!caixaAberto) {
+      setShowCaixaModal(true);
+      return;
+    }
+  };
 
   const [paymentSplits, setPaymentSplits] = useState({
     CACHE: 0,
@@ -1020,7 +1081,7 @@ export const Vendas = () => {
       codigoEstabelecimento: "001",
     };
 
-    const clienteInfo = cliente ||  {
+    const clienteInfo = cliente || {
       id_client: "999",
       name: "Consumidor Final",
       nif: "999999999",
@@ -1234,6 +1295,142 @@ export const Vendas = () => {
   }, 0);
   const totalWithIVA = totalValue * 1.14;
 
+  if (!caixaAberto) {
+    return (
+      <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+        <Card className="border-2 border-yellow-300 bg-yellow-50">
+          <CardContent className="p-6">
+            <div className="flex items-center justify-between flex-wrap gap-4">
+              <div className="flex items-center gap-3">
+                <div className="p-3 bg-yellow-200 rounded-full">
+                  <Banknote className="w-6 h-6 text-yellow-700" />
+                </div>
+                <div>
+                  <h3 className="font-semibold text-yellow-800">
+                    Caixa Fechado
+                  </h3>
+                  <p className="text-sm text-yellow-700">
+                    É necessário abrir o caixa para realizar vendas
+                  </p>
+                </div>
+              </div>
+              <Button
+                onClick={() => setShowCaixaModal(true)}
+                className="bg-yellow-600 hover:bg-yellow-700"
+              >
+                <Banknote className="w-4 h-4 mr-2" />
+                Abrir Caixa
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  } else {
+    <Card className="border-2 border-green-300 bg-green-50">
+      <CardContent className="p-4">
+        <div className="flex items-center gap-3">
+          <CheckCircle2 className="w-5 h-5 text-green-600" />
+          <div>
+            <span className="font-medium text-green-800">Caixa Aberto</span>
+            <span className="text-sm text-green-600 ml-2">
+              — Pronto para vender
+            </span>
+          </div>
+        </div>
+      </CardContent>
+    </Card>;
+  }
+
+    <Dialog open={showCaixaModal} onOpenChange={setShowCaixaModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-yellow-100 mb-4">
+              <Banknote className="w-6 h-6 text-yellow-600" />
+            </div>
+            <DialogTitle className="text-center text-xl">
+              Abrir Caixa
+            </DialogTitle>
+            <DialogDescription className="text-center">
+              Informe o valor inicial do troco para iniciar o turno de vendas
+            </DialogDescription>
+          </DialogHeader>
+          
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">
+                Data de Abertura
+              </label>
+              <Input
+                value={format(new Date(), "dd/MM/yyyy - HH:mm", { locale: pt })}
+                disabled
+                className="bg-gray-50"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700">
+                Operador
+              </label>
+              <Input
+                value={user?.user?.name || "Operador"}
+                disabled
+                className="bg-gray-50"
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-gray-700 flex items-center gap-1">
+                Valor Inicial (Troco) *
+                <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="Ex: 50.000,00"
+                  value={valorInicialCaixa}
+                  onChange={(e) => setValorInicialCaixa(e.target.value)}
+                  className="pl-8"
+                  autoFocus
+                />
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
+                  AOA
+                </span>
+              </div>
+              <p className="text-xs text-gray-500">
+                Este valor será usado como troco inicial do caixa
+              </p>
+            </div>
+          </div>
+
+          <div className="flex gap-2 justify-end">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowCaixaModal(false);
+                setValorInicialCaixa("");
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleAbrirCaixa}
+              disabled={isAbrindoCaixa || !valorInicialCaixa}
+              className="bg-yellow-600 hover:bg-yellow-700"
+            >
+              {isAbrindoCaixa ? (
+                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Check className="w-4 h-4 mr-2" />
+              )}
+              Confirmar Abertura
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {/* Header */}
@@ -1435,6 +1632,8 @@ export const Vendas = () => {
           </Table>
         </CardContent>
       </Card>
+
+      
 
       {/* Modal de Venda */}
       {isModalOpen && (

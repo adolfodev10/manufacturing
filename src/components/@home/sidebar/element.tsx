@@ -1,4 +1,5 @@
 import {
+  Banknote,
   BarChart3,
   Building2,
   CreditCard,
@@ -81,12 +82,11 @@ export const elementOperador = [
     name: "Faturas",
     path: "/home/faturas",
   },
-  {
-    icon: <Package className="size-4" />,
-    name: "Consultar Estoque",
-    path: "/home/estoque",
-  },
-
+{
+  icon: <Banknote className="size-4" />,  
+  name: "Caixa",
+  path: "/home/caixa",
+},
 ];
 
 export const elementAdmin = [
