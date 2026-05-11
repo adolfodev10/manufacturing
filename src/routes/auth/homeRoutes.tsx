@@ -1,4 +1,5 @@
 import { Backups } from "@/pages/backups";
+import Caixa from "@/pages/caixa";
 import { Clientes } from "@/pages/clientes";
 import { Configuracoes } from "@/pages/configuracoes";
 import { Estoque } from "@/pages/estoque";
@@ -37,6 +38,11 @@ export const HomesRoutes: IRouteProps = {
     {
       path: "/home/faturas",
       element: Faturas,
+      visibility: "private",
+    },
+    {
+      path: "/home/caixa",
+      element: Caixa,
       visibility: "private",
     },
     {

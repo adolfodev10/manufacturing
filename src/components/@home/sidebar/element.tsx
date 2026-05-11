@@ -9,10 +9,12 @@ import {
   LayoutDashboard,
   Package,
   Receipt,
+  Settings,
   ShieldCheck,
   ShoppingCart,
   Store,
   Truck,
+  UserCog,
   Users,
   Warehouse,
 } from "lucide-react";
@@ -89,45 +91,19 @@ export const elementOperador = [
 },
 ];
 
+
 export const elementAdmin = [
-  {
-    icon: <Home className="size-4" />,
-    name: "Dashboard",
-    path: "/dashboard",
-  },
-  {
-    icon: <Users className="size-4" />,
-    name: "Usuários",
-    path: "/home/usuarios",
-  },
-  {
-    icon: <ShoppingCart className="size-4" />,
-    name: "Produtos",
-    path: "/home/produtos",
-  },
-  {
-    icon: <Package className="size-4" />,
-    name: "Estoque",
-    path: "/home/estoque",
-  },
-  {
-    icon: <BarChart3 className="size-4" />,
-    name: "Relatórios",
-    path: "/home/relatorios",
-  },
-  {
-    icon: <ShieldCheck className="size-4" />,
-    name: "Perfis & Permissões",
-    path: "/home/permissoes",
-  },
-  {
-    icon: <FileText className="size-4" />,
-    name: "Logs do Sistema",
-    path: "/home/logs",
-  },
-  {
-    icon: <Database className="size-4" />,
-    name: "Backups",
-    path: "/home/backups",
-  },
+  { icon: <Home className="size-4" />, name: "Dashboard", path: "/dashboard" },
+  { icon: <Users className="size-4" />, name: "Clientes", path: "/home/clientes" },
+  { icon: <UserCog className="size-4" />, name: "Usuários", path: "/home/usuarios" },
+  { icon: <Store className="size-4" />, name: "Vendas", path: "/home/venda" },
+  { icon: <ShoppingCart className="size-4" />, name: "Produtos", path: "/home/produtos" },
+  { icon: <Package className="size-4" />, name: "Estoque", path: "/home/estoque" },
+  { icon: <Receipt className="size-4" />, name: "Faturas", path: "/home/faturas" },
+  { icon: <Banknote className="size-4" />, name: "Caixa", path: "/home/caixa" },
+  { icon: <BarChart3 className="size-4" />, name: "Relatórios", path: "/home/relatorios" },
+  { icon: <ShieldCheck className="size-4" />, name: "Perfis & Permissões", path: "/home/permissoes" },
+  { icon: <FileText className="size-4" />, name: "Logs do Sistema", path: "/home/logs" },
+  { icon: <Settings className="size-4" />, name: "Configurações", path: "/home/configuracoes" },
+  { icon: <Database className="size-4" />, name: "Backups", path: "/home/backups" },
 ];

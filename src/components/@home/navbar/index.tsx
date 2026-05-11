@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { api } from "@/modules/services/api/axios";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, CircleUser, Settings } from "lucide-react";
+import { Bell, CircleUser, Settings, LogOut } from "lucide-react"; // 👈 Adicionar LogOut
 import { useState } from "react";
 import {
   DropdownMenu,
@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 
 export const Navbar = () => {
-  const { user } = useAuthStore();
+  const { user, logout } = useAuthStore(); // 👈 Adicionar logout
   const navigate = useNavigate();
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
 
@@ -58,6 +58,12 @@ export const Navbar = () => {
       return "Operador";
     }
     return "Gerente";
+  };
+
+  // 👇 Função de logout
+  const handleLogout = () => {
+    logout();
+    navigate("/auth/login");
   };
 
   return (
@@ -176,6 +182,16 @@ export const Navbar = () => {
               <DropdownMenuItem onClick={() => navigate("/home/configuracoes")}>
                 <Settings className="mr-2 h-4 w-4" />
                 <span>Configurações</span>
+              </DropdownMenuItem>
+
+              {/* 👇 BOTÃO SAIR */}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={handleLogout}
+                className="text-red-600 focus:text-red-600 focus:bg-red-50"
+              >
+                <LogOut className="mr-2 h-4 w-4" />
+                <span>Sair</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
