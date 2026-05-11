@@ -835,7 +835,7 @@ export const Vendas = () => {
     caixaData.dataFechamento = new Date().toISOString();
     caixaData.resumoFinal = resumoCaixa;
     localStorage.setItem(caixaKey, JSON.stringify(caixaData));
-    
+
     setCaixaAberto(false);
     setShowFecharCaixaModal(false);
     toast.success("Caixa fechado com sucesso! Até a próxima.");
@@ -1781,16 +1781,28 @@ export const Vendas = () => {
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 mb-4">
-              <Lock className="w-6 h-6 text-red-600" />
+            <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-red-100 mb-4">
+              <Lock className="w-4 h-4 text-red-600" />
             </div>
             <DialogTitle className="text-center text-xl">
               Fechar Caixa
             </DialogTitle>
             <DialogDescription className="text-center">
-              Confirme o fechamento do caixa. Esta ação não pode ser desfeita.
+              Confirme o fechamento do caixa.
             </DialogDescription>
           </DialogHeader>
+
+          {/* Aviso */}
+          <div className="flex -mb-11 items-start gap-2 p-3 bg-red-50 rounded-lg text-sm text-red-700">
+            <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
+            <div>
+              <p className="font-medium">Atenção!</p>
+              <p>
+                Ao fechar o caixa, não será possível realizar mais vendas neste
+                turno.
+              </p>
+            </div>
+          </div>
 
           <div className="space-y-4 py-4">
             {/* Resumo do Turno */}
@@ -1840,18 +1852,6 @@ export const Vendas = () => {
                     {formatCurrency(resumoCaixa.saldoFinal)}
                   </span>
                 </div>
-              </div>
-            </div>
-
-            {/* Aviso */}
-            <div className="flex items-start gap-2 p-3 bg-red-50 rounded-lg text-sm text-red-700">
-              <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-              <div>
-                <p className="font-medium">Atenção!</p>
-                <p>
-                  Ao fechar o caixa, não será possível realizar mais vendas
-                  neste turno.
-                </p>
               </div>
             </div>
           </div>
