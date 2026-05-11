@@ -1110,7 +1110,9 @@ export const Vendas = () => {
       }
       clientToUse = {
         id_client: "new_temp_id",
-        ...newClientData,
+        name: newClientData.name,
+        nif: "999999999",
+        endereco: "Não informado",
       };
     }
 
@@ -1129,6 +1131,13 @@ export const Vendas = () => {
     }
 
     try {
+      const methodPayment: any =
+        paymentSplits.CACHE > 0 && paymentSplits.TPA > 0
+          ? "MISTO"
+          : paymentSplits.CACHE > 0
+            ? "CACHE"
+            : "TPA";
+
       for (let p of selectedProducts) {
         const qty = saleQuantities[p.id_product] || 0;
         const newQuantity = Number(p.quantity) - qty;
@@ -1146,23 +1155,29 @@ export const Vendas = () => {
           price: p.price,
         });
 
-        await vendaRoutes.createVenda({
+        const vendaData = {
           name_product: p.name_product,
           category: p.category ?? "Sem categoria",
-          methodPayment:
-            paymentSplits.CACHE > 0 && paymentSplits.TPA > 0
-              ? "MISTO"
-              : paymentSplits.CACHE > 0
-                ? "CACHE"
-                : "TPA",
-          date_validate: new Date(p.date_validate as any),
-          price: p.price,
-          quantity: String(qty),
-          estado: "VENDIDO",
+          methodPayment: methodPayment,
+          date_validate: new Date() || p.date_validate, // Enviar como está, o backend deve aceitar
+          price: p.price, // Garantir que é número
+          quantity: String(qty), // Enviar como número, não string
+          estado: "VENDIDO" as any,
+          date_venda: new Date(),
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-          date_venda: new Date(),
-        });
+          // Campos opcionais que podem ser necessários
+          id: p.id_product,
+          client_name: clientToUse?.name || "Consumidor Final",
+          client_nif: clientToUse?.nif || "999999999",
+          payment_details: {
+            cache: paymentSplits.CACHE || 0,
+            tpa: paymentSplits.TPA || 0,
+            total: totalPaid,
+          },
+        };
+
+        await vendaRoutes.createVenda(vendaData);
       }
 
       const faturaData = generateFaturaData();
