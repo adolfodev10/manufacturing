@@ -835,11 +835,11 @@ export const Vendas = () => {
     caixaData.dataFechamento = new Date().toISOString();
     caixaData.resumoFinal = resumoCaixa;
     localStorage.setItem(caixaKey, JSON.stringify(caixaData));
+    
+    setCaixaAberto(false);
+    setShowFecharCaixaModal(false);
+    toast.success("Caixa fechado com sucesso! Até a próxima.");
   };
-
-  setCaixaAberto(false);
-  setShowFecharCaixaModal(false);
-  toast.success("Caixa fechado com sucesso! Até a próxima.");
 
   const verificarStatusCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
