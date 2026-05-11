@@ -716,6 +716,17 @@ export const Vendas = () => {
   const [caixaAberto, setCaixaAberto] = useState(false);
   const [showCaixaModal, setShowCaixaModal] = useState(false);
 
+  const [showFecharCaixaModal, setShowFecharCaixaModal] = useState(false);
+  const [resumoCaixa, setResumoCaixa] = useState({
+    valorInicial: 0,
+    totalVendas: 0,
+    totalCache: 0,
+    totalTPA: 0,
+    totalMisto: 0,
+    totalFaturas: 0,
+    saldoFinal: 0,
+  });
+
   // Estados da Venda
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -750,9 +761,91 @@ export const Vendas = () => {
     verificarStatusCaixa();
   }, []);
 
+  const prepararFechamentoCaixa = () => {
+    const userId = user?.user?.id_user || user?.user?.email;
+    const dataHoje = new Date().toLocaleDateString("pt-PT");
+    const caixaKey = `caixa-${userId}-${dataHoje}`;
+    const caixaData = localStorage.getItem(caixaKey || "{}");
+
+    const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
+    const minhasFaturas = savedInvoices.filter(
+      (f: FaturaData) => f.operador === (user?.user?.name || "Operador"),
+    );
+
+    const totalVendas = minhasFaturas.reduce(
+      (sum: number, f: FaturaData) => sum + f.totais.totalPagar,
+      0,
+    );
+    let totalNumerario = minhasFaturas
+      .filter(
+        (f: FaturaData) =>
+          f.formaPagamento.includes("Numerário") &&
+          !f.formaPagamento.includes("TPA"),
+      )
+      .reduce((sum: number, f: FaturaData) => sum + f.totais.totalPagar, 0);
+    let totalTPA = minhasFaturas
+      .filter((f: FaturaData) => f.formaPagamento.includes("TPA"))
+      .reduce((sum: number, f: FaturaData) => sum + f.totais.totalPagar, 0);
+
+    const faturasMistas = minhasFaturas.filter((f: FaturaData) =>
+      f.formaPagamento.includes("+"),
+    );
+    faturasMistas.forEach((f: FaturaData) => {
+      const matchNumerario = f.formaPagamento.match(
+        /Numerário:\s*([\d.,]+)\s*AOA/,
+      );
+      const matchTPA = f.formaPagamento.match(/TPA:\s*([\d.,]+)\s*AOA/);
+
+      if (matchNumerario) {
+        const valorNumerario = parseFloat(
+          matchNumerario[1].replace(/\./g, "").replace(/,/g, "."),
+        );
+        totalNumerario += valorNumerario;
+      }
+
+      if (matchTPA) {
+        const valorTPA = parseFloat(
+          matchTPA[1].replace(/\./g, "").replace(/,/g, "."),
+        );
+        totalTPA += valorTPA;
+      }
+    });
+
+    setResumoCaixa({
+      valorInicial: caixaData ? JSON.parse(caixaData).valorInicial : 0,
+      totalVendas,
+      totalCache: totalNumerario,
+      totalTPA,
+      totalMisto: faturasMistas.length,
+      totalFaturas: minhasFaturas.length,
+      saldoFinal:
+        (caixaData ? JSON.parse(caixaData).valorInicial : 0) + totalVendas,
+    });
+    setShowFecharCaixaModal(true);
+  };
+
+  const handleFecharCaixa = () => {
+    const userId = user?.user?.id_user || user?.user?.email;
+    const dataHoje = new Date().toLocaleDateString("pt-PT");
+    const caixaKey = `caixa-${userId}-${dataHoje}`;
+
+
+    const caixaData = JSON.parse(localStorage.getItem(caixaKey) || "{}");
+    caixaData.aberto = false;
+    caixaData.dataFechamento = new Date().toISOString();
+    caixaData.resumoFinal = resumoCaixa;
+    localStorage.setItem(caixaKey, JSON.stringify(caixaData));
+  };
+
+  setCaixaAberto(false);
+  setShowFecharCaixaModal(false);
+  toast.success("Caixa fechado com sucesso! Até a próxima.");
+
+
   const verificarStatusCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
     const dataHoje = new Date().toLocaleDateString("pt-PT");
+
     const caixaKey = `caixa-${userId}-${dataHoje}`;
     const caixaData = localStorage.getItem(caixaKey);
 
