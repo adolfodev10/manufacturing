@@ -1007,7 +1007,7 @@ export const Vendas = () => {
     return `000AB.${year}/${monthFormatted}${next.toString().padStart(5, "0")}`;
   };
 
-  const generateFaturaData = (): FaturaData => {
+  const generateFaturaData = (cliente: IClient): FaturaData => {
     const invoiceNumber = getNextInvoiceNumber();
     const empresaInfo = {
       nome: "EKO - COMÉRCIO GERAL (SU), LDA",
@@ -1020,7 +1020,7 @@ export const Vendas = () => {
       codigoEstabelecimento: "001",
     };
 
-    const clienteInfo = selectedClient || {
+    const clienteInfo = cliente ||  {
       id_client: "999",
       name: "Consumidor Final",
       nif: "999999999",
@@ -1180,7 +1180,7 @@ export const Vendas = () => {
         await vendaRoutes.createVenda(vendaData);
       }
 
-      const faturaData = generateFaturaData();
+      const faturaData = generateFaturaData(clientToUse);
       setCurrentFaturaData(faturaData);
 
       const savedInvoices = JSON.parse(
