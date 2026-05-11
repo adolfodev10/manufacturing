@@ -454,15 +454,22 @@ const VisualizarFatura = ({
 };
 
 // --- Histórico de Faturas ---
-const HistoricoFaturas = ({ onSelectFatura }: { onSelectFatura: (fatura: FaturaData) => void }) => {
+const HistoricoFaturas = ({ 
+  onSelectFatura, 
+  operadorNome 
+}: { 
+  onSelectFatura: (fatura: FaturaData) => void;
+  operadorNome: string;
+}) => {
   const [faturas, setFaturas] = useState<FaturaData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("todos");
 
   useEffect(() => {
     const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
-    setFaturas(savedInvoices);
-  }, []);
+    const minhasFaturas = savedInvoices.filter((f: FaturaData) => f.operador === operadorNome);
+    setFaturas(minhasFaturas);
+  }, [operadorNome]);
 
   const filteredFaturas = faturas.filter((fatura) => {
     const matchesSearch = fatura.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -491,6 +498,15 @@ const HistoricoFaturas = ({ onSelectFatura }: { onSelectFatura: (fatura: FaturaD
                 <SelectItem value="PAGA">Pagas</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+
+            {/* Badge informativo do operador */}
+          <div className="flex items-center gap-2 text-sm text-gray-500">
+            <User className="w-4 h-4" />
+            <span>Operador: <strong>{operadorNome}</strong></span>
+            <Badge variant="outline" className="ml-2">
+              {faturas.length} fatura(s)
+            </Badge>
           </div>
 
           <div className="overflow-x-auto">
@@ -1127,14 +1143,17 @@ export const Vendas = () => {
       <Dialog open={historicoOpen} onOpenChange={setHistoricoOpen}>
         <DialogContent className="max-w-5xl min-h-[80vh] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-xl"><History className="w-5 h-5 text-violet-600" />Histórico de Faturas</DialogTitle>
+            <DialogTitle className="flex items-center gap-2 text-xl"><History className="w-5 h-5 text-violet-600" />Minhas Faturas</DialogTitle>
             <DialogDescription>Visualize o histórico de faturas emitidas</DialogDescription>
           </DialogHeader>
-          <HistoricoFaturas onSelectFatura={(fatura) => {
+          <HistoricoFaturas 
+            operadorNome={user?.user?.name || "Operador"}
+          onSelectFatura={(fatura) => {
             setCurrentFaturaData(fatura);
             setVisualizerOpen(true);
             setHistoricoOpen(false);
-          }} />
+          }}
+            />
         </DialogContent>
       </Dialog>
 
