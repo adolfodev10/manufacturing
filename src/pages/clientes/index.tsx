@@ -105,7 +105,7 @@ interface Invoice {
     date_validate: string;
     price: string;
     quantity: string;
-    methodPayment: "CACHE" | "TPA" | "MULTICAIXA_EXPRESS";
+    methodPayment: "CACHE" | "TPA" | "MISTO";
     totalLucro: null;
     estado: "NAO_VENDIDO" | "VENDIDO";
     category: string;
