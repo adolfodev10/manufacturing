@@ -32,9 +32,7 @@ import {
   LoaderCircle,
   ShoppingBag,
   Sparkles,
-  X,
-  CheckCircle,
-  AlertCircle,
+  User,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -51,19 +49,6 @@ import {
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { DatePicker } from "@/components/ui/date-picker";
-
-interface CaixaStatus {
-  isOpen: boolean;
-  openingDate: string | null;
-  initialValue: number;
-  closingDate: string | null;
-  totalVendas: number;
-  totalReceita: number;
-  dinheiroInicial: number;
-  dinheiroFinal: number;
-  vendasDinheiro: number;
-  vendasCartao: number;
-}
 
 export const Relatorios = () => {
   const printRef = useRef<HTMLDivElement>(null);
@@ -93,30 +78,6 @@ export const Relatorios = () => {
     return format(parsedDate, "dd/MM/yyyy HH:mm");
   }
 
-  const [showCashierModal, setShowCashierModal] = useState(false);
-  const [cashierStatus, setCashierStatus] = useState<CaixaStatus>(() => {
-    const saved = localStorage.getItem("caixaStatus");
-    if (saved) {
-      return JSON.parse(saved);
-    }
-    return {
-      isOpen: false,
-      openingDate: null,
-      initialValue: 0,
-      closingDate: null,
-      totalVendas: 0,
-      totalReceita: 0,
-      dinheiroInicial: 0,
-      dinheiroFinal: 0,
-      vendasDinheiro: 0,
-      vendasCartao: 0,
-    };
-  });
-
-  const [initialValue, setInitialValue] = useState<number>(0);
-  const [cashInHand, setCashInHand] = useState<number>(0);
-  const [cardSales, setCardSales] = useState<number>(0);
-
   const { data: products, isLoading } = useQuery({
     queryKey: ["produtos"],
     queryFn: async () => {
@@ -124,6 +85,8 @@ export const Relatorios = () => {
       return response;
     },
   });
+
+  console.log("Vendas: ", products);
 
   const filterByPeriod = (items: IProduct[]) => {
     const now = new Date();
@@ -186,25 +149,6 @@ export const Relatorios = () => {
     }
   };
 
-  const handleOpenCashier = () => {
-    if (initialValue <= 0) {
-      toast.error("Informe um valor inicial válido");
-      return;
-    }
-
-    const newStatus = {
-      ...cashierStatus,
-      isOpen: true,
-      openingDate: new Date().toISOString(),
-      initialValue: initialValue,
-      dinheiroInicial: initialValue,
-    };
-
-    setCashierStatus(newStatus);
-    localStorage.setItem("caixaStatus", JSON.stringify(newStatus));
-    toast.success("Caixa aberto com sucesso!");
-    setInitialValue(0);
-  };
 
   const groupProductsByDate = (items: IProduct[]) => {
     return items.reduce((acc: Record<string, IProduct[]>, item) => {
@@ -219,98 +163,6 @@ export const Relatorios = () => {
     }, {});
   };
 
-  const handleCloseCashier = () => {
-    if (!cashierStatus.isOpen) {
-      toast.error("O caixa não está aberto");
-      return;
-    }
-
-    const vendasPeriodo = filterByPeriod(products || []);
-
-    const totalReceita = vendasPeriodo.reduce(
-      (acc: number, p: ProductTotal) => {
-        return acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0);
-      },
-      0,
-    );
-
-    const totalVendas = vendasPeriodo.length;
-
-    const newStatus = {
-      ...cashierStatus,
-      isOpen: false,
-      closingDate: new Date().toISOString(),
-      totalVendas: totalVendas,
-      totalReceita: totalReceita,
-      dinheiroFinal: cashInHand,
-      vendasDinheiro: cashInHand - cashierStatus.dinheiroInicial,
-      vendasCartao: cardSales,
-    };
-
-    setCashierStatus(newStatus);
-    localStorage.setItem("caixaStatus", JSON.stringify(newStatus));
-    setShowCashierModal(false);
-    toast.success("Caixa fechado com sucesso! Relatório gerado.");
-
-    printCashierReport(newStatus);
-  };
-
-  const printCashierReport = (status: CaixaStatus) => {
-    const printWindow = window.open("", "", "width=800,height=600");
-
-    if (printWindow) {
-      printWindow.document.writeln(`
-        <html>
-        <head>
-          <title>Relatório de Fechamento de Caixa</title>
-          <style>
-            body { font-family: Arial, sans-serif; padding: 20px; }
-            h1 { color: #333; text-align: center; }
-            .header { text-align: center; margin-bottom: 30px; }
-            .info { margin: 20px 0; padding: 15px; background: #f5f5f5; border-radius: 8px; }
-            table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-            td { padding: 10px; border-bottom: 1px solid #ddd; }
-            .total { font-size: 18px; font-weight: bold; color: #28a745; }
-            .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #666; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <h1>RELATÓRIO DE FECHAMENTO DE CAIXA</h1>
-            <p>Data: ${format(new Date(), "dd/MM/yyyy HH:mm:ss")}</p>
-          </div>
-          
-          <div class="info">
-            <table>
-              <tr><td><strong>Abertura do Caixa:</strong></td><td>${status.openingDate ? getDateTime(status.openingDate) : "-"}</td></tr>
-              <tr><td><strong>Fechamento do Caixa:</strong></td><td>${status.closingDate ? getDateTime(status.closingDate) : "-"}</td></tr>
-              <tr><td><strong>Total de Vendas:</strong></td><td>${status.totalVendas}</td></tr>
-              <tr><td><strong>Receita Total:</strong></td><td class="total">${status.totalReceita.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
-            </table>
-            
-            <h3>Movimentação Financeira</h3>
-            <table>
-              <tr><td>Dinheiro Inicial:</td><td>${status.dinheiroInicial.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
-              <tr><td>Vendas em Dinheiro:</td><td>${status.vendasDinheiro.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
-              <tr><td>Vendas em Cartão:</td><td>${status.vendasCartao.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
-              <tr><td><strong>Dinheiro Final em Caixa:</strong></td><td class="total">${status.dinheiroFinal.toLocaleString("pt-PT", { style: "currency", currency: "AOA" })}</td></tr>
-            </table>
-          </div>
-          
-          <div class="footer">
-            <p>Este relatório é uma comprovação de fechamento de caixa</p>
-            <p>Emitido por Sistema de Gestão de Vendas</p>
-          </div>
-        </body>
-        </html>
-      `);
-
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-      printWindow.close();
-    }
-  };
 
   const handlePrintPDF = () => {
     if (!products || products.length === 0) {
@@ -444,30 +296,13 @@ export const Relatorios = () => {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
-            Relatórios e Caixa
+            Relatórios
           </h1>
           <p className="text-sm text-gray-600 mt-1">
             Visualize vendas e gerencie o fechamento do caixa
           </p>
         </div>
         <div className="flex gap-2">
-          {!cashierStatus.isOpen ? (
-            <Button
-              onClick={() => setShowCashierModal(true)}
-              className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700"
-            >
-              <DollarSign className="w-4 h-4 mr-2" />
-              Abrir Caixa
-            </Button>
-          ) : (
-            <Button
-              onClick={() => setShowCashierModal(true)}
-              className="bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700"
-            >
-              <CheckCircle className="w-4 h-4 mr-2" />
-              Fechar Caixa
-            </Button>
-          )}
           {filteredProducts.length > 0 && (
             <Button
               onClick={handlePrintPDF}
@@ -479,41 +314,6 @@ export const Relatorios = () => {
           )}
         </div>
       </div>
-
-      {/* Status do Caixa */}
-      {cashierStatus.isOpen && (
-        <Card className="border-0 shadow-sm bg-gradient-to-r from-green-50 to-emerald-50">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="p-2 bg-green-100 rounded-lg">
-                  <DollarSign className="w-5 h-5 text-green-600" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-green-900">
-                    Caixa Aberto
-                  </p>
-                  <p className="text-xs text-green-700">
-                    Aberto em:{" "}
-                    {cashierStatus.openingDate
-                      ? getDateTime(cashierStatus.openingDate)
-                      : "-"}
-                  </p>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-sm text-green-700">Dinheiro Inicial</p>
-                <p className="text-xl font-bold text-green-700">
-                  {cashierStatus.dinheiroInicial.toLocaleString("pt-PT", {
-                    style: "currency",
-                    currency: "AOA",
-                  })}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -666,138 +466,6 @@ export const Relatorios = () => {
         </CardContent>
       </Card>
 
-      {/* Modal de Abertura/Fechamento de Caixa */}
-      {showCashierModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <Card className="w-full max-w-md mx-4">
-            <CardHeader className="flex flex-row items-center justify-between">
-              <CardTitle>
-                {!cashierStatus.isOpen ? "Abrir Caixa" : "Fechar Caixa"}
-              </CardTitle>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setShowCashierModal(false)}
-              >
-                <X className="w-4 h-4" />
-              </Button>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {!cashierStatus.isOpen ? (
-                <div>
-                  <label className="text-sm font-medium mb-2 block">
-                    Valor Inicial em Caixa (Kz)
-                  </label>
-                  <Input
-                    type="number"
-                    placeholder="0,00"
-                    value={initialValue}
-                    onChange={(e) =>
-                      setInitialValue(parseFloat(e.target.value))
-                    }
-                    className="mb-4"
-                  />
-                  <Button
-                    onClick={handleOpenCashier}
-                    className="w-full bg-gradient-to-r from-green-600 to-emerald-600"
-                  >
-                    <DollarSign className="w-4 h-4 mr-2" />
-                    Abrir Caixa
-                  </Button>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="p-4 bg-gray-50 rounded-lg">
-                    <p className="text-sm text-gray-600">
-                      Total de Vendas no Período
-                    </p>
-                    <p className="text-2xl font-bold text-green-700">
-                      {totalVendas}
-                    </p>
-                    <p className="text-sm text-gray-600 mt-2">Receita Total</p>
-                    <p className="text-xl font-bold text-violet-700">
-                      {totalReceita.toLocaleString("pt-PT", {
-                        style: "currency",
-                        currency: "AOA",
-                      })}
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">
-                      Dinheiro em Caixa (Kz)
-                    </label>
-                    <Input
-                      type="number"
-                      placeholder="0,00"
-                      value={cashInHand}
-                      onChange={(e) =>
-                        setCashInHand(parseFloat(e.target.value))
-                      }
-                    />
-                  </div>
-
-                  <div>
-                    <label className="text-sm font-medium mb-2 block">
-                      Vendas no Cartão (Kz)
-                    </label>
-                    <Input
-                      type="number"
-                      placeholder="0,00"
-                      value={cardSales}
-                      onChange={(e) => setCardSales(parseFloat(e.target.value))}
-                    />
-                  </div>
-
-                  <div className="p-3 bg-yellow-50 rounded-lg border border-yellow-200">
-                    <div className="flex items-start gap-2">
-                      <AlertCircle className="w-4 h-4 text-yellow-600 mt-0.5" />
-                      <div className="text-xs text-yellow-800">
-                        <p className="font-medium">Conferência de valores:</p>
-                        <p>
-                          Vendas Dinheiro:{" "}
-                          {(
-                            cashInHand - cashierStatus.dinheiroInicial
-                          ).toLocaleString("pt-PT", {
-                            style: "currency",
-                            currency: "AOA",
-                          })}
-                        </p>
-                        <p>
-                          Vendas Cartão:{" "}
-                          {cardSales.toLocaleString("pt-PT", {
-                            style: "currency",
-                            currency: "AOA",
-                          })}
-                        </p>
-                        <p className="font-bold mt-1">
-                          Total:{" "}
-                          {(
-                            cashInHand -
-                            cashierStatus.dinheiroInicial +
-                            cardSales
-                          ).toLocaleString("pt-PT", {
-                            style: "currency",
-                            currency: "AOA",
-                          })}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  <Button
-                    onClick={handleCloseCashier}
-                    className="w-full bg-gradient-to-r from-red-600 to-rose-600"
-                  >
-                    <CheckCircle className="w-4 h-4 mr-2" />
-                    Fechar Caixa e Imprimir Relatório
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
-      )}
 
       {/* Empty State e Listagem de Vendas */}
       {filteredProducts.length === 0 ? (
@@ -867,6 +535,9 @@ export const Relatorios = () => {
                   <Table>
                     <TableHeader className="bg-gray-50">
                       <TableRow>
+                          <TableHead className="text-xs font-semibold text-gray-600">
+                          Operador
+                        </TableHead>
                         <TableHead className="text-xs font-semibold text-gray-600">
                           Produto
                         </TableHead>
@@ -899,6 +570,17 @@ export const Relatorios = () => {
                             key={p.id_product}
                             className="hover:bg-gray-50 transition-colors"
                           >
+
+                              <TableCell>
+                              <div className="flex items-center gap-2">
+                                <div className="p-1 bg-violet-100 rounded">
+                                  <User className="w-3 h-3 text-violet-600" />
+                                </div>
+                                <span className="font-medium">
+                                  {p.name_product}
+                                </span>
+                              </div>
+                            </TableCell>
                             <TableCell>
                               <div className="flex items-center gap-2">
                                 <div className="p-1 bg-violet-100 rounded">

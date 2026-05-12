@@ -46,7 +46,7 @@ export const Login = () => {
     try {
       const response = await authRoute.login(values);
       const { user, token } = response;
-
+      
       const expirationDate = new Date();
       expirationDate.setDate(expirationDate.getDate() + 1);
       Cookies.set("manufacturing-role", user.role);
@@ -60,6 +60,7 @@ export const Login = () => {
 
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
     } catch (error: any) {
+      console.log(error)
       if (error || error.response?.data?.error === "User not found") {
         toast.error("Credenciais inválidas! Tente novamente.");
       }

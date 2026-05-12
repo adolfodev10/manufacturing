@@ -40,6 +40,7 @@ import {
   Clock,
   Eye,
   FileText,
+  BadgeInfo,
 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -66,6 +67,14 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface Client {
   id_client: string;
@@ -122,6 +131,8 @@ export const Clientes = () => {
 
   const [isLoadingInvoices, setIsLoadingInvoices] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+
+  const [deleteClient, setDeleteClient] = useState(false);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
@@ -615,7 +626,7 @@ export const Clientes = () => {
                         <Button
                           type="button"
                           className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
-                          onClick={() => handleDelete(client.id_client)}
+                          onClick={() => setDeleteClient(true)}
                           title="Eliminar"
                         >
                           <Trash2Icon className="w-4 h-4 text-red-600" />
@@ -1391,6 +1402,41 @@ export const Clientes = () => {
           </Card>
         </div>
       )}
+
+      {localClients.map((c: Client) => (
+        <Dialog open={deleteClient}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <div
+                className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full  mb-4`}
+              >
+                <BadgeInfo className="text-red-500" />
+              </div>
+              <DialogTitle className="text-center text-xl">
+                Eliminar Cliente
+              </DialogTitle>
+              <DialogDescription className="text-center pt-2">
+                Tens certeza que desejas eliminar?
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="flex flex-col sm:flex-row gap-2 mt-4">
+              <Button
+                variant="outline"
+                onClick={() => setDeleteClient(false)}
+                className="flex-1"
+              >
+                Não
+              </Button>
+              <Button
+                onClick={() => handleDelete(c.id_client)}
+                className={`flex-1 hover:bg-red-400 bg-red-500`}
+              >
+                Sim
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ))}
     </div>
   );
 };
