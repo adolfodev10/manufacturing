@@ -67,6 +67,7 @@ import {
 import { pt } from "date-fns/locale";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 
 // ==================== INTERFACES ====================
 
@@ -713,6 +714,9 @@ export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
 
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<IProduct | null>(null);
+
   // Estados do Caixa
   const [caixaAberto, setCaixaAberto] = useState(false);
   const [showCaixaModal, setShowCaixaModal] = useState(false);
@@ -825,6 +829,34 @@ export const Vendas = () => {
     setShowFecharCaixaModal(true);
   };
 
+  const handleDeleteClick = (product: IProduct) => {
+    const isExpired = new Date(product.date_validate as any) < new Date();
+
+    setProductToDelete({
+      id_product: product.id_product,
+      name_product: product.name_product,
+      price: product.price,
+      quantity: product.quantity,
+      date_validate: product.date_validate,
+      category: product.category || "Sem categoria",
+      estado: isExpired ? "EXPIRADO" : "NAO_VENDIDO",
+    });
+    setDeleteModalOpen(true);
+  };
+
+  const confirmDeleteProduct = async () => {
+    if (!productToDelete) return;
+
+    try {
+      await productRoutes.deleteProduct(productToDelete.id_product);
+      toast.success("Produto excluído com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
+    } catch (error) {
+      toast.error("Erro ao eliminar produto!");
+      throw error;
+    }
+  };
+
   const handleFecharCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
     const dataHoje = new Date().toLocaleDateString("pt-PT");
@@ -892,16 +924,7 @@ export const Vendas = () => {
     setSaleQuantities((prev) => ({ ...prev, [id]: qty }));
   };
 
-  const deleteProduct = async (id: string) => {
-    try {
-      await productRoutes.deleteProduct(id);
-      toast.success("Produto excluído com sucesso!");
-      queryClient.invalidateQueries();
-    } catch {
-      toast.error("Erro ao excluir produto!");
-    }
-  };
-
+ 
   // Geração de fatura
   const getNextInvoiceNumber = () => {
     const today = new Date();
@@ -1095,7 +1118,8 @@ export const Vendas = () => {
     ?.filter((p: IProduct) =>
       p?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase()),
     )
-    ?.filter((p: IProduct) => Number(p.quantity) > 0);
+    ?.filter((p: IProduct) => Number(p.quantity) > 0)
+    ?.filter((p: IProduct) => new Date(p.date_validate as any) >= new Date());
 
   const totalValue = selectedProducts.reduce((sum, p) => {
     const qty = saleQuantities[p.id_product] || 0;
@@ -1323,7 +1347,7 @@ export const Vendas = () => {
                     <TableCell className="text-right">
                       {isExpired ? (
                         <Button
-                          onClick={() => deleteProduct(e.id_product)}
+                          onClick={() => handleDeleteClick(e)}
                           className="h-8 w-8 bg-transparent hover:bg-red-100 p-0"
                           title="Eliminar"
                         >
@@ -1873,6 +1897,20 @@ export const Vendas = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {productToDelete && (
+        <ConfirmDeleteModal
+          open={deleteModalOpen}
+          onClose={() => {
+            setDeleteModalOpen(false);
+            setProductToDelete(null);
+          }}
+          onConfirm={confirmDeleteProduct}
+          product={productToDelete  as any}
+          userRole={user?.user?.role || "OPERADOR"}
+          userName={user?.user?.name || "Operador"}
+        />
+      )}
     </div>
   );
 };

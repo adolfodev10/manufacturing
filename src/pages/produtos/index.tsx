@@ -1106,9 +1106,9 @@ export const Produtos = () => {
                         <span className="font-medium">{p.quantity}</span>
                       </TableCell>
                       <TableCell>
-                        <div className="flex items-center gap-1 text-sm text-gray-600">
+                        <div className={`flex items-center gap-1 text-sm text-gray-600 ${formatDateBR(p.date_validate) < formatDateBR(new Date()) ? "text-red-500" : ""}`}>
                           <Calendar className="w-3 h-3" />
-                          {formatDateBR(p.date_validate)}
+                          {formatDateBR(p.date_validate) < formatDateBR(new Date()) ? `${formatDateBR(p.date_validate)} (Expirado)` : formatDateBR(p.date_validate)} 
                         </div>
                       </TableCell>
                       <TableCell>
