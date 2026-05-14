@@ -100,7 +100,7 @@ interface FaturaData {
     descontos: number;
     totalPagar: number;
   };
-  formaPagamento: string;
+  formaPagamento: "MISTO" | "TPA" | "CACHE";
   operador: string;
   hashFiscal?: string;
   qrCodeData?: string;
@@ -987,6 +987,7 @@ export const Faturas = () => {
 
     return matchesSearch && matchesStatus && matchesDate;
   });
+
 
   // ===== ESTATÍSTICAS (apenas das faturas visíveis) =====
   const totalFaturas = filteredFaturas.length;

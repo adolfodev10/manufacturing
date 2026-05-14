@@ -70,7 +70,9 @@ const SimplePieChart = ({ data }: { data: any[] }) => {
     "#3b82f6",
     "#ec4899",
   ];
+
   const total = data.reduce((acc, item) => acc + item.value, 0);
+
 
   return (
     <div className="space-y-3">
@@ -274,6 +276,7 @@ const RecentSalesCard = ({
       new Date(b.date_venda).getTime() - new Date(a.date_venda).getTime(),
   );
 
+
   const vendasMesAtual = vendasOrdenadas.filter((v) => {
     if (!v.date_venda) return false;
     const date = new Date(v.date_venda);
@@ -288,6 +291,7 @@ const RecentSalesCard = ({
     vendasMesAtual.length >= 5
       ? vendasMesAtual.slice(0, 5)
       : vendasOrdenadas.slice(0, 5);
+
 
   return (
     <Card className="border-0 shadow-lg col-span-2">
@@ -325,7 +329,7 @@ const RecentSalesCard = ({
             <TableBody>
               {vendasRecentes.map((venda) => (
                 <TableRow
-                  key={venda.id}
+                  key={venda.id_user}
                   className="cursor-pointer hover:bg-gray-50"
                 >
                   <TableCell className="font-medium">
@@ -738,8 +742,7 @@ export const Dashboard = () => {
   const totalUsers = users?.length || 0;
   const totalSales = vendas?.length || 0;
 
-  const totalSalesValue =
-    vendas?.reduce(
+  const totalSalesValue = vendas?.reduce(
       (acc: any, venda: any) => acc + venda.price * venda.quantity,
       0,
     ) || 0;

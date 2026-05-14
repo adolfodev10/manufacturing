@@ -62,8 +62,8 @@ export const elementGerente = [
 
   {
     icon: <FileText className="size-4" />,
-    name: "Fecho de Caixa",
-    path: "/home/fecho-caixa",
+    name: "Caixa",
+    path: "/home/caixa",
   },
 ];
 

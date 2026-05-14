@@ -86,7 +86,6 @@ export const Relatorios = () => {
     },
   });
 
-  console.log("Vendas: ", products);
 
   const filterByPeriod = (items: IProduct[]) => {
     const now = new Date();
@@ -149,7 +148,6 @@ export const Relatorios = () => {
     }
   };
 
-
   const groupProductsByDate = (items: IProduct[]) => {
     return items.reduce((acc: Record<string, IProduct[]>, item) => {
       const dateKey = item.created_at
@@ -162,7 +160,6 @@ export const Relatorios = () => {
       return acc;
     }, {});
   };
-
 
   const handlePrintPDF = () => {
     if (!products || products.length === 0) {
@@ -466,7 +463,6 @@ export const Relatorios = () => {
         </CardContent>
       </Card>
 
-
       {/* Empty State e Listagem de Vendas */}
       {filteredProducts.length === 0 ? (
         <Card className="border-0 shadow-lg">
@@ -535,7 +531,7 @@ export const Relatorios = () => {
                   <Table>
                     <TableHeader className="bg-gray-50">
                       <TableRow>
-                          <TableHead className="text-xs font-semibold text-gray-600">
+                        <TableHead className="text-xs font-semibold text-gray-600">
                           Operador
                         </TableHead>
                         <TableHead className="text-xs font-semibold text-gray-600">
@@ -570,14 +566,13 @@ export const Relatorios = () => {
                             key={p.id_product}
                             className="hover:bg-gray-50 transition-colors"
                           >
-
-                              <TableCell>
+                            <TableCell key={p.user?.id_user}>
                               <div className="flex items-center gap-2">
                                 <div className="p-1 bg-violet-100 rounded">
                                   <User className="w-3 h-3 text-violet-600" />
                                 </div>
                                 <span className="font-medium">
-                                  {p.name_product}
+                                  {p.user?.name}
                                 </span>
                               </div>
                             </TableCell>

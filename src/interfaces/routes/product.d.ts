@@ -3,6 +3,10 @@ import type { schema } from "@/lib/schema";
 interface IProduct {
     // eslint-disabled-next-line @typescript-eslint/no-explicity-any
     id_product: string;
+    user?:{
+        id_user:string;
+        name:string;
+    };
     name_product?: string;
     category?: string;
     logo?: string | null;

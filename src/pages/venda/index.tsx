@@ -923,8 +923,17 @@ export const Vendas = () => {
   const handleQuantityChange = (id: string, qty: number) => {
     setSaleQuantities((prev) => ({ ...prev, [id]: qty }));
   };
+    const getFormaPagamento = (): string => {
+      const temNumerario = (paymentSplits.CACHE || 0) > 0;
+      const temTPA = (paymentSplits.TPA || 0) > 0;
 
- 
+      if (temNumerario && temTPA) return "MISTO";
+      if (temNumerario) return "CACHE";
+      if (temTPA) return "TPA";
+      return "Não definido";
+    };
+
+
   // Geração de fatura
   const getNextInvoiceNumber = () => {
     const today = new Date();
@@ -965,17 +974,12 @@ export const Vendas = () => {
       };
     });
 
+  
     const semImpostos = itens.reduce((sum, item) => sum + item.valor, 0);
     const impostos = itens.reduce((sum, item) => sum + item.imposto, 0);
 
-    let formaPagamento = "";
-    if (paymentSplits.CACHE > 0 && paymentSplits.TPA > 0) {
-      formaPagamento = `Numerário: ${formatCurrency(paymentSplits.CACHE)} + TPA: ${formatCurrency(paymentSplits.TPA)}`;
-    } else if (paymentSplits.CACHE > 0) {
-      formaPagamento = "Numerário";
-    } else if (paymentSplits.TPA > 0) {
-      formaPagamento = "TPA";
-    }
+    const formaPagamento = getFormaPagamento();
+   
 
     return {
       id: Date.now().toString(),
@@ -1041,12 +1045,7 @@ export const Vendas = () => {
     }
 
     try {
-      const methodPayment =
-        paymentSplits.CACHE > 0 && paymentSplits.TPA > 0
-          ? "MISTO"
-          : paymentSplits.CACHE > 0
-            ? "CACHE"
-            : "TPA";
+      const methodPayment = getFormaPagamento();
 
       for (const p of selectedProducts) {
         const qty = saleQuantities[p.id_product] || 0;
@@ -1067,7 +1066,7 @@ export const Vendas = () => {
         await vendaRoutes.createVenda({
           name_product: p.name_product,
           category: p.category ?? "Sem categoria",
-          methodPayment,
+          methodPayment: methodPayment as any,
           date_validate: new Date(),
           price: p.price,
           quantity: String(qty),
@@ -1906,7 +1905,7 @@ export const Vendas = () => {
             setProductToDelete(null);
           }}
           onConfirm={confirmDeleteProduct}
-          product={productToDelete  as any}
+          product={productToDelete as any}
           userRole={user?.user?.role || "OPERADOR"}
           userName={user?.user?.name || "Operador"}
         />
