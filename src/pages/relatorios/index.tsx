@@ -86,7 +86,7 @@ export const Relatorios = () => {
     },
   });
 
-
+ 
   const filterByPeriod = (items: IProduct[]) => {
     const now = new Date();
     const today = startOfDay(now);
@@ -566,7 +566,7 @@ export const Relatorios = () => {
                             key={p.id_product}
                             className="hover:bg-gray-50 transition-colors"
                           >
-                            <TableCell key={p.user?.id_user}>
+                            <TableCell>
                               <div className="flex items-center gap-2">
                                 <div className="p-1 bg-violet-100 rounded">
                                   <User className="w-3 h-3 text-violet-600" />
