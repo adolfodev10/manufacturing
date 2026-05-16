@@ -47,10 +47,17 @@ import {
   Save,
   LoaderCircle,
   Server,
+  Fingerprint,
+  ShieldCheck,
+  ScrollText,
+  QrCode,
+  BadgeCheck,
+  Link2,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/modules/services/api/axios";
+import { Textarea } from "@/components/ui/textarea";
 
 // Tipos
 interface ConfiguracaoGeral {
@@ -83,6 +90,17 @@ interface ConfiguracaoFiscal {
   economic_activity: string;
   certificate_number?: string;
   software_certificate?: string;
+
+   rsa_private_key?: string;
+  rsa_public_key?: string;
+  hash_chain_enabled: boolean;
+  hash_algorithm: string;
+  agt_webservice_url: string;
+  agt_api_key: string;
+  agt_sync_enabled: boolean;
+  invoice_immutability: boolean;
+  invoice_footer_text: string;
+  tax_rates: { id: string; name: string; rate: number; is_default: boolean }[];
 }
 
 interface ConfiguracaoNotificacao {
@@ -338,6 +356,27 @@ const ManualBackupModal = ({
   );
 };
 
+// Componente auxiliar para o ícone Hash
+const Hash = (props: any) => (
+  <svg
+    {...props}
+    xmlns="http://www.w3.org/2000/svg"
+    width="24"
+    height="24"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <line x1="4" y1="9" x2="20" y2="9" />
+    <line x1="4" y1="15" x2="20" y2="15" />
+    <line x1="10" y1="3" x2="8" y2="21" />
+    <line x1="16" y1="3" x2="14" y2="21" />
+  </svg>
+);
+
 // Componente principal
 export const Configuracoes = () => {
   const queryClient = useQueryClient();
@@ -347,6 +386,7 @@ export const Configuracoes = () => {
   const [isTestEmailOpen, setIsTestEmailOpen] = useState(false);
   const [isManualBackupOpen, setIsManualBackupOpen] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+ const [showRsaKeys, setShowRsaKeys] = useState(false);
 
   // Estados para cada seção
   const [geral, setGeral] = useState<ConfiguracaoGeral>({
@@ -378,6 +418,21 @@ export const Configuracoes = () => {
     economic_activity: "comercio",
     certificate_number: "CERT-2024-001",
     software_certificate: "SOFT-2024-001",
+
+     rsa_private_key: "",
+    rsa_public_key: "",
+    hash_chain_enabled: true,
+    hash_algorithm: "SHA-256",
+    agt_webservice_url: "https://sifphml.minfin.gov.ao/sigt/fe/v1/",
+    agt_api_key: "",
+    agt_sync_enabled: true,
+    invoice_immutability: true,
+    invoice_footer_text: "Documento emitido por EKO - Nº Certificado: [CERTIFICADO] - NIF: [NIF]",
+    tax_rates: [
+      { id: "1", name: "IVA Normal", rate: 14, is_default: true },
+      { id: "2", name: "IVA Isento", rate: 0, is_default: false },
+      { id: "3", name: "IVA Simplificado", rate: 7, is_default: false },
+    ],
   });
 
   const [notificacao, setNotificacao] = useState<ConfiguracaoNotificacao>({
@@ -530,6 +585,50 @@ export const Configuracoes = () => {
 
   const togglePasswordVisibility = (field: string) => {
     setShowPassword(prev => ({ ...prev, [field]: !prev[field] }));
+  };
+
+   const handleGenerateRSA = () => {
+    // Simular geração
+    const mockPublic = "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...\n-----END PUBLIC KEY-----";
+    const mockPrivate = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQ...\n-----END PRIVATE KEY-----";
+    setFiscal({
+      ...fiscal,
+      rsa_public_key: mockPublic,
+      rsa_private_key: mockPrivate,
+    });
+    toast.success("Par de chaves RSA gerado com sucesso!");
+    setShowRsaKeys(true);
+  };
+
+   const addTaxRate = () => {
+    const newRate = {
+      id: Date.now().toString(),
+      name: "Nova Taxa",
+      rate: 0,
+      is_default: false,
+    };
+    setFiscal({
+      ...fiscal,
+      tax_rates: [...fiscal.tax_rates, newRate],
+    });
+  };
+
+    // Atualizar taxa de imposto
+  const updateTaxRate = (id: string, field: string, value: any) => {
+    setFiscal({
+      ...fiscal,
+      tax_rates: fiscal.tax_rates.map(rate =>
+        rate.id === id ? { ...rate, [field]: value } : rate
+      ),
+    });
+  };
+
+  // Remover taxa de imposto
+  const removeTaxRate = (id: string) => {
+    setFiscal({
+      ...fiscal,
+      tax_rates: fiscal.tax_rates.filter(rate => rate.id !== id),
+    });
   };
 
   if (isLoading) {
@@ -815,6 +914,261 @@ export const Configuracoes = () => {
               </div>
             </div>
           </ConfigSection>
+
+           {/* NOVO: Certificação Digital e RSA */}
+          <ConfigSection
+            title="Certificação Digital AGT"
+            description="Chaves RSA e certificados para assinatura de documentos"
+            icon={<BadgeCheck className="h-5 w-5" />}
+          >
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Nº Certificado AGT</Label>
+                <Input
+                  value={fiscal.certificate_number}
+                  onChange={(e) => setFiscal({ ...fiscal, certificate_number: e.target.value })}
+                  placeholder="CERT-2024-XXXXX"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Nº Certificado do Software</Label>
+                <Input
+                  value={fiscal.software_certificate}
+                  onChange={(e) => setFiscal({ ...fiscal, software_certificate: e.target.value })}
+                  placeholder="SOFT-2024-XXXXX"
+                />
+              </div>
+            </div>
+
+            <Separator />
+
+            <div className="space-y-3">
+              <div className="flex justify-between items-center">
+                <div>
+                  <Label className="text-base">Par de Chaves RSA</Label>
+                  <p className="text-xs text-gray-500">Chaves pública e privada para assinatura digital</p>
+                </div>
+                <Button onClick={handleGenerateRSA} variant="outline" size="sm">
+                  <Key className="h-4 w-4 mr-2" />
+                  Gerar Novo Par
+                </Button>
+              </div>
+
+              {fiscal.rsa_public_key ? (
+                <div className="space-y-2">
+                  <div className="space-y-1">
+                    <Label>Chave Pública</Label>
+                    <Textarea
+                      value={fiscal.rsa_public_key}
+                      readOnly
+                      className="font-mono text-xs h-20 bg-gray-50"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label>Chave Privada</Label>
+                    <Textarea
+                      value={fiscal.rsa_private_key}
+                      readOnly={!showRsaKeys}
+                      itemType={showRsaKeys ? "text" : "password"}
+                      className="font-mono text-xs h-20 bg-gray-50"
+                    />
+                    <Button variant="link" size="sm" onClick={() => setShowRsaKeys(!showRsaKeys)}>
+                      {showRsaKeys ? <EyeOff className="h-3 w-3 mr-1" /> : <Eye className="h-3 w-3 mr-1" />}
+                      {showRsaKeys ? "Ocultar" : "Mostrar"} chave privada
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4 bg-gray-50 rounded-lg text-center text-sm text-gray-500">
+                  Nenhuma chave RSA configurada. Gere um novo par.
+                </div>
+              )}
+            </div>
+          </ConfigSection>
+
+            {/* NOVO: Hash Encadeado */}
+          <ConfigSection
+            title="Integridade - Hash Encadeado"
+            description="Garantia de imutabilidade da sequência de documentos"
+            icon={<Fingerprint className="h-5 w-5" />}
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label>Ativar Hash Encadeado</Label>
+                  <p className="text-xs text-gray-500">Cada documento incluirá o hash do anterior</p>
+                </div>
+                <Switch
+                  checked={fiscal.hash_chain_enabled}
+                  onCheckedChange={(checked) => setFiscal({ ...fiscal, hash_chain_enabled: checked })}
+                />
+              </div>
+
+              {fiscal.hash_chain_enabled && (
+                <div className="space-y-2">
+                  <Label>Algoritmo de Hash</Label>
+                  <Select
+                    value={fiscal.hash_algorithm}
+                    onValueChange={(value) => setFiscal({ ...fiscal, hash_algorithm: value })}
+                  >
+                    <SelectTrigger className="w-full md:w-1/2">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="SHA-256">SHA-256 (Recomendado)</SelectItem>
+                      <SelectItem value="SHA-512">SHA-512</SelectItem>
+                      <SelectItem value="SHA3-256">SHA3-256</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+            </div>
+          </ConfigSection>
+
+
+           {/* NOVO: Comunicação Web Services AGT */}
+          <ConfigSection
+            title="Web Services AGT"
+            description="Comunicação em tempo real com a administração tributária"
+            icon={<Link2 className="h-5 w-5" />}
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label>Sincronização em tempo real</Label>
+                  <p className="text-xs text-gray-500">Enviar documentos automaticamente para validação</p>
+                </div>
+                <Switch
+                  checked={fiscal.agt_sync_enabled}
+                  onCheckedChange={(checked) => setFiscal({ ...fiscal, agt_sync_enabled: checked })}
+                />
+              </div>
+
+              {fiscal.agt_sync_enabled && (
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>URL do Web Service</Label>
+                    <Input
+                      value={fiscal.agt_webservice_url}
+                      onChange={(e) => setFiscal({ ...fiscal, agt_webservice_url: e.target.value })}
+                      placeholder="https://sifphml.minfin.gov.ao/sigt/fe/v1/"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Chave API / Token</Label>
+                    <Input
+                      value={fiscal.agt_api_key}
+                      onChange={(e) => setFiscal({ ...fiscal, agt_api_key: e.target.value })}
+                      placeholder="Chave fornecida pela AGT"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          </ConfigSection>
+
+
+
+          {/* NOVO: Imutabilidade de Documentos */}
+          <ConfigSection
+            title="Imutabilidade Documental"
+            description="Proteção contra edição e exclusão de documentos fiscais"
+            icon={<ShieldCheck className="h-5 w-5" />}
+          >
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <Label>Proibir edição/exclusão após emissão</Label>
+                <p className="text-xs text-gray-500">
+                  Documentos fiscais não poderão ser alterados ou removidos após finalizados
+                </p>
+              </div>
+              <Switch
+                checked={fiscal.invoice_immutability}
+                onCheckedChange={(checked) => setFiscal({ ...fiscal, invoice_immutability: checked })}
+              />
+            </div>
+          </ConfigSection>
+
+          {/* NOVO: Menção de Certificação no Rodapé */}
+          <ConfigSection
+            title="Menção de Certificação"
+            description="Personalize o rodapé dos documentos fiscais"
+            icon={<ScrollText className="h-5 w-5" />}
+          >
+            <div className="space-y-2">
+              <Label>Texto do Rodapé</Label>
+              <Textarea
+                value={fiscal.invoice_footer_text}
+                onChange={(e) => setFiscal({ ...fiscal, invoice_footer_text: e.target.value })}
+                rows={3}
+                placeholder="Use [NOME_SOFTWARE], [CERTIFICADO], [NIF] como placeholders"
+              />
+              <p className="text-xs text-gray-500">
+                Placeholders disponíveis: <code>[NOME_SOFTWARE]</code>, <code>[CERTIFICADO]</code>, <code>[NIF]</code>, <code>[VERSAO]</code>
+              </p>
+              <div className="p-2 bg-gray-50 rounded text-xs">
+                Prévia: {fiscal.invoice_footer_text
+                  .replace('[NOME_SOFTWARE]', sistema.sistema_nome)
+                  .replace('[CERTIFICADO]', fiscal.software_certificate || 'XXXXX')
+                  .replace('[NIF]', fiscal.vat_number || 'NIF')
+                  .replace('[VERSAO]', sistema.sistema_versao)
+                }
+              </div>
+            </div>
+          </ConfigSection>
+
+          {/* NOVO: Taxas de IVA detalhadas */}
+          <ConfigSection
+            title="Taxas de IVA / Impostos"
+            description="Gerencie as diferentes taxas aplicáveis"
+            icon={<QrCode className="h-5 w-5" />}
+          >
+            <div className="space-y-3">
+              {fiscal.tax_rates.map((rate) => (
+                <div key={rate.id} className="flex items-center gap-2">
+                  <div className="flex-1">
+                    <Input
+                      value={rate.name}
+                      onChange={(e) => updateTaxRate(rate.id, "name", e.target.value)}
+                      placeholder="Nome da taxa"
+                      className="h-8 text-sm"
+                    />
+                  </div>
+                  <div className="w-24">
+                    <Input
+                      type="number"
+                      min="0"
+                      max="100"
+                      step="0.01"
+                      value={rate.rate}
+                      onChange={(e) => updateTaxRate(rate.id, "rate", parseFloat(e.target.value))}
+                      placeholder="%"
+                      className="h-8 text-sm"
+                    />
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      onClick={() => removeTaxRate(rate.id)}
+                    >
+                      ×
+                    </Button>
+                    {rate.is_default && (
+                      <BadgeCheck className="h-4 w-4 text-green-500" />
+                    )}
+                  </div>
+                </div>
+              ))}
+              <Button variant="outline" size="sm" onClick={addTaxRate}>
+                + Adicionar taxa
+              </Button>
+            </div>
+          </ConfigSection>
+
+
+
 
           <ConfigSection
             title="Numeração de Documentos"
@@ -1512,23 +1866,3 @@ export const Configuracoes = () => {
   );
 };
 
-// Componente auxiliar para o ícone Hash
-const Hash = (props: any) => (
-  <svg
-    {...props}
-    xmlns="http://www.w3.org/2000/svg"
-    width="24"
-    height="24"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <line x1="4" y1="9" x2="20" y2="9" />
-    <line x1="4" y1="15" x2="20" y2="15" />
-    <line x1="10" y1="3" x2="8" y2="21" />
-    <line x1="16" y1="3" x2="14" y2="21" />
-  </svg>
-);
