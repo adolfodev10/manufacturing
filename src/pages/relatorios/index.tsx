@@ -86,7 +86,6 @@ export const Relatorios = () => {
     },
   });
 
- 
   const filterByPeriod = (items: IProduct[]) => {
     const now = new Date();
     const today = startOfDay(now);
@@ -490,78 +489,85 @@ export const Relatorios = () => {
         </Card>
       ) : (
         <div ref={printRef} className="space-y-6">
-          {Object.entries(grouped).map(([date, group]) => {
-            const groupTotal = group.reduce((acc, p) => {
-              return (
-                acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0)
+          {Object.entries(grouped)
+            .filter(([_, group]) => {
+              if (!searchTerm) return true;
+              return group.some((p) =>
+                p?.name_product?.toLowerCase().includes(searchTerm.toLowerCase())
               );
-            }, 0);
+            })
+            .map(([date, group]) => {
+              const filteredGroup = group.filter((p) =>
+                p?.name_product?.toLowerCase().includes(searchTerm.toLowerCase())
+              );
 
-            const isToday = date === format(new Date(), "yyyy-MM-dd");
+              if (searchTerm && filteredGroup.length === 0) return null;
 
-            return (
-              <Card
-                key={`group-${date}`}
-                className="border-0 shadow-lg overflow-hidden"
-              >
-                <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Calendar className="w-5 h-5 text-violet-600" />
-                      <CardTitle className="text-lg">
-                        {isToday ? "Hoje" : getFormattedDate(parseISO(date))}
-                      </CardTitle>
-                      {isToday && (
-                        <Badge className="bg-violet-100 text-violet-700 border-0">
-                          <Sparkles className="w-3 h-3 mr-1" />
-                          Atual
-                        </Badge>
-                      )}
+              const groupTotal = group.reduce((acc, p) => {
+                return (
+                  acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0)
+                );
+              }, 0);
+
+              const isToday = date === format(new Date(), "yyyy-MM-dd");
+
+              return (
+                <Card
+                  key={`group-${date}`}
+                  className="border-0 shadow-lg overflow-hidden"
+                >
+                  <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-5 h-5 text-violet-600" />
+                        <CardTitle className="text-lg">
+                          {isToday ? "Hoje" : getFormattedDate(parseISO(date))}
+                        </CardTitle>
+                        {isToday && (
+                          <Badge className="bg-violet-100 text-violet-700 border-0">
+                            <Sparkles className="w-3 h-3 mr-1" />
+                            Atual
+                          </Badge>
+                        )}
+                      </div>
+                      <Badge className="bg-green-100 text-green-700 border-0 text-sm px-3 py-1">
+                        {group.length} {group.length === 1 ? "venda" : "vendas"} •{" "}
+                        {groupTotal.toLocaleString("pt-PT", {
+                          style: "currency",
+                          currency: "AOA",
+                        })}
+                      </Badge>
                     </div>
-                    <Badge className="bg-green-100 text-green-700 border-0 text-sm px-3 py-1">
-                      {group.length} {group.length === 1 ? "venda" : "vendas"} •{" "}
-                      {groupTotal.toLocaleString("pt-PT", {
-                        style: "currency",
-                        currency: "AOA",
-                      })}
-                    </Badge>
-                  </div>
-                </CardHeader>
-                <CardContent className="p-0">
-                  <Table>
-                    <TableHeader className="bg-gray-50">
-                      <TableRow>
-                        <TableHead className="text-xs font-semibold text-gray-600">
-                          Operador
-                        </TableHead>
-                        <TableHead className="text-xs font-semibold text-gray-600">
-                          Produto
-                        </TableHead>
-                        <TableHead className="text-xs font-semibold text-gray-600">
-                          Categoria
-                        </TableHead>
-                        <TableHead className="text-xs font-semibold text-gray-600">
-                          Preço
-                        </TableHead>
-                        <TableHead className="text-xs font-semibold text-gray-600">
-                          Qtd
-                        </TableHead>
-                        <TableHead className="text-xs font-semibold text-gray-600">
-                          Expiração
-                        </TableHead>
-                        <TableHead className="text-xs font-semibold text-gray-600">
-                          Vendido em
-                        </TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {group
-                        .filter((p) =>
-                          p?.name_product
-                            ?.toLowerCase()
-                            .includes(searchTerm.toLowerCase()),
-                        )
-                        .map((p) => (
+                  </CardHeader>
+                  <CardContent className="p-0">
+                    <Table>
+                      <TableHeader className="bg-gray-50">
+                        <TableRow>
+                          <TableHead className="text-xs font-semibold text-gray-600">
+                            Operador
+                          </TableHead>
+                          <TableHead className="text-xs font-semibold text-gray-600">
+                            Produto
+                          </TableHead>
+                          <TableHead className="text-xs font-semibold text-gray-600">
+                            Categoria
+                          </TableHead>
+                          <TableHead className="text-xs font-semibold text-gray-600">
+                            Preço
+                          </TableHead>
+                          <TableHead className="text-xs font-semibold text-gray-600">
+                            Qtd
+                          </TableHead>
+                          <TableHead className="text-xs font-semibold text-gray-600">
+                            Expiração
+                          </TableHead>
+                          <TableHead className="text-xs font-semibold text-gray-600">
+                            Vendido em
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredGroup.map((p) => (
                           <TableRow
                             key={p.id_product}
                             className="hover:bg-gray-50 transition-colors"
@@ -618,12 +624,12 @@ export const Relatorios = () => {
                             </TableCell>
                           </TableRow>
                         ))}
-                    </TableBody>
-                  </Table>
-                </CardContent>
-              </Card>
-            );
-          })}
+                      </TableBody>
+                    </Table>
+                  </CardContent>
+                </Card>
+              );
+            })}
         </div>
       )}
 
