@@ -419,7 +419,7 @@ const CaixaOperador = ({
 
 // ==================== COMPONENTE ADMIN/GERENTE ====================
 const CaixaAdmin = () => {
-  const [                                                        Bcaixas, setCaixas] = useState<CaixaData[]>([]);
+  const [caixas, setCaixas] = useState<CaixaData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("todos");
   const [selectedCaixa, setSelectedCaixa] = useState<CaixaData | null>(null);
