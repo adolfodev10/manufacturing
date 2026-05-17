@@ -81,8 +81,6 @@ export const Login = () => {
         <div className="m-auto flex flex-col text-center justify-center items-center">
           <Logo />
         </div>
-        <p className="text-center mt-2">Seu sistema de manufaturação</p>
-
         <p className="text-gray-500 text-center mb-6">
           Acesse sua conta para continuar
         </p>

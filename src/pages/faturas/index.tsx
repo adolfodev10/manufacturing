@@ -58,7 +58,7 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { useQueryClient } from "@tanstack/react-query";
 
-// Interfaces (mantidas iguais)
+// Interfaces
 interface FaturaItem {
   codigo?: string;
   descricao: string;
@@ -108,7 +108,7 @@ interface FaturaData {
   observacoes?: string;
 }
 
-// ConfirmModal (mantido igual)
+// ConfirmModal
 const ConfirmModal = ({
   open,
   onClose,
@@ -186,7 +186,7 @@ const ConfirmModal = ({
   );
 };
 
-// DetalhesFaturaModal (mantido igual)
+// DetalhesFaturaModal
 const DetalhesFaturaModal = ({
   open,
   onClose,
@@ -344,7 +344,7 @@ const DetalhesFaturaModal = ({
   );
 };
 
-// VisualizarFaturaModal (mantido igual)
+// VisualizarFaturaModal
 const VisualizarFaturaModal = ({
   open,
   onClose,
@@ -828,10 +828,7 @@ export const Faturas = () => {
   const [visualizerOpen, setVisualizerOpen] = useState(false);
   const [detalhesOpen, setDetalhesOpen] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
-  const [confirmAction, setConfirmAction] = useState<{
-    type: "cancelar" | "pagar";
-    fatura: FaturaData | null;
-  }>({ type: "cancelar", fatura: null });
+  const [faturaParaCancelar, setFaturaParaCancelar] = useState<FaturaData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // ===== VERIFICAÇÃO DE PERMISSÃO =====
@@ -884,54 +881,28 @@ export const Faturas = () => {
       toast.error("Esta fatura já está cancelada!");
       return;
     }
-    setConfirmAction({ type: "cancelar", fatura });
-    setConfirmModalOpen(true);
-  };
-
-  const handleMarcarComoPaga = (fatura: FaturaData) => {
-    // OPERADOR PODE MARCAR COMO PAGA (é parte do fluxo de caixa)
     if (fatura.status === "PAGA") {
-      toast.error("Esta fatura já está paga!");
+      toast.error("Não é possível cancelar uma fatura já paga!");
       return;
     }
-    if (fatura.status === "CANCELADA") {
-      toast.error("Não é possível pagar uma fatura cancelada!");
-      return;
-    }
-    setConfirmAction({ type: "pagar", fatura });
+    setFaturaParaCancelar(fatura);
     setConfirmModalOpen(true);
   };
 
-  const executeConfirmAction = () => {
-    if (!confirmAction.fatura) return;
+  const executeCancelamento = () => {
+    if (!faturaParaCancelar) return;
 
-    if (confirmAction.type === "cancelar" && !isAdmin) {
-      toast.error("Apenas administradores podem cancelar faturas!");
-      return;
-    }
-
-    if (confirmAction.type === "cancelar") {
-      const updatedFaturas = faturas.map((f) =>
-        f.id === confirmAction.fatura?.id
-          ? { ...f, status: "CANCELADA" as const }
-          : f,
-      );
-      setFaturas(updatedFaturas);
-      localStorage.setItem("invoices", JSON.stringify(updatedFaturas));
-      toast.success(
-        `Fatura ${confirmAction.fatura.numero} cancelada com sucesso!`,
-      );
-      queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
-    } else if (confirmAction.type === "pagar") {
-      const updatedFaturas = faturas.map((f) =>
-        f.id === confirmAction.fatura?.id
-          ? { ...f, status: "PAGA" as const }
-          : f,
-      );
-      setFaturas(updatedFaturas);
-      localStorage.setItem("invoices", JSON.stringify(updatedFaturas));
-      toast.success(`Fatura ${confirmAction.fatura.numero} marcada como paga!`);
-    }
+    const updatedFaturas = faturas.map((f) =>
+      f.id === faturaParaCancelar.id
+        ? { ...f, status: "CANCELADA" as const }
+        : f,
+    );
+    setFaturas(updatedFaturas);
+    localStorage.setItem("invoices", JSON.stringify(updatedFaturas));
+    toast.success(
+      `Fatura ${faturaParaCancelar.numero} cancelada com sucesso!`,
+    );
+    queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
   };
 
   const formatCurrency = (value: number) => {
@@ -987,7 +958,6 @@ export const Faturas = () => {
 
     return matchesSearch && matchesStatus && matchesDate;
   });
-
 
   // ===== ESTATÍSTICAS (apenas das faturas visíveis) =====
   const totalFaturas = filteredFaturas.length;
@@ -1297,33 +1267,18 @@ export const Faturas = () => {
                             <Printer className="w-3 h-3 mr-1" />
                             Imprimir
                           </Button>
-                          {fatura.status === "EMITIDA" && (
-                            <>
-                              {/* MARCAR COMO PAGA - Operador e Admin podem */}
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleMarcarComoPaga(fatura)}
-                                className="h-8 bg-green-50 hover:bg-green-100 border-green-200"
-                                title="Marcar como paga"
-                              >
-                                <CheckCircle2 className="w-3 h-3 mr-1 text-green-600" />
-                                Pagar
-                              </Button>
-                              {/* CANCELAR - APENAS ADMIN */}
-                              {isAdmin && (
-                                <Button
-                                  variant="outline"
-                                  size="sm"
-                                  onClick={() => handleCancelarFatura(fatura)}
-                                  className="h-8 bg-red-50 hover:bg-red-100 border-red-200"
-                                  title="Cancelar fatura"
-                                >
-                                  <XCircle className="w-3 h-3 mr-1 text-red-600" />
-                                  Cancelar
-                                </Button>
-                              )}
-                            </>
+                          {/* CANCELAR - APENAS ADMIN */}
+                          {isAdmin && fatura.status !== "CANCELADA" && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => handleCancelarFatura(fatura)}
+                              className="h-8 bg-red-50 hover:bg-red-100 border-red-200"
+                              title="Cancelar fatura"
+                            >
+                              <XCircle className="w-3 h-3 mr-1 text-red-600" />
+                              Cancelar
+                            </Button>
                           )}
                         </div>
                       </TableCell>
@@ -1359,29 +1314,23 @@ export const Faturas = () => {
         }}
       />
 
-      {/* Modal de Confirmação */}
+      {/* Modal de Confirmação de Cancelamento */}
       <ConfirmModal
         open={confirmModalOpen}
         onClose={() => {
           setConfirmModalOpen(false);
-          setConfirmAction({ type: "cancelar", fatura: null });
+          setFaturaParaCancelar(null);
         }}
-        onConfirm={executeConfirmAction}
-        title={
-          confirmAction.type === "cancelar"
-            ? "Cancelar Fatura"
-            : "Confirmar Pagamento"
-        }
+        onConfirm={executeCancelamento}
+        title="Cancelar Fatura"
         description={
-          confirmAction.type === "cancelar"
-            ? `Tem certeza que deseja cancelar a fatura ${confirmAction.fatura?.numero}? Esta ação não pode ser desfeita.`
-            : `Confirmar o pagamento da fatura ${confirmAction.fatura?.numero} no valor total de ${formatCurrency(confirmAction.fatura?.totais.totalPagar || 0)}?`
+          faturaParaCancelar
+            ? `Tem certeza que deseja cancelar a fatura ${faturaParaCancelar.numero} no valor de ${formatCurrency(faturaParaCancelar.totais.totalPagar)}? Esta ação não pode ser desfeita.`
+            : ""
         }
-        confirmText={
-          confirmAction.type === "cancelar" ? "Sim, cancelar" : "Sim, confirmar"
-        }
+        confirmText="Sim, cancelar"
         cancelText="Não, voltar"
-        variant={confirmAction.type === "cancelar" ? "danger" : "success"}
+        variant="danger"
       />
     </div>
   );

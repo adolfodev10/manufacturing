@@ -956,6 +956,8 @@ export const Vendas = () => {
       endereco: "Não informado",
     };
 
+    const totalPago = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
+
     const itens: FaturaItem[] = selectedProducts.map((p) => {
       const quantity = saleQuantities[p.id_product] || 1;
       const precoUnitario = parseFloat(p.price || "0");
@@ -1003,7 +1005,7 @@ export const Vendas = () => {
       },
       formaPagamento,
       operador: user?.user?.name || "Sistema",
-      status: "EMITIDA",
+      status: Math.round(totalPago * 100) >= Math.round((semImpostos + impostos) * 100) ? "PAGA" : "EMITIDA",
     };
   };
 
