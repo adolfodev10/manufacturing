@@ -15,7 +15,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { invoiceRoutes } from "@/modules/services/api/dividas";
+import { dividaRoutes } from "@/modules/services/api/dividas";
 
 const chartConfig = {
   visitors: {
@@ -27,7 +27,7 @@ export default function CardTotalDividas() {
   const { data } = useQuery({
     queryKey: ["totalDividas"],
     queryFn: async () => {
-      const response = await invoiceRoutes.getAll();
+      const response = await dividaRoutes.getAll();
       return response;
     },
   });
