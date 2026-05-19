@@ -15,7 +15,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
-import { invoiceRoutes } from "@/modules/services/api/invoices";
+import { invoiceRoutes } from "@/modules/services/api/dividas";
 
 const chartConfig = {
   visitors: {
@@ -34,7 +34,7 @@ export default function CardTotalDividas() {
 
 
   const chartData = React.useMemo(() => {
-    if (!Array.isArray(data?.invoices)) return [];
+    if (!Array.isArray(data?.dividas)) return [];
 
     
     const counts = {
@@ -42,7 +42,7 @@ export default function CardTotalDividas() {
       NAO_PAGAS: 0,
     };
 
-    data?.invoices.forEach((d: any) => {
+    data?.dividas.forEach((d: any) => {
       if (d.approval === "PAGAS") counts.PAGAS += 1;
       else counts.NAO_PAGAS += 1;
     });
@@ -59,7 +59,7 @@ export default function CardTotalDividas() {
         fill: "red",
       },
     ];
-  }, [data?.invoices]);
+  }, [data?.dividas]);
 
   const totalDividas = chartData.reduce((acc, curr) => acc + curr.visitors, 0);
 

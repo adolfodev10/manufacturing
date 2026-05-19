@@ -33,7 +33,7 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 
 import { clientRoutes } from "@/modules/services/api/clients";
-import { invoiceRoutes } from "@/modules/services/api/invoices";
+import { invoiceRoutes } from "@/modules/services/api/dividas";
 import { userRoutes } from "@/modules/services/api/user";
 import { vendaRoutes } from "@/modules/services/api/vendas";
 import {

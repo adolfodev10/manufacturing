@@ -1,7 +1,7 @@
-interface Invoice {
+interface Divida {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    invoices?:any[];
-    id_invoice:string;
+    dividas?:any[];
+    id_divida:string;
     client_id: string;
     product_id?: string;
     product_name?:string;

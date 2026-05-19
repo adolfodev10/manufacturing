@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { clientRoutes } from "@/modules/services/api/clients";
-import { invoiceRoutes } from "@/modules/services/api/invoices";
+import { invoiceRoutes } from "@/modules/services/api/dividas";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   EyeIcon,
