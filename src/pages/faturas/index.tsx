@@ -386,7 +386,7 @@ const VisualizarFaturaModal = ({
         hash: fatura.hashFiscal || "",
       };
 
-      const qrString = JSON.stringify(qrData);
+      const qrString = `${qrData.numeroFatura}*${qrData.nifEmitente}*${qrData.nifCliente}*${qrData.dataEmissao}*${qrData.total}*${qrData.hash}`;
       const qrCodeUrl = await QRCode.toDataURL(qrString, {
         width: 150,
         margin: 2,
