@@ -360,6 +360,8 @@ const VisualizarFaturaModal = ({
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
 
+  const [qrCodeUrl, setQRCodeUrl] = useState<string>("");
+
   if (!fatura) return null;
 
   const formatCurrency = (value: number) => {
@@ -374,6 +376,56 @@ const VisualizarFaturaModal = ({
   const formatDate = (date: Date) => {
     return format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
   };
+
+
+  useEffect(() => {
+    const generateQRCode = async () => {
+      if(!fatura) return;
+
+      try {
+        const nifEmitente = fatura.empresa.nif;
+        const nifCliente = fatura.cliente.nif || "999999999";
+        const numeroFatura = fatura.numero;
+        const dataEmissao = format(fatura.dataEmissao, "yyyy-MM-dd HH:mm:ss");
+        const hashAGT = fatura.hashFiscal || "";
+        const total = Math.round(fatura.totais.totalPagar * 100).toString();
+
+        const dadosConcatenados = [
+          fatura.empresa.nif,
+          fatura.cliente.nif || "999999999",
+          fatura.numero,
+          dataEmissao,
+          fatura.totais.totalPagar.toFixed(2),
+          fatura.itens
+            .map(
+              (i) =>
+                `${i.codigo || "-"}|${i.quantidade}|${i.precoUnitario}|${i.total}`,
+            )
+            .join(";"),
+        ].join("|");
+
+        const encoder = new TextEncoder();
+        const data = encoder.encode(dadosConcatenados);
+        const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashSoftware = hashArray
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+
+        const qrString = `${nifEmitente}*${nifCliente}*${numeroFatura}*${dataEmissao}*${hashAGT}*${total}*${hashSoftware}`;
+
+        const url = await QRCode.toDataURL(qrString, {
+          width: 200,
+          margin: 2,
+        });
+
+        setQRCodeUrl(url);
+      } catch (error) {
+        console.log("Erro ao gerar QR Code:", error);
+      }
+    };
+    generateQRCode();
+  }, [fatura]);
 
   const generatePDF = async () => {
     if (!faturaRef.current) return;
