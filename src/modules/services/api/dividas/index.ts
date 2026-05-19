@@ -25,4 +25,4 @@ class DividaRoutes {
     }
 }
 
-export const invoiceRoutes = new DividaRoutes();
+export const dividaRoutes = new DividaRoutes();
