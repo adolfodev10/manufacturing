@@ -33,7 +33,7 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 
 import { clientRoutes } from "@/modules/services/api/clients";
-import { invoiceRoutes } from "@/modules/services/api/dividas";
+import { dividaRoutes, invoiceRoutes } from "@/modules/services/api/dividas";
 import { userRoutes } from "@/modules/services/api/user";
 import { vendaRoutes } from "@/modules/services/api/vendas";
 import {
@@ -700,11 +700,11 @@ export const Dashboard = () => {
     enabled: userRole !== "OPERADOR", // OPERADOR não vê clientes
   });
 
-  const { data: invoices, isLoading: invoicesLoading } = useQuery({
-    queryKey: ["invoices"],
+  const { data: dividas, isLoading: dividasLoading } = useQuery({
+    queryKey: ["dividas"],
     queryFn: async () => {
-      const response = await invoiceRoutes.getAll();
-      return response?.invoices || [];
+      const response = await dividaRoutes.getAll();
+      return response?.dividas || [];
     },
     enabled: userRole !== "OPERADOR", // OPERADOR não vê dívidas
   });
@@ -738,7 +738,7 @@ export const Dashboard = () => {
 
   // Calcular métricas baseadas no role
   const totalClients = clients?.length || 0;
-  const totalInvoices = invoices?.length || 0;
+  const totalDividas = dividas?.length || 0;
   const totalUsers = users?.length || 0;
   const totalSales = vendas?.length || 0;
 
@@ -746,24 +746,24 @@ export const Dashboard = () => {
       (acc: any, venda: any) => acc + venda.price * venda.quantity,
       0,
     ) || 0;
-  const paidInvoices =
-    invoices?.filter((inv) => inv.approval === "PAGAS") || [];
-  const unpaidInvoices =
-    invoices?.filter((inv) => inv.approval === "NAO_PAGAS") || [];
+  const paidDividas =
+    dividas?.filter((divida) => divida.approval === "PAGAS") || [];
+  const unpaidDividas =
+    dividas?.filter((divida) => divida.approval === "NAO_PAGAS") || [];
 
-  const paidValue = paidInvoices.reduce(
-    (acc, inv) => acc + (inv.price || 0),
+  const paidValue = paidDividas.reduce(
+    (acc, divida) => acc + (divida.price || 0),
     0,
   );
-  const unpaidValue = unpaidInvoices.reduce(
-    (acc, inv) => acc + (inv.price || 0),
+  const unpaidValue = unpaidDividas.reduce(
+    (acc, divida) => acc + (divida.price || 0),
     0,
   );
 
   // Dados para gráficos
   const statusData = [
-    { name: "Pagas", value: paidInvoices.length },
-    { name: "Não Pagas", value: unpaidInvoices.length },
+    { name: "Pagas", value: paidDividas.length },
+    { name: "Não Pagas", value: unpaidDividas.length },
   ];
 
   // Gerar atividades recentes baseadas em dados reais e role
@@ -797,7 +797,7 @@ export const Dashboard = () => {
         });
       }
 
-      if (invoices && invoices.length > 0) {
+      if (dividas && dividas.length > 0) {
         const lastInvoices = invoices.slice(-3);
         lastInvoices.forEach((inv: any) => {
           newActivities.push({
