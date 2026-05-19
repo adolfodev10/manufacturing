@@ -362,22 +362,7 @@ const VisualizarFaturaModal = ({
 
   const [qrCodeUrl, setQRCodeUrl] = useState<string>("");
 
-  if (!fatura) return null;
-
-  const formatCurrency = (value: number) => {
-    return value.toLocaleString("pt-PT", {
-      style: "currency",
-      currency: "AOA",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    });
-  };
-
-  const formatDate = (date: Date) => {
-    return format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
-  };
-
-  useEffect(() => {
+    useEffect(() => {
     const generateQRCode = async () => {
       if (!fatura) return;
 
@@ -425,6 +410,23 @@ const VisualizarFaturaModal = ({
     };
     generateQRCode();
   }, [fatura]);
+
+
+  if (!fatura) return null;
+
+  const formatCurrency = (value: number) => {
+    return value.toLocaleString("pt-PT", {
+      style: "currency",
+      currency: "AOA",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+  const formatDate = (date: Date) => {
+    return format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
+  };
+
 
   const generatePDF = async () => {
     if (!faturaRef.current) return;
