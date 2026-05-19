@@ -378,15 +378,17 @@ const VisualizarFaturaModal = ({
   const generateQRCode = async () => {
     try {
       const qrData = {
-        numeroFatura: fatura.numero,
         nifEmitente: fatura.empresa.nif,
         nifCliente: fatura.cliente.nif || "999999999",
+        numeroFatura: fatura.numero,
         dataEmissao: format(fatura.dataEmissao, "yyyy-MM-dd HH:mm:ss"),
-        total: fatura.totais.totalPagar.toFixed(2),
         hash: fatura.hashFiscal || "",
+        total: fatura.totais.totalPagar.toFixed(2),
       };
 
-      const qrString = `${qrData.numeroFatura}*${qrData.nifEmitente}*${qrData.nifCliente}*${qrData.dataEmissao}*${qrData.total}*${qrData.hash}`;
+      const hashSoftware = await generateHashSoftware(fatura);
+
+      const qrString = `${qrData.nifEmitente}*${qrData.nifCliente}*${qrData.numeroFatura}*${qrData.dataEmissao}*${qrData.hash}*${qrData.total}*${hashSoftware}`;
       const qrCodeUrl = await QRCode.toDataURL(qrString, {
         width: 150,
         margin: 2,
@@ -399,6 +401,28 @@ const VisualizarFaturaModal = ({
     } catch (error) {
       return null;
     }
+  };
+
+  const generateHashSoftware = async (fatura: FaturaData): Promise<string> => {
+    const dadosConcatenados = [
+      fatura.empresa.nif,
+      fatura.cliente.nif || "999999999",
+      fatura.numero,
+      format(fatura.dataEmissao, "yyyy-MM-dd HH:mm:ss"),
+      fatura.totais.totalPagar.toFixed(2),
+      fatura.itens
+        .map((i) => `${i.codigo}|${i.quantidade}|${i.precoUnitario}|${i.total}`)
+        .join(";"),
+    ].join("|");
+
+    const encoder = new TextEncoder();
+    const data = encoder.encode(dadosConcatenados);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const hashHex = hashArray
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    return hashHex;
   };
 
   const generatePDF = async () => {
@@ -828,12 +852,16 @@ export const Faturas = () => {
   const [visualizerOpen, setVisualizerOpen] = useState(false);
   const [detalhesOpen, setDetalhesOpen] = useState(false);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
-  const [faturaParaCancelar, setFaturaParaCancelar] = useState<FaturaData | null>(null);
+  const [faturaParaCancelar, setFaturaParaCancelar] =
+    useState<FaturaData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // ===== VERIFICAÇÃO DE PERMISSÃO =====
   const userRole = user?.role?.toUpperCase();
-  const isAdmin = userRole === "ADMIN" || userRole === "ADMINISTRADOR" || userRole === "GERENTE";
+  const isAdmin =
+    userRole === "ADMIN" ||
+    userRole === "ADMINISTRADOR" ||
+    userRole === "GERENTE";
   const isOperator = userRole === "OPERADOR" || userRole === "OPERADOR_CAIXA";
   const hasAccess = isAdmin || isOperator;
 
@@ -899,9 +927,7 @@ export const Faturas = () => {
     );
     setFaturas(updatedFaturas);
     localStorage.setItem("invoices", JSON.stringify(updatedFaturas));
-    toast.success(
-      `Fatura ${faturaParaCancelar.numero} cancelada com sucesso!`,
-    );
+    toast.success(`Fatura ${faturaParaCancelar.numero} cancelada com sucesso!`);
     queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
   };
 
