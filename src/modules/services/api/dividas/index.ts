@@ -1,7 +1,7 @@
 import { api } from "../axios";
 
 class DividaRoutes {
-    async createInvoice(divida: Divida) {
+    async createDivida(divida: Divida) {
         const { data } = await api.post<Divida>(`/divida/create`, divida);
         return data;
     }

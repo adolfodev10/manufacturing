@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { clientRoutes } from "@/modules/services/api/clients";
-import { invoiceRoutes } from "@/modules/services/api/dividas";
+import { dividaRoutes } from "@/modules/services/api/dividas";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   EyeIcon,
@@ -81,7 +81,7 @@ interface Client {
   name: string;
   telefone: string;
   nif?: string;
-  invoices?: string[];
+  dividas?: string[];
 }
 
 interface ClientForm {
@@ -90,14 +90,14 @@ interface ClientForm {
   nif?: string;
 }
 
-interface InvoiceForm {
+interface DividaForm {
   client_id: string;
   price: number;
   product_id?: string;
 }
 
-interface Invoice {
-  id_invoice: string;
+interface Divida {
+  id_divida: string;
   price: string;
   date: string;
   approval: "PAGAS" | "NAO_PAGAS";
@@ -127,9 +127,9 @@ export const Clientes = () => {
   const [isAddInvoiceModal, setIsAddInvoiceModal] = useState(false);
   const [isModalInvoiceOpen, setIsModalInvoiceOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const [clientInvoices, setClientInvoices] = useState<Invoice[]>([]);
+  const [clientDividas, setClientDividas] = useState<Divida[]>([]);
 
-  const [isLoadingInvoices, setIsLoadingInvoices] = useState(false);
+  const [isLoadingDividas, setIsLoadingDividas] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
   const [deleteClient, setDeleteClient] = useState(false);
@@ -139,7 +139,7 @@ export const Clientes = () => {
 
   const [openProduto, setOpenProduto] = useState(false);
   const [produtoSelecionado, setProdutoSelecionado] = useState("");
-  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
+  const [selectedDivida, setSelectedDivida] = useState<Divida | null>(null);
   const {
     register,
     handleSubmit,
@@ -155,7 +155,7 @@ export const Clientes = () => {
     setValue: setValueInvoice,
     watch: watchInvoice,
     formState: { errors: errorsInvoice },
-  } = useForm<InvoiceForm>({
+  } = useForm<DividaForm>({
     defaultValues: {
       price: 0,
       client_id: "",
@@ -171,11 +171,11 @@ export const Clientes = () => {
     refetchInterval: 3000,
   });
 
-  const { data: localInvoices = [] } = useQuery({
-    queryKey: ["localInvoices"],
+  const { data: localDividas = [] } = useQuery({
+    queryKey: ["localDividas"],
     queryFn: async () => {
-      const response = await invoiceRoutes.getAll();
-      return response.invoices;
+      const response = await dividaRoutes.getAll();
+      return response.dividas;
     },
     refetchInterval: 3000,
   });
@@ -190,28 +190,28 @@ export const Clientes = () => {
   });
 
   const comDividas = localClients.filter((e: any) =>
-    e?.invoices?.find((e: any) => e.approval === "NAO_PAGAS"),
+    e?.dividas?.find((e: any) => e.approval === "NAO_PAGAS"),
   );
 
-  const createInvoiceMutation = useMutation({
-    mutationFn: async (data: InvoiceForm) => {
-      const invoicePayload = {
-        id_invoice: crypto.randomUUID(),
+  const createDividaMutation = useMutation({
+    mutationFn: async (data: DividaForm) => {
+      const dividaPayload = {
+        id_divida: crypto.randomUUID(),
         client_id: data.client_id,
         product_id: data.product_id || crypto.randomUUID(),
         price: data.price.toString(),
         date: new Date().toISOString(),
         approval: "NAO_PAGAS" as const,
       };
-      const response = await invoiceRoutes.createInvoice(invoicePayload as any);
+      const response = await dividaRoutes.createDivida(dividaPayload as any);
       return response;
     },
     onSuccess: () => {
       toast.success("Dívida cadastrada com sucesso!");
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["dividas"] });
       queryClient.invalidateQueries({ queryKey: ["localClients"] });
-      resetInvoice();
-      setIsAddInvoiceModal(false);
+      resetDivida();
+      setIsAddDividaModal(false);
     },
     onError: (error: any) => {
       const errorMessage =
@@ -291,14 +291,14 @@ export const Clientes = () => {
     }
   };
 
-  const handleDeleteInvoice = async (id: string) => {
+  const handleDeleteDivida = async (id: string) => {
     try {
-      await invoiceRoutes.delete(id);
+      await dividaRoutes.delete(id);
       toast.success("Dívida eliminada com sucesso!");
       if (selectedClient) {
-        await loadClientInvoices(selectedClient.id_client);
+        await loadClientDividas(selectedClient.id_client);
       }
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["dividas"] });
       queryClient.invalidateQueries({ queryKey: ["localClients"] });
     } catch (error: any) {
       const errorMessage =
@@ -307,25 +307,25 @@ export const Clientes = () => {
     }
   };
 
-  const handleToggleApproval = async (invoice: Invoice) => {
+  const handleToggleApproval = async (divida: Divida) => {
     try {
-      const newApproval = invoice.approval === "PAGAS" ? "NAO_PAGAS" : "PAGAS";
+      const newApproval = divida.approval === "PAGAS" ? "NAO_PAGAS" : "PAGAS";
 
-      const updatedInvoice = await invoiceRoutes.update(invoice.id_invoice, {
-        ...invoice,
+      const updatedDivida = await dividaRoutes.update(divida.id_divida, {
+        ...divida,
         approval: newApproval,
       });
 
-      setClientInvoices((prevInvoices) =>
-        prevInvoices.map((inv) =>
-          inv.id_invoice === invoice.id_invoice ? updatedInvoice : inv,
+      setClientDividas((prevDividas) =>
+        prevDividas.map((d) =>
+          d.id_divida === divida.id_divida ? updatedDivida : d,
         ),
       );
 
       toast.success(
         `Dívida marcada como ${newApproval === "PAGAS" ? "Paga" : "Não Paga"}`,
       );
-      queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["dividas"] });
       queryClient.invalidateQueries({ queryKey: ["localClients"] });
     } catch (error) {
       toast.error("Erro ao atualizar estado da dívida");
@@ -340,17 +340,17 @@ export const Clientes = () => {
     setIsEditModalOpen(true);
   };
 
-  const handleViewInvoiceDetails = (invoice: Invoice) => {
-    setSelectedInvoice(invoice);
+  const handleViewDividaDetails = (divida: Divida) => {
+    setSelectedDivida(divida);
   };
 
-  const handlePrintInvoice = (invoice: Invoice) => {
+  const handlePrintDivida = (divida: Divida) => {
     const printWindow = window.open("", "_blank");
     if (printWindow) {
       printWindow.document.write(`
       <html>
         <head>
-          <title>Comprovante - ${invoice.id_invoice}</title>
+          <title>Comprovante - ${divida.id_divida}</title>
           <style>
             body { font-family: Arial, sans-serif; padding: 20px; }
             .header { text-align: center; margin-bottom: 30px; }
@@ -364,22 +364,22 @@ export const Clientes = () => {
         <body>
           <div class="header">
             <h2>Comprovante de Dívida</h2>
-            <p>ID: ${invoice.id_invoice}</p>
+            <p>ID: ${divida.id_divida}</p>
           </div>
           <div class="content">
             <table>
               <tr><td><strong>Cliente:</strong></td><td>${selectedClient?.name}</td></tr>
-              <tr><td><strong>Produto:</strong></td><td>${invoice.product_name || "N/A"}</td></tr>
-              <tr><td><strong>Quantidade:</strong></td><td>${invoice.quantity || 1}</td></tr>
+              <tr><td><strong>Produto:</strong></td><td>${divida.product_name || "N/A"}</td></tr>
+              <tr><td><strong>Quantidade:</strong></td><td>${divida.quantity || 1}</td></tr>
               <tr><td><strong>Valor:</strong></td><td>${new Intl.NumberFormat(
                 "pt-AO",
                 {
                   style: "currency",
                   currency: "AOA",
                 },
-              ).format(Number(invoice.price) || 0)}</td></tr>
-              <tr><td><strong>Data:</strong></td><td>${new Date(invoice.date).toLocaleString("pt-PT")}</td></tr>
-              <tr><td><strong>Status:</strong></td><td>${invoice.approval}</td></tr>
+              ).format(Number(divida.price) || 0)}</td></tr>
+              <tr><td><strong>Data:</strong></td><td>${new Date(divida.date).toLocaleString("pt-PT")}</td></tr>
+              <tr><td><strong>Status:</strong></td><td>${divida.approval}</td></tr>
             </table>
           </div>
           <div class="footer">
@@ -393,30 +393,30 @@ export const Clientes = () => {
       printWindow.close();
     }
   };
-  const loadClientInvoices = async (clientId: string) => {
-    setIsLoadingInvoices(true);
+  const loadClientDividas = async (clientId: string) => {
+    setIsLoadingDividas(true);
     try {
-      const response = await invoiceRoutes.getById(clientId);
-      const invoices = Array.isArray(response)
+      const response = await dividaRoutes.getById(clientId);
+      const dividas = Array.isArray(response)
         ? response
-        : response.invoices || [];
-      setClientInvoices(invoices);
+        : response.dividas || [];
+      setClientDividas(dividas);
     } catch (error) {
-      setClientInvoices([]);
+      setClientDividas([]);
       if (error && (error as any)?.response?.status === 404) {
         return;
       } else {
         toast.info("Erro ao carregar dívidas do cliente");
       }
     } finally {
-      setIsLoadingInvoices(false);
+      setIsLoadingDividas(false);
     }
   };
 
-  const handleViewInvoices = async (client: Client) => {
+  const handleViewDividas = async (client: Client) => {
     setSelectedClient(client);
-    await loadClientInvoices(client.id_client);
-    setIsModalInvoiceOpen(true);
+    await loadClientDividas(client.id_client);
+    setIsModalDividaOpen(true);
   };
 
   const filteredClients = localClients?.filter(
@@ -1034,7 +1034,7 @@ export const Clientes = () => {
                           style: "currency",
                           currency: "AOA",
                         }).format(
-                          clientInvoices.reduce(
+                          clientDividas.reduce(
                             (sum, inv) => sum + (Number(inv.price) || 0),
                             0,
                           ),
@@ -1044,18 +1044,18 @@ export const Clientes = () => {
                     <div className="bg-purple-50 rounded-lg p-3 border border-purple-200">
                       <p className="text-xs text-purple-600">Quantidade</p>
                       <p className="text-lg font-bold text-purple-700">
-                        {clientInvoices.length} dívida(s)
+                        {clientDividas.length} dívida(s)
                       </p>
                     </div>
                   </div>
 
                   {/* Lista de Dívidas */}
-                  {(localInvoices || clientInvoices)?.map(
-                    (invoice: Invoice) => (
+                  {(localDividas || clientDividas)?.map(
+                    (divida: Divida) => (
                       <Card
-                        key={invoice.id_invoice}
+                        key={divida.id_divida}
                         className={`border-l-4 ${
-                          invoice.approval === "PAGAS"
+                          divida.approval === "PAGAS"
                             ? "border-l-green-500"
                             : "border-l-red-500"
                         } border border-gray-200 hover:shadow-md transition-shadow`}
@@ -1066,12 +1066,12 @@ export const Clientes = () => {
                             <div className="flex items-center gap-3">
                               <div
                                 className={`p-2 rounded-lg ${
-                                  invoice.approval === "PAGAS"
+                                  divida.approval === "PAGAS"
                                     ? "bg-green-100"
                                     : "bg-red-100"
                                 }`}
                               >
-                                {invoice.approval === "PAGAS" ? (
+                                {divida.approval === "PAGAS" ? (
                                   <CheckCircle className="w-5 h-5 text-green-600" />
                                 ) : (
                                   <AlertCircle className="w-5 h-5 text-red-600" />
@@ -1082,14 +1082,14 @@ export const Clientes = () => {
                                   {new Intl.NumberFormat("pt-AO", {
                                     style: "currency",
                                     currency: "AOA",
-                                  }).format(Number(invoice.price) || 0)}
+                                  }).format(Number(divida.price) || 0)}
                                 </p>
                                 <p className="text-xs text-gray-500">
-                                  ID: {invoice.id_invoice.slice(0, 8)}...
+                                  ID: {divida.id_divida.slice(0, 8)}...
                                 </p>
                               </div>
                             </div>
-                            {getStatusBadge(invoice.approval)}
+                            {getStatusBadge(divida.approval)}
                           </div>
 
                           {/* Detalhes da Dívida */}
@@ -1099,9 +1099,9 @@ export const Clientes = () => {
                                 <Calendar className="w-4 h-4 text-gray-400" />
                                 <span className="text-gray-600">
                                   Data da Compra:
-                                </span>
+                                </span> 
                                 <span className="font-medium">
-                                  {new Date(invoice.date).toLocaleDateString(
+                                  {new Date(divida.date).toLocaleDateString(
                                     "pt-PT",
                                   )}
                                 </span>
@@ -1110,12 +1110,12 @@ export const Clientes = () => {
                                 <Clock className="w-4 h-4 text-gray-400" />
                                 <span className="text-gray-600">Hora:</span>
                                 <span className="font-medium">
-                                  {new Date(invoice.date).toLocaleTimeString(
+                                  {new Date(divida.date).toLocaleTimeString(
                                     "pt-PT",
                                   )}
                                 </span>
                               </div>
-                              {invoice.date && (
+                              {divida.date && (
                                 <div className="flex items-center gap-2 text-sm">
                                   <Calendar className="w-4 h-4 text-gray-400" />
                                   <span className="text-gray-600">
@@ -1123,13 +1123,13 @@ export const Clientes = () => {
                                   </span>
                                   <span
                                     className={`font-medium ${
-                                      new Date(invoice.date) < new Date() &&
-                                      invoice.approval !== "PAGAS"
+                                      new Date(divida.date) < new Date() &&
+                                      divida.approval !== "PAGAS"
                                         ? "text-red-600"
                                         : "text-gray-900"
                                     }`}
                                   >
-                                    {new Date(invoice.date).toLocaleDateString(
+                                    {new Date(divida.date).toLocaleDateString(
                                       "pt-PT",
                                     )}
                                   </span>
@@ -1142,7 +1142,7 @@ export const Clientes = () => {
                                 <Package className="w-4 h-4 text-gray-400" />
                                 <span className="text-gray-600">Produto:</span>
                                 <span className="font-medium">
-                                  {invoice.products?.name_product ||
+                                  {divida.products?.name_product ||
                                     "Produto não especificado"}
                                 </span>
                               </div>
