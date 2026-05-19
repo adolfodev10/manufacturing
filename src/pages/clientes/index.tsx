@@ -124,8 +124,8 @@ interface Divida {
 export const Clientes = () => {
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isAddInvoiceModal, setIsAddInvoiceModal] = useState(false);
-  const [isModalInvoiceOpen, setIsModalInvoiceOpen] = useState(false);
+  const [isAddDividaModal, setIsAddDividaModal] = useState(false);
+  const [isModalDividaOpen, setIsModalDividaOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const [clientDividas, setClientDividas] = useState<Divida[]>([]);
 
@@ -149,12 +149,12 @@ export const Clientes = () => {
   } = useForm<ClientForm>();
 
   const {
-    register: registerInvoice,
-    handleSubmit: handleSubmitInvoice,
-    reset: resetInvoice,
-    setValue: setValueInvoice,
-    watch: watchInvoice,
-    formState: { errors: errorsInvoice },
+    register: registerDivida,
+    handleSubmit: handleSubmitDivida,
+    reset: resetDivida,
+    setValue: setValueDivida,
+    watch: watchDivida,
+    formState: { errors: errorsDivida },
   } = useForm<DividaForm>({
     defaultValues: {
       price: 0,
@@ -277,8 +277,8 @@ export const Clientes = () => {
     }
   };
 
-  const onSubmitInvoice = async (data: InvoiceForm) => {
-    await createInvoiceMutation.mutateAsync(data);
+  const onSubmitDivida = async (data: DividaForm) => {
+    await createDividaMutation.mutateAsync(data);
   };
 
   const handleDelete = async (id: string) => {
@@ -462,7 +462,7 @@ export const Clientes = () => {
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       <Button
-        onClick={() => setIsAddInvoiceModal(true)}
+        onClick={() => setIsAddDividaModal(true)}
         className="bg-gradient-to-r from-black to-black hover:from-black hover:to-black text-white shadow-lg shadow-violet-200"
       >
         <PanelTopInactiveIcon className="w-4 h-4 mr-2" />
@@ -634,7 +634,7 @@ export const Clientes = () => {
                         <Button
                           type="button"
                           className="h-8 w-8 bg-transparent hover:bg-blue-100 shadow-none p-0"
-                          onClick={() => handleViewInvoices(client)}
+                          onClick={() => handleViewDividas(client)}
                           title="Ver Histórico de Dívidas"
                         >
                           <EyeIcon className="w-4 h-4 text-blue-600" />
@@ -723,7 +723,7 @@ export const Clientes = () => {
       )}
 
       {/* Modal de Cadastro de Dívida - CORRIGIDO */}
-      {isAddInvoiceModal && (
+      {isAddDividaModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-md">
             <CardHeader className="bg-gradient-to-r from-black to-gray-600 text-white">
@@ -736,8 +736,8 @@ export const Clientes = () => {
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    setIsAddInvoiceModal(false);
-                    resetInvoice();
+                    setIsAddDividaModal(false);
+                    resetDivida();
                     setProdutoSelecionado("");
                   }}
                   className="text-white hover:bg-white/20"
@@ -748,7 +748,7 @@ export const Clientes = () => {
             </CardHeader>
             <CardContent className="p-6">
               <form
-                onSubmit={handleSubmitInvoice(onSubmitInvoice)}
+                onSubmit={handleSubmitDivida(onSubmitDivida)}
                 className="space-y-4"
               >
                 <div className="space-y-2">
@@ -758,7 +758,7 @@ export const Clientes = () => {
                   </label>
                   <Select
                     onValueChange={(value) =>
-                      setValueInvoice("client_id", value)
+                      setValueDivida("client_id", value)
                     }
                   >
                     <SelectTrigger className="mt-1">
@@ -813,11 +813,11 @@ export const Clientes = () => {
                                   );
                                   if (selected) {
                                     setProdutoSelecionado(selected.id_product);
-                                    setValueInvoice(
+                                    setValueDivida(
                                       "product_id",
                                       selected.id_product,
                                     );
-                                    setValueInvoice(
+                                    setValueDivida(
                                       "price",
                                       selected.price || selected.preco || 0,
                                     );
@@ -862,7 +862,7 @@ export const Clientes = () => {
                     Preço (AOA) <span className="text-red-500">*</span>
                   </label>
                   <Input
-                    {...registerInvoice("price", {
+                    {...registerDivida("price", {
                       required: "Preço é obrigatório",
                       valueAsNumber: true,
                       min: { value: 0.01, message: "Preço deve ser positivo" },
@@ -872,15 +872,15 @@ export const Clientes = () => {
                     min="0.01"
                     placeholder="Digite o preço"
                     className="focus-visible:ring-black"
-                    value={watchInvoice("price") || ""}
+                    value={watchDivida("price") || ""}
                     onChange={(e) => {
                       const value = parseFloat(e.target.value);
-                      setValueInvoice("price", isNaN(value) ? 0 : value);
+                      setValueDivida("price", isNaN(value) ? 0 : value);
                     }}
                   />
-                  {errorsInvoice.price && (
+                  {errorsDivida.price && (
                     <p className="text-xs text-red-500">
-                      {errorsInvoice.price.message}
+                      {errorsDivida.price.message}
                     </p>
                   )}
                 </div>
@@ -890,8 +890,8 @@ export const Clientes = () => {
                     type="button"
                     variant="outline"
                     onClick={() => {
-                      setIsAddInvoiceModal(false);
-                      resetInvoice();
+                      setIsAddDividaModal(false);
+                      resetDivida();
                       setProdutoSelecionado("");
                     }}
                   >
@@ -900,9 +900,9 @@ export const Clientes = () => {
                   <Button
                     type="submit"
                     className="bg-gradient-to-r from-black to-gray-600 hover:from-black hover:to-gray-700"
-                    disabled={createInvoiceMutation.isPending}
+                    disabled={createDividaMutation.isPending}
                   >
-                    {createInvoiceMutation.isPending
+                    {createDividaMutation.isPending
                       ? "Cadastrando..."
                       : "Cadastrar"}
                   </Button>
@@ -913,7 +913,7 @@ export const Clientes = () => {
         </div>
       )}
 
-      {isModalInvoiceOpen && selectedClient && (
+      {isModalDividaOpen && selectedClient && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-4xl max-h-[90vh] overflow-y-auto">
             <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white sticky top-0 z-10">
@@ -1018,7 +1018,7 @@ export const Clientes = () => {
                           style: "currency",
                           currency: "AOA",
                         }).format(
-                          clientInvoices
+                          clientInvoi
                             .filter((inv) => inv.approval === "PAGAS")
                             .reduce(
                               (sum, inv) => sum + (Number(inv.price) || 0),
@@ -1146,13 +1146,13 @@ export const Clientes = () => {
                                     "Produto não especificado"}
                                 </span>
                               </div>
-                              {invoice.quantity && (
+                              {divida.quantity && (
                                 <div className="flex items-center gap-2 text-sm">
                                   <span className="text-gray-600">
                                     Quantidade:
                                   </span>
                                   <span className="font-medium">
-                                    {invoice.quantity} unidade(s)
+                                    {divida.quantity} unidade(s)
                                   </span>
                                 </div>
                               )}
@@ -1163,18 +1163,18 @@ export const Clientes = () => {
                           <div className="flex items-center justify-between pt-3 border-t border-gray-100">
                             <div className="flex items-center gap-2">
                               <Switch
-                                checked={invoice.approval === "PAGAS"}
+                                checked={divida.approval === "PAGAS"}
                                 onCheckedChange={() =>
-                                  handleToggleApproval(invoice)
+                                  handleToggleApproval(divida)
                                 }
                                 className={
-                                  invoice.approval === "PAGAS"
+                                  divida.approval === "PAGAS"
                                     ? "bg-green-500"
                                     : "bg-red-500"
                                 }
                               />
                               <span className="text-sm text-gray-600">
-                                {invoice.approval === "PAGAS"
+                                {divida.approval === "PAGAS"
                                   ? "Pago"
                                   : "Pendente"}
                               </span>
@@ -1185,7 +1185,7 @@ export const Clientes = () => {
                                 variant="outline"
                                 size="sm"
                                 onClick={() =>
-                                  handleViewInvoiceDetails(invoice)
+                                  handleViewDividaDetails(divida)
                                 }
                                 className="text-blue-600 border-blue-200 hover:bg-blue-50"
                               >
@@ -1196,7 +1196,7 @@ export const Clientes = () => {
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                onClick={() => handlePrintInvoice(invoice)}
+                                onClick={() => handlePrintDivida(divida)}
                                 className="text-gray-600"
                               >
                                 <Printer className="w-4 h-4 mr-1" />
@@ -1207,7 +1207,7 @@ export const Clientes = () => {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() =>
-                                  handleDeleteInvoice(invoice.id_invoice)
+                                  handleDeleteDivida(divida.id_divida)
                                 }
                                 className="text-red-600 hover:bg-red-50"
                                 title="Eliminar dívida"
@@ -1228,7 +1228,7 @@ export const Clientes = () => {
       )}
 
       {/* Modal de Detalhes da Dívida */}
-      {(selectedInvoice && localInvoices)?.map((invoice: Invoice) => (
+      {(selectedDivida && localDividas)?.map((divida: Divida) => (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-lg">
             <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white">
@@ -1240,7 +1240,7 @@ export const Clientes = () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setSelectedInvoice(null)}
+                  onClick={() => setSelectedDivida(null)}
                   className="text-white hover:bg-white/20"
                 >
                   <X className="w-4 h-4" />
@@ -1252,12 +1252,12 @@ export const Clientes = () => {
                 <div>
                   <p className="text-xs text-gray-500">ID da Dívida</p>
                   <p className="text-sm font-mono">
-                    {selectedInvoice.id_invoice}
+                    {selectedDivida.id_divida}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Status</p>
-                  {getStatusBadge(selectedInvoice.approval)}
+                  {getStatusBadge(selectedDivida.approval)}
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Valor</p>
@@ -1265,25 +1265,25 @@ export const Clientes = () => {
                     {new Intl.NumberFormat("pt-AO", {
                       style: "currency",
                       currency: "AOA",
-                    }).format(Number(selectedInvoice.price) || 0)}
+                    }).format(Number(selectedDivida.price) || 0)}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Data</p>
                   <p className="text-sm">
-                    {new Date(selectedInvoice.date).toLocaleString("pt-PT")}
+                    {new Date(selectedDivida.date).toLocaleString("pt-PT")}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Produto</p>
                   <p className="text-sm">
-                    {invoice.products?.name_product || "N/A"}
+                    {divida.products?.name_product || "N/A"}
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Quantidade</p>
                   <p className="text-sm">
-                    {selectedInvoice.quantity || 1} unidade(s)
+                    {selectedDivida.quantity || 1} unidade(s)
                   </p>
                 </div>
               </div>
@@ -1291,12 +1291,12 @@ export const Clientes = () => {
               <div className="flex justify-end gap-2 pt-4">
                 <Button
                   variant="outline"
-                  onClick={() => setSelectedInvoice(null)}
+                  onClick={() => setSelectedDivida(null)}
                 >
                   Fechar
                 </Button>
                 <Button
-                  onClick={() => handlePrintInvoice(selectedInvoice)}
+                  onClick={() => handlePrintDivida(selectedDivida)}
                   className="bg-violet-600 hover:bg-violet-700"
                 >
                   <Printer className="w-4 h-4 mr-2" />
