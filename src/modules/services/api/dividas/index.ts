@@ -1,8 +1,8 @@
 import { api } from "../axios";
 
 class DividaRoutes {
-    async createInvoice(invoice: Divida) {
-        const { data } = await api.post<Divida>(`/divida/create`, invoice);
+    async createInvoice(divida: Divida) {
+        const { data } = await api.post<Divida>(`/divida/create`, divida);
         return data;
     }
     async getAll() {
@@ -19,8 +19,8 @@ class DividaRoutes {
         const { data } = await api.delete<Divida>(`/divida/delete/${id}`);
         return data;
     }
-    async update(id: string, invoice: Divida) {
-        const { data } = await api.put<Divida>(`/divida/update/${id}`, invoice);
+    async update(id: string, divida: Divida) {
+        const { data } = await api.put<Divida>(`/divida/update/${id}`, divida);
         return data;
     }
 }
