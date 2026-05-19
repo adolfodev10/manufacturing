@@ -377,10 +377,9 @@ const VisualizarFaturaModal = ({
     return format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
   };
 
-
   useEffect(() => {
     const generateQRCode = async () => {
-      if(!fatura) return;
+      if (!fatura) return;
 
       try {
         const nifEmitente = fatura.empresa.nif;
@@ -1007,6 +1006,18 @@ const VisualizarFaturaModal = ({
             <div className="bg-gray-50 rounded-lg p-4">
               <p className="text-xs font-mono break-all">
                 <strong>Hash Fiscal:</strong> {fatura.hashFiscal}
+              </p>
+            </div>
+          )}
+
+          {qrCodeUrl && (
+            <div className="flex flex-col items-center mt-6 border rounded-lg p-4 bg-gray-50">
+              <p className="text-xs text-gray-500 mb-2 font-medium">
+                QR Code Fiscal - AGT
+              </p>
+              <img src={qrCodeUrl} alt="QR Code Fiscal" className="w-36 h-36" />
+              <p className="text-[10px] text-gray-400 mt-2 text-center">
+                Digitalize para validar a autenticidade da fatura
               </p>
             </div>
           )}
