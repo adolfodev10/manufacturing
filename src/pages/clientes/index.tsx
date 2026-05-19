@@ -925,7 +925,7 @@ export const Clientes = () => {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => setIsModalInvoiceOpen(false)}
+                  onClick={() => setIsModalDividaOpen(false)}
                   className="text-white hover:bg-white/20"
                 >
                   <X className="w-4 h-4" />
@@ -963,7 +963,7 @@ export const Clientes = () => {
                         style: "currency",
                         currency: "AOA",
                       }).format(
-                        clientInvoices
+                        clientDividas
                           .filter((inv) => inv.approval !== "PAGAS")
                           .reduce(
                             (sum, inv) => sum + (Number(inv.price) || 0),
@@ -975,11 +975,11 @@ export const Clientes = () => {
                 </div>
               </div>
 
-              {isLoadingInvoices ? (
+              {isLoadingDividas ? (
                 <div className="flex items-center justify-center py-8">
                   <LoaderCircle className="h-8 w-8 animate-spin text-violet-600" />
                 </div>
-              ) : clientInvoices.length === 0 ? (
+              ) : clientDividas.length === 0 ? (
                 <div className="text-center py-8">
                   <div className="inline-flex p-4 bg-gray-100 rounded-full mb-4">
                     <Receipt className="w-12 h-12 text-gray-400" />
@@ -1002,7 +1002,7 @@ export const Clientes = () => {
                           style: "currency",
                           currency: "AOA",
                         }).format(
-                          clientInvoices
+                          clientDividas
                             .filter((inv) => inv.approval !== "PAGAS")
                             .reduce(
                               (sum, inv) => sum + (Number(inv.price) || 0),
@@ -1018,7 +1018,7 @@ export const Clientes = () => {
                           style: "currency",
                           currency: "AOA",
                         }).format(
-                          clientInvoi
+                          clientDividas
                             .filter((inv) => inv.approval === "PAGAS")
                             .reduce(
                               (sum, inv) => sum + (Number(inv.price) || 0),
