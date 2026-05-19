@@ -923,16 +923,15 @@ export const Vendas = () => {
   const handleQuantityChange = (id: string, qty: number) => {
     setSaleQuantities((prev) => ({ ...prev, [id]: qty }));
   };
-    const getFormaPagamento = (): string => {
-      const temNumerario = (paymentSplits.CACHE || 0) > 0;
-      const temTPA = (paymentSplits.TPA || 0) > 0;
+  const getFormaPagamento = (): string => {
+    const temNumerario = (paymentSplits.CACHE || 0) > 0;
+    const temTPA = (paymentSplits.TPA || 0) > 0;
 
-      if (temNumerario && temTPA) return "MISTO";
-      if (temNumerario) return "CACHE";
-      if (temTPA) return "TPA";
-      return "Não definido";
-    };
-
+    if (temNumerario && temTPA) return "MISTO";
+    if (temNumerario) return "CACHE";
+    if (temTPA) return "TPA";
+    return "Não definido";
+  };
 
   // Geração de fatura
   const getNextInvoiceNumber = () => {
@@ -976,12 +975,10 @@ export const Vendas = () => {
       };
     });
 
-  
     const semImpostos = itens.reduce((sum, item) => sum + item.valor, 0);
     const impostos = itens.reduce((sum, item) => sum + item.imposto, 0);
 
     const formaPagamento = getFormaPagamento();
-   
 
     return {
       id: Date.now().toString(),
@@ -1005,7 +1002,11 @@ export const Vendas = () => {
       },
       formaPagamento,
       operador: user?.user?.name || "Sistema",
-      status: Math.round(totalPago * 100) >= Math.round((semImpostos + impostos) * 100) ? "PAGA" : "EMITIDA",
+      status:
+        Math.round(totalPago * 100) >=
+        Math.round((semImpostos + impostos) * 100)
+          ? "PAGA"
+          : "EMITIDA",
     };
   };
 
