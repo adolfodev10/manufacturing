@@ -382,13 +382,13 @@ const VisualizarFaturaModal = ({
         nifCliente: fatura.cliente.nif || "999999999",
         numeroFatura: fatura.numero,
         dataEmissao: format(fatura.dataEmissao, "yyyy-MM-dd HH:mm:ss"),
-        hash: fatura.hashFiscal || "",
-        total: fatura.totais.totalPagar.toFixed(2),
+        hashAGT: fatura.hashFiscal || "",
+        total: Math.round(fatura.totais.totalPagar * 100).toString(),
       };
 
       const hashSoftware = await generateHashSoftware(fatura);
 
-      const qrString = `${qrData.nifEmitente}*${qrData.nifCliente}*${qrData.numeroFatura}*${qrData.dataEmissao}*${qrData.hash}*${qrData.total}*${hashSoftware}`;
+      const qrString = `${qrData.nifEmitente}*${qrData.nifCliente}*${qrData.numeroFatura}*${qrData.dataEmissao}*${qrData.hashAGT}*${qrData.total}*${hashSoftware}`;
       const qrCodeUrl = await QRCode.toDataURL(qrString, {
         width: 150,
         margin: 2,
@@ -472,8 +472,7 @@ const VisualizarFaturaModal = ({
     setIsPrinting(true);
 
     try {
-      const qrCodeUrl = await generateQRCode();
-      const printContent = generatePrintContent(qrCodeUrl);
+      const printContent = await generatePrintContent();
 
       const iframe = document.createElement("iframe");
       iframe.style.position = "absolute";
@@ -506,41 +505,216 @@ const VisualizarFaturaModal = ({
     }
   };
 
-  const generatePrintContent = (qrCodeUrl: string | null) => {
+  const generatePrintContent = async (): Promise<string> => {
+    let qrCodeUrl: string | null = null;
+
+    try {
+      const nifEmitente = fatura.empresa.nif;
+      const nifCliente = fatura.cliente.nif || "999999999";
+      const numeroFatura = fatura.numero;
+      const dataEmissao = format(fatura.dataEmissao, "yyyy-MM-dd HH:mm:ss");
+      const hashAGT = fatura.hashFiscal || "";
+      const total = Math.round(fatura.totais.totalPagar * 100).toString();
+
+      const dadosConcatenados = [
+        fatura.empresa.nif,
+        fatura.cliente.nif || "999999999",
+        fatura.numero,
+        dataEmissao,
+        fatura.totais.totalPagar.toFixed(2),
+        fatura.itens
+          .map(
+            (i) =>
+              `${i.codigo || "-"}|${i.quantidade}|${i.precoUnitario}|${i.total}`,
+          )
+          .join(";"),
+      ].join("|");
+
+      const encoder = new TextEncoder();
+      const data = encoder.encode(dadosConcatenados);
+      const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hashSoftware = hashArray
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
+
+      const qrString = `${nifEmitente}*${nifCliente}*${numeroFatura}*${dataEmissao}*${hashAGT}*${total}*${hashSoftware}`;
+
+      qrCodeUrl = await QRCode.toDataURL(qrString, {
+        width: 150,
+        margin: 2,
+        color: {
+          dark: "#000000",
+          light: "#ffffff",
+        },
+      });
+    } catch (error) {
+      console.log("Erro ao gerar QR Code para impressão:", error);
+    }
+
     const qrCodeHtml = qrCodeUrl
-      ? `<img src="${qrCodeUrl}" style="width: 100px; height: 100px; margin-top: 10px;" />`
+      ? `<div class="qr-code">
+      <p style="font-size: 9px; color: #64748b; margin-bottom:8px;">QR Code Fiscal - AGT</p>
+      <img src="${qrCodeUrl}" style="width: 120px; height: 120px; margin:0 auto; display: block;" alt="QR Code Fiscal" />
+        <p style="font-size: 8px; color: #94a3b8; margin-top: 5px;">Digitalize para verificar a autenticidade do documento</p>
+    </div>`
+      : "";
+
+    const hashFiscalHtml = fatura.hashFiscal
+      ? `<div class="hash-fiscal">
+         <strong>Hash Fiscal AGT:</strong><br/>
+        <span style="word-break: break-all;">${fatura.hashFiscal}</span>
+      </div>`
       : "";
 
     return `
       <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="UTF-8">
-          <title>Fatura Eletrônica - ${fatura.numero}</title>
-          <style>
+    <html>
+      <head>
+        <meta charset="UTF-8">
+        <title>Fatura Eletrónica - ${fatura.numero}</title>
+        <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { font-family: 'Arial', sans-serif; font-size: 11px; line-height: 1.4; padding: 20px; background: white; }
-            .fatura-container { max-width: 210mm; margin: 0 auto; background: white; }
-            .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
-            .empresa-nome { font-size: 18px; font-weight: bold; margin-bottom: 5px; }
-            .empresa-info { font-size: 10px; color: #555; margin-top: 5px; }
-            .fatura-titulo { font-size: 24px; font-weight: bold; text-align: center; margin: 20px 0; color: #000; }
-            .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; padding: 15px; background: #f8fafc; border-radius: 8px; }
-            .info-box { padding: 10px; border-left: 3px solid #2563eb; }
-            .info-box h4 { font-size: 12px; font-weight: bold; margin-bottom: 8px; color: #1e293b; }
-            .info-box p { font-size: 10px; margin: 3px 0; color: #334155; }
-            table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-            th { background: #f1f5f9; padding: 10px; text-align: left; font-weight: bold; font-size: 10px; border: 1px solid #e2e8f0; }
-            td { padding: 8px; text-align: left; border: 1px solid #e2e8f0; font-size: 10px; }
+            body { 
+            font-family: 'Arial', sans-serif; 
+            font-size: 11px; 
+            line-height: 1.4; 
+            padding: 20px; 
+            background: white; 
+            }
+            .fatura-container { 
+            max-width: 210mm; 
+            margin: 0 auto; 
+            background: white;
+            padding: 10px;
+            }
+            .header { 
+            text-align: center; 
+            border-bottom: 2px solid #000; 
+            padding-bottom: 15px; 
+            margin-bottom: 20px; 
+            }
+            .empresa-nome { 
+            font-size: 18px; 
+            font-weight: bold; 
+            margin-bottom: 5px; 
+            color:#1e293b;
+            }
+            .empresa-info { 
+            font-size: 10px; 
+            color: #555; 
+            margin-top: 3px;
+            }
+            .fatura-titulo { 
+            font-size: 22px; 
+            font-weight: bold; 
+            text-align: center; 
+            margin: 20px 0; 
+            color: #000;
+            letter-spacing: 2px;
+            }
+            .info-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 20px; 
+            margin-bottom: 20px; 
+            padding: 15px; 
+            background: #f8fafc; 
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            }
+            .info-box { 
+            padding: 10px; 
+            border-left: 3px solid #2563eb; 
+            }
+            .info-box h4 { 
+            font-size: 12px;
+            font-weight: bold; 
+            margin-bottom: 8px; 
+            color: #1e293b; 
+            }
+            .info-box p { 
+            font-size: 10px; 
+            margin: 3px 0; 
+            color: #334155; 
+            }
+            table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin: 20px 0; 
+            }
+            th { 
+            background: #f1f5f9; 
+            padding: 10px; 
+            text-align: left; 
+            font-weight: bold; 
+            font-size: 10px; 
+            border: 1px solid #e2e8f0;
+            color: #1e293b;
+            }
+            td { 
+            padding: 8px; 
+            text-align: left; 
+            border: 1px solid #e2e8f0; 
+            font-size: 10px; 
+            }
             .text-right { text-align: right; }
             .text-center { text-align: center; }
-            .totals { margin-top: 20px; text-align: right; padding: 15px; background: #f8fafc; border-radius: 8px; }
-            .totals p { margin: 5px 0; font-size: 11px; }
-            .totals .total-final { font-size: 16px; font-weight: bold; color: #2563eb; margin-top: 10px; padding-top: 10px; border-top: 2px solid #cbd5e1; }
-            .footer { margin-top: 30px; padding-top: 15px; border-top: 1px dashed #cbd5e1; text-align: center; font-size: 9px; color: #64748b; }
-            .qr-code { text-align: center; margin-top: 20px; }
-            .hash-fiscal { font-family: monospace; font-size: 8px; text-align: center; margin-top: 10px; color: #64748b; word-break: break-all; }
-            @media print { body { padding: 0; margin: 0; } .no-print { display: none; } }
+            .totals { 
+            margin-top: 20px; 
+            text-align: right; 
+            padding: 15px; 
+            background: #f8fafc; 
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            }
+            .totals p { 
+            margin: 5px 0;
+            font-size: 11px; 
+            }
+            .totals .total-final { 
+            font-size: 16px; 
+            font-weight: bold; 
+            color: #2563eb; 
+            margin-top: 10px; 
+            padding-top: 10px; 
+            border-top: 2px solid #cbd5e1; 
+            }
+            .footer { 
+            margin-top: 30px; 
+            padding-top: 15px; 
+            border-top: 1px dashed #cbd5e1; 
+            text-align: center; 
+            font-size: 9px; 
+            color: #64748b; 
+            }
+            .qr-code { 
+            text-align: center; 
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            background: #fafafa;
+            }
+            .hash-fiscal { 
+            font-family:'Courier New', monospace; 
+            font-size: 8px; 
+            text-align: center; 
+            margin-top: 15px; 
+            color: #64748b; 
+            padding: 10px;
+            background: #f1f5f9;
+            border-radius: 4px;
+            }
+            @media print { 
+            body { 
+            padding: 0;
+            margin: 0;
+             } 
+            .no-print { 
+            display: none;
+             } 
+            }
           </style>
         </head>
         <body>
@@ -564,8 +738,11 @@ const VisualizarFaturaModal = ({
                 <p><strong>Nome:</strong> ${fatura.cliente.nome}</p>
                 ${fatura.cliente.nif ? `<p><strong>NIF:</strong> ${fatura.cliente.nif}</p>` : ""}
                 ${fatura.cliente.endereco ? `<p><strong>Endereço:</strong> ${fatura.cliente.endereco}</p>` : ""}
+                ${fatura.cliente.telefone ? `<p><strong>Telefone:</strong> ${fatura.cliente.telefone}</p>` : ""}
+                ${fatura.cliente.email ? `<p><strong>Email:</strong> ${fatura.cliente.email}</p>` : ""}
               </div>
             </div>
+
             <table>
               <thead>
                 <tr>
@@ -574,7 +751,7 @@ const VisualizarFaturaModal = ({
                   <th class="text-center">Qtd</th>
                   <th class="text-right">Preço Unit</th>
                   <th class="text-right">Base</th>
-                  <th class="text-right">IVA</th>
+                  <th class="text-right">IVA (14%)</th>
                   <th class="text-right">Total</th>
                 </tr>
               </thead>
@@ -597,15 +774,21 @@ const VisualizarFaturaModal = ({
               </tbody>
             </table>
             <div class="totals">
-              <p>Subtotal: ${formatCurrency(fatura.totais.semImpostos)}</p>
+              <p>Subtotal (sem impostos): ${formatCurrency(fatura.totais.semImpostos)}</p>
+              ${fatura.totais.descontos > 0 ? `<p>Descontos: -${formatCurrency(fatura.totais.descontos)}</p>` : ""}
               <p>IVA (14%): ${formatCurrency(fatura.totais.impostos)}</p>
               <div class="total-final">TOTAL A PAGAR: ${formatCurrency(fatura.totais.totalPagar)}</div>
             </div>
-            ${qrCodeUrl ? `<div class="qr-code">${qrCodeHtml}</div>` : ""}
-            ${fatura.hashFiscal ? `<div class="hash-fiscal"><strong>Hash Fiscal:</strong> ${fatura.hashFiscal}</div>` : ""}
+            ${qrCodeHtml}
+
+            ${hashFiscalHtml}
+
             <div class="footer">
               <p>Documento processado por computador - Fatura Eletrónica válida para efeitos fiscais</p>
               <p>Obrigado pela preferência! Volte sempre.</p>
+                <p style="margin-top: 5px; font-size: 8px;">
+              Emitido em: ${format(new Date(), "dd/MM/yyyy 'às' HH:mm:ss", { locale: pt })}
+            </p>
             </div>
           </div>
         </body>
