@@ -375,56 +375,6 @@ const VisualizarFaturaModal = ({
     return format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
   };
 
-  const generateQRCode = async () => {
-    try {
-      const qrData = {
-        nifEmitente: fatura.empresa.nif,
-        nifCliente: fatura.cliente.nif || "999999999",
-        numeroFatura: fatura.numero,
-        dataEmissao: format(fatura.dataEmissao, "yyyy-MM-dd HH:mm:ss"),
-        hashAGT: fatura.hashFiscal || "",
-        total: Math.round(fatura.totais.totalPagar * 100).toString(),
-      };
-
-      const hashSoftware = await generateHashSoftware(fatura);
-
-      const qrString = `${qrData.nifEmitente}*${qrData.nifCliente}*${qrData.numeroFatura}*${qrData.dataEmissao}*${qrData.hashAGT}*${qrData.total}*${hashSoftware}`;
-      const qrCodeUrl = await QRCode.toDataURL(qrString, {
-        width: 150,
-        margin: 2,
-        color: {
-          dark: "#000000",
-          light: "#ffffff",
-        },
-      });
-      return qrCodeUrl;
-    } catch (error) {
-      return null;
-    }
-  };
-
-  const generateHashSoftware = async (fatura: FaturaData): Promise<string> => {
-    const dadosConcatenados = [
-      fatura.empresa.nif,
-      fatura.cliente.nif || "999999999",
-      fatura.numero,
-      format(fatura.dataEmissao, "yyyy-MM-dd HH:mm:ss"),
-      fatura.totais.totalPagar.toFixed(2),
-      fatura.itens
-        .map((i) => `${i.codigo}|${i.quantidade}|${i.precoUnitario}|${i.total}`)
-        .join(";"),
-    ].join("|");
-
-    const encoder = new TextEncoder();
-    const data = encoder.encode(dadosConcatenados);
-    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
-    const hashArray = Array.from(new Uint8Array(hashBuffer));
-    const hashHex = hashArray
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-    return hashHex;
-  };
-
   const generatePDF = async () => {
     if (!faturaRef.current) return;
 
@@ -472,6 +422,7 @@ const VisualizarFaturaModal = ({
     setIsPrinting(true);
 
     try {
+      // const qrCodeUrl = await generateQRCode();
       const printContent = await generatePrintContent();
 
       const iframe = document.createElement("iframe");
