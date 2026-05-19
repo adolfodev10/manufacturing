@@ -33,7 +33,7 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 
 import { clientRoutes } from "@/modules/services/api/clients";
-import { dividaRoutes, invoiceRoutes } from "@/modules/services/api/dividas";
+import { dividaRoutes } from "@/modules/services/api/dividas";
 import { userRoutes } from "@/modules/services/api/user";
 import { vendaRoutes } from "@/modules/services/api/vendas";
 import {
@@ -798,16 +798,16 @@ export const Dashboard = () => {
       }
 
       if (dividas && dividas.length > 0) {
-        const lastInvoices = invoices.slice(-3);
-        lastInvoices.forEach((inv: any) => {
+        const lastDividas = dividas.slice(-3);
+        lastDividas.forEach((divida: any) => {
           newActivities.push({
-            tipo: inv.approval === "PAGAS" ? "pagamento" : "divida",
+            tipo: divida.approval === "PAGAS" ? "pagamento" : "divida",
             descricao:
-              inv.approval === "PAGAS"
-                ? `Pagamento recebido de ${inv.client?.name || "cliente"}`
-                : `Nova dívida registrada para ${inv.client?.name || "cliente"}`,
+              divida.approval === "PAGAS"
+                ? `Pagamento recebido de ${divida.client?.name || "cliente"}`
+                : `Nova dívida registrada para ${divida.client?.name || "cliente"}`,
             usuario: "Sistema",
-            timestamp: format(new Date(inv.date || new Date()), "HH:mm"),
+            timestamp: format(new Date(divida.date || new Date()), "HH:mm"),
           });
         });
       }
@@ -816,13 +816,13 @@ export const Dashboard = () => {
     setActivities(
       newActivities.sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
     );
-  }, [clients, invoices, vendas, userRole, user]);
+  }, [clients, dividas, vendas, userRole, user]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
     await Promise.all([
       clientRoutes.getAll(),
-      invoiceRoutes.getAll(),
+      dividaRoutes.getAll(),
       userRoutes.getAllUser(),
       productRoutes.getAll(),
       vendaRoutes.getAll(),
@@ -835,7 +835,7 @@ export const Dashboard = () => {
 
   const isLoading =
     clientsLoading ||
-    invoicesLoading ||
+    dividasLoading ||
     usersLoading ||
     productsLoading ||
     vendasLoading;
@@ -893,7 +893,7 @@ export const Dashboard = () => {
         {userRole !== "OPERADOR" && (
           <StatCard
             title="Total de Dívidas"
-            value={totalInvoices}
+            value={totalDividas}
             icon={<DollarSign className="w-6 h-6" />}
             color="orange"
             loading={isLoading}
@@ -944,7 +944,7 @@ export const Dashboard = () => {
                 Status das Dívidas
               </CardTitle>
               <CardDescription>
-                {totalInvoices} dívidas no total
+                {totalDividas} dívidas no total
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -957,7 +957,7 @@ export const Dashboard = () => {
                   <div className="grid grid-cols-2 gap-4 pt-4">
                     <div className="text-center p-3 bg-green-50 rounded-lg">
                       <p className="text-2xl font-bold text-green-600">
-                        {paidInvoices.length}
+                        {paidDividas.length}
                       </p>
                       <p className="text-xs text-gray-600">Pagas</p>
                       <p className="text-xs font-medium text-green-600 mt-1">
@@ -970,7 +970,7 @@ export const Dashboard = () => {
                     </div>
                     <div className="text-center p-3 bg-red-50 rounded-lg">
                       <p className="text-2xl font-bold text-red-600">
-                        {unpaidInvoices.length}
+                        {unpaidDividas.length}
                       </p>
                       <p className="text-xs text-gray-600">Não Pagas</p>
                       <p className="text-xs font-medium text-red-600 mt-1">
@@ -1001,10 +1001,10 @@ export const Dashboard = () => {
             title="Distribuição de Clientes"
             icon={<BarChart3 className="w-5 h-5 text-blue-500" />}
             data={[
-              { name: "Com dívidas", value: unpaidInvoices.length },
+              { name: "Com dívidas", value: unpaidDividas.length },
               {
                 name: "Sem dívidas",
-                value: Math.max(0, totalClients - unpaidInvoices.length),
+                value: Math.max(0, totalClients - unpaidDividas.length),
               },
             ]}
             loading={isLoading}
@@ -1020,7 +1020,7 @@ export const Dashboard = () => {
       {/* Tabelas baseadas no role */}
       {userRole !== "OPERADOR" ? (
         <RecentDividasCard
-          dividas={invoices || []}
+          dividas={dividas || []}
           loading={isLoading}
           role={userRole}
         />
@@ -1040,8 +1040,8 @@ export const Dashboard = () => {
                 <div>
                   <p className="text-xs text-gray-600">Taxa de pagamento</p>
                   <p className="text-lg font-semibold">
-                    {totalInvoices > 0
-                      ? Math.round((paidInvoices.length / totalInvoices) * 100)
+                    {totalDividas > 0
+                      ? Math.round((paidDividas.length / totalDividas) * 100)
                       : 0}
                     %
                   </p>
