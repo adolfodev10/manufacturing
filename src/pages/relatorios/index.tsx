@@ -72,6 +72,52 @@ interface SaftPeriod {
   operador: string;
 }
 
+// 🆕 Interface para fatura do localStorage
+interface FaturaLocal {
+  id?: string;
+  numero: string;
+  dataEmissao: string | Date;
+  cliente: {
+    nome: string;
+    nif?: string;
+    endereco?: string;
+    telefone?: string;
+    email?: string;
+    codigoCliente?: string;
+  };
+  empresa: {
+    nome: string;
+    nif: string;
+    endereco: string;
+    telefone: string;
+    email?: string;
+  };
+  itens: {
+    codigo?: string;
+    descricao: string;
+    quantidade: number;
+    precoUnitario: number;
+    valor: number;
+    imposto: number;
+    total: number;
+    taxaIVA?: number;
+  }[];
+  totais: {
+    semImpostos: number;
+    impostos: number;
+    descontos: number;
+    totalPagar: number;
+  };
+  formaPagamento: string;
+  operador: string;
+  hashFiscal?: string;
+  qrCodeData?: string;
+  status: string;
+  statusAGT?: string;
+  observacoes?: string;
+  faturaOriginal?: string;
+}
+
 export const Relatorios = () => {
   const printRef = useRef<HTMLDivElement>(null);
 
@@ -177,6 +223,45 @@ export const Relatorios = () => {
     }
   };
 
+  // 🆕 Filtrar faturas do localStorage por período
+  const getFaturasFiltradas = (): FaturaLocal[] => {
+    const faturas: FaturaLocal[] = JSON.parse(localStorage.getItem("invoices") || "[]");
+    const now = new Date();
+    const today = startOfDay(now);
+
+    return faturas.filter((f) => {
+      const dataFatura = new Date(f.dataEmissao);
+      
+      switch (selectedPeriod) {
+        case "today":
+          return startOfDay(dataFatura) >= today;
+        case "week":
+          return dataFatura >= subDays(now, 7);
+        case "month": {
+          const [year, month] = selectedMonth.split("-");
+          const start = startOfMonth(new Date(parseInt(year), parseInt(month) - 1));
+          const end = endOfMonth(new Date(parseInt(year), parseInt(month) - 1));
+          return dataFatura >= start && dataFatura <= end;
+        }
+        case "year": {
+          const start = startOfYear(new Date(parseInt(selectedYear), 0));
+          const end = endOfYear(new Date(parseInt(selectedYear), 0));
+          return dataFatura >= start && dataFatura <= end;
+        }
+        case "custom":
+          if (customStartDate && customEndDate) {
+            return isWithinInterval(dataFatura, {
+              start: startOfDay(customStartDate),
+              end: startOfDay(customEndDate),
+            });
+          }
+          return true;
+        default:
+          return true;
+      }
+    });
+  };
+
   const groupProductsByDate = (items: IProduct[]) => {
     return items.reduce((acc: Record<string, IProduct[]>, item) => {
       const dateKey = item.created_at
@@ -211,13 +296,9 @@ export const Relatorios = () => {
     );
   };
 
-  const generateSaftXML = (data: IProduct[], periodo: string): string => {
+  // 🆕 GERAR SAF-T USANDO DADOS REAIS DAS FATURAS
+  const generateSaftXML = (faturas: FaturaLocal[], periodo: string): string => {
     const now = new Date();
-    const totalGeral = data.reduce(
-      (acc, p) =>
-        acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0),
-      0,
-    );
 
     const EMPRESA = {
       nif: "5003862524",
@@ -229,9 +310,19 @@ export const Relatorios = () => {
       versao: "1.0.0",
     };
 
-    if (periodo) {
-      periodo = periodo.replace(/[^a-zA-Z0-9\- ]/g, "_").substring(0, 50);
-    }
+    // Totais gerais
+    const totalGeral = faturas.reduce((acc, f) => acc + (f.totais?.totalPagar || 0), 0);
+
+    // Clientes únicos
+    const clientesUnicos = faturas.filter(
+      (f, i, arr) => arr.findIndex((x) => x.cliente?.nif === f.cliente?.nif) === i
+    );
+
+    // Produtos únicos (extraídos dos itens)
+    const todosItens = faturas.flatMap((f) => f.itens || []);
+    const produtosUnicos = todosItens.filter(
+      (item, i, arr) => arr.findIndex((x) => x.codigo === item.codigo) === i
+    );
 
     const xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
 <AuditFile xmlns="urn:OECD:StandardAuditFile-Tax:AO_1.04_01">
@@ -239,7 +330,7 @@ export const Relatorios = () => {
     <AuditFileVersion>1.04_01</AuditFileVersion>
     <CompanyID>${EMPRESA.nif}</CompanyID>
     <TaxRegistrationNumber>${EMPRESA.nif}</TaxRegistrationNumber>
-     <TaxAccountingBasis>F</TaxAccountingBasis>
+    <TaxAccountingBasis>F</TaxAccountingBasis>
     <CompanyName>${EMPRESA.nome}</CompanyName>
     <CompanyAddress>
       <AddressDetail>${EMPRESA.endereco}</AddressDetail>
@@ -262,17 +353,16 @@ export const Relatorios = () => {
       <TaxonomyReference>0</TaxonomyReference>
     </GeneralLedger>
     <Customer>
-      ${data
-        .slice(0, 1)
+      ${clientesUnicos
         .map(
-          (p) => `
+          (f) => `
       <CustomerFile>
-        <CustomerID>${p.user?.id_user || "DEFAULT"}</CustomerID>
+        <CustomerID>${f.cliente?.codigoCliente || f.cliente?.nif || "999999999"}</CustomerID>
         <AccountID>0</AccountID>
-        <CustomerTaxID>999999999</CustomerTaxID>
-        <CompanyName>${p.user?.name || "Consumidor Final"}</CompanyName>
+        <CustomerTaxID>${f.cliente?.nif || "999999999"}</CustomerTaxID>
+        <CompanyName>${f.cliente?.nome || "Consumidor Final"}</CompanyName>
         <BillingAddress>
-          <AddressDetail>${EMPRESA.endereco}</AddressDetail>
+          <AddressDetail>${f.cliente?.endereco || EMPRESA.endereco}</AddressDetail>
           <City>${EMPRESA.cidade}</City>
           <Country>${EMPRESA.pais}</Country>
         </BillingAddress>
@@ -282,13 +372,13 @@ export const Relatorios = () => {
         .join("")}
     </Customer>
     <Product>
-      ${data
+      ${produtosUnicos
         .map(
-          (p) => `
+          (item) => `
       <ProductFile>
-        <ProductCode>${p.id_product}</ProductCode>
-        <ProductDescription>${p.name_product}</ProductDescription>
-        <ProductNumberCode>${p.id_product}</ProductNumberCode>
+        <ProductCode>${item.codigo || "SEM_CODIGO"}</ProductCode>
+        <ProductDescription>${item.descricao || "Sem descrição"}</ProductDescription>
+        <ProductNumberCode>${item.codigo || "SEM_CODIGO"}</ProductNumberCode>
       </ProductFile>`,
         )
         .join("")}
@@ -296,47 +386,50 @@ export const Relatorios = () => {
   </MasterFiles>
   <SourceDocuments>
     <SalesInvoices>
-      <NumberOfEntries>${data.length}</NumberOfEntries>
+      <NumberOfEntries>${faturas.length}</NumberOfEntries>
       <TotalDebit>${totalGeral.toFixed(2)}</TotalDebit>
       <TotalCredit>0.00</TotalCredit>
-      ${data
+      ${faturas
         .map(
-          (p, idx) => `
+          (fatura) => `
       <Invoice>
-        <InvoiceNo>${String(idx + 1).padStart(5, "0")}/FAC</InvoiceNo>
+        <InvoiceNo>${fatura.numero || `FAC/${Date.now()}`}</InvoiceNo>
         <DocumentStatus>
-          <InvoiceStatus>N</InvoiceStatus>
-          <InvoiceStatusDate>${p.created_at || now.toISOString()}</InvoiceStatusDate>
+          <InvoiceStatus>${fatura.status === "CANCELADA" ? "A" : "N"}</InvoiceStatus>
+          <InvoiceStatusDate>${fatura.dataEmissao || now.toISOString()}</InvoiceStatusDate>
         </DocumentStatus>
-        <Hash>HASH_${p.id_product}</Hash>
-        <InvoiceDate>${p.created_at || now.toISOString()}</InvoiceDate>
-        <InvoiceType>FT</InvoiceType>
+        <Hash>${fatura.hashFiscal || "SEM_HASH"}</Hash>
+        <InvoiceDate>${fatura.dataEmissao || now.toISOString()}</InvoiceDate>
+        <InvoiceType>${fatura.numero?.startsWith("NC ") ? "NC" : "FT"}</InvoiceType>
         <SpecialRegimes>
           <SelfBillingIndicator>0</SelfBillingIndicator>
         </SpecialRegimes>
-        <CustomerID>${p.user?.id_user || "DEFAULT"}</CustomerID>
+        <CustomerID>${fatura.cliente?.codigoCliente || fatura.cliente?.nif || "999999999"}</CustomerID>
+        ${(fatura.itens || []).map(
+          (item, idx) => `
         <Line>
-          <LineNumber>1</LineNumber>
-          <ProductCode>${p.id_product}</ProductCode>
-          <ProductDescription>${p.name_product}</ProductDescription>
-          <Quantity>${p.quantity}</Quantity>
+          <LineNumber>${idx + 1}</LineNumber>
+          <ProductCode>${item.codigo || "SEM_CODIGO"}</ProductCode>
+          <ProductDescription>${item.descricao || "Sem descrição"}</ProductDescription>
+          <Quantity>${item.quantidade || 1}</Quantity>
           <UnitOfMeasure>UN</UnitOfMeasure>
-          <UnitPrice>${p.price}</UnitPrice>
-          <TaxPointDate>${p.created_at || now.toISOString()}</TaxPointDate>
-          <Description>${p.name_product}</Description>
+          <UnitPrice>${(item.precoUnitario || 0).toFixed(2)}</UnitPrice>
+          <TaxPointDate>${fatura.dataEmissao || now.toISOString()}</TaxPointDate>
+          <Description>${item.descricao || "Sem descrição"}</Description>
           <CreditAmount>0.00</CreditAmount>
           <Tax>
             <TaxType>IVA</TaxType>
             <TaxCountryRegion>${EMPRESA.pais}</TaxCountryRegion>
-            <TaxPercentage>14.00</TaxPercentage>
+            <TaxPercentage>${(item.taxaIVA || 14).toFixed(2)}</TaxPercentage>
           </Tax>
-          <TaxExemptionReason>N/A</TaxExemptionReason>
-          <SettlementAmount>${(parseFloat(p.price) * parseFloat(p.quantity)).toFixed(2)}</SettlementAmount>
-        </Line>
+          <TaxExemptionReason>${(item.taxaIVA || 14) === 0 ? "Isento" : "N/A"}</TaxExemptionReason>
+          <SettlementAmount>${(item.total || 0).toFixed(2)}</SettlementAmount>
+        </Line>`,
+        ).join("")}
         <DocumentTotals>
-          <TaxPayable>${(totalGeral * 0.14).toFixed(2)}</TaxPayable>
-          <NetTotal>${(totalGeral / 1.14).toFixed(2)}</NetTotal>
-          <GrossTotal>${totalGeral.toFixed(2)}</GrossTotal>
+          <TaxPayable>${(fatura.totais?.impostos || 0).toFixed(2)}</TaxPayable>
+          <NetTotal>${(fatura.totais?.semImpostos || 0).toFixed(2)}</NetTotal>
+          <GrossTotal>${(fatura.totais?.totalPagar || 0).toFixed(2)}</GrossTotal>
         </DocumentTotals>
       </Invoice>`,
         )
@@ -349,8 +442,11 @@ export const Relatorios = () => {
   };
 
   const handleExportSAFT = async () => {
-    if (!filteredProducts || filteredProducts.length === 0) {
-      toast.error("Sem dados para exportar SAF-T");
+    // 🆕 Usar faturas reais em vez de produtos
+    const faturasFiltradas = getFaturasFiltradas();
+
+    if (!faturasFiltradas || faturasFiltradas.length === 0) {
+      toast.error("Sem faturas para exportar SAF-T neste período");
       return;
     }
 
@@ -377,22 +473,24 @@ export const Relatorios = () => {
           break;
       }
 
-      // Gerar XML
-      const xmlContent = generateSaftXML(filteredProducts, periodoTexto);
+      // 🆕 Gerar XML com dados reais das faturas
+      const xmlContent = generateSaftXML(faturasFiltradas, periodoTexto);
+
+      // Calcular totais
+      const totalGeral = faturasFiltradas.reduce(
+        (acc, f) => acc + (f.totais?.totalPagar || 0),
+        0,
+      );
 
       // Salvar no histórico
       const saftRecord: SaftPeriod = {
         id: `saft-${Date.now()}`,
         periodo: periodoTexto,
         dataExportacao: new Date().toISOString(),
-        numFaturas: filteredProducts.length,
-        total: filteredProducts.reduce(
-          (acc, p) =>
-            acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0),
-          0,
-        ),
+        numFaturas: faturasFiltradas.length,
+        total: totalGeral,
         status: "valido",
-        operador: filteredProducts[0]?.user?.name || "Sistema",
+        operador: faturasFiltradas[0]?.operador || "Sistema",
       };
 
       localStorage.setItem(saftRecord.id, JSON.stringify(saftRecord));
@@ -408,7 +506,7 @@ export const Relatorios = () => {
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
 
-      toast.success("SAF-T exportado com sucesso!");
+      toast.success(`SAF-T exportado com ${faturasFiltradas.length} faturas!`);
     } catch (error) {
       toast.error("Erro ao exportar SAF-T");
     } finally {
@@ -534,8 +632,11 @@ export const Relatorios = () => {
     "Dezembro",
   ];
 
-  // Dados SAF-T
+  // 🆕 Dados SAF-T com faturas reais
   const saftHistory = getSaftHistory();
+  const faturasParaSaft = getFaturasFiltradas();
+  const totalFaturasSaft = faturasParaSaft.length;
+  const totalValorSaft = faturasParaSaft.reduce((acc, f) => acc + (f.totais?.totalPagar || 0), 0);
 
   if (isLoading) {
     return (
@@ -1032,25 +1133,21 @@ export const Relatorios = () => {
               <CardContent className="p-4">
                 <div>
                   <p className="text-sm text-white/80">
-                    Total Faturas Exportadas
+                    Faturas Disponíveis
                   </p>
-                  <p className="text-2xl font-bold">
-                    {saftHistory.reduce((acc, s) => acc + s.numFaturas, 0)}
-                  </p>
+                  <p className="text-2xl font-bold">{totalFaturasSaft}</p>
                 </div>
               </CardContent>
             </Card>
             <Card className="border-0 shadow-lg bg-gradient-to-r from-emerald-500 to-teal-600 text-white">
               <CardContent className="p-4">
                 <div>
-                  <p className="text-sm text-white/80">Valor Total Exportado</p>
+                  <p className="text-sm text-white/80">Valor Total</p>
                   <p className="text-2xl font-bold">
-                    {saftHistory
-                      .reduce((acc, s) => acc + s.total, 0)
-                      .toLocaleString("pt-PT", {
-                        style: "currency",
-                        currency: "AOA",
-                      })}
+                    {totalValorSaft.toLocaleString("pt-PT", {
+                      style: "currency",
+                      currency: "AOA",
+                    })}
                   </p>
                 </div>
               </CardContent>
@@ -1250,7 +1347,7 @@ export const Relatorios = () => {
           </Card>
 
           {/* Resumo SAF-T */}
-          {filteredProducts.length > 0 && (
+          {faturasParaSaft.length > 0 && (
             <Card className="border-0 shadow-lg bg-gradient-to-r from-violet-600 to-purple-600 text-white">
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
@@ -1259,8 +1356,8 @@ export const Relatorios = () => {
                       Dados disponíveis para exportação
                     </p>
                     <p className="text-2xl font-bold">
-                      {filteredProducts.length} faturas •{" "}
-                      {totalReceita.toLocaleString("pt-PT", {
+                      {totalFaturasSaft} faturas •{" "}
+                      {totalValorSaft.toLocaleString("pt-PT", {
                         style: "currency",
                         currency: "AOA",
                       })}
