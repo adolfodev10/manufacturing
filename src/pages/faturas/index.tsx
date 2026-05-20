@@ -236,9 +236,10 @@ const DetalhesFaturaModal = ({
         </DialogHeader>
         <div className="space-y-4">
           {fatura.faturaOriginal && (
-               <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
+            <div className="bg-orange-50 border border-orange-200 rounded-lg p-3">
               <p className="text-xs text-orange-700">
-                <strong>Referência:</strong> Anula a fatura {fatura.faturaOriginal}
+                <strong>Referência:</strong> Anula a fatura{" "}
+                {fatura.faturaOriginal}
               </p>
             </div>
           )}
@@ -247,22 +248,22 @@ const DetalhesFaturaModal = ({
               <p className="text-xs text-gray-500">Status</p>
               <Badge
                 className={`mt-1 ${
-                  isNotaCredito ? 
-                    "bg-orange-100 text-orange-700"
-                    :
-                  fatura.status === "EMITIDA"
-                    ? "bg-blue-100 text-blue-700"
-                    : fatura.status === "PAGA"
-                      ? "bg-green-100 text-green-700"
-                      : "bg-red-100 text-red-700"
+                  isNotaCredito
+                    ? "bg-orange-100 text-orange-700"
+                    : fatura.status === "EMITIDA"
+                      ? "bg-blue-100 text-blue-700"
+                      : fatura.status === "PAGA"
+                        ? "bg-green-100 text-green-700"
+                        : "bg-red-100 text-red-700"
                 } border-0`}
               >
-                {isNotaCredito ? "Nota de Crédito" :
-                fatura.status === "EMITIDA"
-                  ? "Emitida"
-                  : fatura.status === "PAGA"
-                    ? "Paga"
-                    : "Cancelada"}
+                {isNotaCredito
+                  ? "Nota de Crédito"
+                  : fatura.status === "EMITIDA"
+                    ? "Emitida"
+                    : fatura.status === "PAGA"
+                      ? "Paga"
+                      : "Cancelada"}
               </Badge>
             </div>
             <div className="text-right">
@@ -335,24 +336,42 @@ const DetalhesFaturaModal = ({
             </Table>
           </div>
 
-          <div className={`border rounded-lg p-4 ${isNotaCredito ? "bg-orange-50" : "bg-gray-50"}`}>
+          <div
+            className={`border rounded-lg p-4 ${isNotaCredito ? "bg-orange-50" : "bg-gray-50"}`}
+          >
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span>Subtotal</span>
-                <span className={isNotaCredito && fatura.totais.semImpostos < 0 ? "text-red-600" : ""}>
+                <span
+                  className={
+                    isNotaCredito && fatura.totais.semImpostos < 0
+                      ? "text-red-600"
+                      : ""
+                  }
+                >
                   {formatCurrency(fatura.totais.semImpostos)}
                 </span>
               </div>
               <div className="flex justify-between text-sm">
                 <span>IVA (14%)</span>
-                <span className={isNotaCredito && fatura.totais.impostos < 0 ? "text-red-600" : ""}>
+                <span
+                  className={
+                    isNotaCredito && fatura.totais.impostos < 0
+                      ? "text-red-600"
+                      : ""
+                  }
+                >
                   {formatCurrency(fatura.totais.impostos)}
                 </span>
               </div>
               <div className="border-t pt-2 mt-2">
                 <div className="flex justify-between font-bold text-lg">
                   <span>Total</span>
-                  <span className={isNotaCredito ? "text-red-600" : "text-violet-600"}>
+                  <span
+                    className={
+                      isNotaCredito ? "text-red-600" : "text-violet-600"
+                    }
+                  >
                     {formatCurrency(fatura.totais.totalPagar)}
                   </span>
                 </div>
@@ -1086,7 +1105,7 @@ export const Faturas = () => {
       return;
     }
 
-    if(fatura.numero.startsWith("NC ")){
+    if (fatura.numero.startsWith("NC ")) {
       toast.error("Não é possível cancelar uma nota de crédito!");
       return;
     }
@@ -1117,8 +1136,8 @@ export const Faturas = () => {
       numero: faturaParaCancelar.numero.replace("FR ", "NC "),
       dataEmissao: new Date(),
       dataVencimento: faturaParaCancelar.dataVencimento,
-      cliente: {...faturaParaCancelar.cliente},
-      empresa: {...faturaParaCancelar.empresa},
+      cliente: { ...faturaParaCancelar.cliente },
+      empresa: { ...faturaParaCancelar.empresa },
       itens: faturaParaCancelar.itens.map((item) => ({
         ...item,
       })),
@@ -1131,7 +1150,7 @@ export const Faturas = () => {
       formaPagamento: faturaParaCancelar.formaPagamento,
       operador: user?.name || "Operador Desconhecido",
       status: "EMITIDA",
-      observacoes:`Anula a fatura ${faturaParaCancelar.numero}`,
+      observacoes: `Anula a fatura ${faturaParaCancelar.numero}`,
       faturaOriginal: faturaParaCancelar.numero,
     };
 
@@ -1139,7 +1158,9 @@ export const Faturas = () => {
 
     setFaturas(todasFaturas);
     localStorage.setItem("invoices", JSON.stringify(todasFaturas));
-    toast.success(`Fatura ${faturaParaCancelar.numero} cancelada! Nota de Crédito ${notaCredito.numero} emitida.`);
+    toast.success(
+      `Fatura ${faturaParaCancelar.numero} cancelada! Nota de Crédito ${notaCredito.numero} emitida.`,
+    );
     queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
     setFaturaParaCancelar(null);
   };
@@ -1157,8 +1178,7 @@ export const Faturas = () => {
   };
 
   const getStatusBadge = (fatura: FaturaData) => {
-
-    if(fatura.numero.startsWith("NC ")){
+    if (fatura.numero.startsWith("NC ")) {
       return (
         <Badge className="bg-yellow-100 text-yellow-700 border-0">
           <FileMinus className="w-3 h-3 mr-1" />
@@ -1182,7 +1202,9 @@ export const Faturas = () => {
         );
       default:
         return (
-          <Badge className="bg-gray-100 text-gray-700 border-0">{fatura.status}</Badge>
+          <Badge className="bg-gray-100 text-gray-700 border-0">
+            {fatura.status}
+          </Badge>
         );
     }
   };
@@ -1195,12 +1217,13 @@ export const Faturas = () => {
       fatura.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
       fatura.cliente.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (fatura.cliente.nif && fatura.cliente.nif.includes(searchTerm)) ||
-      (fatura.faturaOriginal && fatura.faturaOriginal.toLowerCase().includes(searchTerm.toLowerCase()));
+      (fatura.faturaOriginal &&
+        fatura.faturaOriginal.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const matchesStatus =
-      filterStatus === "todos" || 
+      filterStatus === "todos" ||
       (filterStatus === "NC" && fatura.numero.startsWith("NC ")) ||
-      (filterStatus !== "NC" && fatura.status  === filterStatus);
+      (filterStatus !== "NC" && fatura.status === filterStatus);
 
     let matchesDate = true;
     if (filterDate) {
@@ -1221,7 +1244,9 @@ export const Faturas = () => {
   ).length;
   const totalPagas = filteredFaturas.filter((f) => f.status === "PAGA").length;
 
-  const totalNotasCredito = filteredFaturas.filter((f) => f.numero.startsWith("NC ")).length;
+  const totalNotasCredito = filteredFaturas.filter((f) =>
+    f.numero.startsWith("NC "),
+  ).length;
 
   // ===== SEM ACESSO =====
   if (!hasAccess) {
@@ -1334,7 +1359,7 @@ export const Faturas = () => {
           </CardContent>
         </Card>
 
-         <Card className="border-0 shadow-lg bg-gradient-to-r from-orange-400 to-orange-500 text-white">
+        <Card className="border-0 shadow-lg bg-gradient-to-r from-orange-400 to-orange-500 text-white">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -1470,105 +1495,112 @@ export const Faturas = () => {
                     const isNotaCredito = fatura.numero.startsWith("NC ");
 
                     return (
-                    <TableRow
-                      key={fatura.id || fatura.numero}
-                      className={`hover:bg-gray-50 ${isNotaCredito ? "bg-orange-50/30" : ""}`} 
-                    >
-                      <TableCell className="font-mono font-medium text-sm">
-                        <div className="flex items-center gap-1">
-
-                        {isNotaCredito && (
-                          <FileMinus className="w-3 h-3 text-orange-500" />
-                        )}
-                        {fatura.numero}
-                        </div>
-                      </TableCell>
-                      {fatura.faturaOriginal && (
-                        <div className="text-[10px] text-gray-400 mt-0.5">
-                          Ref: {fatura.faturaOriginal}
-                        </div> 
-                      )}
-                      <TableCell className="text-sm whitespace-nowrap">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-gray-400" />
-                          {formatDate(fatura.dataEmissao)}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <User className="w-3 h-3 text-gray-400" />
-                          <span className="text-sm">{fatura.cliente.nome}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="font-mono text-sm">
-                        {fatura.cliente.nif || "---"}
-                      </TableCell>
-                      <TableCell className={`text-right font-semibold ${
-                        isNotaCredito && fatura.totais.totalPagar < 0
-                         ? 'text-red-600' : 'text-violet-600'}`}>
-                        {formatCurrency(fatura.totais.totalPagar)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1">
-                          <CreditCard className="w-3 h-3 text-gray-400" />
-                          <span className="text-sm">
-                            {fatura.formaPagamento}
-                          </span>
-                        </div>
-                      </TableCell>
-                      {isAdmin && (
-                        <TableCell className="text-sm">
-                          {fatura.operador}
+                      <TableRow
+                        key={fatura.id || fatura.numero}
+                        className={`hover:bg-gray-50 ${isNotaCredito ? "bg-orange-50/30" : ""}`}
+                      >
+                        <TableCell className="font-mono font-medium text-sm">
+                          <div className="flex items-center gap-1">
+                            {isNotaCredito && (
+                              <FileMinus className="w-3 h-3 text-orange-500" />
+                            )}
+                            {fatura.numero}
+                          </div>
+                          {fatura.faturaOriginal && (
+                            <div className="text-[10px] text-gray-400 mt-0.5">
+                              Ref: {fatura.faturaOriginal}
+                            </div>
+                          )}
                         </TableCell>
-                      )}
-                      <TableCell>{getStatusBadge(fatura)}</TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setSelectedFatura(fatura);
-                              setDetalhesOpen(true);
-                            }}
-                            className="h-8"
-                            title="Ver detalhes"
-                          >
-                            <Eye className="w-3 h-3 mr-1" />
-                            Detalhes
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setSelectedFatura(fatura);
-                              setVisualizerOpen(true);
-                            }}
-                            className="h-8"
-                            title="Imprimir fatura"
-                          >
-                            <Printer className="w-3 h-3 mr-1" />
-                            Imprimir
-                          </Button>
-                          {/* CANCELAR - APENAS ADMIN */}
-                          {isAdmin && fatura.status !== "CANCELADA" && !isNotaCredito && (
+                        <TableCell className="text-sm whitespace-nowrap">
+                          <div className="flex items-center gap-1">
+                            <Calendar className="w-3 h-3 text-gray-400" />
+                            {formatDate(fatura.dataEmissao)}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <User className="w-3 h-3 text-gray-400" />
+                            <span className="text-sm">
+                              {fatura.cliente.nome}
+                            </span>
+                          </div>
+                        </TableCell>
+                        <TableCell className="font-mono text-sm">
+                          {fatura.cliente.nif || "---"}
+                        </TableCell>
+                        <TableCell
+                          className={`text-right font-semibold ${
+                            isNotaCredito && fatura.totais.totalPagar < 0
+                              ? "text-red-600"
+                              : "text-violet-600"
+                          }`}
+                        >
+                          {formatCurrency(fatura.totais.totalPagar)}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1">
+                            <CreditCard className="w-3 h-3 text-gray-400" />
+                            <span className="text-sm">
+                              {fatura.formaPagamento}
+                            </span>
+                          </div>
+                        </TableCell>
+                        {isAdmin && (
+                          <TableCell className="text-sm">
+                            {fatura.operador}
+                          </TableCell>
+                        )}
+                        <TableCell>{getStatusBadge(fatura)}</TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex justify-end gap-2">
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => handleCancelarFatura(fatura)}
-                              className="h-8 bg-red-50 hover:bg-red-100 border-red-200"
-                              title="Cancelar fatura"
+                              onClick={() => {
+                                setSelectedFatura(fatura);
+                                setDetalhesOpen(true);
+                              }}
+                              className="h-8"
+                              title="Ver detalhes"
                             >
-                              <XCircle className="w-3 h-3 mr-1 text-red-600" />
-                              Anular
+                              <Eye className="w-3 h-3 mr-1" />
+                              Detalhes
                             </Button>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })
-               )}
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedFatura(fatura);
+                                setVisualizerOpen(true);
+                              }}
+                              className="h-8"
+                              title="Imprimir fatura"
+                            >
+                              <Printer className="w-3 h-3 mr-1" />
+                              Imprimir
+                            </Button>
+                            {/* CANCELAR - APENAS ADMIN */}
+                            {isAdmin &&
+                              fatura.status !== "CANCELADA" &&
+                              !isNotaCredito && (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => handleCancelarFatura(fatura)}
+                                  className="h-8 bg-red-50 hover:bg-red-100 border-red-200"
+                                  title="Cancelar fatura"
+                                >
+                                  <XCircle className="w-3 h-3 mr-1 text-red-600" />
+                                  Anular
+                                </Button>
+                              )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })
+                )}
               </TableBody>
             </Table>
           </div>
