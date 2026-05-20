@@ -365,8 +365,8 @@ export const Relatorios = () => {
     <Customer>
       ${clientesUnicos
         .map(
-          (f) => `
-      <CustomerFile>
+          (f, idx) => `
+      <CustomerFile key={cust-${idx}}>
         <CustomerID>${f.cliente?.codigoCliente || f.cliente?.nif || "999999999"}</CustomerID>
         <AccountID>0</AccountID>
         <CustomerTaxID>${f.cliente?.nif || "999999999"}</CustomerTaxID>
@@ -384,8 +384,8 @@ export const Relatorios = () => {
     <Product>
       ${produtosUnicos
         .map(
-          (item) => `
-      <ProductFile>
+          (item, idx) => `
+      <ProductFile key={prod-${idx}}>
         <ProductCode>${item.codigo || "SEM_CODIGO"}</ProductCode>
         <ProductDescription>${item.descricao || "Sem descrição"}</ProductDescription>
         <ProductNumberCode>${item.codigo || "SEM_CODIGO"}</ProductNumberCode>
@@ -993,7 +993,7 @@ export const Relatorios = () => {
                           <TableBody>
                             {filteredGroup.map((p) => (
                               <TableRow
-                                key={p.id_product}
+                                key={p.id_product || p.id }
                                 className="hover:bg-gray-50 transition-colors"
                               >
                                 <TableCell>

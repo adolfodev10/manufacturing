@@ -2,6 +2,7 @@ import type { schema } from "@/lib/schema";
 
 interface IProduct {
     // eslint-disabled-next-line @typescript-eslint/no-explicity-any
+    id?:any;
     id_product: string;
     user?:{
         id_user:string;
