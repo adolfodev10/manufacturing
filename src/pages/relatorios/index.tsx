@@ -225,13 +225,15 @@ export const Relatorios = () => {
 
   // 🆕 Filtrar faturas do localStorage por período
   const getFaturasFiltradas = (): FaturaLocal[] => {
-    const faturas: FaturaLocal[] = JSON.parse(localStorage.getItem("invoices") || "[]");
+    const faturas: FaturaLocal[] = JSON.parse(
+      localStorage.getItem("invoices") || "[]",
+    );
     const now = new Date();
     const today = startOfDay(now);
 
     return faturas.filter((f) => {
       const dataFatura = new Date(f.dataEmissao);
-      
+
       switch (selectedPeriod) {
         case "today":
           return startOfDay(dataFatura) >= today;
@@ -239,7 +241,9 @@ export const Relatorios = () => {
           return dataFatura >= subDays(now, 7);
         case "month": {
           const [year, month] = selectedMonth.split("-");
-          const start = startOfMonth(new Date(parseInt(year), parseInt(month) - 1));
+          const start = startOfMonth(
+            new Date(parseInt(year), parseInt(month) - 1),
+          );
           const end = endOfMonth(new Date(parseInt(year), parseInt(month) - 1));
           return dataFatura >= start && dataFatura <= end;
         }
@@ -298,8 +302,7 @@ export const Relatorios = () => {
 
   // 🆕 GERAR SAF-T USANDO DADOS REAIS DAS FATURAS
   const generateSaftXML = (faturas: FaturaLocal[], periodo: string): string => {
-
-    if(!periodo) periodo = "Período Desconecido";
+    if (!periodo) periodo = "Período Desconecido";
 
     const now = new Date();
 
@@ -314,17 +317,21 @@ export const Relatorios = () => {
     };
 
     // Totais gerais
-    const totalGeral = faturas.reduce((acc, f) => acc + (f.totais?.totalPagar || 0), 0);
+    const totalGeral = faturas.reduce(
+      (acc, f) => acc + (f.totais?.totalPagar || 0),
+      0,
+    );
 
     // Clientes únicos
     const clientesUnicos = faturas.filter(
-      (f, i, arr) => arr.findIndex((x) => x.cliente?.nif === f.cliente?.nif) === i
+      (f, i, arr) =>
+        arr.findIndex((x) => x.cliente?.nif === f.cliente?.nif) === i,
     );
 
     // Produtos únicos (extraídos dos itens)
     const todosItens = faturas.flatMap((f) => f.itens || []);
     const produtosUnicos = todosItens.filter(
-      (item, i, arr) => arr.findIndex((x) => x.codigo === item.codigo) === i
+      (item, i, arr) => arr.findIndex((x) => x.codigo === item.codigo) === i,
     );
 
     const xmlContent = `<?xml version="1.0" encoding="UTF-8"?>
@@ -408,8 +415,9 @@ export const Relatorios = () => {
           <SelfBillingIndicator>0</SelfBillingIndicator>
         </SpecialRegimes>
         <CustomerID>${fatura.cliente?.codigoCliente || fatura.cliente?.nif || "999999999"}</CustomerID>
-        ${(fatura.itens || []).map(
-          (item, idx) => `
+        ${(fatura.itens || [])
+          .map(
+            (item, idx) => `
         <Line>
           <LineNumber>${idx + 1}</LineNumber>
           <ProductCode>${item.codigo || "SEM_CODIGO"}</ProductCode>
@@ -428,7 +436,8 @@ export const Relatorios = () => {
           <TaxExemptionReason>${(item.taxaIVA || 14) === 0 ? "Isento" : "N/A"}</TaxExemptionReason>
           <SettlementAmount>${(item.total || 0).toFixed(2)}</SettlementAmount>
         </Line>`,
-        ).join("")}
+          )
+          .join("")}
         <DocumentTotals>
           <TaxPayable>${(fatura.totais?.impostos || 0).toFixed(2)}</TaxPayable>
           <NetTotal>${(fatura.totais?.semImpostos || 0).toFixed(2)}</NetTotal>
@@ -639,7 +648,10 @@ export const Relatorios = () => {
   const saftHistory = getSaftHistory();
   const faturasParaSaft = getFaturasFiltradas();
   const totalFaturasSaft = faturasParaSaft.length;
-  const totalValorSaft = faturasParaSaft.reduce((acc, f) => acc + (f.totais?.totalPagar || 0), 0);
+  const totalValorSaft = faturasParaSaft.reduce(
+    (acc, f) => acc + (f.totais?.totalPagar || 0),
+    0,
+  );
 
   if (isLoading) {
     return (
@@ -1135,9 +1147,7 @@ export const Relatorios = () => {
             <Card className="border-0 shadow-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white">
               <CardContent className="p-4">
                 <div>
-                  <p className="text-sm text-white/80">
-                    Faturas Disponíveis
-                  </p>
+                  <p className="text-sm text-white/80">Faturas Disponíveis</p>
                   <p className="text-2xl font-bold">{totalFaturasSaft}</p>
                 </div>
               </CardContent>
