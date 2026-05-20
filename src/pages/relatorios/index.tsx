@@ -219,6 +219,16 @@ export const Relatorios = () => {
       0,
     );
 
+    const EMPRESA = {
+      nif: "5003862524",
+      nome: "EKO - COMÉRCIO GERAL (SU), LDA",
+      endereco: "Rua Bairro Tala Hady, Nº A, Município do Cazenga",
+      cidade: "LUANDA",
+      pais: "AOA",
+      software: "EKO",
+      versao: "1.0.0",
+    };
+
     if (periodo) {
       periodo = periodo.replace(/[^a-zA-Z0-9\- ]/g, "_").substring(0, 50);
     }
@@ -227,25 +237,25 @@ export const Relatorios = () => {
 <AuditFile xmlns="urn:OECD:StandardAuditFile-Tax:AO_1.04_01">
   <Header>
     <AuditFileVersion>1.04_01</AuditFileVersion>
-    <CompanyID>SEU_NIF_AQUI</CompanyID>
-    <TaxRegistrationNumber>SEU_NIF_AQUI</TaxRegistrationNumber>
-    <TaxAccountingBasis>F</TaxAccountingBasis>
-    <CompanyName>NOME_DA_EMPRESA</CompanyName>
+    <CompanyID>${EMPRESA.nif}</CompanyID>
+    <TaxRegistrationNumber>${EMPRESA.nif}</TaxRegistrationNumber>
+     <TaxAccountingBasis>F</TaxAccountingBasis>
+    <CompanyName>${EMPRESA.nome}</CompanyName>
     <CompanyAddress>
-      <AddressDetail>ENDEREÇO</AddressDetail>
-      <City>CIDADE</City>
-      <Country>AOA</Country>
-    </CompanyAddress>
-    <FiscalYear>${format(now, "yyyy")}</FiscalYear>
-    <StartDate>${format(now, "yyyy-MM-dd")}</StartDate>
-    <EndDate>${format(now, "yyyy-MM-dd")}</EndDate>
-    <CurrencyCode>AOA</CurrencyCode>
-    <DateCreated>${now.toISOString()}</DateCreated>
-    <TaxEntity>Global</TaxEntity>
-    <ProductCompanyTaxID>SEU_NIF_AQUI</ProductCompanyTaxID>
-    <SoftwareCertificateNumber>0</SoftwareCertificateNumber>
-    <ApplicationID>SEU_SOFTWARE</ApplicationID>
-    <Version>1.0.0</Version>
+      <AddressDetail>${EMPRESA.endereco}</AddressDetail>
+      <City>${EMPRESA.cidade}</City>
+      <Country>${EMPRESA.pais}</Country>
+      </CompanyAddress>
+      <FiscalYear>${format(now, "yyyy")}</FiscalYear>
+      <StartDate>${format(now, "yyyy-MM-dd")}</StartDate>
+      <EndDate>${format(now, "yyyy-MM-dd")}</EndDate>
+      <CurrencyCode>AOA</CurrencyCode>
+      <DateCreated>${now.toISOString()}</DateCreated>
+      <TaxEntity>Global</TaxEntity>
+      <ProductCompanyTaxID>${EMPRESA.nif}</ProductCompanyTaxID>
+      <SoftwareCertificateNumber>0</SoftwareCertificateNumber>
+      <ApplicationID>${EMPRESA.software}</ApplicationID>
+    <Version>${EMPRESA.versao}</Version>
   </Header>
   <MasterFiles>
     <GeneralLedger>
@@ -262,9 +272,9 @@ export const Relatorios = () => {
         <CustomerTaxID>999999999</CustomerTaxID>
         <CompanyName>${p.user?.name || "Consumidor Final"}</CompanyName>
         <BillingAddress>
-          <AddressDetail>ENDEREÇO</AddressDetail>
-          <City>CIDADE</City>
-          <Country>AOA</Country>
+          <AddressDetail>${EMPRESA.endereco}</AddressDetail>
+          <City>${EMPRESA.cidade}</City>
+          <Country>${EMPRESA.pais}</Country>
         </BillingAddress>
         <SelfBillingIndicator>0</SelfBillingIndicator>
       </CustomerFile>`,
@@ -317,7 +327,7 @@ export const Relatorios = () => {
           <CreditAmount>0.00</CreditAmount>
           <Tax>
             <TaxType>IVA</TaxType>
-            <TaxCountryRegion>AOA</TaxCountryRegion>
+            <TaxCountryRegion>${EMPRESA.pais}</TaxCountryRegion>
             <TaxPercentage>14.00</TaxPercentage>
           </Tax>
           <TaxExemptionReason>N/A</TaxExemptionReason>
