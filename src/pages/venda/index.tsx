@@ -69,6 +69,7 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
+import { submitDocumentoToAGT, type AgtDocumento } from "@/modules/services/api/agt";
 
 // ==================== INTERFACES ====================
 
@@ -126,6 +127,7 @@ interface FaturaData {
   hashFiscal?: string;
   qrCodeData?: string;
   status?: "EMITIDA" | "CANCELADA" | "PAGA";
+  statusAGT?: "PENDENTE" | "ENVIADO" | "ERRO";
   observacoes?: string;
 }
 
@@ -300,7 +302,10 @@ const VisualizarFatura = ({
         const nifEmitente = faturaData.empresa.nif;
         const nifCliente = faturaData.cliente.nif || "999999999";
         const numeroFatura = faturaData.numero;
-        const dataEmissao = format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss");
+        const dataEmissao = format(
+          faturaData.dataEmissao,
+          "yyyy-MM-dd HH:mm:ss",
+        );
         const hashAGT = faturaData.hashFiscal || "";
         const total = Math.round(faturaData.totais.totalPagar * 100).toString();
 
@@ -1170,6 +1175,60 @@ export const Vendas = () => {
       }
 
       const faturaData = generateFaturaData(clientToUse);
+
+      toast.promise(
+        (async () => {
+          try{
+            const agtDocumento: AgtDocumento = {
+              nifEmitente: faturaData.empresa.nif,
+              nifAdquirente: faturaData.cliente.nif || "999999999",
+              numeroDocumento: faturaData.numero,
+              dataEmissao: format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss"),
+              tipoDocumento: "FT",
+              itens: faturaData.itens.map((item)=>({
+                codigo: item.codigo || "-",
+                descricao: item.descricao,
+                quantidade: item.quantidade,
+                precoUnitario: item.precoUnitario,
+                taxaIVA: item.taxaIVA || 14,
+                total: item.total,
+              })),
+              totais: {
+                baseTributavel: faturaData.totais.semImpostos,
+                iva: faturaData.totais.impostos,
+                total: faturaData.totais.totalPagar,
+              },
+               hashSoftware: "", // Será preenchido pela AGT
+              qrCodeData: "",   // Será preenchido pela AGT
+            };
+
+            const agtResponse = await submitDocumentoToAGT(agtDocumento);
+
+            if(agtResponse.success && agtResponse.hashFiscal){
+              faturaData.hashFiscal = agtResponse.hashFiscal;
+              faturaData.statusAGT = "ENVIADO";
+
+              console.log("Documento enviado para AGT com sucesso. Hash Fiscal:", agtResponse.codigoValidacao);
+          }
+          else {
+              faturaData.statusAGT = "ERRO";
+              console.warn("Falha ao enviar documento para AGT:", agtResponse.message);
+          }
+        }
+        catch (error) {
+          faturaData.statusAGT = "ERRO";
+          console.warn("AGT offline - fatura guardada localmente:", error);
+        }
+      })(),
+      {
+        loading: "Enviando documento para AGT...",
+        success: faturaData.hashFiscal
+        ? "Fatura processada e validada pela AGT!"
+        : "Fatura emitida (AGT offline, documento guardado localmente)",
+        error: "Erro ao processar fatura com AGT (fatura guardada localmente)",
+      }
+      );
+
       setCurrentFaturaData(faturaData);
 
       const savedInvoices = JSON.parse(
