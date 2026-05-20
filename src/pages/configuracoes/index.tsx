@@ -54,7 +54,7 @@ import {
   BadgeCheck,
   Link2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/modules/services/api/axios";
 import { Textarea } from "@/components/ui/textarea";
@@ -386,138 +386,25 @@ export const Configuracoes = () => {
   const [isTestEmailOpen, setIsTestEmailOpen] = useState(false);
   const [isManualBackupOpen, setIsManualBackupOpen] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
- const [showRsaKeys, setShowRsaKeys] = useState(false);
-
+  const [showRsaKeys, setShowRsaKeys] = useState(false);
+  
   // Estados para cada seção
-  const [geral, setGeral] = useState<ConfiguracaoGeral>({
-    nome_empresa: "Minha Empresa Ltda",
-    nif: "123456789",
-    endereco: "Av. Principal, 123",
-    cidade: "Luanda",
-    pais: "Angola",
-    telefone: "+244 123 456 789",
-    email: "contato@minhaempresa.com",
-    website: "www.minhaempresa.com",
-    timezone: "Africa/Luanda",
-    data_formato: "DD/MM/YYYY",
-    moeda: "AOA",
-    idioma: "pt-AO",
-  });
+  const [geral, setGeral] = useState<ConfiguracaoGeral>({} as ConfiguracaoGeral);
+  
+  const [fiscal, setFiscal] = useState<ConfiguracaoFiscal>({} as ConfiguracaoFiscal);
 
-  const [fiscal, setFiscal] = useState<ConfiguracaoFiscal>({
-    regime: "normal",
-    tax_rate: 14,
-    invoice_prefix: "FAT",
-    invoice_series: "A",
-    invoice_next_number: 1001,
-    receipt_prefix: "REC",
-    receipt_series: "A",
-    receipt_next_number: 1001,
-    vat_number: "5412345678",
-    company_type: "limitada",
-    economic_activity: "comercio",
-    certificate_number: "CERT-2024-001",
-    software_certificate: "SOFT-2024-001",
+  const [notificacao, setNotificacao] = useState<ConfiguracaoNotificacao>({} as ConfiguracaoNotificacao);
 
-     rsa_private_key: "",
-    rsa_public_key: "",
-    hash_chain_enabled: true,
-    hash_algorithm: "SHA-256",
-    agt_webservice_url: "https://sifphml.minfin.gov.ao/sigt/fe/v1/",
-    agt_api_key: "",
-    agt_sync_enabled: true,
-    invoice_immutability: true,
-    invoice_footer_text: "Documento emitido por EKO - Nº Certificado: [CERTIFICADO] - NIF: [NIF]",
-    tax_rates: [
-      { id: "1", name: "IVA Normal", rate: 14, is_default: true },
-      { id: "2", name: "IVA Isento", rate: 0, is_default: false },
-      { id: "3", name: "IVA Simplificado", rate: 7, is_default: false },
-    ],
-  });
+  const [seguranca, setSeguranca] = useState<ConfiguracaoSeguranca>({} as ConfiguracaoSeguranca);
 
-  const [notificacao, setNotificacao] = useState<ConfiguracaoNotificacao>({
-    email_enabled: true,
-    email_smtp_host: "smtp.gmail.com",
-    email_smtp_port: 587,
-    email_smtp_secure: true,
-    email_smtp_user: "contato@minhaempresa.com",
-    email_smtp_pass: "senha123",
-    email_from: "naoresponder@minhaempresa.com",
-    email_from_name: "Sistema Gestão",
-    sms_enabled: false,
-    sms_provider: "twilio",
-    sms_api_key: "",
-    sms_api_secret: "",
-    sms_sender: "",
-    push_enabled: false,
-    push_public_key: "",
-    push_private_key: "",
-    notify_on_user_register: true,
-    notify_on_sale: true,
-    notify_on_payment: true,
-    notify_on_low_stock: true,
-    notify_on_backup: true,
-    notify_on_error: true,
-  });
+  const [backup, setBackup] = useState<ConfiguracaoBackup>({} as ConfiguracaoBackup);
 
-  const [seguranca, setSeguranca] = useState<ConfiguracaoSeguranca>({
-    two_factor_auth: false,
-    session_timeout: 30,
-    max_login_attempts: 5,
-    lockout_duration: 15,
-    password_min_length: 8,
-    password_require_uppercase: true,
-    password_require_lowercase: true,
-    password_require_numbers: true,
-    password_require_symbols: true,
-    password_expiry_days: 90,
-    api_rate_limit: 60,
-    ip_whitelist: ["127.0.0.1", "192.168.1.0/24"],
-    maintenance_mode: false,
-  });
+  const [personalizacao, setPersonalizacao] = useState<ConfiguracaoPersonalizacao>({} as ConfiguracaoPersonalizacao);
 
-  const [backup, setBackup] = useState<ConfiguracaoBackup>({
-    auto_backup: true,
-    backup_frequency: "daily",
-    backup_time: "02:00",
-    backup_retention_days: 30,
-    backup_tables: ["users", "clients", "invoices", "products", "sales"],
-    backup_compression: true,
-    backup_encryption: false,
-    backup_location: "/backups",
-    backup_cloud_enabled: false,
-    backup_notify_on_failure: true,
-  });
-
-  const [personalizacao, setPersonalizacao] = useState<ConfiguracaoPersonalizacao>({
-    theme: "system",
-    primary_color: "#3b82f6",
-    secondary_color: "#6b7280",
-    accent_color: "#8b5cf6",
-    font_family: "Inter",
-    font_size: "medium",
-    sidebar_collapsed: false,
-    dense_mode: false,
-    animations_enabled: true,
-  });
-
-  const [sistema, setSistema] = useState<ConfiguracaoSistema>({
-    sistema_nome: "Sistema de Gestão",
-    sistema_versao: "1.0.0",
-    sistema_ambiente: "production",
-    debug_mode: false,
-    log_level: "info",
-    log_retention_days: 30,
-    allow_registrations: true,
-    require_email_verification: true,
-    default_user_role: "OPERADOR",
-    session_driver: "database",
-    cache_driver: "file",
-    queue_driver: "database",
-  });
+  const [sistema, setSistema] = useState<ConfiguracaoSistema>({} as ConfiguracaoSistema);
 
   // Buscar configurações
-  const { isLoading } = useQuery({
+  const { data: configData, isLoading } = useQuery({
     queryKey: ["configuracoes"],
     queryFn: async () => {
       try {
@@ -531,12 +418,34 @@ export const Configuracoes = () => {
     },
   });
 
+  useEffect(() => {
+    if (configData) {
+      if(configData.geral) setGeral(configData.geral);
+      if(configData.fiscal) setFiscal(configData.fiscal);
+      if(configData.notificacao) setNotificacao(configData.notificacao);
+      if(configData.seguranca) setSeguranca(configData.seguranca);
+      if(configData.backup) setBackup(configData.backup);
+      if(configData.personalizacao) setPersonalizacao(configData.personalizacao);
+      if(configData.sistema) setSistema(configData.sistema);
+    }
+  }, [configData]);
+
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      // Simular salvamento
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
+
+      const payload = {
+        geral,
+        fiscal,
+        notificacao,
+        seguranca,
+        backup,
+        personalizacao,
+        sistema,
+      };
+
+      await api.post("/configuracoes", payload);
       toast.success("Configurações salvas com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["configuracoes"] });
     } catch (error) {
