@@ -298,6 +298,9 @@ export const Relatorios = () => {
 
   // 🆕 GERAR SAF-T USANDO DADOS REAIS DAS FATURAS
   const generateSaftXML = (faturas: FaturaLocal[], periodo: string): string => {
+
+    if(!periodo) periodo = "Período Desconecido";
+
     const now = new Date();
 
     const EMPRESA = {
