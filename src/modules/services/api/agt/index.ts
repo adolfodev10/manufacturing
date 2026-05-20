@@ -4,8 +4,8 @@ const AGT_CONFIG = {
         registarFactura: "/sigt/fe/v1/registarFactura",
     },
 
-    username: "",
-    password: "",
+    username: "EKO",
+    password: "eko12345",
 };
 
 
