@@ -69,7 +69,10 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
-import { submitDocumentoToAGT, type AgtDocumento } from "@/modules/services/api/agt";
+import {
+  submitDocumentoToAGT,
+  type AgtDocumento,
+} from "@/modules/services/api/agt";
 import { createFatura } from "@/modules/services/api/fatura";
 
 // ==================== INTERFACES ====================
@@ -341,7 +344,7 @@ const VisualizarFatura = ({
 
         setQrCodeUrl(url);
       } catch (error) {
-        console.log("Erro ao gerar QR Code:", error);
+        console.error("Erro ao gerar QR Code:", error);
       }
     };
 
@@ -1177,47 +1180,46 @@ export const Vendas = () => {
 
       const faturaData = generateFaturaData(clientToUse);
 
-          try{
-            const agtDocumento: AgtDocumento = {
-              nifEmitente: faturaData.empresa.nif,
-              nifAdquirente: faturaData.cliente.nif || "999999999",
-              numeroDocumento: faturaData.numero,
-              dataEmissao: format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss"),
-              tipoDocumento: "FT",
-              itens: faturaData.itens.map((item)=>({
-                codigo: item.codigo || "-",
-                descricao: item.descricao,
-                quantidade: item.quantidade,
-                precoUnitario: item.precoUnitario,
-                taxaIVA: item.taxaIVA || 14,
-                total: item.total,
-              })),
-              totais: {
-                baseTributavel: faturaData.totais.semImpostos,
-                iva: faturaData.totais.impostos,
-                total: faturaData.totais.totalPagar,
-              },
-               hashSoftware: "", // Será preenchido pela AGT
-              qrCodeData: "",   // Será preenchido pela AGT
-            };
+      try {
+        const agtDocumento: AgtDocumento = {
+          nifEmitente: faturaData.empresa.nif,
+          nifAdquirente: faturaData.cliente.nif || "999999999",
+          numeroDocumento: faturaData.numero,
+          dataEmissao: format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss"),
+          tipoDocumento: "FT",
+          itens: faturaData.itens.map((item) => ({
+            codigo: item.codigo || "-",
+            descricao: item.descricao,
+            quantidade: item.quantidade,
+            precoUnitario: item.precoUnitario,
+            taxaIVA: item.taxaIVA || 14,
+            total: item.total,
+          })),
+          totais: {
+            baseTributavel: faturaData.totais.semImpostos,
+            iva: faturaData.totais.impostos,
+            total: faturaData.totais.totalPagar,
+          },
+          hashSoftware: "", // Será preenchido pela AGT
+          qrCodeData: "", // Será preenchido pela AGT
+        };
 
-            const agtResponse = await submitDocumentoToAGT(agtDocumento);
+        const agtResponse = await submitDocumentoToAGT(agtDocumento);
 
-            if(agtResponse.success && agtResponse.hashFiscal){
-              faturaData.hashFiscal = agtResponse.hashFiscal;
-              faturaData.statusAGT = "ENVIADO";
-
-              console.log("Documento enviado para AGT com sucesso. Hash Fiscal:", agtResponse.codigoValidacao);
-          }
-          else {
-              faturaData.statusAGT = "ERRO";
-              console.warn("Falha ao enviar documento para AGT:", agtResponse.message);
-          }
-        }
-        catch (error) {
+        if (agtResponse.success && agtResponse.hashFiscal) {
+          faturaData.hashFiscal = agtResponse.hashFiscal;
+          faturaData.statusAGT = "ENVIADO";
+        } else {
           faturaData.statusAGT = "ERRO";
-          console.warn("AGT offline - fatura guardada localmente:", error);
+          console.warn(
+            "Falha ao enviar documento para AGT:",
+            agtResponse.message,
+          );
         }
+      } catch (error) {
+        faturaData.statusAGT = "ERRO";
+        console.warn("AGT offline - fatura guardada localmente:", error);
+      }
 
       try {
         await createFatura({
@@ -1230,14 +1232,14 @@ export const Vendas = () => {
             telefone: faturaData.cliente.telefone,
             email: faturaData.cliente.email,
             codigoCliente: faturaData.cliente.codigoCliente,
-            },
+          },
           empresa: {
             nome: faturaData.empresa.nome,
             nif: faturaData.empresa.nif,
             endereco: faturaData.empresa.endereco,
             telefone: faturaData.empresa.telefone,
             email: faturaData.empresa.email,
-            },
+          },
           itens: faturaData.itens.map((item) => ({
             codigo: item.codigo,
             descricao: item.descricao,
@@ -1248,25 +1250,23 @@ export const Vendas = () => {
             imposto: item.imposto,
             total: item.total,
             taxaIVA: item.taxaIVA || 14,
-        })),
-        totais: {
-          semImpostos: faturaData.totais.semImpostos,
-          impostos: faturaData.totais.impostos,
-          descontos: faturaData.totais.descontos || 0,
-          totalPagar: faturaData.totais.totalPagar,
-        },
-        formaPagamento: faturaData.formaPagamento,
-        operador: faturaData.operador,
-        operadorId: user?.user?.id_user || user?.user?.email || "Desconecido",
-        hashFiscal: faturaData.hashFiscal,
-        qrCodeData: faturaData.qrCodeData,
-        statusAGT: faturaData.statusAGT || "PENDENTE",
-      });
-      console.log("Fatura criada com sucesso no backend", faturaData.numero);
-    }
-    catch (error) {
+          })),
+          totais: {
+            semImpostos: faturaData.totais.semImpostos,
+            impostos: faturaData.totais.impostos,
+            descontos: faturaData.totais.descontos || 0,
+            totalPagar: faturaData.totais.totalPagar,
+          },
+          formaPagamento: faturaData.formaPagamento,
+          operador: faturaData.operador,
+          operadorId: user?.user?.id_user || user?.user?.email || "Desconecido",
+          hashFiscal: faturaData.hashFiscal,
+          qrCodeData: faturaData.qrCodeData,
+          statusAGT: faturaData.statusAGT || "PENDENTE",
+        });
+      } catch (error) {
         console.error("Erro ao criar fatura no backend", error);
-    } 
+      }
       setCurrentFaturaData(faturaData);
 
       const savedInvoices = JSON.parse(

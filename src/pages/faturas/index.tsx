@@ -451,7 +451,7 @@ const VisualizarFaturaModal = ({
 
         setQRCodeUrl(url);
       } catch (error) {
-        console.log("Erro ao gerar QR Code:", error);
+        console.error("Erro ao gerar QR Code:", error);
       }
     };
     generateQRCode();

@@ -74,7 +74,6 @@ export async function createFatura(
 ): Promise<FaturaResponse> {
   try {
     const response = await api.post("/fatura/create", data);
-    console.log("✅ Fatura guardada na BD:", data.numero);
     return response.data;
   } catch (error: any) {
     console.error("❌ Erro ao guardar fatura:", error?.response?.data || error);
@@ -156,7 +155,6 @@ export async function updateFatura(
 ): Promise<FaturaResponse> {
   try {
     const response = await api.put(`/fatura/${id}`, data);
-    console.log("✅ Fatura atualizada:", id);
     return response.data;
   } catch (error: any) {
     console.error(

@@ -64,8 +64,6 @@ export async function submitDocumentoToAGT(
         }
 
         const url = `${AGT_CONFIG.baseURL}${AGT_CONFIG.endpoints.registarFactura}`;
-        console.log("AGT : Enviando documento para AGT", documento.numeroDocumento);
-
 
         const response = await fetch(url, {
             method: "POST",
@@ -87,7 +85,6 @@ export async function submitDocumentoToAGT(
         }
 
         const data: AgtResponse = await response.json();
-        console.log("AGT : Resposta da AGT recebida", data);
         return data;
     } catch (error) {
         console.error("AGT : Erro ao enviar documento para AGT", error);
