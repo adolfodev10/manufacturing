@@ -245,16 +245,16 @@ export const Relatorios = () => {
       <AddressDetail>${EMPRESA.endereco}</AddressDetail>
       <City>${EMPRESA.cidade}</City>
       <Country>${EMPRESA.pais}</Country>
-      </CompanyAddress>
-      <FiscalYear>${format(now, "yyyy")}</FiscalYear>
-      <StartDate>${format(now, "yyyy-MM-dd")}</StartDate>
-      <EndDate>${format(now, "yyyy-MM-dd")}</EndDate>
-      <CurrencyCode>AOA</CurrencyCode>
-      <DateCreated>${now.toISOString()}</DateCreated>
-      <TaxEntity>Global</TaxEntity>
-      <ProductCompanyTaxID>${EMPRESA.nif}</ProductCompanyTaxID>
-      <SoftwareCertificateNumber>0</SoftwareCertificateNumber>
-      <ApplicationID>${EMPRESA.software}</ApplicationID>
+    </CompanyAddress>
+    <FiscalYear>${format(now, "yyyy")}</FiscalYear>
+    <StartDate>${format(now, "yyyy-MM-dd")}</StartDate>
+    <EndDate>${format(now, "yyyy-MM-dd")}</EndDate>
+    <CurrencyCode>AOA</CurrencyCode>
+    <DateCreated>${now.toISOString()}</DateCreated>
+    <TaxEntity>Global</TaxEntity>
+    <ProductCompanyTaxID>${EMPRESA.nif}</ProductCompanyTaxID>
+    <SoftwareCertificateNumber>0</SoftwareCertificateNumber>
+    <ApplicationID>${EMPRESA.software}</ApplicationID>
     <Version>${EMPRESA.versao}</Version>
   </Header>
   <MasterFiles>
