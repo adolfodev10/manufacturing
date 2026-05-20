@@ -67,6 +67,7 @@ import {
 import { pt } from "date-fns/locale";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import QRCode from "qrcode";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 
 // ==================== INTERFACES ====================
@@ -272,7 +273,7 @@ const ModalAberturaCaixa = ({
   );
 };
 
-// --- Visualizar Fatura Modal ---
+// --- Visualizar Fatura Modal (COM QR CODE AGT) ---
 const VisualizarFatura = ({
   open,
   onClose,
@@ -287,6 +288,59 @@ const VisualizarFatura = ({
   const faturaRef = useRef<HTMLDivElement>(null);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
+  // ✅ Estado para o QR Code
+  const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
+
+  // ✅ Gerar QR Code quando a fatura mudar
+  useEffect(() => {
+    const generateQRCode = async () => {
+      if (!faturaData) return;
+
+      try {
+        const nifEmitente = faturaData.empresa.nif;
+        const nifCliente = faturaData.cliente.nif || "999999999";
+        const numeroFatura = faturaData.numero;
+        const dataEmissao = format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss");
+        const hashAGT = faturaData.hashFiscal || "";
+        const total = Math.round(faturaData.totais.totalPagar * 100).toString();
+
+        const dadosConcatenados = [
+          faturaData.empresa.nif,
+          faturaData.cliente.nif || "999999999",
+          faturaData.numero,
+          dataEmissao,
+          faturaData.totais.totalPagar.toFixed(2),
+          faturaData.itens
+            .map(
+              (i) =>
+                `${i.codigo || "-"}|${i.quantidade}|${i.precoUnitario}|${i.total}`,
+            )
+            .join(";"),
+        ].join("|");
+
+        const encoder = new TextEncoder();
+        const data = encoder.encode(dadosConcatenados);
+        const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashSoftware = hashArray
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+
+        const qrString = `${nifEmitente}*${nifCliente}*${numeroFatura}*${dataEmissao}*${hashAGT}*${total}*${hashSoftware}`;
+
+        const url = await QRCode.toDataURL(qrString, {
+          width: 200,
+          margin: 2,
+        });
+
+        setQrCodeUrl(url);
+      } catch (error) {
+        console.log("Erro ao gerar QR Code:", error);
+      }
+    };
+
+    generateQRCode();
+  }, [faturaData]);
 
   const generatePDF = async () => {
     if (!faturaRef.current) return;
@@ -328,7 +382,7 @@ const VisualizarFatura = ({
     }
   };
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
     setIsPrinting(true);
     try {
       const printContent = generatePrintContent();
@@ -358,6 +412,21 @@ const VisualizarFatura = ({
   };
 
   const generatePrintContent = () => {
+    // ✅ Usar o QR Code gerado pelo useEffect
+    const qrCodeHtml = qrCodeUrl
+      ? `<div style="text-align:center; margin-top:20px; padding:10px; border:1px dashed #000;">
+          <p style="font-size:9px; margin-bottom:5px;">QR Code Fiscal - AGT</p>
+          <img src="${qrCodeUrl}" style="width:100px; height:100px; display:block; margin:0 auto;" alt="QR Code Fiscal" />
+          <p style="font-size:7px; color:#666; margin-top:3px;">Digitalize para verificar a autenticidade</p>
+        </div>`
+      : "";
+
+    const hashFiscalHtml = faturaData.hashFiscal
+      ? `<div style="text-align:center; margin-top:10px; font-size:8px; font-family:monospace;">
+          <strong>Hash Fiscal AGT:</strong><br/>${faturaData.hashFiscal}
+        </div>`
+      : "";
+
     return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Fatura - ${faturaData.numero}</title>
       <style>
         *{margin:0;padding:0;box-sizing:border-box}body{font-family:'Courier New',monospace;font-size:10px;padding:15px;background:white}
@@ -395,6 +464,8 @@ const VisualizarFatura = ({
         <div class="totals-row"><span>IVA (14%)</span><span>${formatCurrency(faturaData.totais.impostos)}</span></div>
         <div class="totals-row totals-final"><span>TOTAL</span><span>${formatCurrency(faturaData.totais.totalPagar)}</span></div></div></div>
         <div style="margin-top:10px;font-size:9px"><div>Forma de Pagamento: ${faturaData.formaPagamento}</div><div>Operador: ${faturaData.operador}</div></div>
+        ${qrCodeHtml}
+        ${hashFiscalHtml}
         <div class="footer"><div>Obrigado pela preferência! Volte sempre.</div><div>Documento processado por computador</div></div>
       </div></body></html>`;
   };
@@ -542,6 +613,19 @@ const VisualizarFatura = ({
             <div>Operador: {faturaData.operador}</div>
           </div>
 
+          {/* ✅ QR Code visível no ecrã */}
+          {qrCodeUrl && (
+            <div className="flex flex-col items-center mt-6 border rounded-lg p-4 bg-gray-50">
+              <p className="text-xs text-gray-500 mb-2 font-medium">
+                QR Code Fiscal - AGT
+              </p>
+              <img src={qrCodeUrl} alt="QR Code Fiscal" className="w-36 h-36" />
+              <p className="text-[10px] text-gray-400 mt-2 text-center">
+                Digitalize para validar a autenticidade da fatura
+              </p>
+            </div>
+          )}
+
           <div className="mt-5 pt-3 border-t border-dashed text-center text-xs text-gray-600">
             <div>Obrigado pela preferência! Volte sempre.</div>
             <div className="mt-1">
@@ -616,7 +700,6 @@ const HistoricoFaturas = ({
             </Select>
           </div>
 
-          {/* Badge informativo do operador */}
           <div className="flex items-center gap-2 text-sm text-gray-500">
             <User className="w-4 h-4" />
             <span>
@@ -761,7 +844,6 @@ export const Vendas = () => {
     queryFn: async () => productRoutes.getAll(),
   });
 
-  // Verificar caixa ao carregar
   useEffect(() => {
     verificarStatusCaixa();
   }, []);
@@ -907,7 +989,6 @@ export const Vendas = () => {
     toast.success("Caixa aberto com sucesso! Pode começar a vender.");
   };
 
-  // Handlers de produtos
   const toggleProduct = (p: IProduct, checked: boolean) => {
     setSelectedProducts((prev) =>
       checked
@@ -923,6 +1004,7 @@ export const Vendas = () => {
   const handleQuantityChange = (id: string, qty: number) => {
     setSaleQuantities((prev) => ({ ...prev, [id]: qty }));
   };
+
   const getFormaPagamento = (): string => {
     const temNumerario = (paymentSplits.CACHE || 0) > 0;
     const temTPA = (paymentSplits.TPA || 0) > 0;
@@ -933,7 +1015,6 @@ export const Vendas = () => {
     return "Não definido";
   };
 
-  // Geração de fatura
   const getNextInvoiceNumber = () => {
     const today = new Date();
     const year = today.getFullYear();
@@ -1099,7 +1180,6 @@ export const Vendas = () => {
 
       queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
 
-      // Reset
       setIsModalOpen(false);
       setVisualizerOpen(true);
       setSelectedProducts([]);
@@ -1130,7 +1210,6 @@ export const Vendas = () => {
   const totalWithIVA = totalValue * 1.14;
   const isAnySwitchChecked = selectedProducts.length > 0;
 
-  // Loading
   if (loadingProducts) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -1158,7 +1237,6 @@ export const Vendas = () => {
                   </span>
                 </div>
               </div>
-              {/* 👇 BOTÃO DE FECHAR CAIXA */}
               <Button
                 onClick={prepararFechamentoCaixa}
                 variant="outline"
@@ -1787,7 +1865,7 @@ export const Vendas = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Modal de Visualização da Fatura */}
+      {/* Modal de Visualização da Fatura (COM QR CODE) */}
       {currentFaturaData && (
         <VisualizarFatura
           open={visualizerOpen}
@@ -1818,7 +1896,6 @@ export const Vendas = () => {
             </DialogDescription>
           </DialogHeader>
 
-          {/* Aviso */}
           <div className="flex -mb-11 items-start gap-2 p-3 bg-red-50 rounded-lg text-sm text-red-700">
             <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
             <div>
@@ -1831,7 +1908,6 @@ export const Vendas = () => {
           </div>
 
           <div className="space-y-4 py-4">
-            {/* Resumo do Turno */}
             <div className="bg-gray-50 rounded-lg p-4 space-y-3">
               <h4 className="font-medium text-gray-700 text-sm">
                 Resumo do Turno
