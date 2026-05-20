@@ -389,19 +389,123 @@ export const Configuracoes = () => {
   const [showRsaKeys, setShowRsaKeys] = useState(false);
   
   // Estados para cada seção
-  const [geral, setGeral] = useState<ConfiguracaoGeral>({} as ConfiguracaoGeral);
+  const [geral, setGeral] = useState<ConfiguracaoGeral>({
+     nome_empresa: "",
+  nif: "",
+  endereco: "",
+  cidade: "",
+  pais: "",
+  telefone: "",
+  email: "",
+  website: "",
+  timezone: "",
+  data_formato: "",
+  moeda: "",
+  idioma: "",
+  } as ConfiguracaoGeral);
   
-  const [fiscal, setFiscal] = useState<ConfiguracaoFiscal>({} as ConfiguracaoFiscal);
+  const [fiscal, setFiscal] = useState<ConfiguracaoFiscal>({
+    regime: "",
+  tax_rate: 14,
+  invoice_prefix: "",
+  invoice_series: "",
+  invoice_next_number: 0,
+  receipt_prefix: "",
+  receipt_series: "",
+  receipt_next_number: 0,
+  vat_number: "",
+  company_type: "",
+  economic_activity: "",
+  hash_chain_enabled: false,
+  hash_algorithm: "SHA-256",
+  agt_webservice_url: "",
+  agt_api_key: "",
+  agt_sync_enabled: false,
+  invoice_immutability: false,
+  invoice_footer_text: "",
+  tax_rates: [],
+  } as ConfiguracaoFiscal);
 
-  const [notificacao, setNotificacao] = useState<ConfiguracaoNotificacao>({} as ConfiguracaoNotificacao);
+  const [notificacao, setNotificacao] = useState<ConfiguracaoNotificacao>({
+      email_enabled: false,
+  email_smtp_host: "",
+  email_smtp_port: 587,
+  email_smtp_secure: false,
+  email_smtp_user: "",
+  email_smtp_pass: "",
+  email_from: "",
+  email_from_name: "",
+  sms_enabled: false,
+  sms_provider: "",
+  sms_api_key: "",
+  sms_api_secret: "",
+  sms_sender: "",
+  push_enabled: false,
+  push_public_key: "",
+  push_private_key: "",
+  notify_on_user_register: false,
+  notify_on_sale: false,
+  notify_on_payment: false,
+  notify_on_low_stock: false,
+  notify_on_backup: false,
+  notify_on_error: false,
+  } as ConfiguracaoNotificacao);
 
-  const [seguranca, setSeguranca] = useState<ConfiguracaoSeguranca>({} as ConfiguracaoSeguranca);
+  const [seguranca, setSeguranca] = useState<ConfiguracaoSeguranca>({
+    two_factor_auth: false,
+  session_timeout: 30,
+  max_login_attempts: 5,
+  lockout_duration: 15,
+  password_min_length: 8,
+  password_require_uppercase: false,
+  password_require_lowercase: false,
+  password_require_numbers: false,
+  password_require_symbols: false,
+  password_expiry_days: 90,
+  api_rate_limit: 60,
+  ip_whitelist: [],
+  maintenance_mode: false,
+  } as ConfiguracaoSeguranca);
 
-  const [backup, setBackup] = useState<ConfiguracaoBackup>({} as ConfiguracaoBackup);
+  const [backup, setBackup] = useState<ConfiguracaoBackup>({
+     auto_backup: false,
+  backup_frequency: "daily",
+  backup_time: "",
+  backup_retention_days: 30,
+  backup_tables: [],
+  backup_compression: false,
+  backup_encryption: false,
+  backup_location: "",
+  backup_cloud_enabled: false,
+  backup_notify_on_failure: false,
+  } as ConfiguracaoBackup);
 
-  const [personalizacao, setPersonalizacao] = useState<ConfiguracaoPersonalizacao>({} as ConfiguracaoPersonalizacao);
+  const [personalizacao, setPersonalizacao] = useState<ConfiguracaoPersonalizacao>({
+     theme: "system",
+  primary_color: "#3b82f6",
+  secondary_color: "",
+  accent_color: "",
+  font_family: "",
+  font_size: "medium",
+  sidebar_collapsed: false,
+  dense_mode: false,
+  animations_enabled: false,
+  } as ConfiguracaoPersonalizacao);
 
-  const [sistema, setSistema] = useState<ConfiguracaoSistema>({} as ConfiguracaoSistema);
+  const [sistema, setSistema] = useState<ConfiguracaoSistema>({
+    sistema_nome: "",
+  sistema_versao: "",
+  sistema_ambiente: "production",
+  debug_mode: false,
+  log_level: "info",
+  log_retention_days: 30,
+  allow_registrations: false,
+  require_email_verification: false,
+  default_user_role: "",
+  session_driver: "database",
+  cache_driver: "file",
+  queue_driver: "database",
+  } as ConfiguracaoSistema);
 
   // Buscar configurações
   const { data: configData, isLoading } = useQuery({
@@ -445,7 +549,7 @@ export const Configuracoes = () => {
         sistema,
       };
 
-      await api.post("/configuracoes", payload);
+      await api.put("/configuracoes", payload);
       toast.success("Configurações salvas com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["configuracoes"] });
     } catch (error) {
@@ -1017,10 +1121,10 @@ export const Configuracoes = () => {
               </p>
               <div className="p-2 bg-gray-50 rounded text-xs">
                 Prévia: {fiscal.invoice_footer_text
-                  .replace('[NOME_SOFTWARE]', sistema.sistema_nome)
-                  .replace('[CERTIFICADO]', fiscal.software_certificate || 'XXXXX')
-                  .replace('[NIF]', fiscal.vat_number || 'NIF')
-                  .replace('[VERSAO]', sistema.sistema_versao)
+                  ?.replace('[NOME_SOFTWARE]', sistema.sistema_nome)
+                  ?.replace('[CERTIFICADO]', fiscal.software_certificate || 'XXXXX')
+                  ?.replace('[NIF]', fiscal.vat_number || 'NIF')
+                  ?.replace('[VERSAO]', sistema.sistema_versao)
                 }
               </div>
             </div>
