@@ -2,7 +2,7 @@ import axios from "axios";
 // import Cookies from "js-cookie";
 
 
-const apiUrl = "http://manufaturing-back.onrender.com"; 
+const apiUrl = "https://manufaturing-backend.onrender.com"; 
 // const localUrl = import.meta.env.VITE_API_URL;
 
 
