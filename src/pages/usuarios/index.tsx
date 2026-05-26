@@ -44,12 +44,15 @@ import {
   CheckCircle2,
   XCircle,
   UserMinus,
+  Mail,
 } from "lucide-react";
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { fetchAccountTypes } from "../auth/register/combox-account";
 import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
+import { generateRandomPassword } from "@/modules/services/auth/password";
+import { sendWelcomeEmail } from "@/modules/services/email/welcome";
 
 interface IUser {
   id: string;
@@ -88,11 +91,10 @@ export const Usuarios = () => {
     born: "",
     role: "" as "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
     user_status: "" as "ACTIVO" | "INACTIVO" | "",
-    senha: "",
+    // senha: "",
   });
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [showPassword, setShowPassword] = useState(false);
   const [visiblePasswords, setVisiblePasswords] = useState<
     Record<string, boolean>
   >({});
@@ -230,20 +232,28 @@ export const Usuarios = () => {
       return;
     }
     try {
-      if (!newUser.name || !newUser.email || !newUser.senha) {
+      if (!newUser.name || !newUser.email) {
         toast.error("Preencha todos os campos obrigatórios!");
         return;
       }
 
-      if (newUser.senha.length < 6) {
-        toast.error("A senha deve conter pelo menos 6 caracteres!");
+      const generatedPassword = generateRandomPassword(10);
+
+      const emailSent = await sendWelcomeEmail({
+        to: newUser.email,
+        name: newUser.name,
+        password: generatedPassword,
+      });
+
+      if (!emailSent) {
+        toast.error("Erro ao enviar email de boas-vindas. Usuário não criado.");
         return;
       }
 
       const userData = {
         name: newUser.name,
         email: newUser.email,
-        senha: newUser.senha,
+        senha: generatedPassword,
         phone_number: newUser.telefone || undefined,
         born: newUser.born ? new Date(newUser.born) : new Date(),
         role:
@@ -254,7 +264,11 @@ export const Usuarios = () => {
 
       await userRoutes.createUser(userData);
 
-      toast.success("Usuário criado com sucesso!");
+      toast.success(
+        emailSent
+          ? "Usuário criado com sucesso!"
+          : "Usuário criado, mas houve um erro ao enviar o email de boas-vindas.",
+      );
       setIsAddUserOpen(false);
       setNewUser({
         name: "",
@@ -263,7 +277,7 @@ export const Usuarios = () => {
         born: "",
         role: "" as "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
         user_status: "",
-        senha: "",
+        // senha: "",
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
@@ -739,28 +753,14 @@ export const Usuarios = () => {
             </div>
           </div>
 
-          <div className="relative flex flex-col space-y-2">
-            <Label className="text-xs font-medium">Senha</Label>
-            <Input
-              type={showPassword ? "text" : "password"}
-              value={newUser.senha}
-              onChange={(e) =>
-                setNewUser({ ...newUser, senha: e.target.value })
-              }
-              placeholder="Digite uma senha segura"
-              className="pr-5 focus-visible:ring-violet-500 text-sm"
-            />
-            <Button
-              type="button"
-              onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute right-2 top-1/2 flex items-center  m-auto transform -translate-y-1/2 bg-transparent hover:bg-gray-100 shadow-none p-1 h-auto"
-            >
-              {showPassword ? (
-                <EyeOff className="w-4 h-4 text-gray-500" />
-              ) : (
-                <Eye className="w-4 h-4 text-gray-500" />
-              )}
-            </Button>
+          <div className="mt-4 p-3 bg-blue-50 rounded-lg">
+            <div className="flex items-center gap-2 text-sm text-blue-700">
+              <Mail className="w-4 h-4" />
+              <span>
+                Uma senha será gerada automaticamente e enviada para o email do
+                usuário.
+              </span>
+            </div>
           </div>
 
           <AlertDialogFooter className="gap-2 mt-4">
