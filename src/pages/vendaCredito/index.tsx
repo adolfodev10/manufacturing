@@ -1,3 +1,5 @@
+
+
 /*
 * Essa página precisa ser refeita como um page real de Vendas a Crédito
 * Com tudo a funcionar, tudo implementado só dentro dessa página
