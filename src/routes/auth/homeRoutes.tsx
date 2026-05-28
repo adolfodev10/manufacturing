@@ -14,6 +14,7 @@ import { Produtos } from "@/pages/produtos";
 import { Relatorios } from "@/pages/relatorios";
 import { Usuarios } from "@/pages/usuarios";
 import { Vendas } from "@/pages/venda";
+import VendaCredito from "@/pages/vendaCredito";
 
 export const HomesRoutes: IRouteProps = {
   path: "/home",
@@ -63,6 +64,11 @@ export const HomesRoutes: IRouteProps = {
     {
       path: "/home/estoque",
       element: Estoque,
+      visibility: "private",
+    },
+    {
+      path: "/home/vendas-credito",
+      element: VendaCredito,
       visibility: "private",
     },
     {

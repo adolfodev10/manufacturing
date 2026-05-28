@@ -2,12 +2,12 @@ import axios from "axios";
 // import Cookies from "js-cookie";
 
 
-const apiUrl = "https://manufaturing-backend.onrender.com"; 
-// const localUrl = import.meta.env.VITE_API_URL;
+// const apiUrl = "https://manufaturing-backend.onrender.com"; 
+const localUrl = import.meta.env.VITE_API_URL;
 
 
 const getToken = (): string | null => {
-    let token = localStorage.getItem("token");
+    let token = localStorage.getItem("manufacturing-token");
     if (!token) {
         token = localStorage.getItem("manufacturing-token");
     }
@@ -23,11 +23,11 @@ const getToken = (): string | null => {
     }
 
 
-    if (token){
-        if(token.split(".").length === 3){
+    if (token) {
+        if (token.split(".").length === 3) {
             return token;
         }
-        else{
+        else {
             return null;
         }
     }
@@ -36,8 +36,8 @@ const getToken = (): string | null => {
 
 
 export const api = axios.create({
-    baseURL: apiUrl,
-    // baseURL: localUrl,
+    // baseURL: apiUrl,
+    baseURL: localUrl,
     withCredentials: true,
     timeout: 60000,
     headers: {
@@ -53,14 +53,14 @@ api.interceptors.request.use((config) => {
     }
     else {
         const isProtectedRoute = config.url?.startsWith("/produtos") &&
-        ["POST", "PUT", "DELETE", "PATCH"].includes(config.method?.toUpperCase() || "");
+            ["POST", "PUT", "DELETE", "PATCH"].includes(config.method?.toUpperCase() || "");
 
-        if(isProtectedRoute){
+        if (isProtectedRoute) {
             console.error("Tentando acessar rota protegida sem token válido!");
         }
     }
 
-    if(config.data instanceof FormData){
+    if (config.data instanceof FormData) {
         delete config.headers["Content-Type"];
     }
     return config;
@@ -104,7 +104,7 @@ api.interceptors.response.use(
             localStorage.removeItem("token");
             localStorage.removeItem("manufacturing-token");
             localStorage.removeItem("manufacturing-role");
-            window.location.href = "/auth/login";
+            // window.location.href = "/auth/login";
         }
         return Promise.reject(error);
     }

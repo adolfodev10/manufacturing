@@ -41,6 +41,7 @@ import {
   TrendingUp,
   Wallet,
   Clock,
+  Coins,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
@@ -114,6 +115,12 @@ const CaixaOperador = ({
   useEffect(() => {
     verificarStatusCaixa();
   }, []);
+
+  /*
+   * Não quero começar usar localStorage!
+   * Os dados do caixa devem ser guardados
+   * em outro local que não seja localStorage
+   */
 
   const getCaixaKey = () => {
     const dataHoje = new Date().toLocaleDateString("pt-PT");
@@ -851,7 +858,10 @@ const CaixaAdmin = () => {
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">💰 Dinheiro</span>
+                    <span className="flex gap-2 text-gray-500">
+                      <Coins className="size-4 text-amber-600" />
+                      Dinheiro
+                    </span>
                     <span className="font-medium">
                       {formatCurrency(
                         selectedCaixa.resumoFinal?.totalCache || 0,
@@ -859,7 +869,10 @@ const CaixaAdmin = () => {
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">💳 TPA</span>
+                    <span className="flex gap-2 text-gray-500">
+                      <CreditCard className="size-4 text-amber-600" />
+                      TPA
+                    </span>
                     <span className="font-medium">
                       {formatCurrency(selectedCaixa.resumoFinal?.totalTPA || 0)}
                     </span>

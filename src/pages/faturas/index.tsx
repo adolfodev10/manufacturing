@@ -60,7 +60,6 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { useQueryClient } from "@tanstack/react-query";
 
-// Interfaces
 interface FaturaItem {
   codigo?: string;
   descricao: string;
@@ -111,7 +110,6 @@ interface FaturaData {
   faturaOriginal?: string;
 }
 
-// ConfirmModal
 const ConfirmModal = ({
   open,
   onClose,
@@ -189,7 +187,6 @@ const ConfirmModal = ({
   );
 };
 
-// DetalhesFaturaModal
 const DetalhesFaturaModal = ({
   open,
   onClose,
@@ -390,7 +387,6 @@ const DetalhesFaturaModal = ({
   );
 };
 
-// VisualizarFaturaModal
 const VisualizarFaturaModal = ({
   open,
   onClose,
@@ -519,7 +515,6 @@ const VisualizarFaturaModal = ({
     setIsPrinting(true);
 
     try {
-      // const qrCodeUrl = await generateQRCode();
       const printContent = await generatePrintContent();
 
       const iframe = document.createElement("iframe");
@@ -554,7 +549,6 @@ const VisualizarFaturaModal = ({
   };
 
   const generatePrintContent = async (): Promise<string> => {
-    // ✅ Usar o QR Code que já foi gerado pelo useEffect
     const qrCodeHtml = qrCodeUrl
       ? `<div class="qr-code">
         <p style="font-size: 9px; color: #64748b; margin-bottom:8px;">QR Code Fiscal - AGT</p>
@@ -1055,6 +1049,30 @@ export const Faturas = () => {
     useState<FaturaData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  /*{
+   * Já existe endpoints para fatura não precisas guardar em JSON
+   * Ou não precisas guardar em localStorage
+   * As faturas devem ser guardadas no banco de dados
+  }*/
+
+  //   const {data: faturaData} = useQuery({
+  //   queryKey: ["faturas"],
+  //   queryFn: async () =>{
+  //     const response = await api.get(`/fatura/getAll`);
+  //     return response.data;
+  //   }
+  // })
+
+  // const operadorID = faturaData?.data?.map((e:any)=>e.operadorId)
+
+  // if(user?.id_user === operadorID){
+  //   console.log("Bom");
+  // }
+  // else{
+  //   console.log("Ruím");
+  // }
+
+
   // ===== VERIFICAÇÃO DE PERMISSÃO =====
   const userRole = user?.role?.toUpperCase();
   const isAdmin =
@@ -1089,10 +1107,8 @@ export const Faturas = () => {
   // ===== FILTRO POR OPERADOR (apenas para operadores) =====
   const getFaturasVisiveis = (): FaturaData[] => {
     if (isAdmin) {
-      // Admin vê TODAS as faturas
       return faturas;
     }
-    // Operador vê APENAS as suas próprias faturas
     const operadorNome = user?.name || user?.email || "Operador";
     return faturas.filter((f) => f.operador === operadorNome);
   };
@@ -1157,7 +1173,7 @@ export const Faturas = () => {
     const todasFaturas = [...updatedFaturas, notaCredito];
 
     setFaturas(todasFaturas);
-    localStorage.setItem("invoices", JSON.stringify(todasFaturas));
+    // localStorage.setItem("invoices", JSON.stringify(todasFaturas));
     toast.success(
       `Fatura ${faturaParaCancelar.numero} cancelada! Nota de Crédito ${notaCredito.numero} emitida.`,
     );

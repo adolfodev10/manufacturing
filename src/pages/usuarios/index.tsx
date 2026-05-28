@@ -45,6 +45,8 @@ import {
   XCircle,
   UserMinus,
   Mail,
+  Grid,
+  List,
 } from "lucide-react";
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -53,6 +55,7 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { generateRandomPassword } from "@/modules/services/auth/password";
 import { sendWelcomeEmail } from "@/modules/services/email/welcome";
+import { getAgeText } from "@/lib/getYearUser";
 
 interface IUser {
   id: string;
@@ -71,7 +74,7 @@ export const Usuarios = () => {
   const { user: currentUser } = useAuthStore();
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isEditModalUserOpen, setIsEditModalUserOpen] = useState(false);
-
+  const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const [userToEdit, setUserToEdit] = useState<IUser | null>(null);
   const [editedName, setEditedName] = useState("");
   const [editedEmail, setEditedEmail] = useState("");
@@ -91,7 +94,6 @@ export const Usuarios = () => {
     born: "",
     role: "" as "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
     user_status: "" as "ACTIVO" | "INACTIVO" | "",
-    // senha: "",
   });
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -125,6 +127,8 @@ export const Usuarios = () => {
       return response ?? [];
     },
   });
+
+  console.log("u:", users);
 
   const { data: fetchedAccountTypes } = useQuery({
     queryKey: ["account-types"],
@@ -414,142 +418,225 @@ export const Usuarios = () => {
         />
       </div>
 
-      {/* Users Table */}
-      <Card className="border-0 shadow-lg overflow-hidden">
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader className="bg-gray-50">
-              <TableRow>
-                <TableHead className="text-xs font-semibold text-gray-600">
-                  Usuário
-                </TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">
-                  Contato
-                </TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">
-                  Função
-                </TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">
-                  Status
-                </TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">
-                  Nascimento
-                </TableHead>
-                <TableHead className="text-xs font-semibold text-gray-600">
-                  Senha
-                </TableHead>
-                {isAdmin && (
-                  <TableHead className="text-xs font-semibold text-gray-600 text-right">
-                    Ações
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredUsers.length === 0 ? (
+      <div className="flex space-x-2">
+        <Button
+          variant={viewMode === "card" ? "default" : "outline"}
+          size="sm"
+          onClick={() => setViewMode("card")}
+        >
+          <Grid />
+        </Button>
+
+        <Button
+          variant={viewMode === "table" ? "default" : "outline"}
+          size="sm"
+          onClick={() => setViewMode("table")}
+        >
+          <List />
+        </Button>
+      </div>
+
+      {viewMode === "table" ? (
+        <Card className="border-0 shadow-lg overflow-hidden">
+          <CardContent className="p-0">
+            <Table>
+              <TableHeader className="bg-gray-50">
                 <TableRow>
-                  <TableCell
-                    colSpan={isAdmin ? 7 : 6}
-                    className="text-center py-12"
-                  >
-                    <div className="flex flex-col items-center text-gray-500">
-                      <UserCog className="w-12 h-12 mb-3 opacity-20" />
-                      <p className="text-sm">Nenhum usuário encontrado</p>
-                    </div>
-                  </TableCell>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Usuário
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Contato
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Função
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Status
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Nascimento
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Senha
+                  </TableHead>
+                  {isAdmin && (
+                    <TableHead className="text-xs font-semibold text-gray-600 text-right">
+                      Ações
+                    </TableHead>
+                  )}
                 </TableRow>
-              ) : (
-                filteredUsers.map((user: any) => (
-                  <TableRow
-                    key={user.id_user ?? user.id}
-                    className="hover:bg-gray-50 transition-colors group"
-                  >
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <div>
-                          <p className="font-medium text-sm">{user.name}</p>
-                          <p className="text-xs text-gray-500">{user.email}</p>
+              </TableHeader>
+              <TableBody>
+                {filteredUsers.length === 0 ? (
+                  <TableRow>
+                    <TableCell
+                      colSpan={isAdmin ? 7 : 6}
+                      className="text-center py-12"
+                    >
+                      <div className="flex flex-col items-center text-gray-500">
+                        <UserCog className="w-12 h-12 mb-3 opacity-20" />
+                        <p className="text-sm">Nenhum usuário encontrado</p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredUsers.map((user: any) => (
+                    <TableRow
+                      key={user.id_user ?? user.id}
+                      className="hover:bg-gray-50 transition-colors group"
+                    >
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <div>
+                            <p className="font-medium text-sm">{user.name}</p>
+                            <p className="text-xs text-gray-500">
+                              {user.email}
+                            </p>
+                          </div>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-1 text-xs text-gray-600">
-                          <Phone className="w-3 h-3" />
-                          {user.phone_number || "-"}
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1 text-xs text-gray-600">
+                            <Phone className="w-3 h-3" />
+                            {user.phone_number || "-"}
+                          </div>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>{getRoleBadge(user.role)}</TableCell>
-                    <TableCell>{getStatusBadge(user.user_status)}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1 text-sm text-gray-600">
-                        <Calendar className="w-3 h-3" />
-                        {user.born
-                          ? new Date(user.born).toLocaleDateString("pt-PT")
-                          : "-"}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <code className="text-xs bg-gray-100 px-2 py-1 rounded font-mono">
-                          {visiblePasswords[user.id || user.id_user]
-                            ? user.senha
-                            : "********"}
-                        </code>
-                        <Button
-                          onClick={() =>
-                            togglePasswordVisibility(user.id || user.id_user)
-                          }
-                          className="w-6 h-6 bg-transparent hover:bg-gray-100 shadow-none p-0"
-                        >
-                          {visiblePasswords[user.id ?? user.id_user] ? (
-                            <Eye className="w-3 h-3 text-gray-600" />
-                          ) : (
-                            <EyeOff className="w-3 h-3 text-gray-600" />
-                          )}
-                        </Button>
-                      </div>
-                    </TableCell>
-                    {isAdmin && (
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                      </TableCell>
+                      <TableCell>{getRoleBadge(user.role)}</TableCell>
+                      <TableCell>{getStatusBadge(user.user_status)}</TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-1 text-sm text-gray-600">
+                          <Calendar className="w-3 h-3" />
+                          {user.born
+                            ? new Date(user.born).toLocaleDateString("pt-PT")
+                            : "-"}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <code className="text-xs bg-gray-100 px-2 py-1 rounded font-mono">
+                            {visiblePasswords[user.id || user.id_user]
+                              ? user.senha
+                              : "********"}
+                          </code>
                           <Button
                             onClick={() =>
-                              handleEditUser({
-                                id: user.id ?? user?.id_user,
-                                name: user.name,
-                                email: user.email,
-                                born: user.born,
-                                telefone: user.phone_number,
-                                role: user.role,
-                                status: user.user_status,
-                              })
+                              togglePasswordVisibility(user.id || user.id_user)
                             }
-                            className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0"
-                            title="Editar"
+                            className="w-6 h-6 bg-transparent hover:bg-gray-100 shadow-none p-0"
                           >
-                            <PencilIcon className="w-4 h-4 text-yellow-600" />
-                          </Button>
-                          <Button
-                            onClick={() =>
-                              handleDelete(user.id ?? user.id_user)
-                            }
-                            className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
-                            title="Eliminar"
-                          >
-                            <Trash2Icon className="w-4 h-4 text-red-600" />
+                            {visiblePasswords[user.id ?? user.id_user] ? (
+                              <Eye className="w-3 h-3 text-gray-600" />
+                            ) : (
+                              <EyeOff className="w-3 h-3 text-gray-600" />
+                            )}
                           </Button>
                         </div>
                       </TableCell>
-                    )}
-                  </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                      {isAdmin && (
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              onClick={() =>
+                                handleEditUser({
+                                  id: user.id ?? user?.id_user,
+                                  name: user.name,
+                                  email: user.email,
+                                  born: user.born,
+                                  telefone: user.phone_number,
+                                  role: user.role,
+                                  status: user.user_status,
+                                })
+                              }
+                              className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0"
+                              title="Editar"
+                            >
+                              <PencilIcon className="w-4 h-4 text-yellow-600" />
+                            </Button>
+                            <Button
+                              onClick={() =>
+                                handleDelete(user.id ?? user.id_user)
+                              }
+                              className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
+                              title="Eliminar"
+                            >
+                              <Trash2Icon className="w-4 h-4 text-red-600" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="border-transparent bg-transparent shadow-none flex gap-3">
+          {users?.map((e: IUser, index: number) => (
+            <div
+              key={index}
+              className="overflow-hidden rounded-lg bg-white border border-gray-200 shadow-sm transition hover:shadow-md"
+            >
+              <div className="flex flex-col gap-2">
+                <div className="p-4 space-y-2">
+                  <div className="flex items-center gap-1">
+                    <div className="text-xs font-semibold text-gray-600">
+                      Usuário:{" "}
+                    </div>
+                    <div>
+                      <p className="font-medium text-sm">{e.name}</p>
+                      <p className="text-xs text-gray-500">{e.email}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex space-y-1 items-center gap-1">
+                    <div className="text-xs font-semibold text-gray-600">
+                      Contacto:{" "}
+                    </div>
+                    <div className="flex items-center gap-1 text-xs text-gray-700">
+                      <Phone className="size-3" />
+                      {e.phone_number || "-"}
+                    </div>
+                  </div>
+
+                  <div className="flex space-y-1 items-center gap-1">
+                    <div className="text-xs font-semibold text-gray-600">
+                      Função:{" "}
+                    </div>
+                    <p className="text-gray-700">{getRoleBadge(e.role)}</p>
+                  </div>
+
+                  <div className="flex space-y-1 items-center gap-1">
+                    <div className="text-xs font-semibold text-gray-600">
+                      Status:{" "}
+                    </div>
+                    <p className="text-gray-700">
+                      {getStatusBadge(e?.user_status || "")}
+                    </p>
+                  </div>
+
+                  <div className="flex space-y-1 items-center gap-1">
+                    <div className="text-xs font-semibold text-gray-600">
+                      Data de Nascimento:{" "}
+                    </div>
+                    <div className="flex items-center gap-1 text-xs text-gray-700">
+                      <Calendar className="size-3" />
+                      {e.born
+                        ? new Date(e.born).toLocaleDateString("pt-PT")
+                        : "-"}{" "}
+                      ({getAgeText(e.born)})
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </Card>
+      )}
 
       {/* MODAL EDITAR */}
       <AlertDialog

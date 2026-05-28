@@ -1,6 +1,3 @@
-
-// ==================== INTERFACES ====================
-
 import { api } from "../axios";
 
 export interface CreateFaturaData {
@@ -55,7 +52,6 @@ export interface FaturaResponse {
     dataEmissao: Date;
     totalPagar: number;
     itens: any[];
-    // ... outros campos
   };
   total?: number;
   page?: number;
@@ -66,9 +62,6 @@ export interface FaturaResponse {
 
 // ==================== FUNÇÕES ====================
 
-/**
- * Criar uma nova fatura na base de dados
- */
 export async function createFatura(
   data: CreateFaturaData
 ): Promise<FaturaResponse> {
@@ -76,7 +69,7 @@ export async function createFatura(
     const response = await api.post("/fatura/create", data);
     return response.data;
   } catch (error: any) {
-    console.error("❌ Erro ao guardar fatura:", error?.response?.data || error);
+    console.error("Erro ao guardar fatura:", error?.response?.data || error);
     return {
       success: false,
       message: error?.response?.data?.message || "Erro ao guardar fatura",
@@ -84,9 +77,7 @@ export async function createFatura(
   }
 }
 
-/**
- * Listar todas as faturas
- */
+
 export async function getAllFaturas(params?: {
   page?: number;
   limit?: number;
@@ -98,7 +89,7 @@ export async function getAllFaturas(params?: {
     const response = await api.get("/fatura/getAll", { params });
     return response.data;
   } catch (error: any) {
-    console.error("❌ Erro ao listar faturas:", error?.response?.data || error);
+    console.error("Erro ao listar faturas:", error?.response?.data || error);
     return {
       success: false,
       message: "Erro ao listar faturas",
@@ -106,15 +97,12 @@ export async function getAllFaturas(params?: {
   }
 }
 
-/**
- * Buscar fatura por ID
- */
 export async function getFaturaById(id: string): Promise<FaturaResponse> {
   try {
     const response = await api.get(`/fatura/${id}`);
     return response.data;
   } catch (error: any) {
-    console.error("❌ Erro ao buscar fatura:", error?.response?.data || error);
+    console.error("Erro ao buscar fatura:", error?.response?.data || error);
     return {
       success: false,
       message: "Fatura não encontrada",
@@ -122,9 +110,6 @@ export async function getFaturaById(id: string): Promise<FaturaResponse> {
   }
 }
 
-/**
- * Buscar fatura por número
- */
 export async function getFaturaByNumero(
   numero: string
 ): Promise<FaturaResponse> {
@@ -132,7 +117,7 @@ export async function getFaturaByNumero(
     const response = await api.get(`/fatura/numero/${encodeURIComponent(numero)}`);
     return response.data;
   } catch (error: any) {
-    console.error("❌ Erro ao buscar fatura:", error?.response?.data || error);
+    console.error("Erro ao buscar fatura:", error?.response?.data || error);
     return {
       success: false,
       message: "Fatura não encontrada",
@@ -140,9 +125,6 @@ export async function getFaturaByNumero(
   }
 }
 
-/**
- * Atualizar fatura (status, hash AGT, etc.)
- */
 export async function updateFatura(
   id: string,
   data: {
@@ -158,7 +140,7 @@ export async function updateFatura(
     return response.data;
   } catch (error: any) {
     console.error(
-      "❌ Erro ao atualizar fatura:",
+      "Erro ao atualizar fatura:",
       error?.response?.data || error
     );
     return {

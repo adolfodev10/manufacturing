@@ -56,6 +56,7 @@ import {
   CheckCircle2,
   AlertCircle,
   PanelTopInactiveIcon,
+  Wallet,
 } from "lucide-react";
 import { productRoutes } from "@/modules/services/api/product";
 
@@ -72,7 +73,6 @@ const SimplePieChart = ({ data }: { data: any[] }) => {
   ];
 
   const total = data.reduce((acc, item) => acc + item.value, 0);
-
 
   return (
     <div className="space-y-3">
@@ -121,7 +121,7 @@ const StatCard = ({
 
   return (
     <Card className="overflow-hidden border-0 shadow-lg bg-gradient-to-br from-white to-gray-50 dark:from-gray-900 dark:to-gray-950">
-      <CardContent className="p-6">
+      <CardContent className="p-4">
         {loading ? (
           <div className="space-y-3">
             <Skeleton className="h-4 w-24" />
@@ -276,7 +276,6 @@ const RecentSalesCard = ({
       new Date(b.date_venda).getTime() - new Date(a.date_venda).getTime(),
   );
 
-
   const vendasMesAtual = vendasOrdenadas.filter((v) => {
     if (!v.date_venda) return false;
     const date = new Date(v.date_venda);
@@ -291,7 +290,6 @@ const RecentSalesCard = ({
     vendasMesAtual.length >= 5
       ? vendasMesAtual.slice(0, 5)
       : vendasOrdenadas.slice(0, 5);
-
 
   return (
     <Card className="border-0 shadow-lg col-span-2">
@@ -666,10 +664,8 @@ const WelcomeCard = ({ user, role }: { user: any; role: UserRole }) => {
             <h2 className="text-2xl font-bold">
               Olá, {user?.name || "Usuário"}!
             </h2>
+              <Badge className="bg-white/20 text-white border-0">{user.email}</Badge>
             <p className="text-white/80 mt-1">{getRoleMessage()}</p>
-            <div className="mt-3">
-              <Badge className="bg-white/20 text-white border-0">{role}</Badge>
-            </div>
           </div>
           <div className="p-4 bg-white/20 rounded-full">
             {role === "ADMINISTRADOR" && <Award className="w-8 h-8" />}
@@ -690,14 +686,13 @@ export const Dashboard = () => {
 
   const userRole = (user?.role as UserRole) || "OPERADOR";
 
-  // Queries baseadas no role
   const { data: clients, isLoading: clientsLoading } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => {
       const response = await clientRoutes.getAll();
       return response || [];
     },
-    enabled: userRole !== "OPERADOR", // OPERADOR não vê clientes
+    enabled: userRole !== "OPERADOR",
   });
 
   const { data: dividas, isLoading: dividasLoading } = useQuery({
@@ -706,7 +701,7 @@ export const Dashboard = () => {
       const response = await dividaRoutes.getAll();
       return response?.dividas || [];
     },
-    enabled: userRole !== "OPERADOR", // OPERADOR não vê dívidas
+    enabled: userRole !== "OPERADOR",
   });
 
   const { data: users, isLoading: usersLoading } = useQuery({
@@ -715,7 +710,7 @@ export const Dashboard = () => {
       const response = await userRoutes.getAllUser();
       return response || [];
     },
-    enabled: userRole === "ADMINISTRADOR", // Apenas ADMINISTRADOR vê usuários
+    enabled: userRole === "ADMINISTRADOR",
   });
 
   const { data: products, isLoading: productsLoading } = useQuery({
@@ -724,7 +719,7 @@ export const Dashboard = () => {
       const response = await productRoutes.getAll();
       return response || [];
     },
-    enabled: userRole !== "OPERADOR", // GERENTE e ADMINISTRADOR veem produtos
+    enabled: userRole !== "OPERADOR",
   });
 
   const { data: vendas, isLoading: vendasLoading } = useQuery({
@@ -733,21 +728,22 @@ export const Dashboard = () => {
       const response = await vendaRoutes.getAll();
       return response || [];
     },
-    enabled: true, // Todos podem ver suas vendas
+    enabled: true,
   });
 
-  // Calcular métricas baseadas no role
   const totalClients = clients?.length || 0;
   const totalDividas = dividas?.length || 0;
   const totalUsers = users?.length || 0;
   const totalSales = vendas?.length || 0;
 
-  const totalSalesValue = vendas?.reduce(
+  const totalSalesValue =
+    vendas?.reduce(
       (acc: any, venda: any) => acc + venda.price * venda.quantity,
       0,
     ) || 0;
   const paidDividas =
     dividas?.filter((divida) => divida.approval === "PAGAS") || [];
+
   const unpaidDividas =
     dividas?.filter((divida) => divida.approval === "NAO_PAGAS") || [];
 
@@ -755,18 +751,17 @@ export const Dashboard = () => {
     (acc, divida) => acc + (divida.price || 0),
     0,
   );
+
   const unpaidValue = unpaidDividas.reduce(
     (acc, divida) => acc + (divida.price || 0),
     0,
   );
 
-  // Dados para gráficos
   const statusData = [
     { name: "Pagas", value: paidDividas.length },
     { name: "Não Pagas", value: unpaidDividas.length },
   ];
 
-  // Gerar atividades recentes baseadas em dados reais e role
   useEffect(() => {
     const newActivities = [] as any[];
 
@@ -894,7 +889,7 @@ export const Dashboard = () => {
           <StatCard
             title="Total de Dívidas"
             value={totalDividas}
-            icon={<DollarSign className="w-6 h-6" />}
+            icon={<DollarSign className="w-4 h-4" />}
             color="orange"
             loading={isLoading}
           />
@@ -903,7 +898,7 @@ export const Dashboard = () => {
         <StatCard
           title="Total de Vendas"
           value={totalSales}
-          icon={<ShoppingCart className="w-6 h-6" />}
+          icon={<ShoppingCart className="w-4 h-4" />}
           trend="up"
           trendValue="+8%"
           color="green"
@@ -917,7 +912,7 @@ export const Dashboard = () => {
             currency: "AOA",
             maximumFractionDigits: 0,
           }).format(totalSalesValue)}
-          // icon={<Wallet className="w-6 h-6" />}
+          icon={<Wallet className="w-4 h-4" />}
           color="blue"
           loading={isLoading}
         />
@@ -926,16 +921,14 @@ export const Dashboard = () => {
           <StatCard
             title="Funcionários"
             value={totalUsers}
-            icon={<Users className="w-6 h-6" />}
+            icon={<Users className="w-4 h-4" />}
             color="green"
             loading={isLoading}
           />
         )}
       </div>
 
-      {/* Gráficos e tabelas baseados no role */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        {/* Status das Dívidas - apenas para ADMINISTRADOR e GERENTE */}
         {userRole !== "OPERADOR" && (
           <Card className="border-0 shadow-lg lg:col-span-1">
             <CardHeader className="pb-3">
@@ -943,9 +936,7 @@ export const Dashboard = () => {
                 <PieChart className="w-5 h-5 text-violet-500" />
                 Status das Dívidas
               </CardTitle>
-              <CardDescription>
-                {totalDividas} dívidas no total
-              </CardDescription>
+              <CardDescription>{totalDividas} dívidas no total</CardDescription>
             </CardHeader>
             <CardContent>
               {isLoading ? (
@@ -988,14 +979,12 @@ export const Dashboard = () => {
           </Card>
         )}
 
-        {/* Atividades Recentes - todos veem */}
         <RecentActivityCard
           activities={activities}
           loading={isLoading}
           role={userRole}
         />
 
-        {/* Distribuição - apenas ADMINISTRADOR e GERENTE */}
         {userRole !== "OPERADOR" && (
           <DistributionCard
             title="Distribuição de Clientes"
@@ -1011,13 +1000,11 @@ export const Dashboard = () => {
           />
         )}
 
-        {/* Alertas de Estoque - apenas GERENTE e ADMINISTRADOR */}
         {userRole !== "OPERADOR" && (
           <LowStockCard products={products} loading={productsLoading} />
         )}
       </div>
 
-      {/* Tabelas baseadas no role */}
       {userRole !== "OPERADOR" ? (
         <RecentDividasCard
           dividas={dividas || []}
@@ -1028,7 +1015,6 @@ export const Dashboard = () => {
         <RecentSalesCard vendas={vendas || []} loading={vendasLoading} />
       )}
 
-      {/* Footer com métricas adicionais */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
         {userRole !== "OPERADOR" && (
           <Card className="border-0 shadow-sm bg-gradient-to-r from-violet-50 to-purple-50">

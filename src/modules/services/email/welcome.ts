@@ -1,22 +1,19 @@
 import { api } from "../api/axios";
 
-
 interface WelcomeEmailData {
     to: string;
     name: string;
     password: string;
 }
 
-
 export async function sendWelcomeEmail(data: WelcomeEmailData): Promise<boolean> {
-
     try {
         await api.post("/email/welcome", {
             to: data.to,
             subject: "Bem-vindo à nossa plataforma!",
             html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px;">
-            <h2 style="color: #333;">Bem-vindo, ${data.name}! 🎉</h2>
+            <h2 style="color: #333;">Bem-vindo, ${data.name}!</h2>
             <p style="color: #555;">Sua conta foi criada com sucesso no sistema.</p>
             <p style="color: #555;">
             <strong>Email:</strong> ${data.to} <br>
@@ -30,7 +27,7 @@ export async function sendWelcomeEmail(data: WelcomeEmailData): Promise<boolean>
           </p>
 
            <p style="color: #6b7280; font-size: 12px; margin-top: 30px;">
-            ⚠️ Recomendamos alterar sua senha após o primeiro acesso.
+            Recomendamos alterar sua senha após o primeiro acesso.
           </p>
             `
         });
