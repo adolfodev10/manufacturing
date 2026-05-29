@@ -132,11 +132,9 @@ export const Clientes = () => {
   const [isLoadingDividas, setIsLoadingDividas] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
-  const [deleteClient, setDeleteClient] = useState(false);
-
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
-
+  const [clientToDelete, setClientToDelete] = useState<string | null>(null);
   const [openProduto, setOpenProduto] = useState(false);
   const [produtoSelecionado, setProdutoSelecionado] = useState("");
   const [selectedDivida, setSelectedDivida] = useState<Divida | null>(null);
@@ -286,6 +284,7 @@ export const Clientes = () => {
       await clientRoutes.deleteClient(id);
       toast.success("Cliente eliminado com sucesso!");
       queryClient.invalidateQueries();
+      setClientToDelete(null);
     } catch {
       toast.error("Erro ao eliminar cliente!");
     }
@@ -626,7 +625,7 @@ export const Clientes = () => {
                         <Button
                           type="button"
                           className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
-                          onClick={() => setDeleteClient(true)}
+                          onClick={() => setClientToDelete(client.id_client)}
                           title="Eliminar"
                         >
                           <Trash2Icon className="w-4 h-4 text-red-600" />
@@ -1403,9 +1402,12 @@ export const Clientes = () => {
         </div>
       )}
 
-      {localClients.map((c: Client) => (
-        <Dialog open={deleteClient}>
-          <DialogContent className="sm:max-w-md">
+        <Dialog open={!!clientToDelete}
+        onOpenChange={(open)=>{
+          if(!open) setClientToDelete(null);
+        }}
+        >
+          <DialogContent className="sm:max-w-md" onPointerDownOutside={(event) => event.preventDefault()}>
             <DialogHeader>
               <div
                 className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full  mb-4`}
@@ -1417,26 +1419,34 @@ export const Clientes = () => {
               </DialogTitle>
               <DialogDescription className="text-center pt-2">
                 Tens certeza que desejas eliminar?
+                {clientToDelete && (
+                  <span className="block mt-1 font-medium text-gray-700">
+                    {localClients.find((p) => p.id_client === clientToDelete)?.name}
+                  </span>
+                )}
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="flex flex-col sm:flex-row gap-2 mt-4">
               <Button
                 variant="outline"
-                onClick={() => setDeleteClient(false)}
+                onClick={() => setClientToDelete(null)}
                 className="flex-1"
               >
                 Não
               </Button>
               <Button
-                onClick={() => handleDelete(c.id_client)}
+                onClick={() => {
+                  if(clientToDelete){
+                    handleDelete(clientToDelete);
+                  }
+                }}
                 className={`flex-1 hover:bg-red-400 bg-red-500`}
               >
-                Sim
+                Sim, Eliminar
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      ))}
     </div>
   );
 };
