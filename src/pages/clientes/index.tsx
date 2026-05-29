@@ -187,8 +187,8 @@ export const Clientes = () => {
     refetchInterval: 3000,
   });
 
-  const comDividas = localClients.filter((e: any) =>
-    e?.dividas?.find((e: any) => e.approval === "NAO_PAGAS"),
+  const comDividas = localClients.filter((c: Client) =>
+    localDividas?.some((d: Divida) => d.client_id === c.id_client && d.approval === "NAO_PAGAS"),
   );
 
   const createDividaMutation = useMutation({
@@ -466,7 +466,8 @@ export const Clientes = () => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
               {filteredClients.map((client: Client) => {
-                const temDivida = client.dividas?.some((d: any) => d.approval === "NAO_PAGAS");
+                const temDivida = localDividas?.some((d: Divida) => d.client_id === client.id_client && d.approval === "NAO_PAGAS");
+                const totalDividasClient = localDividas?.filter((d: Divida) => d.client_id === client.id_client && d.approval === "NAO_PAGAS").length || 0;
                 return (
                   <Card key={client.id_client} className="group relative overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 bg-white rounded-2xl">
                     {/* Header com gradiente */}
@@ -503,7 +504,7 @@ export const Clientes = () => {
                         </div>
                         <div className="flex items-center gap-2 text-gray-600">
                           <Receipt className="w-3 h-3 text-gray-400" />
-                          <span>{client.dividas?.length || 0} dívida(s)</span>
+                          <span>{totalDividasClient} dívida(s)</span>
                         </div>
                       </div>
                       {/* Ações */}
