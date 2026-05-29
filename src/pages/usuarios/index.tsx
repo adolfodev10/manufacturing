@@ -47,6 +47,8 @@ import {
   Mail,
   Grid,
   List,
+  Cake,
+  AtSign,
 } from "lucide-react";
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -128,8 +130,6 @@ export const Usuarios = () => {
     },
   });
 
-  console.log("u:", users);
-
   const { data: fetchedAccountTypes } = useQuery({
     queryKey: ["account-types"],
     queryFn: fetchAccountTypes,
@@ -153,10 +153,9 @@ export const Usuarios = () => {
 
   const handleEditUser = (user: IUser) => {
     if (!isAdmin) {
-      toast.error("Apenas os administradores podem editar usuários!");
+      toast.error("Apenas os administradores podem editar usuários!");
       return;
     }
-
     setUserToEdit(user);
     setEditedName(user.name);
     setEditedEmail(user.email);
@@ -183,12 +182,10 @@ export const Usuarios = () => {
 
   const handleSaveEdit = async () => {
     if (!userToEdit) return;
-
     if (!isAdmin) {
       toast.error("Apenas administradores podem editar usuários!");
       return;
     }
-
     try {
       const validRoles = ["ADMINISTRADOR", "OPERADOR", "GERENTE"];
       const roleToSend = validRoles.includes(editedRole)
@@ -221,7 +218,6 @@ export const Usuarios = () => {
             : user,
         );
       });
-
       toast.success("Usuário atualizado com sucesso!");
       setIsEditModalUserOpen(false);
       queryClient.invalidateQueries({ queryKey: ["users"] });
@@ -240,20 +236,16 @@ export const Usuarios = () => {
         toast.error("Preencha todos os campos obrigatórios!");
         return;
       }
-
       const generatedPassword = generateRandomPassword(10);
-
       const emailSent = await sendWelcomeEmail({
         to: newUser.email,
         name: newUser.name,
         password: generatedPassword,
       });
-
       if (!emailSent) {
         toast.error("Erro ao enviar email de boas-vindas. Usuário não criado.");
         return;
       }
-
       const userData = {
         name: newUser.name,
         email: newUser.email,
@@ -265,14 +257,8 @@ export const Usuarios = () => {
           "OPERADOR",
         user_status: (newUser.user_status as "ACTIVO" | "INACTIVO") || "ACTIVO",
       };
-
       await userRoutes.createUser(userData);
-
-      toast.success(
-        emailSent
-          ? "Usuário criado com sucesso!"
-          : "Usuário criado, mas houve um erro ao enviar o email de boas-vindas.",
-      );
+      toast.success("Usuário criado com sucesso!");
       setIsAddUserOpen(false);
       setNewUser({
         name: "",
@@ -281,7 +267,6 @@ export const Usuarios = () => {
         born: "",
         role: "" as "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
         user_status: "",
-        // senha: "",
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
@@ -322,7 +307,6 @@ export const Usuarios = () => {
         </Badge>
       );
     }
-
     return (
       <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-0">
         <UserCog className="w-3 h-3 mr-1" />
@@ -331,27 +315,86 @@ export const Usuarios = () => {
     );
   };
 
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const getRoleColor = (role: string) => {
+    if (role === "ADMINISTRADOR") return "from-violet-600 to-purple-600";
+    if (role === "GERENTE") return "from-amber-500 to-orange-500";
+    return "from-blue-500 to-cyan-500";
+  };
+
+  const getRoleBgColor = (role: string) => {
+    if (role === "ADMINISTRADOR") return "bg-violet-600";
+    if (role === "GERENTE") return "bg-amber-500";
+    return "bg-blue-500";
+  };
+
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        {isAdmin && (
-          <Button
-            onClick={handleAddUser}
-            className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
-          >
-            <UserPlus className="w-4 h-4 mr-2" />
-            Novo Usuário
-          </Button>
-        )}
-        {isGerente && (
-          <div className="flex items-center gap-2">
+        <div>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
+            Usuários
+          </h1>
+          <p className="text-sm text-gray-600 mt-1">
+            Gerencie os utilizadores do sistema
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {/* Toggle View */}
+          <div className="flex items-center bg-white rounded-lg border border-gray-200 p-1 shadow-sm">
+            <Button
+              variant={viewMode === "card" ? "default" : "ghost"}
+              size="sm"
+              onClick={() => setViewMode("card")}
+              className={`h-8 px-3 ${
+                viewMode === "card"
+                  ? "bg-violet-600 text-white hover:bg-violet-700"
+                  : "hover:bg-gray-100 text-gray-600"
+              }`}
+            >
+              <Grid className="w-4 h-4 mr-1" />
+              Grelha
+            </Button>
+            <Button
+              variant={viewMode === "table" ? "default" : "ghost"}
+              size="sm"
+              onClick={() => setViewMode("table")}
+              className={`h-8 px-3 ${
+                viewMode === "table"
+                  ? "bg-violet-600 text-white hover:bg-violet-700"
+                  : "hover:bg-gray-100 text-gray-600"
+              }`}
+            >
+              <List className="w-4 h-4 mr-1" />
+              Tabela
+            </Button>
+          </div>
+
+          {isAdmin && (
+            <Button
+              onClick={handleAddUser}
+              className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
+            >
+              <UserPlus className="w-4 h-4 mr-2" />
+              Novo Usuário
+            </Button>
+          )}
+          {isGerente && (
             <Badge className="bg-amber-100 text-amber-700 border-0 px-3 py-1">
               <Shield className="w-3 h-3 mr-1" />
-              Modo de Visualização Apenas
+              Visualização
             </Badge>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Stats Cards */}
@@ -418,25 +461,144 @@ export const Usuarios = () => {
         />
       </div>
 
-      <div className="flex space-x-2">
-        <Button
-          variant={viewMode === "card" ? "default" : "outline"}
-          size="sm"
-          onClick={() => setViewMode("card")}
-        >
-          <Grid />
-        </Button>
+      {/* ========== VISUALIZAÇÃO EM GRELHA (CARDS) ========== */}
+      {viewMode === "card" && (
+        <>
+          {filteredUsers.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-16 text-gray-500">
+              <UserCog className="w-16 h-16 mb-4 opacity-20" />
+              <p className="text-lg font-medium">Nenhum usuário encontrado</p>
+              <p className="text-sm">Tente ajustar os termos de pesquisa</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {filteredUsers.map((user: any, index: number) => {
+                const userId = user.id ?? user.id_user;
+                const isActive =
+                  (user.user_status || user.status) === "ACTIVO";
+                const userInitials = getInitials(user.name);
 
-        <Button
-          variant={viewMode === "table" ? "default" : "outline"}
-          size="sm"
-          onClick={() => setViewMode("table")}
-        >
-          <List />
-        </Button>
-      </div>
+                return (
+                  <Card
+                    key={userId || index}
+                    className="group relative overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 bg-white rounded-2xl"
+                  >
+                    {/* Header com gradiente */}
+                    <div
+                      className={`h-28 bg-gradient-to-br ${getRoleColor(
+                        user.role,
+                      )} relative overflow-hidden`}
+                    >
+                      {/* Círculos decorativos */}
+                      <div className="absolute -top-8 -right-8 w-24 h-24 bg-white/10 rounded-full" />
+                      <div className="absolute -bottom-6 -left-6 w-20 h-20 bg-white/10 rounded-full" />
+                      <div className="absolute top-4 right-4 w-8 h-8 bg-white/10 rounded-full" />
 
-      {viewMode === "table" ? (
+                      {/* Status indicator */}
+                      <div className="absolute top-3 left-4">
+                        <div
+                          className={`w-2.5 h-2.5 rounded-full ring-2 ring-white/50 ${
+                            isActive ? "bg-green-400" : "bg-gray-400"
+                          }`}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Avatar */}
+                    <div className="absolute top-16 left-1/2 transform -translate-x-1/2">
+                      <div
+                        className={`w-16 h-16 rounded-2xl border-4 border-white shadow-lg flex items-center justify-center text-xl font-bold text-white ${getRoleBgColor(
+                          user.role,
+                        )}`}
+                      >
+                        {userInitials}
+                      </div>
+                    </div>
+
+                    {/* Conteúdo */}
+                    <div className="pt-12 pb-4 px-4">
+                      {/* Nome e Email */}
+                      <div className="text-center mb-3">
+                        <h3 className="font-semibold text-gray-900 text-sm truncate">
+                          {user.name}
+                        </h3>
+                        <p className="text-xs text-gray-500 truncate flex items-center justify-center gap-1 mt-0.5">
+                          <AtSign className="w-3 h-3" />
+                          {user.email}
+                        </p>
+                      </div>
+
+                      {/* Badges */}
+                      <div className="flex items-center justify-center gap-2 mb-3">
+                        {getRoleBadge(user.role)}
+                        {getStatusBadge(user.user_status || user.status)}
+                      </div>
+
+                      {/* Informações */}
+                      <div className="space-y-1.5 text-xs">
+                        <div className="flex items-center gap-2 text-gray-600">
+                          <Phone className="w-3 h-3 text-gray-400" />
+                          <span className="truncate">
+                            {user.phone_number || "Sem telefone"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 text-gray-600">
+                          <Cake className="w-3 h-3 text-gray-400" />
+                          <span>
+                            {user.born
+                              ? new Date(user.born).toLocaleDateString("pt-PT")
+                              : "N/A"}{" "}
+                            {user.born && (
+                              <span className="text-gray-400">
+                                ({getAgeText(user.born)})
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Ações (Admin) */}
+                      {isAdmin && (
+                        <div className="flex items-center justify-center gap-1 mt-3 pt-3 border-t border-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                          <Button
+                            onClick={() =>
+                              handleEditUser({
+                                id: user.id ?? user.id_user,
+                                name: user.name,
+                                email: user.email,
+                                born: user.born,
+                                telefone: user.phone_number,
+                                role: user.role,
+                                status: user.user_status,
+                              })
+                            }
+                            className="h-7 w-7 bg-transparent hover:bg-yellow-100 shadow-none p-0"
+                            title="Editar"
+                          >
+                            <PencilIcon className="w-3.5 h-3.5 text-yellow-600" />
+                          </Button>
+                          <Button
+                            onClick={() =>
+                              handleDelete(user.id ?? user.id_user)
+                            }
+                            className="h-7 w-7 bg-transparent hover:bg-red-100 shadow-none p-0"
+                            title="Eliminar"
+                          >
+                            <Trash2Icon className="w-3.5 h-3.5 text-red-600" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+
+      {/* ========== VISUALIZAÇÃO EM TABELA ========== */}
+      {viewMode === "table" && (
         <Card className="border-0 shadow-lg overflow-hidden">
           <CardContent className="p-0">
             <Table>
@@ -488,6 +650,13 @@ export const Usuarios = () => {
                     >
                       <TableCell>
                         <div className="flex items-center gap-3">
+                          <div
+                            className={`w-8 h-8 rounded-full ${getRoleBgColor(
+                              user.role,
+                            )} flex items-center justify-center text-white text-xs font-medium`}
+                          >
+                            {getInitials(user.name)}
+                          </div>
                           <div>
                             <p className="font-medium text-sm">{user.name}</p>
                             <p className="text-xs text-gray-500">
@@ -497,15 +666,15 @@ export const Usuarios = () => {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-1 text-xs text-gray-600">
-                            <Phone className="w-3 h-3" />
-                            {user.phone_number || "-"}
-                          </div>
+                        <div className="flex items-center gap-1 text-xs text-gray-600">
+                          <Phone className="w-3 h-3" />
+                          {user.phone_number || "-"}
                         </div>
                       </TableCell>
                       <TableCell>{getRoleBadge(user.role)}</TableCell>
-                      <TableCell>{getStatusBadge(user.user_status)}</TableCell>
+                      <TableCell>
+                        {getStatusBadge(user.user_status || user.status)}
+                      </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1 text-sm text-gray-600">
                           <Calendar className="w-3 h-3" />
@@ -519,11 +688,13 @@ export const Usuarios = () => {
                           <code className="text-xs bg-gray-100 px-2 py-1 rounded font-mono">
                             {visiblePasswords[user.id || user.id_user]
                               ? user.senha
-                              : "********"}
+                              : "••••••••"}
                           </code>
                           <Button
                             onClick={() =>
-                              togglePasswordVisibility(user.id || user.id_user)
+                              togglePasswordVisibility(
+                                user.id || user.id_user,
+                              )
                             }
                             className="w-6 h-6 bg-transparent hover:bg-gray-100 shadow-none p-0"
                           >
@@ -573,68 +744,6 @@ export const Usuarios = () => {
               </TableBody>
             </Table>
           </CardContent>
-        </Card>
-      ) : (
-        <Card className="border-transparent bg-transparent shadow-none flex gap-3">
-          {users?.map((e: IUser, index: number) => (
-            <div
-              key={index}
-              className="overflow-hidden rounded-lg bg-white border border-gray-200 shadow-sm transition hover:shadow-md"
-            >
-              <div className="flex flex-col gap-2">
-                <div className="p-4 space-y-2">
-                  <div className="flex items-center gap-1">
-                    <div className="text-xs font-semibold text-gray-600">
-                      Usuário:{" "}
-                    </div>
-                    <div>
-                      <p className="font-medium text-sm">{e.name}</p>
-                      <p className="text-xs text-gray-500">{e.email}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex space-y-1 items-center gap-1">
-                    <div className="text-xs font-semibold text-gray-600">
-                      Contacto:{" "}
-                    </div>
-                    <div className="flex items-center gap-1 text-xs text-gray-700">
-                      <Phone className="size-3" />
-                      {e.phone_number || "-"}
-                    </div>
-                  </div>
-
-                  <div className="flex space-y-1 items-center gap-1">
-                    <div className="text-xs font-semibold text-gray-600">
-                      Função:{" "}
-                    </div>
-                    <p className="text-gray-700">{getRoleBadge(e.role)}</p>
-                  </div>
-
-                  <div className="flex space-y-1 items-center gap-1">
-                    <div className="text-xs font-semibold text-gray-600">
-                      Status:{" "}
-                    </div>
-                    <p className="text-gray-700">
-                      {getStatusBadge(e?.user_status || "")}
-                    </p>
-                  </div>
-
-                  <div className="flex space-y-1 items-center gap-1">
-                    <div className="text-xs font-semibold text-gray-600">
-                      Data de Nascimento:{" "}
-                    </div>
-                    <div className="flex items-center gap-1 text-xs text-gray-700">
-                      <Calendar className="size-3" />
-                      {e.born
-                        ? new Date(e.born).toLocaleDateString("pt-PT")
-                        : "-"}{" "}
-                      ({getAgeText(e.born)})
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
         </Card>
       )}
 
@@ -723,7 +832,6 @@ export const Usuarios = () => {
               </Select>
             </div>
           </div>
-
           <AlertDialogFooter className="gap-2">
             <AlertDialogCancel className="hover:bg-gray-100">
               Cancelar
@@ -750,7 +858,6 @@ export const Usuarios = () => {
               Adicione as informações do usuário e clique em "Salvar".
             </AlertDialogDescription>
           </AlertDialogHeader>
-
           <div className="grid grid-cols-2 gap-4 py-4">
             <div className="space-y-2">
               <Label className="text-xs font-medium">Nome</Label>
@@ -795,7 +902,6 @@ export const Usuarios = () => {
                   setNewUser({ ...newUser, born: e.target.value })
                 }
                 className="focus-visible:ring-violet-500"
-                placeholder="dd/mm/aaaa"
               />
             </div>
             <div className="space-y-2">
@@ -839,7 +945,6 @@ export const Usuarios = () => {
               </Select>
             </div>
           </div>
-
           <div className="mt-4 p-3 bg-blue-50 rounded-lg">
             <div className="flex items-center gap-2 text-sm text-blue-700">
               <Mail className="w-4 h-4" />
@@ -849,7 +954,6 @@ export const Usuarios = () => {
               </span>
             </div>
           </div>
-
           <AlertDialogFooter className="gap-2 mt-4">
             <AlertDialogCancel className="hover:bg-gray-100">
               Cancelar

@@ -2,8 +2,8 @@ import axios from "axios";
 // import Cookies from "js-cookie";
 
 
-const apiUrl = "https://manufaturing-backend.onrender.com"; 
-// const localUrl = import.meta.env.VITE_API_URL;
+// const apiUrl = "https://manufaturing-backend.onrender.com"; 
+const localUrl = import.meta.env.VITE_API_URL;
 
 
 const getToken = (): string | null => {
@@ -36,8 +36,8 @@ const getToken = (): string | null => {
 
 
 export const api = axios.create({
-    baseURL: apiUrl,
-    // baseURL: localUrl,
+    // baseURL: apiUrl,
+    baseURL: localUrl,
     withCredentials: true,
     timeout: 60000,
     headers: {
