@@ -1065,13 +1065,6 @@ export const Faturas = () => {
 
   // const operadorID = faturaData?.data?.map((e:any)=>e.operadorId)
 
-  // if(user?.id_user === operadorID){
-  //   console.log("Bom");
-  // }
-  // else{
-  //   console.log("Ruím");
-  // }
-
 
   // ===== VERIFICAÇÃO DE PERMISSÃO =====
   const userRole = user?.role?.toUpperCase();

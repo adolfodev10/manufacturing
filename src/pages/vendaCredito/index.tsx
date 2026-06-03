@@ -1222,14 +1222,14 @@ export const VendaCredito = () => {
           faturaData.statusAGT = "ENVIADO";
         } else {
           faturaData.statusAGT = "ERRO";
-          console.warn(
+          console.error(
             "Falha ao enviar documento para AGT:",
             agtResponse.message,
           );
         }
       } catch (error) {
         faturaData.statusAGT = "ERRO";
-        console.warn("AGT offline - fatura guardada localmente:", error);
+        console.error("AGT offline - fatura guardada localmente:", error);
       }
 
       try {

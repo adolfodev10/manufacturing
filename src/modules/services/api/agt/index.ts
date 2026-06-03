@@ -56,7 +56,7 @@ export async function submitDocumentoToAGT(
 ): Promise<AgtResponse> {
     try {
         if(!AGT_CONFIG.username || !AGT_CONFIG.password) {
-            console.warn("AGT : Credenciais não configuradas. Verifique AGT_CONFIG.");
+            console.error("AGT : Credenciais não configuradas. Verifique AGT_CONFIG.");
             return {
                 success: false,
                 message: "Credenciais não configuradas."

@@ -39,7 +39,17 @@ export const Navbar = () => {
     enabled: !!user?.id_user,
   });
 
-  const unreadCount = notifications?.filter((n: any) => !n.read).length || 0;
+  const unreadCount = notifications?.map((n: any) => !n.read);
+  const readCount = notifications?.map((n: any) => n.read);
+
+  if (readCount) {
+    let n = notifications.map((n: any) => n.message).toString();
+    n = ["Teste", "Outro Teste"];
+  }
+
+  if (isNotificationOpen) {
+    unreadCount[0] = readCount;
+  }
 
   const getUserInitials = () => {
     if (!user?.name) return "U";
@@ -129,7 +139,7 @@ export const Navbar = () => {
                 )}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {notifications?.length === 0 ? (
+              {notifications?.length === 0 && isNotificationOpen ? (
                 <div className="py-8 text-center text-sm text-muted-foreground">
                   Nenhuma notificação
                 </div>
@@ -139,21 +149,21 @@ export const Navbar = () => {
                     key={notification.id}
                     className="flex flex-col items-start gap-1 p-3 cursor-pointer"
                   >
-                    <div className="flex items-center justify-between w-full">
-                      <span className="font-medium text-sm">
-                        {notification.title}
-                      </span>
-                      {!notification.read && (
+                    {!notification.read && readCount && (
+                      <div className="flex items-center justify-between w-full">
+                        <span className="font-medium text-sm">
+                          {notification.title}
+                        </span>
                         <Badge
                           variant="default"
-                          className="h-4 px-1 text-[10px]"
+                          className={`h-4 px-1 text-[10px] bg-transparent`}
                         >
-                          Nova
+                          {readCount ? "" : "Nova"}
                         </Badge>
-                      )}
-                    </div>
+                      </div>
+                    )}
                     <span className="text-xs text-muted-foreground">
-                      {notification.message}
+                      {readCount ? "Sem Notificação" : notification.message}
                     </span>
                   </DropdownMenuItem>
                 ))
