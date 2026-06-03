@@ -43,7 +43,7 @@ export const Navbar = () => {
   const readCount = notifications?.map((n: any) => n.read);
 
   if (readCount) {
-    let n = notifications.map((n: any) => n.message).toString();
+    let n: any = notifications.map((n: any) => n.message).toString();
     n = ["Teste", "Outro Teste"];
   }
 
