@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { api } from "@/modules/services/api/axios";
 import { useAuthStore } from "@/modules/services/store/auth-store";
-import { useQuery } from "@tanstack/react-query";
-import { Bell, CircleUser, Settings, LogOut, Info } from "lucide-react"; // 👈 Adicionar LogOut
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Bell, CircleUser, Settings, LogOut, Info, CheckCheck } from "lucide-react";
 import { useState } from "react";
 import {
   DropdownMenu,
@@ -24,14 +24,25 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+// Interface para tipagem correta
+interface Notification {
+  id: string;
+  message: string;
+  read: boolean;
+  created_at: string;
+  user_id: string;
+}
+
 export const Navbar = () => {
-  const { user, logout } = useAuthStore(); // 👈 Adicionar logout
+  const { user, logout } = useAuthStore();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [logoutOpenModal, setLogoutModalOpen] = useState(false);
 
-  const { data: notifications } = useQuery({
-    queryKey: ["notifications"],
+  // Buscar notificações
+  const { data: notifications = [] } = useQuery<Notification[]>({
+    queryKey: ["notifications", user?.id_user],
     queryFn: async () => {
       const response = await api.get(`/notification/${user?.id_user}`);
       return response.data;
@@ -39,17 +50,28 @@ export const Navbar = () => {
     enabled: !!user?.id_user,
   });
 
-  const unreadCount = notifications?.map((n: any) => !n.read);
-  const readCount = notifications?.map((n: any) => n.read);
+  // Marcar como lida
+  const markAsReadMutation = useMutation({
+    mutationFn: async (notificationId: string) => {
+      await api.patch(`/notification/${notificationId}/read`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
 
-  if (readCount) {
-    let n: any = notifications.map((n: any) => n.message).toString();
-    n = ["Teste", "Outro Teste"];
-  }
+  // Marcar todas como lidas
+  const markAllAsReadMutation = useMutation({
+    mutationFn: async () => {
+      await api.patch(`/notification/mark-all-read/${user?.id_user}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
 
-  if (isNotificationOpen) {
-    unreadCount[0] = readCount;
-  }
+  // Cálculo correto de não lidas
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   const getUserInitials = () => {
     if (!user?.name) return "U";
@@ -62,27 +84,28 @@ export const Navbar = () => {
   };
 
   const getRoleBadgeVariant = () => {
-    if (user?.role === "ADMINISTRADOR") {
-      return "destructive";
-    } else if (user?.role === "OPERADOR") {
-      return "secondary";
-    }
+    if (user?.role === "ADMINISTRADOR") return "destructive";
+    if (user?.role === "OPERADOR") return "secondary";
     return "default";
   };
 
   const getRoleLabel = () => {
-    if (user?.role === "ADMINISTRADOR") {
-      return "Admin";
-    } else if (user?.role === "OPERADOR") {
-      return "Operador";
-    }
+    if (user?.role === "ADMINISTRADOR") return "Admin";
+    if (user?.role === "OPERADOR") return "Operador";
     return "Gerente";
   };
 
-  // 👇 Função de logout
   const handleLogout = () => {
     logout();
     navigate("/auth/login");
+  };
+
+  const handleMarkAsRead = (notificationId: string) => {
+    markAsReadMutation.mutate(notificationId);
+  };
+
+  const handleMarkAllAsRead = () => {
+    markAllAsReadMutation.mutate();
   };
 
   return (
@@ -107,10 +130,14 @@ export const Navbar = () => {
 
         {/* Right Section - Actions */}
         <div className="flex items-center gap-3">
-          {/* Notifications */}
+          {/* Notifications Dropdown */}
           <DropdownMenu
             open={isNotificationOpen}
-            onOpenChange={setIsNotificationOpen}
+            onOpenChange={(open) => {
+              setIsNotificationOpen(open);
+              // Quando abrir, não faz nada automaticamente
+              // O usuário clica no "Marcar como lida" manualmente
+            }}
           >
             <DropdownMenuTrigger asChild>
               <Button
@@ -133,40 +160,55 @@ export const Navbar = () => {
               <DropdownMenuLabel className="flex items-center justify-between">
                 <span>Notificações</span>
                 {unreadCount > 0 && (
-                  <Badge variant="outline" className="text-xs">
-                    {unreadCount} não lidas
-                  </Badge>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-xs h-7 px-2"
+                    onClick={handleMarkAllAsRead}
+                    disabled={markAllAsReadMutation.isPending}
+                  >
+                    <CheckCheck className="h-3 w-3 mr-1" />
+                    Marcar todas como lidas
+                  </Button>
                 )}
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {notifications?.length === 0 && isNotificationOpen ? (
+              {notifications.length === 0 ? (
                 <div className="py-8 text-center text-sm text-muted-foreground">
                   Nenhuma notificação
                 </div>
               ) : (
-                notifications?.map((notification: any) => (
-                  <DropdownMenuItem
-                    key={notification.id}
-                    className="flex flex-col items-start gap-1 p-3 cursor-pointer"
-                  >
-                    {!notification.read && readCount && (
+                <div className="max-h-96 overflow-y-auto">
+                  {notifications.map((notification) => (
+                    <DropdownMenuItem
+                      key={notification.id}
+                      className={`flex flex-col items-start gap-1 p-3 cursor-pointer ${
+                        !notification.read ? "bg-muted/50" : ""
+                      }`}
+                      onClick={() => handleMarkAsRead(notification.id)}
+                    >
                       <div className="flex items-center justify-between w-full">
-                        <span className="font-medium text-sm">
-                          {notification.title}
-                        </span>
-                        <Badge
-                          variant="default"
-                          className={`h-4 px-1 text-[10px] bg-transparent`}
+                        <span
+                          className={`text-sm ${
+                            !notification.read
+                              ? "font-medium"
+                              : "text-muted-foreground"
+                          }`}
                         >
-                          {readCount ? "" : "Nova"}
-                        </Badge>
+                          {notification.message}
+                        </span>
+                        {!notification.read && (
+                          <Badge variant="default" className="h-4 px-1 text-[10px]">
+                            Nova
+                          </Badge>
+                        )}
                       </div>
-                    )}
-                    <span className="text-xs text-muted-foreground">
-                      {readCount ? "Sem Notificação" : notification.message}
-                    </span>
-                  </DropdownMenuItem>
-                ))
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(notification.created_at).toLocaleDateString("pt-PT")}
+                      </span>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
               )}
             </DropdownMenuContent>
           </DropdownMenu>
@@ -202,8 +244,6 @@ export const Navbar = () => {
                 <Settings className="mr-2 h-4 w-4" />
                 <span>Configurações</span>
               </DropdownMenuItem>
-
-              {/* 👇 BOTÃO SAIR */}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() => setLogoutModalOpen(true)}
@@ -217,13 +257,12 @@ export const Navbar = () => {
         </div>
       </div>
 
-      <Dialog open={logoutOpenModal}>
+      {/* Logout Confirmation Dialog */}
+      <Dialog open={logoutOpenModal} onOpenChange={setLogoutModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <div
-              className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full  mb-4`}
-            >
-              <Info className="text-red-500" />
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full mb-4">
+              <Info className="text-red-500 h-6 w-6" />
             </div>
             <DialogTitle className="text-center text-xl">
               Terminar Sessão
@@ -241,10 +280,8 @@ export const Navbar = () => {
               Não
             </Button>
             <Button
-              onClick={() => {
-                handleLogout();
-              }}
-              className={`flex-1 hover:bg-red-400 bg-red-500`}
+              onClick={handleLogout}
+              className="flex-1 bg-red-500 hover:bg-red-600 text-white"
             >
               Sim
             </Button>
