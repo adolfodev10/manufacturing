@@ -987,7 +987,7 @@ export const Usuarios = () => {
               onClick={handleSaveNewUser}
               className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
             >
-              Criar Usuário
+              {isLoading ? "Enviando..." : "Criar Usuário"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
