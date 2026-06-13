@@ -231,34 +231,58 @@ export const Usuarios = () => {
       toast.error("Apenas administradores podem criar novos usuários!");
       return;
     }
+    if (!newUser.name || !newUser.email) {
+      toast.error("Preencha todos os campos obrigatórios!");
+      return;
+    }
     try {
-      if (!newUser.name || !newUser.email) {
-        toast.error("Preencha todos os campos obrigatórios!");
-        return;
-      }
       const generatedPassword = generateRandomPassword(10);
-      const emailSent = await sendWelcomeEmail({
+
+      console.log("Enviando email de boas-vindas para:", newUser.email);
+
+      let emailSent = false;
+      let emailError = null;
+
+      try{
+       emailSent = await sendWelcomeEmail({
         to: newUser.email,
         name: newUser.name,
         password: generatedPassword,
       });
-      if (!emailSent) {
-        toast.error("Erro ao enviar email de boas-vindas. Usuário não criado.");
-        return;
+      console.log("Resposta do envio de email:", emailSent);
+      }catch(emailErr){
+        emailError = emailErr;
+        console.error("Erro ao enviar email de boas-vindas:", emailErr);
+    }
+
+      if (!emailSent || emailError) {
+        const shouldContinue = window.confirm(
+          "Falha ao enviar email de boas-vindas. Deseja continuar criando o usuário mesmo assim?"
+        );
+        if (!shouldContinue) {
+          return;
+        }
+
+        toast.warning("Usuário criado sem e-mail. Envie a senha manualmente.");
       }
+
       const userData = {
         name: newUser.name,
         email: newUser.email,
         senha: generatedPassword,
         phone_number: newUser.telefone || undefined,
         born: newUser.born ? new Date(newUser.born) : new Date(),
-        role:
-          (newUser.role as "ADMINISTRADOR" | "OPERADOR" | "GERENTE") ||
-          "OPERADOR",
-        user_status: (newUser.user_status as "ACTIVO" | "INACTIVO") || "ACTIVO",
+        role: newUser.role || "OPERADOR",
+        user_status: newUser.user_status || "ACTIVO",
       };
+
+      console.log("Criando usuário:", userData);
       await userRoutes.createUser(userData);
-      toast.success("Usuário criado com sucesso!");
+
+      toast.success(emailSent ? "Usuário criado e e-mail enviado com sucesso!"
+        : "Usuário criado, mas falha ao enviar e-mail. Envie a senha manualmente."
+      );
+
       setIsAddUserOpen(false);
       setNewUser({
         name: "",
@@ -270,7 +294,8 @@ export const Usuarios = () => {
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
-      toast.error("Erro ao adicionar usuário!");
+      console.error("Erro ao criar usuário:", error);
+      toast.error("Erro ao adicionar usuário!" + ( error as Error).message);
     }
   };
 
