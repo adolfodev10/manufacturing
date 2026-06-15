@@ -49,6 +49,7 @@ import {
   List,
   Cake,
   AtSign,
+  AlertTriangle,
 } from "lucide-react";
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -76,6 +77,8 @@ export const Usuarios = () => {
   const { user: currentUser } = useAuthStore();
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isEditModalUserOpen, setIsEditModalUserOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<IUser | null>(null);
   const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const [userToEdit, setUserToEdit] = useState<IUser | null>(null);
   const [editedName, setEditedName] = useState("");
@@ -89,6 +92,7 @@ export const Usuarios = () => {
     "",
   );
   const [isSendingSms, setIsSendingSms] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const [newUser, setNewUser] = useState({
     name: "",
@@ -167,17 +171,31 @@ export const Usuarios = () => {
     setIsEditModalUserOpen(true);
   };
 
-  const handleDelete = async (userId: string) => {
+  // 🔥 Função que ABRE a modal de confirmação
+  const handleDeleteClick = (user: IUser) => {
     if (!isAdmin) {
       toast.error("Apenas administradores podem eliminar usuários!");
       return;
     }
+    setUserToDelete(user);
+    setIsDeleteModalOpen(true);
+  };
+
+  // 🔥 Função que EXECUTA a eliminação após confirmação
+  const handleConfirmDelete = async () => {
+    if (!userToDelete) return;
+
+    setIsDeleting(true);
     try {
-      await userRoutes.deleteUser(userId);
-      toast.success("Usuário eliminado com sucesso!");
+      await userRoutes.deleteUser(userToDelete.id);
+      toast.success(`Usuário ${userToDelete.name} eliminado com sucesso!`);
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
       toast.error("Erro ao apagar usuário.");
+    } finally {
+      setIsDeleting(false);
+      setIsDeleteModalOpen(false);
+      setUserToDelete(null);
     }
   };
 
@@ -233,7 +251,6 @@ export const Usuarios = () => {
       return;
     }
 
-    // Validações
     if (!newUser.name || !newUser.email) {
       toast.error("Preencha todos os campos obrigatórios!");
       return;
@@ -244,7 +261,6 @@ export const Usuarios = () => {
       return;
     }
 
-    // Validar formato do telefone (Angola: 9 dígitos)
     const telefoneLimpo = newUser.telefone.replace(/\D/g, '');
     if (telefoneLimpo.length !== 9) {
       toast.error("Número de telefone inválido! Deve ter 9 dígitos (ex: 912345678)");
@@ -385,7 +401,6 @@ export const Usuarios = () => {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          {/* Toggle View */}
           <div className="flex items-center bg-white rounded-lg border border-gray-200 p-1 shadow-sm">
             <Button
               variant={viewMode === "card" ? "default" : "ghost"}
@@ -519,18 +534,15 @@ export const Usuarios = () => {
                     key={userId || index}
                     className="group relative overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 bg-white rounded-2xl"
                   >
-                    {/* Header com gradiente */}
                     <div
                       className={`h-28 bg-gradient-to-br ${getRoleColor(
                         user.role,
                       )} relative overflow-hidden`}
                     >
-                      {/* Círculos decorativos */}
                       <div className="absolute -top-8 -right-8 w-24 h-24 bg-white/10 rounded-full" />
                       <div className="absolute -bottom-6 -left-6 w-20 h-20 bg-white/10 rounded-full" />
                       <div className="absolute top-4 right-4 w-8 h-8 bg-white/10 rounded-full" />
 
-                      {/* Status indicator */}
                       <div className="absolute top-3 left-4">
                         <div
                           className={`w-2.5 h-2.5 rounded-full ring-2 ring-white/50 ${
@@ -540,7 +552,6 @@ export const Usuarios = () => {
                       </div>
                     </div>
 
-                    {/* Avatar */}
                     <div className="absolute top-16 left-1/2 transform -translate-x-1/2">
                       <div
                         className={`w-16 h-16 rounded-2xl border-4 border-white shadow-lg flex items-center justify-center text-xl font-bold text-white ${getRoleBgColor(
@@ -551,9 +562,7 @@ export const Usuarios = () => {
                       </div>
                     </div>
 
-                    {/* Conteúdo */}
                     <div className="pt-12 pb-4 px-4">
-                      {/* Nome e Email */}
                       <div className="text-center mb-3">
                         <h3 className="font-semibold text-gray-900 text-sm truncate">
                           {user.name}
@@ -564,13 +573,11 @@ export const Usuarios = () => {
                         </p>
                       </div>
 
-                      {/* Badges */}
                       <div className="flex items-center justify-center gap-2 mb-3">
                         {getRoleBadge(user.role)}
                         {getStatusBadge(user.user_status || user.status)}
                       </div>
 
-                      {/* Informações */}
                       <div className="space-y-1.5 text-xs">
                         <div className="flex items-center gap-2 text-gray-600">
                           <Phone className="w-3 h-3 text-gray-400" />
@@ -593,7 +600,6 @@ export const Usuarios = () => {
                         </div>
                       </div>
 
-                      {/* Ações (Admin) */}
                       {isAdmin && (
                         <div className="flex items-center justify-center gap-1 mt-3 pt-3 border-t border-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                           <Button
@@ -615,7 +621,15 @@ export const Usuarios = () => {
                           </Button>
                           <Button
                             onClick={() =>
-                              handleDelete(user.id ?? user.id_user)
+                              handleDeleteClick({
+                                id: user.id ?? user.id_user,
+                                name: user.name,
+                                email: user.email,
+                                born: user.born,
+                                telefone: user.phone_number,
+                                role: user.role,
+                                status: user.user_status,
+                              })
                             }
                             className="h-7 w-7 bg-transparent hover:bg-red-100 shadow-none p-0"
                             title="Eliminar"
@@ -764,7 +778,15 @@ export const Usuarios = () => {
                             </Button>
                             <Button
                               onClick={() =>
-                                handleDelete(user.id ?? user.id_user)
+                                handleDeleteClick({
+                                  id: user.id ?? user.id_user,
+                                  name: user.name,
+                                  email: user.email,
+                                  born: user.born,
+                                  telefone: user.phone_number,
+                                  role: user.role,
+                                  status: user.user_status,
+                                })
                               }
                               className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
                               title="Eliminar"
@@ -782,6 +804,53 @@ export const Usuarios = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* MODAL DE CONFIRMAÇÃO PARA ELIMINAR */}
+      <AlertDialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <div className="flex items-center justify-center mb-4">
+              <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-red-600" />
+              </div>
+            </div>
+            <AlertDialogTitle className="text-xl text-center">
+              Eliminar Usuário
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-center">
+              Tem certeza que deseja eliminar o usuário{" "}
+              <strong className="text-red-600">{userToDelete?.name}</strong>?
+              <br />
+              <span className="text-xs text-gray-500 mt-2 block">
+                Esta ação não pode ser desfeita e todos os dados associados
+                serão removidos permanentemente.
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex flex-col sm:flex-row gap-2 mt-4">
+            <AlertDialogCancel className="flex-1" disabled={isDeleting}>
+              Cancelar
+            </AlertDialogCancel>
+            <Button
+              onClick={handleConfirmDelete}
+              disabled={isDeleting}
+              className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+            >
+              {isDeleting ? (
+                <>
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                  A eliminar...
+                </>
+              ) : (
+                <>
+                  <Trash2Icon className="w-4 h-4 mr-2" />
+                  Sim, eliminar
+                </>
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* MODAL EDITAR */}
       <AlertDialog
