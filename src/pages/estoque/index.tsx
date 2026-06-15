@@ -18,6 +18,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type { CreateProductFormValues } from "@/interfaces/routes/product";
 import { estoqueRoutes } from "@/modules/services/api/estoque";
 import { addProductRoutes } from "@/modules/services/api/product/add";
@@ -43,6 +52,7 @@ import {
   TrendingUp,
   TrendingDown,
   Warehouse,
+  LoaderCircle,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -72,12 +82,28 @@ type CreateEstoqueFormValues = {
   user_id?: string;
 };
 
+type EstoqueType = {
+  id_estoque: string;
+  name: string;
+  category?: string;
+  price: string;
+  quantity: string;
+  date_validate: string;
+  created_at: string;
+  updated_at: string;
+  user_id?: string;
+  estado: string;
+};
+
 export const Estoque = () => {
   const printRef = useRef<HTMLDivElement>(null);
   const { user } = useAuthStore();
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isModalProductOpen, setIsModalProductOpen] = useState(false);
-  const [, setEstoqueToEdit] = useState<Estoque | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<EstoqueType | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [, setEstoqueToEdit] = useState<EstoqueType | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
   const schemas = z.object({
@@ -113,7 +139,7 @@ export const Estoque = () => {
     setIsModalProductOpen(true);
   };
 
-  function mapEstoqueToProduct(estoque: Estoque): Product {
+  function mapEstoqueToProduct(estoque: EstoqueType): Product {
     const expired = new Date(estoque.date_validate) < new Date();
     return {
       id_product: estoque.id_estoque ?? "",
@@ -129,14 +155,28 @@ export const Estoque = () => {
     };
   }
 
-  const handleDelete = async (id_estoque: string) => {
+  // 🔥 Função que ABRE a modal de confirmação
+  const handleDeleteClick = (product: EstoqueType) => {
+    setProductToDelete(product);
+    setIsDeleteModalOpen(true);
+  };
+
+  // 🔥 Função que EXECUTA a eliminação após confirmação
+  const handleConfirmDelete = async () => {
+    if (!productToDelete) return;
+
+    setIsDeleting(true);
     try {
-      await estoqueRoutes.deleteProduct(id_estoque);
-      toast.success("Produto eliminado do estoque com sucesso!");
+      await estoqueRoutes.deleteProduct(productToDelete.id_estoque);
+      toast.success(`Produto ${productToDelete.name} eliminado com sucesso!`);
       queryClient.invalidateQueries({ queryKey: ["estoque"] });
     } catch (error: any) {
       const message = error?.response?.data?.error || "Erro desconhecido";
       toast.error(message);
+    } finally {
+      setIsDeleting(false);
+      setIsDeleteModalOpen(false);
+      setProductToDelete(null);
     }
   };
 
@@ -145,7 +185,7 @@ export const Estoque = () => {
     return response;
   };
 
-  const handleAddInVenda = async (s: Estoque) => {
+  const handleAddInVenda = async (s: EstoqueType) => {
     try {
       const product = mapEstoqueToProduct(s);
       const response = await addProductRoutes.AddProduct(product);
@@ -160,14 +200,14 @@ export const Estoque = () => {
   };
 
   const totalEntrada =
-    estoque?.reduce((acc: number, s: Estoque) => {
+    estoque?.reduce((acc: number, s: EstoqueType) => {
       const price = Number(s.price) || 0;
       const quantity = Number(s.quantity) || 0;
       return acc + price * quantity;
     }, 0) ?? 0;
 
   const totalSaida =
-    estoque?.reduce((acc: number, s: Estoque) => {
+    estoque?.reduce((acc: number, s: EstoqueType) => {
       const price = Number(s.price) || 0;
       return acc + price;
     }, 0) ?? 0;
@@ -175,17 +215,17 @@ export const Estoque = () => {
   const total = totalEntrada + totalSaida;
 
   const filteredEstoque = estoque?.filter(
-    (e: Estoque) =>
+    (e: EstoqueType) =>
       e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       e.category?.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const totalProducts = estoque?.length || 0;
   const expiredProducts =
-    estoque?.filter((e: Estoque) => new Date(e.date_validate) < new Date())
+    estoque?.filter((e: EstoqueType) => new Date(e.date_validate) < new Date())
       .length || 0;
   const lowStockProducts =
-    estoque?.filter((e: Estoque) => parseInt(e.quantity) < 10).length || 0;
+    estoque?.filter((e: EstoqueType) => parseInt(e.quantity) < 10).length || 0;
 
   const onSubmit = async (data: CreateEstoqueFormValues) => {
     if (!data.id_estoque) {
@@ -213,7 +253,7 @@ export const Estoque = () => {
     });
   };
 
-  const handleEdit = (e: Estoque) => {
+  const handleEdit = (e: EstoqueType) => {
     setEstoqueToEdit(e);
     setValue("id_estoque", e.id_estoque);
     setValue("name", e.name);
@@ -230,7 +270,7 @@ export const Estoque = () => {
   };
 
   const handleSaveEdit = useMutation({
-    mutationFn: async (p: Estoque) => {
+    mutationFn: async (p: EstoqueType) => {
       const { id_estoque, ...data } = p;
       return await estoqueRoutes.updateProduct(id_estoque, data as any);
     },
@@ -247,7 +287,7 @@ export const Estoque = () => {
   const handlePrint = () => {
     if (!estoque || estoque.length === 0) return;
 
-    const total = estoque?.reduce((acc: number, e: EstoqueTotal) => {
+    const total = estoque?.reduce((acc: number, e: EstoqueType) => {
       const price: number = parseFloat(e.price) || 0;
       const quantity: number = parseFloat(e.quantity) || 0;
       return acc + price * quantity;
@@ -525,7 +565,7 @@ export const Estoque = () => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredEstoque?.map((e: Estoque, index: number) => {
+                  filteredEstoque?.map((e: EstoqueType, index: number) => {
                     const isExpired = new Date(e.date_validate) < new Date();
                     return (
                       <TableRow
@@ -564,7 +604,7 @@ export const Estoque = () => {
                           </div>
                         </TableCell>
                         <TableCell>
-                          {getStatusBadge(Number(e.date_validate).toString())}
+                          {getStatusBadge(e.date_validate.toString())}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1 text-sm text-gray-500">
@@ -583,7 +623,7 @@ export const Estoque = () => {
                                 <PencilIcon className="w-4 h-4 text-yellow-600" />
                               </Button>
                               <Button
-                                onClick={() => handleDelete(e.id_estoque)}
+                                onClick={() => handleDeleteClick(e)}
                                 title={`Eliminar ${e.name}`}
                                 className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
                               >
@@ -614,6 +654,53 @@ export const Estoque = () => {
           <Pagination currentPage={1} totalPages={5} onPageChange={() => 2} />
         </CardFooter>
       </Card>
+
+      {/* MODAL DE CONFIRMAÇÃO PARA ELIMINAR PRODUTO */}
+      <AlertDialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <div className="flex items-center justify-center mb-4">
+              <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-red-600" />
+              </div>
+            </div>
+            <AlertDialogTitle className="text-xl text-center">
+              Eliminar Produto
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-center">
+              Tem certeza que deseja eliminar o produto{" "}
+              <strong className="text-red-600">{productToDelete?.name}</strong>?
+              <br />
+              <span className="text-xs text-gray-500 mt-2 block">
+                Esta ação não pode ser desfeita e o produto será removido
+                permanentemente do estoque.
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex flex-col sm:flex-row gap-2 mt-4">
+            <AlertDialogCancel className="flex-1" disabled={isDeleting}>
+              Cancelar
+            </AlertDialogCancel>
+            <Button
+              onClick={handleConfirmDelete}
+              disabled={isDeleting}
+              className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+            >
+              {isDeleting ? (
+                <>
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                  A eliminar...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Sim, eliminar
+                </>
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Resumo do Estoque */}
       {role === "ADMINISTRADOR" && (
