@@ -44,7 +44,7 @@ import {
   CheckCircle2,
   XCircle,
   UserMinus,
-  Mail,
+  Smartphone,
   Grid,
   List,
   Cake,
@@ -56,7 +56,7 @@ import { fetchAccountTypes } from "../auth/register/combox-account";
 import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { generateRandomPassword } from "@/modules/services/auth/password";
-import { sendWelcomeEmail } from "@/modules/services/email/welcome";
+import { sendWelcomeSms } from "@/modules/services/sms/sms";
 import { getAgeText } from "@/lib/getYearUser";
 
 interface IUser {
@@ -88,6 +88,7 @@ export const Usuarios = () => {
   const [editedStatus, setEditedStatus] = useState<"ACTIVO" | "INACTIVO" | "">(
     "",
   );
+  const [isSendingSms, setIsSendingSms] = useState(false);
 
   const [newUser, setNewUser] = useState({
     name: "",
@@ -231,39 +232,61 @@ export const Usuarios = () => {
       toast.error("Apenas administradores podem criar novos usuários!");
       return;
     }
+
+    // Validações
     if (!newUser.name || !newUser.email) {
       toast.error("Preencha todos os campos obrigatórios!");
       return;
     }
-    try {
-      const generatedPassword = generateRandomPassword(10);
 
-      console.log("Enviando email de boas-vindas para:", newUser.email);
-
-      let emailSent = false;
-      let emailError = null;
-
-      try{
-       emailSent = await sendWelcomeEmail({
-        to: newUser.email,
-        name: newUser.name,
-        password: generatedPassword,
-      });
-      console.log("Resposta do envio de email:", emailSent);
-      }catch(emailErr){
-        emailError = emailErr;
-        console.error("Erro ao enviar email de boas-vindas:", emailErr);
+    if (!newUser.telefone) {
+      toast.error("Número de telefone é obrigatório para enviar SMS!");
+      return;
     }
 
-      if (!emailSent || emailError) {
+    // Validar formato do telefone (Angola: 9 dígitos)
+    const telefoneLimpo = newUser.telefone.replace(/\D/g, '');
+    if (telefoneLimpo.length !== 9) {
+      toast.error("Número de telefone inválido! Deve ter 9 dígitos (ex: 912345678)");
+      return;
+    }
+
+    try {
+      setIsSendingSms(true);
+      const generatedPassword = generateRandomPassword(10);
+
+      console.log("📱 Enviando SMS de boas-vindas para:", newUser.telefone);
+      console.log("📝 Dados:", {
+        name: newUser.name,
+        email: newUser.email,
+        password: generatedPassword,
+      });
+
+      let smsSent = false;
+      let smsError = null;
+
+      try {
+        smsSent = await sendWelcomeSms({
+          telefone: newUser.telefone,
+          name: newUser.name,
+          email: newUser.email,
+          password: generatedPassword,
+        });
+        console.log("✅ Resposta do envio SMS:", smsSent);
+      } catch (smsErr) {
+        smsError = smsErr;
+        console.error("❌ Erro ao enviar SMS:", smsErr);
+      }
+
+      if (!smsSent || smsError) {
         const shouldContinue = window.confirm(
-          "Falha ao enviar email de boas-vindas. Deseja continuar criando o usuário mesmo assim?"
+          `⚠️ Falha ao enviar SMS para ${newUser.telefone}.\n\nDeseja continuar criando o usuário mesmo assim?\n\nA senha será: ${generatedPassword}\n\nVocê precisará enviar a senha manualmente.`
         );
         if (!shouldContinue) {
+          setIsSendingSms(false);
           return;
         }
-
-        toast.warning("Usuário criado sem e-mail. Envie a senha manualmente.");
+        toast.warning("Usuário criado sem SMS. Envie a senha manualmente.");
       }
 
       const userData = {
@@ -276,12 +299,14 @@ export const Usuarios = () => {
         user_status: newUser.user_status || "ACTIVO",
       };
 
-      console.log("Criando usuário:", userData);
+      console.log("📝 Criando usuário:", userData);
       await userRoutes.createUser(userData);
 
-      toast.success(emailSent ? "Usuário criado e e-mail enviado com sucesso!"
-        : "Usuário criado, mas falha ao enviar e-mail. Envie a senha manualmente."
-      );
+      if (smsSent) {
+        toast.success(`✅ Usuário criado e SMS enviado com sucesso para ${newUser.telefone}!`);
+      } else {
+        toast.warning(`⚠️ Usuário criado, mas falha ao enviar SMS.\n\nSenha: ${generatedPassword}\n\nEnvie manualmente para ${newUser.telefone}`);
+      }
 
       setIsAddUserOpen(false);
       setNewUser({
@@ -294,8 +319,10 @@ export const Usuarios = () => {
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
-      console.error("Erro ao criar usuário:", error);
-      toast.error("Erro ao adicionar usuário!" + ( error as Error).message);
+      console.error("❌ Erro ao criar usuário:", error);
+      toast.error("Erro ao adicionar usuário! " + (error as Error).message);
+    } finally {
+      setIsSendingSms(false);
     }
   };
 
@@ -880,12 +907,12 @@ export const Usuarios = () => {
               Adicionar Usuário
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Adicione as informações do usuário e clique em "Salvar".
+              Adicione as informações do usuário. O SMS será enviado com a senha de acesso.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="grid grid-cols-2 gap-4 py-4">
             <div className="space-y-2">
-              <Label className="text-xs font-medium">Nome</Label>
+              <Label className="text-xs font-medium">Nome *</Label>
               <Input
                 value={newUser.name}
                 onChange={(e) =>
@@ -896,7 +923,7 @@ export const Usuarios = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-medium">Email</Label>
+              <Label className="text-xs font-medium">Email *</Label>
               <Input
                 type="email"
                 value={newUser.email}
@@ -908,15 +935,16 @@ export const Usuarios = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-medium">Telefone</Label>
+              <Label className="text-xs font-medium">Telefone *</Label>
               <Input
                 value={newUser.telefone}
                 onChange={(e) =>
                   setNewUser({ ...newUser, telefone: e.target.value })
                 }
                 className="focus-visible:ring-violet-500"
-                placeholder="(+244) 912 345 678"
+                placeholder="912345678"
               />
+              <p className="text-xs text-gray-500">Digite apenas os 9 dígitos (ex: 912345678)</p>
             </div>
             <div className="space-y-2">
               <Label className="text-xs font-medium">Nascimento</Label>
@@ -930,7 +958,7 @@ export const Usuarios = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-medium">Função</Label>
+              <Label className="text-xs font-medium">Função *</Label>
               <Select
                 value={newUser.role}
                 onValueChange={(v) =>
@@ -953,7 +981,7 @@ export const Usuarios = () => {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-medium">Estado</Label>
+              <Label className="text-xs font-medium">Estado *</Label>
               <Select
                 value={newUser.user_status}
                 onValueChange={(v) =>
@@ -970,12 +998,11 @@ export const Usuarios = () => {
               </Select>
             </div>
           </div>
-          <div className="mt-4 p-3 bg-blue-50 rounded-lg">
-            <div className="flex items-center gap-2 text-sm text-blue-700">
-              <Mail className="w-4 h-4" />
+          <div className="mt-4 p-3 bg-green-50 rounded-lg">
+            <div className="flex items-center gap-2 text-sm text-green-700">
+              <Smartphone className="w-4 h-4" />
               <span>
-                Uma senha será gerada automaticamente e enviada para o email do
-                usuário.
+                Uma senha será gerada automaticamente e enviada por SMS para o número informado.
               </span>
             </div>
           </div>
@@ -985,9 +1012,17 @@ export const Usuarios = () => {
             </AlertDialogCancel>
             <Button
               onClick={handleSaveNewUser}
+              disabled={isSendingSms}
               className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
             >
-              {isLoading ? "Enviando..." : "Criar Usuário"}
+              {isSendingSms ? (
+                <>
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                  Enviando...
+                </>
+              ) : (
+                "Criar Usuário"
+              )}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
