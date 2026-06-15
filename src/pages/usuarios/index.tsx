@@ -255,13 +255,6 @@ export const Usuarios = () => {
       setIsSendingSms(true);
       const generatedPassword = generateRandomPassword(10);
 
-      console.log("📱 Enviando SMS de boas-vindas para:", newUser.telefone);
-      console.log("📝 Dados:", {
-        name: newUser.name,
-        email: newUser.email,
-        password: generatedPassword,
-      });
-
       let smsSent = false;
       let smsError = null;
 
@@ -272,7 +265,6 @@ export const Usuarios = () => {
           email: newUser.email,
           password: generatedPassword,
         });
-        console.log("✅ Resposta do envio SMS:", smsSent);
       } catch (smsErr) {
         smsError = smsErr;
         console.error("❌ Erro ao enviar SMS:", smsErr);
@@ -292,7 +284,6 @@ export const Usuarios = () => {
         user_status: newUser.user_status || "ACTIVO",
       };
 
-      console.log("📝 Criando usuário:", userData);
       await userRoutes.createUser(userData);
 
       if (smsSent) {
