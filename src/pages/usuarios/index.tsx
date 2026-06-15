@@ -279,13 +279,6 @@ export const Usuarios = () => {
       }
 
       if (!smsSent || smsError) {
-        const shouldContinue = window.confirm(
-          `⚠️ Falha ao enviar SMS para ${newUser.telefone}.\n\nDeseja continuar criando o usuário mesmo assim?\n\nA senha será: ${generatedPassword}\n\nVocê precisará enviar a senha manualmente.`
-        );
-        if (!shouldContinue) {
-          setIsSendingSms(false);
-          return;
-        }
         toast.warning("Usuário criado sem SMS. Envie a senha manualmente.");
       }
 
