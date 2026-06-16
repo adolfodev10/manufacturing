@@ -72,7 +72,6 @@ interface SaftPeriod {
   operador: string;
 }
 
-// 🆕 Interface para fatura do localStorage
 interface FaturaLocal {
   id?: string;
   numero: string;
@@ -223,7 +222,6 @@ export const Relatorios = () => {
     }
   };
 
-  // 🆕 Filtrar faturas do localStorage por período
   const getFaturasFiltradas = (): FaturaLocal[] => {
     const faturas: FaturaLocal[] = JSON.parse(
       localStorage.getItem("invoices") || "[]",
@@ -300,7 +298,6 @@ export const Relatorios = () => {
     );
   };
 
-  // 🆕 GERAR SAF-T USANDO DADOS REAIS DAS FATURAS
   const generateSaftXML = (faturas: FaturaLocal[], periodo: string): string => {
     if (!periodo) periodo = "Período Desconecido";
 
@@ -316,19 +313,16 @@ export const Relatorios = () => {
       versao: "1.0.0",
     };
 
-    // Totais gerais
     const totalGeral = faturas.reduce(
       (acc, f) => acc + (f.totais?.totalPagar || 0),
       0,
     );
 
-    // Clientes únicos
     const clientesUnicos = faturas.filter(
       (f, i, arr) =>
         arr.findIndex((x) => x.cliente?.nif === f.cliente?.nif) === i,
     );
 
-    // Produtos únicos (extraídos dos itens)
     const todosItens = faturas.flatMap((f) => f.itens || []);
     const produtosUnicos = todosItens.filter(
       (item, i, arr) => arr.findIndex((x) => x.codigo === item.codigo) === i,
@@ -454,7 +448,6 @@ export const Relatorios = () => {
   };
 
   const handleExportSAFT = async () => {
-    // 🆕 Usar faturas reais em vez de produtos
     const faturasFiltradas = getFaturasFiltradas();
 
     if (!faturasFiltradas || faturasFiltradas.length === 0) {
@@ -465,7 +458,6 @@ export const Relatorios = () => {
     setIsExportingSaft(true);
 
     try {
-      // Determinar período
       let periodoTexto = "";
       switch (selectedPeriod) {
         case "today":
@@ -485,16 +477,13 @@ export const Relatorios = () => {
           break;
       }
 
-      // 🆕 Gerar XML com dados reais das faturas
       const xmlContent = generateSaftXML(faturasFiltradas, periodoTexto);
 
-      // Calcular totais
       const totalGeral = faturasFiltradas.reduce(
         (acc, f) => acc + (f.totais?.totalPagar || 0),
         0,
       );
 
-      // Salvar no histórico
       const saftRecord: SaftPeriod = {
         id: `saft-${Date.now()}`,
         periodo: periodoTexto,
@@ -507,7 +496,6 @@ export const Relatorios = () => {
 
       localStorage.setItem(saftRecord.id, JSON.stringify(saftRecord));
 
-      // Download do arquivo
       const blob = new Blob([xmlContent], { type: "application/xml" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -644,7 +632,6 @@ export const Relatorios = () => {
     "Dezembro",
   ];
 
-  // 🆕 Dados SAF-T com faturas reais
   const saftHistory = getSaftHistory();
   const faturasParaSaft = getFaturasFiltradas();
   const totalFaturasSaft = faturasParaSaft.length;
@@ -652,6 +639,38 @@ export const Relatorios = () => {
     (acc, f) => acc + (f.totais?.totalPagar || 0),
     0,
   );
+
+  // 🔧 Função para obter o nome do operador corretamente
+  const getOperadorNome = (venda: IProduct): string => {
+    // Verifica se o venda tem user com name
+    if ((venda as any)?.user?.name) {
+      return (venda as any).user.name;
+    }
+    // Verifica se tem operador_nome
+    if ((venda as any)?.operador_nome) {
+      return (venda as any).operador_nome;
+    }
+    // Verifica se tem operador
+    if ((venda as any)?.operador) {
+      return (venda as any).operador;
+    }
+    // Verifica se tem o campo operador_id para buscar no localStorage
+    if ((venda as any)?.operador_id) {
+      const operadorId = (venda as any).operador_id;
+      // Tenta buscar o nome do operador no localStorage
+      try {
+        const userData = localStorage.getItem(`user-${operadorId}`);
+        if (userData) {
+          const user = JSON.parse(userData);
+          return user.name || operadorId;
+        }
+      } catch {
+        // Ignora erro
+      }
+      return operadorId;
+    }
+    return "Sistema";
+  };
 
   if (isLoading) {
     return (
@@ -991,71 +1010,76 @@ export const Relatorios = () => {
                             </TableRow>
                           </TableHeader>
                           <TableBody>
-                            {filteredGroup.map((p) => (
-                              <TableRow
-                                key={p.id_product || p.id }
-                                className="hover:bg-gray-50 transition-colors"
-                              >
-                                <TableCell>
-                                  <div className="flex items-center gap-2">
-                                    <div className="p-1 bg-violet-100 rounded">
-                                      <User className="w-3 h-3 text-violet-600" />
+                            {filteredGroup.map((p) => {
+                              // 🔧 Obtém o nome do operador corretamente
+                              const operadorNome = getOperadorNome(p);
+                              
+                              return (
+                                <TableRow
+                                  key={p.id_product || p.id}
+                                  className="hover:bg-gray-50 transition-colors"
+                                >
+                                  <TableCell>
+                                    <div className="flex items-center gap-2">
+                                      <div className="p-1 bg-violet-100 rounded">
+                                        <User className="w-3 h-3 text-violet-600" />
+                                      </div>
+                                      <span className="font-medium text-sm">
+                                        {operadorNome}
+                                      </span>
                                     </div>
-                                    <span className="font-medium">
-                                      {p.user?.name}
-                                    </span>
-                                  </div>
-                                </TableCell>
-                                <TableCell>
-                                  <div className="flex items-center gap-2">
-                                    <div className="p-1 bg-violet-100 rounded">
-                                      <Package className="w-3 h-3 text-violet-600" />
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="flex items-center gap-2">
+                                      <div className="p-1 bg-violet-100 rounded">
+                                        <Package className="w-3 h-3 text-violet-600" />
+                                      </div>
+                                      <span className="font-medium">
+                                        {p.name_product}
+                                      </span>
                                     </div>
-                                    <span className="font-medium">
-                                      {p.name_product}
-                                    </span>
-                                  </div>
-                                </TableCell>
-                                <TableCell>
-                                  <Badge
-                                    variant="outline"
-                                    className="bg-gray-50"
-                                  >
-                                    {p.category}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell className="font-medium">
-                                  {parseFloat(p.price).toLocaleString("pt-PT", {
-                                    style: "currency",
-                                    currency: "AOA",
-                                  })}
-                                </TableCell>
-                                <TableCell>
-                                  <Badge
-                                    variant="outline"
-                                    className="bg-gray-50"
-                                  >
-                                    {p.quantity}
-                                  </Badge>
-                                </TableCell>
-                                <TableCell>
-                                  <div className="flex items-center gap-1 text-sm text-gray-600">
-                                    <Calendar className="w-3 h-3" />
-                                    {p.date_validate
-                                      ? getFormattedDate(p.date_validate)
-                                      : "-"}
-                                  </div>
-                                </TableCell>
-                                <TableCell>
-                                  <div className="flex items-center gap-1 text-sm text-gray-600">
-                                    <Clock className="w-3 h-3" />
-                                    {p.created_at
-                                      ? getDateTime(p.created_at)
-                                      : "-"}
-                                  </div>
-                                </TableCell>
-                              </TableRow>
-                            ))}
+                                  </TableCell>
+                                  <TableCell>
+                                    <Badge
+                                      variant="outline"
+                                      className="bg-gray-50"
+                                    >
+                                      {p.category}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell className="font-medium">
+                                    {parseFloat(p.price).toLocaleString("pt-PT", {
+                                      style: "currency",
+                                      currency: "AOA",
+                                    })}
+                                  </TableCell>
+                                  <TableCell>
+                                    <Badge
+                                      variant="outline"
+                                      className="bg-gray-50"
+                                    >
+                                      {p.quantity}
+                                    </Badge>
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="flex items-center gap-1 text-sm text-gray-600">
+                                      <Calendar className="w-3 h-3" />
+                                      {p.date_validate
+                                        ? getFormattedDate(p.date_validate)
+                                        : "-"}
+                                    </div>
+                                  </TableCell>
+                                  <TableCell>
+                                    <div className="flex items-center gap-1 text-sm text-gray-600">
+                                      <Clock className="w-3 h-3" />
+                                      {p.created_at
+                                        ? getDateTime(p.created_at)
+                                        : "-"}
+                                    </div>
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            })}
                           </TableBody>
                         </Table>
                       </CardContent>

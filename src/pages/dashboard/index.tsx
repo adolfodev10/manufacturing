@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -40,7 +40,6 @@ import {
   Activity,
   Award,
   BarChart3,
-  ChevronRight,
   CreditCard,
   DollarSign,
   PieChart,
@@ -55,36 +54,42 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
-  PanelTopInactiveIcon,
   Wallet,
+  TrendingUp as TrendingUpIcon,
 } from "lucide-react";
 import { productRoutes } from "@/modules/services/api/product";
 
 type UserRole = "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
 
-const SimplePieChart = ({ data }: { data: any[] }) => {
-  const colors = [
-    "#8b5cf6",
-    "#f59e0b",
-    "#10b981",
-    "#ef4444",
-    "#3b82f6",
-    "#ec4899",
-  ];
+// ============================================================
+// COMPONENTES REUTILIZÁVEIS
+// ============================================================
 
+// --- Gráfico de Pizza Simples ---
+const SimplePieChart = ({ data }: { data: { name: string; value: number }[] }) => {
+  const colors = ["#8b5cf6", "#f59e0b", "#10b981", "#ef4444", "#3b82f6", "#ec4899"];
   const total = data.reduce((acc, item) => acc + item.value, 0);
+
+  if (total === 0) {
+    return (
+      <div className="text-center py-6 text-gray-400">
+        <PieChart className="w-10 h-10 mx-auto mb-2 opacity-30" />
+        <p className="text-sm">Sem dados para exibir</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-3">
       {data.map((item, index) => (
-        <div key={index} className="flex items-center gap-2">
+        <div key={index} className="flex items-center gap-3">
           <div
-            className="w-3 h-3 rounded-full"
+            className="w-3 h-3 rounded-full flex-shrink-0"
             style={{ backgroundColor: colors[index % colors.length] }}
           />
           <div className="flex-1 flex justify-between text-sm">
-            <span className="text-gray-600">{item.name}</span>
-            <span className="font-medium">
+            <span className="text-gray-600 truncate">{item.name}</span>
+            <span className="font-medium ml-2">
               {Math.round((item.value / total) * 100)}%
             </span>
           </div>
@@ -94,6 +99,7 @@ const SimplePieChart = ({ data }: { data: any[] }) => {
   );
 };
 
+// --- Card de Estatística ---
 const StatCard = ({
   title,
   value,
@@ -111,7 +117,7 @@ const StatCard = ({
   color?: string;
   loading?: boolean;
 }) => {
-  const colorClasses = {
+  const colorClasses: Record<string, string> = {
     violet: "from-violet-500 to-purple-500",
     blue: "from-blue-500 to-cyan-500",
     green: "from-green-500 to-emerald-500",
@@ -120,56 +126,50 @@ const StatCard = ({
   };
 
   return (
-    <Card className="overflow-hidden border-0 shadow-lg bg-gradient-to-br from-white to-gray-50 dark:from-gray-900 dark:to-gray-950">
-      <CardContent className="p-4">
+    <Card className="overflow-hidden border-0 shadow-lg bg-white dark:bg-gray-900 hover:shadow-xl transition-shadow">
+      <CardContent className="p-4 md:p-5">
         {loading ? (
-          <div className="space-y-3">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-8 w-32" />
-            <Skeleton className="h-3 w-20" />
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-8 w-28" />
           </div>
         ) : (
-          <>
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400">
-                  {title}
-                </p>
-                <h3 className="text-3xl font-bold mt-2 bg-gradient-to-r from-gray-900 to-gray-600 dark:from-white dark:to-gray-300 bg-clip-text text-transparent">
-                  {typeof value === "number" ? value.toLocaleString() : value}
-                </h3>
-              </div>
-              <div
-                className={`p-3 rounded-xl bg-gradient-to-br ${colorClasses[color as keyof typeof colorClasses]} text-white shadow-lg`}
-              >
-                {icon}
-              </div>
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0 flex-1">
+              <p className="text-xs md:text-sm font-medium text-gray-600 dark:text-gray-400 truncate">
+                {title}
+              </p>
+              <h3 className="text-xl md:text-2xl lg:text-3xl font-bold mt-1 bg-gradient-to-r from-gray-900 to-gray-600 dark:from-white dark:to-gray-300 bg-clip-text text-transparent truncate">
+                {typeof value === "number" ? value.toLocaleString() : value}
+              </h3>
+              {trend && trendValue && (
+                <div className="flex items-center gap-1 mt-1">
+                  {trend === "up" ? (
+                    <TrendingUp className="w-3 h-3 text-green-500" />
+                  ) : (
+                    <TrendingDown className="w-3 h-3 text-red-500" />
+                  )}
+                  <span
+                    className={`text-xs font-medium ${trend === "up" ? "text-green-600" : "text-red-600"}`}
+                  >
+                    {trendValue}
+                  </span>
+                </div>
+              )}
             </div>
-
-            {trend && trendValue && (
-              <div className="flex items-center gap-1 mt-4">
-                {trend === "up" ? (
-                  <TrendingUp className="w-4 h-4 text-green-500" />
-                ) : (
-                  <TrendingDown className="w-4 h-4 text-red-500" />
-                )}
-                <span
-                  className={`text-sm font-medium ${trend === "up" ? "text-green-600" : "text-red-600"}`}
-                >
-                  {trendValue}
-                </span>
-                <span className="text-xs text-gray-500 ml-1">
-                  vs. mês anterior
-                </span>
-              </div>
-            )}
-          </>
+            <div
+              className={`p-2 md:p-3 rounded-xl bg-gradient-to-br ${colorClasses[color]} text-white shadow-lg flex-shrink-0`}
+            >
+              {icon}
+            </div>
+          </div>
         )}
       </CardContent>
     </Card>
   );
 };
 
+// --- Card de Atividades Recentes ---
 const RecentActivityCard = ({
   activities,
   loading,
@@ -180,46 +180,42 @@ const RecentActivityCard = ({
   role?: UserRole;
 }) => {
   const getActivityIcon = (tipo: string) => {
-    switch (tipo) {
-      case "cliente":
-        return <UserPlus className="w-4 h-4 text-blue-500" />;
-      case "divida":
-        return <DollarSign className="w-4 h-4 text-orange-500" />;
-      case "usuario":
-        return <Users className="w-4 h-4 text-violet-500" />;
-      case "pagamento":
-        return <CreditCard className="w-4 h-4 text-green-500" />;
-      case "venda":
-        return <ShoppingCart className="w-4 h-4 text-emerald-500" />;
-      default:
-        return <Activity className="w-4 h-4 text-gray-500" />;
-    }
+    const icons: Record<string, React.ReactNode> = {
+      cliente: <UserPlus className="w-4 h-4 text-blue-500" />,
+      divida: <DollarSign className="w-4 h-4 text-orange-500" />,
+      usuario: <Users className="w-4 h-4 text-violet-500" />,
+      pagamento: <CreditCard className="w-4 h-4 text-green-500" />,
+      venda: <ShoppingCart className="w-4 h-4 text-emerald-500" />,
+    };
+    return icons[tipo] || <Activity className="w-4 h-4 text-gray-500" />;
   };
 
-  const filteredActivities =
-    role === "OPERADOR"
-      ? activities.filter((a) => a.tipo === "venda" || a.tipo === "pagamento")
-      : activities;
+  const filteredActivities = useMemo(() => {
+    if (role === "OPERADOR") {
+      return activities.filter((a) => a.tipo === "venda" || a.tipo === "pagamento");
+    }
+    return activities;
+  }, [activities, role]);
 
   return (
     <Card className="border-0 shadow-lg">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Activity className="w-5 h-5 text-violet-500" />
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base md:text-lg flex items-center gap-2">
+          <Activity className="w-4 h-4 md:w-5 md:h-5 text-violet-500" />
           Atividades Recentes
         </CardTitle>
         {role === "OPERADOR" && (
-          <CardDescription>Suas atividades de venda</CardDescription>
+          <CardDescription className="text-xs">Suas atividades de venda</CardDescription>
         )}
       </CardHeader>
       <CardContent>
-        <ScrollArea className="h-[300px] pr-4">
+        <ScrollArea className="h-[280px] pr-2">
           {loading ? (
-            <div className="space-y-4">
-              {[1, 2, 3, 4].map((i) => (
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
                 <div key={i} className="flex items-center gap-3">
                   <Skeleton className="h-8 w-8 rounded-full" />
-                  <div className="space-y-2 flex-1">
+                  <div className="space-y-1 flex-1">
                     <Skeleton className="h-3 w-3/4" />
                     <Skeleton className="h-2 w-1/2" />
                   </div>
@@ -228,29 +224,25 @@ const RecentActivityCard = ({
             </div>
           ) : filteredActivities.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
-              <Activity className="w-12 h-12 mx-auto mb-3 opacity-20" />
-              <p>Nenhuma atividade recente</p>
+              <Activity className="w-10 h-10 md:w-12 md:h-12 mx-auto mb-3 opacity-20" />
+              <p className="text-sm">Nenhuma atividade recente</p>
             </div>
           ) : (
-            <div className="space-y-4">
-              {filteredActivities.map((activity, index) => (
+            <div className="space-y-3">
+              {filteredActivities.slice(0, 8).map((activity, index) => (
                 <div
                   key={index}
-                  className="flex items-start gap-3 group hover:bg-gray-50 p-2 rounded-lg transition-colors"
+                  className="flex items-start gap-3 group hover:bg-gray-50 dark:hover:bg-gray-800 p-2 rounded-lg transition-colors"
                 >
-                  <div className="p-2 rounded-full bg-gray-100 group-hover:bg-white transition-colors">
+                  <div className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 group-hover:bg-white dark:group-hover:bg-gray-700 transition-colors flex-shrink-0">
                     {getActivityIcon(activity.tipo)}
                   </div>
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">{activity.descricao}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="text-xs text-gray-500">
-                        {activity.usuario}
-                      </span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium truncate">{activity.descricao}</p>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span className="text-xs text-gray-500 truncate">{activity.usuario}</span>
                       <span className="text-xs text-gray-300">•</span>
-                      <span className="text-xs text-gray-500">
-                        {activity.timestamp}
-                      </span>
+                      <span className="text-xs text-gray-500 flex-shrink-0">{activity.timestamp}</span>
                     </div>
                   </div>
                 </div>
@@ -263,104 +255,84 @@ const RecentActivityCard = ({
   );
 };
 
-const RecentSalesCard = ({
-  vendas,
-  loading,
-}: {
-  vendas: any[];
-  loading?: boolean;
-}) => {
-  const now = new Date();
-  const vendasOrdenadas = [...(vendas || [])].sort(
-    (a, b) =>
-      new Date(b.date_venda).getTime() - new Date(a.date_venda).getTime(),
-  );
-
-  const vendasMesAtual = vendasOrdenadas.filter((v) => {
-    if (!v.date_venda) return false;
-    const date = new Date(v.date_venda);
-
-    return (
-      date.getMonth() === now.getMonth() &&
-      date.getFullYear() === now.getFullYear()
+// --- Card de Vendas Recentes ---
+const RecentSalesCard = ({ vendas, loading }: { vendas: any[]; loading?: boolean }) => {
+  const vendasRecentes = useMemo(() => {
+    const sorted = [...(vendas || [])].sort(
+      (a, b) => new Date(b.date_venda || b.created_at).getTime() - new Date(a.date_venda || a.created_at).getTime()
     );
-  });
-
-  const vendasRecentes =
-    vendasMesAtual.length >= 5
-      ? vendasMesAtual.slice(0, 5)
-      : vendasOrdenadas.slice(0, 5);
+    return sorted.slice(0, 5);
+  }, [vendas]);
 
   return (
-    <Card className="border-0 shadow-lg col-span-2">
-      <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <ShoppingCart className="w-5 h-5 text-emerald-500" />
-            Vendas Recentes
-          </CardTitle>
-        </div>
+    <Card className="border-0 shadow-lg">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base md:text-lg flex items-center gap-2">
+          <ShoppingCart className="w-4 h-4 md:w-5 md:h-5 text-emerald-500" />
+          Últimas Vendas
+        </CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-12 w-full" />
+              <Skeleton key={i} className="h-10 w-full" />
             ))}
           </div>
         ) : vendasRecentes.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
-            <ShoppingCart className="w-12 h-12 mx-auto mb-3 opacity-20" />
-            <p>Nenhuma venda recente</p>
+            <ShoppingCart className="w-10 h-10 md:w-12 md:h-12 mx-auto mb-3 opacity-20" />
+            <p className="text-sm">Nenhuma venda recente</p>
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Produto</TableHead>
-                <TableHead>Quantidade</TableHead>
-                <TableHead className="text-right">Valor</TableHead>
-                <TableHead>Data</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {vendasRecentes.map((venda) => (
-                <TableRow
-                  key={venda.id_user}
-                  className="cursor-pointer hover:bg-gray-50"
-                >
-                  <TableCell className="font-medium">
-                    {venda.name_product}
-                  </TableCell>
-                  <TableCell>{venda.quantity}</TableCell>
-                  <TableCell className="text-right">
-                    {new Intl.NumberFormat("pt-AO", {
-                      style: "currency",
-                      currency: "AOA",
-                    }).format(venda.price * venda.quantity)}
-                  </TableCell>
-                  <TableCell className="text-sm text-gray-500">
-                    {venda.date_venda
-                      ? format(new Date(venda.date_venda), "dd/MM/yyyy")
-                      : "N/A"}
-                  </TableCell>
-                  <TableCell>
-                    <Badge className="bg-green-100 text-green-800">
-                      <CheckCircle2 className="w-3 h-3 mr-1" />
-                      Concluída
-                    </Badge>
-                  </TableCell>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-xs">Produto</TableHead>
+                  <TableHead className="text-xs text-center">Qtd</TableHead>
+                  <TableHead className="text-xs text-right">Valor</TableHead>
+                  <TableHead className="text-xs hidden sm:table-cell">Data</TableHead>
+                  <TableHead className="text-xs hidden md:table-cell">Status</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {vendasRecentes.map((venda, index) => (
+                  <TableRow key={venda.id || index} className="hover:bg-gray-50 dark:hover:bg-gray-800">
+                    <TableCell className="text-sm font-medium truncate max-w-[100px]">
+                      {venda.name_product}
+                    </TableCell>
+                    <TableCell className="text-sm text-center">{venda.quantity}</TableCell>
+                    <TableCell className="text-sm text-right font-medium">
+                      {new Intl.NumberFormat("pt-AO", {
+                        style: "currency",
+                        currency: "AOA",
+                        maximumFractionDigits: 0,
+                      }).format((venda.price || 0) * (venda.quantity || 1))}
+                    </TableCell>
+                    <TableCell className="text-sm text-gray-500 hidden sm:table-cell">
+                      {venda.date_venda
+                        ? format(new Date(venda.date_venda), "dd/MM/yyyy")
+                        : "N/A"}
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
+                      <Badge className="bg-green-100 text-green-800 border-0 text-xs">
+                        <CheckCircle2 className="w-3 h-3 mr-1" />
+                        Concluída
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </CardContent>
     </Card>
   );
 };
 
+// --- Card de Dívidas Recentes ---
 const RecentDividasCard = ({
   dividas,
   loading,
@@ -370,238 +342,169 @@ const RecentDividasCard = ({
   loading?: boolean;
   role?: UserRole;
 }) => {
-  const [isModalVerTodas, setIsModalVerTodas] = useState(false);
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "PAGAS":
-        return (
-          <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
-            Pago
-          </Badge>
-        );
-      case "NAO_PAGAS":
-        return (
-          <Badge className="bg-red-100 text-red-800 hover:bg-red-100">
-            Não Pago
-          </Badge>
-        );
-      default:
-        return (
-          <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100">
-            Pendente
-          </Badge>
-        );
-    }
-  };
-
-  // GERENTE e ADMINISTRADOR veem todas as dívidas, OPERADOR não vê
   if (role === "OPERADOR") return null;
 
-  {
-    !isModalVerTodas && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <PanelTopInactiveIcon className="w-5 h-5 text-yellow-600" />
-              Dívidas
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form className="space-y-4">
-              <input type="hidden" />
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Nome</label>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Categoria</label>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Preço</label>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Quantidade</label>
-              </div>
-
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Data de Validade</label>
-                <p className="text-xs text-gray-500 mb-1">
-                  * Coloque a data correta!
-                </p>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setIsModalVerTodas(false)}
-                >
-                  Fechar
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
+  const getStatusBadge = (status: string) => {
+    const config: Record<string, { label: string; className: string }> = {
+      PAGAS: { label: "Pago", className: "bg-green-100 text-green-800" },
+      NAO_PAGAS: { label: "Não Pago", className: "bg-red-100 text-red-800" },
+    };
+    const { label, className } = config[status] || {
+      label: "Pendente",
+      className: "bg-yellow-100 text-yellow-800",
+    };
+    return (
+      <Badge className={`${className} border-0 text-xs`}>
+        {status === "PAGAS" ? (
+          <CheckCircle2 className="w-3 h-3 mr-1" />
+        ) : (
+          <AlertCircle className="w-3 h-3 mr-1" />
+        )}
+        {label}
+      </Badge>
     );
-  }
+  };
+
+  const dividasRecentes = useMemo(() => {
+    const sorted = [...(dividas || [])].sort(
+      (a, b) => new Date(b.date || b.created_at).getTime() - new Date(a.date || a.created_at).getTime()
+    );
+    return sorted.slice(0, 5);
+  }, [dividas]);
 
   return (
-    <Card className="border-0 shadow-lg col-span-2">
-      <CardHeader className="pb-3">
+    <Card className="border-0 shadow-lg">
+      <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg flex items-center gap-2">
-            <ReceiptText className="w-5 h-5 text-orange-500" />
+          <CardTitle className="text-base md:text-lg flex items-center gap-2">
+            <ReceiptText className="w-4 h-4 md:w-5 md:h-5 text-orange-500" />
             Dívidas Recentes
           </CardTitle>
-          <Button
-            onClick={() => setIsModalVerTodas(true)}
-            variant="ghost"
-            size="sm"
-            className="text-xs"
-          >
-            Ver todas <ChevronRight className="w-3 h-3 ml-1" />
-          </Button>
         </div>
       </CardHeader>
       <CardContent>
         {loading ? (
-          <div className="space-y-3">
+          <div className="space-y-2">
             {[1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-12 w-full" />
+              <Skeleton key={i} className="h-10 w-full" />
             ))}
           </div>
-        ) : dividas.length === 0 ? (
+        ) : dividasRecentes.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
-            <ReceiptText className="w-12 h-12 mx-auto mb-3 opacity-20" />
-            <p>Nenhuma dívida recente</p>
+            <ReceiptText className="w-10 h-10 md:w-12 md:h-12 mx-auto mb-3 opacity-20" />
+            <p className="text-sm">Nenhuma dívida recente</p>
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Cliente</TableHead>
-                <TableHead>Valor</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Vencimento</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {dividas.slice(0, 5).map((divida) => (
-                <TableRow
-                  key={divida.id}
-                  className="cursor-pointer hover:bg-gray-50"
-                >
-                  <TableCell className="font-medium">
-                    {divida.clients?.name || "N/A"}
-                  </TableCell>
-                  <TableCell>
-                    {new Intl.NumberFormat("pt-AO", {
-                      style: "currency",
-                      currency: "AOA",
-                    }).format(divida.price || 0)}
-                  </TableCell>
-                  <TableCell>{getStatusBadge(divida.approval)}</TableCell>
-                  <TableCell className="text-sm text-gray-500">
-                    {divida.date
-                      ? format(new Date(divida.date), "dd/MM/yyyy")
-                      : "N/A"}
-                  </TableCell>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-xs">Cliente</TableHead>
+                  <TableHead className="text-xs text-right">Valor</TableHead>
+                  <TableHead className="text-xs hidden sm:table-cell">Status</TableHead>
+                  <TableHead className="text-xs hidden md:table-cell">Vencimento</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {dividasRecentes.map((divida) => (
+                  <TableRow key={divida.id_divida || divida.id} className="hover:bg-gray-50 dark:hover:bg-gray-800">
+                    <TableCell className="text-sm font-medium truncate max-w-[100px]">
+                      {divida.clients?.name || "N/A"}
+                    </TableCell>
+                    <TableCell className="text-sm text-right font-medium">
+                      {new Intl.NumberFormat("pt-AO", {
+                        style: "currency",
+                        currency: "AOA",
+                        maximumFractionDigits: 0,
+                      }).format(divida.price || 0)}
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
+                      {getStatusBadge(divida.approval)}
+                    </TableCell>
+                    <TableCell className="text-sm text-gray-500 hidden md:table-cell">
+                      {divida.date
+                        ? format(new Date(divida.date), "dd/MM/yyyy")
+                        : "N/A"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         )}
       </CardContent>
     </Card>
   );
 };
 
-// Card de produtos com estoque baixo (apenas para GERENTE e ADMINISTRADOR)
-const LowStockCard = ({
-  products,
-  loading,
-}: {
-  products: any[];
-  loading?: boolean;
-}) => {
-  const lowStockProducts =
-    products?.filter(
-      (p) => Number(p.quantity) <= 5 && Number(p.quantity) > 0,
-    ) || [];
-  const outOfStockProducts =
-    products?.filter((p) => Number(p.quantity) === 0) || [];
+// --- Card de Estoque Baixo ---
+const LowStockCard = ({ products, loading }: { products: any[]; loading?: boolean }) => {
+  const lowStockProducts = useMemo(
+    () => products?.filter((p) => Number(p.quantity) <= 5 && Number(p.quantity) > 0) || [],
+    [products]
+  );
+  const outOfStockProducts = useMemo(
+    () => products?.filter((p) => Number(p.quantity) === 0) || [],
+    [products]
+  );
 
-  if (lowStockProducts.length === 0 && outOfStockProducts.length === 0)
+  if ((!loading && lowStockProducts.length === 0 && outOfStockProducts.length === 0) || loading) {
     return null;
+  }
 
   return (
     <Card className="border-0 shadow-lg">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <AlertCircle className="w-5 h-5 text-orange-500" />
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base md:text-lg flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 md:w-5 md:h-5 text-orange-500" />
           Alertas de Estoque
         </CardTitle>
       </CardHeader>
       <CardContent>
-        {loading ? (
-          <div className="space-y-3">
-            <Skeleton className="h-12 w-full" />
-            <Skeleton className="h-12 w-full" />
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {lowStockProducts.length > 0 && (
-              <div>
-                <p className="text-sm font-medium text-orange-600 mb-2">
-                  Estoque Baixo (≤ 5)
-                </p>
-                {lowStockProducts.slice(0, 3).map((product) => (
-                  <div
-                    key={product.id_product}
-                    className="flex justify-between items-center py-2 border-b"
-                  >
-                    <span className="text-sm">{product.name_product}</span>
-                    <Badge
-                      variant="outline"
-                      className="bg-orange-50 text-orange-600"
-                    >
-                      {product.quantity} unidades
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            )}
-            {outOfStockProducts.length > 0 && (
-              <div>
-                <p className="text-sm font-medium text-red-600 mb-2">
-                  Produtos Esgotados
-                </p>
-                {outOfStockProducts.slice(0, 3).map((product) => (
-                  <div
-                    key={product.id_product}
-                    className="flex justify-between items-center py-2 border-b"
-                  >
-                    <span className="text-sm">{product.name_product}</span>
-                    <Badge variant="outline" className="bg-red-50 text-red-600">
-                      Esgotado
-                    </Badge>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+        <div className="space-y-4">
+          {lowStockProducts.length > 0 && (
+            <div>
+              <p className="text-xs md:text-sm font-medium text-orange-600 mb-2">
+                ⚠️ Estoque Baixo (≤ 5)
+              </p>
+              {lowStockProducts.slice(0, 3).map((product) => (
+                <div
+                  key={product.id_product}
+                  className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-800"
+                >
+                  <span className="text-sm truncate max-w-[120px]">{product.name_product}</span>
+                  <Badge variant="outline" className="bg-orange-50 text-orange-600 text-xs">
+                    {product.quantity} un.
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
+          {outOfStockProducts.length > 0 && (
+            <div>
+              <p className="text-xs md:text-sm font-medium text-red-600 mb-2">
+                🚫 Produtos Esgotados
+              </p>
+              {outOfStockProducts.slice(0, 3).map((product) => (
+                <div
+                  key={product.id_product}
+                  className="flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-800"
+                >
+                  <span className="text-sm truncate max-w-[120px]">{product.name_product}</span>
+                  <Badge variant="outline" className="bg-red-50 text-red-600 text-xs">
+                    Esgotado
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </CardContent>
     </Card>
   );
 };
 
-// Card de distribuição
+// --- Card de Distribuição ---
 const DistributionCard = ({
   title,
   icon,
@@ -610,28 +513,23 @@ const DistributionCard = ({
 }: {
   title: string;
   icon: React.ReactNode;
-  data: any[];
+  data: { name: string; value: number }[];
   loading?: boolean;
 }) => {
   return (
     <Card className="border-0 shadow-lg">
-      <CardHeader className="pb-3">
-        <CardTitle className="text-lg flex items-center gap-2">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base md:text-lg flex items-center gap-2">
           {icon}
           {title}
         </CardTitle>
       </CardHeader>
       <CardContent>
         {loading ? (
-          <div className="space-y-3">
+          <div className="space-y-2">
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-4 w-full" />
-          </div>
-        ) : data.length === 0 ? (
-          <div className="text-center py-4 text-gray-500">
-            <PieChart className="w-8 h-8 mx-auto mb-2 opacity-20" />
-            <p className="text-sm">Sem dados</p>
           </div>
         ) : (
           <SimplePieChart data={data} />
@@ -641,42 +539,51 @@ const DistributionCard = ({
   );
 };
 
-// Componente de boas-vindas baseado no role
+// --- Card de Boas-Vindas ---
 const WelcomeCard = ({ user, role }: { user: any; role: UserRole }) => {
   const getRoleMessage = () => {
-    switch (role) {
-      case "ADMINISTRADOR":
-        return "Você tem acesso total ao sistema. Gerencie usuários, clientes, vendas e dívidas.";
-      case "GERENTE":
-        return "Gerencie clientes, vendas, dívidas e acompanhe o estoque da loja.";
-      case "OPERADOR":
-        return "Registre vendas, emita faturas e acompanhe suas atividades diárias.";
-      default:
-        return "Bem-vindo ao sistema.";
-    }
+    const messages: Record<UserRole, string> = {
+      ADMINISTRADOR: "Você tem acesso total ao sistema. Gerencie usuários, clientes, vendas e dívidas.",
+      GERENTE: "Gerencie clientes, vendas, dívidas e acompanhe o estoque da loja.",
+      OPERADOR: "Registre vendas, emita faturas e acompanhe suas atividades diárias.",
+    };
+    return messages[role] || "Bem-vindo ao sistema.";
+  };
+
+  const getRoleIcon = () => {
+    const icons: Record<UserRole, React.ReactNode> = {
+      ADMINISTRADOR: <Award className="w-6 h-6 md:w-8 md:h-8" />,
+      GERENTE: <BarChart3 className="w-6 h-6 md:w-8 md:h-8" />,
+      OPERADOR: <ShoppingCart className="w-6 h-6 md:w-8 md:h-8" />,
+    };
+    return icons[role] || <Activity className="w-6 h-6 md:w-8 md:h-8" />;
   };
 
   return (
     <Card className="border-0 shadow-lg bg-gradient-to-r from-violet-600 to-purple-600 text-white mb-6">
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-bold">
+      <CardContent className="p-4 md:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            <h2 className="text-xl md:text-2xl font-bold truncate">
               Olá, {user?.name || "Usuário"}!
             </h2>
-              <Badge className="bg-white/20 text-white border-0">{user.email}</Badge>
-            <p className="text-white/80 mt-1">{getRoleMessage()}</p>
+            <Badge className="bg-white/20 text-white border-0 text-xs md:text-sm mt-1 inline-block">
+              {user?.email || "sem email"}
+            </Badge>
+            <p className="text-white/80 mt-1 text-sm md:text-base">{getRoleMessage()}</p>
           </div>
-          <div className="p-4 bg-white/20 rounded-full">
-            {role === "ADMINISTRADOR" && <Award className="w-8 h-8" />}
-            {role === "GERENTE" && <BarChart3 className="w-8 h-8" />}
-            {role === "OPERADOR" && <ShoppingCart className="w-8 h-8" />}
+          <div className="p-3 md:p-4 bg-white/20 rounded-full flex-shrink-0 self-start sm:self-center">
+            {getRoleIcon()}
           </div>
         </div>
       </CardContent>
     </Card>
   );
 };
+
+// ============================================================
+// COMPONENTE PRINCIPAL
+// ============================================================
 
 export const Dashboard = () => {
   const { user } = useAuthStore();
@@ -686,6 +593,7 @@ export const Dashboard = () => {
 
   const userRole = (user?.role as UserRole) || "OPERADOR";
 
+  // Queries
   const { data: clients, isLoading: clientsLoading } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => {
@@ -728,64 +636,59 @@ export const Dashboard = () => {
       const response = await vendaRoutes.getAll();
       return response || [];
     },
-    enabled: true,
   });
 
-  const totalClients = clients?.length || 0;
-  const totalDividas = dividas?.length || 0;
-  const totalUsers = users?.length || 0;
-  const totalSales = vendas?.length || 0;
+  // Memoized calculations
+  const stats = useMemo(() => {
+    const totalClients = clients?.length || 0;
+    const totalDividas = dividas?.length || 0;
+    const totalUsers = users?.length || 0;
+    const totalSales = vendas?.length || 0;
 
-  const totalSalesValue =
-    vendas?.reduce(
-      (acc: any, venda: any) => acc + venda.price * venda.quantity,
-      0,
-    ) || 0;
-  const paidDividas =
-    dividas?.filter((divida) => divida.approval === "PAGAS") || [];
+    const totalSalesValue =
+      vendas?.reduce((acc: number, venda: any) => acc + (venda.price || 0) * (venda.quantity || 1), 0) || 0;
 
-  const unpaidDividas =
-    dividas?.filter((divida) => divida.approval === "NAO_PAGAS") || [];
+    const paidDividas = dividas?.filter((d: any) => d.approval === "PAGAS") || [];
+    const unpaidDividas = dividas?.filter((d: any) => d.approval === "NAO_PAGAS") || [];
 
-  const paidValue = paidDividas.reduce(
-    (acc, divida) => acc + (divida.price || 0),
-    0,
-  );
+    const paidValue = paidDividas.reduce((acc: number, d: any) => acc + (d.price || 0), 0);
+    const unpaidValue = unpaidDividas.reduce((acc: number, d: any) => acc + (d.price || 0), 0);
 
-  const unpaidValue = unpaidDividas.reduce(
-    (acc, divida) => acc + (divida.price || 0),
-    0,
-  );
+    return {
+      totalClients,
+      totalDividas,
+      totalUsers,
+      totalSales,
+      totalSalesValue,
+      paidDividas: paidDividas.length,
+      unpaidDividas: unpaidDividas.length,
+      paidValue,
+      unpaidValue,
+    };
+  }, [clients, dividas, users, vendas]);
 
-  const statusData = [
-    { name: "Pagas", value: paidDividas.length },
-    { name: "Não Pagas", value: unpaidDividas.length },
-  ];
-
+  // Build activities
   useEffect(() => {
-    const newActivities = [] as any[];
+    const newActivities: any[] = [];
 
-    // Para OPERADOR, focar em vendas
-    if (userRole === "OPERADOR" && vendas && vendas.length > 0) {
+    if (userRole === "OPERADOR" && vendas?.length > 0) {
       const lastVendas = vendas.slice(-5);
       lastVendas.forEach((venda: any) => {
         newActivities.push({
           tipo: "venda",
-          descricao: `Venda realizada: ${venda.quantity}x ${venda.name_product}`,
+          descricao: `Venda: ${venda.quantity}x ${venda.name_product}`,
           usuario: user?.name || "Sistema",
           timestamp: format(new Date(venda.date_venda || new Date()), "HH:mm"),
         });
       });
     }
 
-    // Para ADMINISTRADOR e GERENTE
     if (userRole !== "OPERADOR") {
-      if (clients && clients.length > 0) {
-        const lastClients = clients.slice(-3);
-        lastClients.forEach((client: any) => {
+      if (clients?.length > 0) {
+        clients.slice(-3).forEach((client: any) => {
           newActivities.push({
             tipo: "cliente",
-            descricao: `Novo cliente cadastrado: ${client.name}`,
+            descricao: `Novo cliente: ${client.name}`,
             usuario: "Sistema",
             timestamp: format(new Date(), "HH:mm"),
           });
@@ -793,14 +696,13 @@ export const Dashboard = () => {
       }
 
       if (dividas && dividas.length > 0) {
-        const lastDividas = dividas.slice(-3);
-        lastDividas.forEach((divida: any) => {
+        dividas.slice(-3).forEach((divida: any) => {
           newActivities.push({
             tipo: divida.approval === "PAGAS" ? "pagamento" : "divida",
             descricao:
               divida.approval === "PAGAS"
-                ? `Pagamento recebido de ${divida.client?.name || "cliente"}`
-                : `Nova dívida registrada para ${divida.client?.name || "cliente"}`,
+                ? `Pagamento de ${divida.clients?.name || "cliente"}`
+                : `Dívida de ${divida.clients?.name || "cliente"}`,
             usuario: "Sistema",
             timestamp: format(new Date(divida.date || new Date()), "HH:mm"),
           });
@@ -809,55 +711,63 @@ export const Dashboard = () => {
     }
 
     setActivities(
-      newActivities.sort((a, b) => b.timestamp.localeCompare(a.timestamp)),
+      newActivities.sort((a, b) => b.timestamp.localeCompare(a.timestamp))
     );
   }, [clients, dividas, vendas, userRole, user]);
 
+  // Refresh handler
   const handleRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([
-      clientRoutes.getAll(),
-      dividaRoutes.getAll(),
-      userRoutes.getAllUser(),
-      productRoutes.getAll(),
-      vendaRoutes.getAll(),
-    ]);
-    setTimeout(() => {
-      setRefreshing(false);
+    try {
+      await Promise.all([
+        clientRoutes.getAll(),
+        dividaRoutes.getAll(),
+        userRoutes.getAllUser(),
+        productRoutes.getAll(),
+        vendaRoutes.getAll(),
+      ]);
       toast.success("Dados atualizados com sucesso!");
-    }, 1000);
+    } catch {
+      toast.error("Erro ao atualizar dados");
+    } finally {
+      setTimeout(() => setRefreshing(false), 500);
+    }
   };
 
   const isLoading =
-    clientsLoading ||
-    dividasLoading ||
-    usersLoading ||
-    productsLoading ||
-    vendasLoading;
+    clientsLoading || dividasLoading || usersLoading || productsLoading || vendasLoading;
+
+  // Distribution data
+  const distributionData = [
+    { name: "Com dívidas", value: stats.unpaidDividas },
+    { name: "Sem dívidas", value: Math.max(0, stats.totalClients - stats.unpaidDividas) },
+  ];
+
+  const statusData = [
+    { name: "Pagas", value: stats.paidDividas },
+    { name: "Não Pagas", value: stats.unpaidDividas },
+  ];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900 p-6">
-      {/* Welcome Card baseado no role */}
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900 p-3 md:p-6">
+      {/* Welcome Card */}
       <WelcomeCard user={user} role={userRole} />
 
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center justify-between">
+      <div className="mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
+            <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
               Dashboard
             </h1>
-            <p className="text-gray-600 dark:text-gray-400 mt-1">
-              Visão geral do seu negócio •{" "}
-              {format(new Date(), "EEEE, d 'de' MMMM 'de' yyyy", {
-                locale: ptBR,
-              })}
+            <p className="text-sm text-gray-600 dark:text-gray-400 mt-0.5">
+              {format(new Date(), "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR })}
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
             <Select value={timeRange} onValueChange={setTimeRange}>
-              <SelectTrigger className="w-[140px] bg-white dark:bg-gray-900 border-0 shadow-sm">
+              <SelectTrigger className="w-[130px] h-9 bg-white dark:bg-gray-900 border-0 shadow-sm text-sm">
                 <SelectValue placeholder="Período" />
               </SelectTrigger>
               <SelectContent>
@@ -871,34 +781,32 @@ export const Dashboard = () => {
             <Button
               variant="outline"
               size="icon"
-              className="bg-white dark:bg-gray-900 border-0 shadow-sm"
+              className="h-9 w-9 bg-white dark:bg-gray-900 border-0 shadow-sm"
               onClick={handleRefresh}
               disabled={refreshing}
             >
-              <RefreshCw
-                className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`}
-              />
+              <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
             </Button>
           </div>
         </div>
       </div>
 
-      {/* Cards de estatísticas baseados no role */}
-      <div className="grid grid-cols-1  md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+      {/* Stats Grid */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6 mb-6">
         {userRole !== "OPERADOR" && (
           <StatCard
-            title="Total de Dívidas"
-            value={totalDividas}
-            icon={<DollarSign className="w-4 h-4" />}
+            title="Dívidas"
+            value={stats.totalDividas}
+            icon={<DollarSign className="w-3 h-3 md:w-4 md:h-4" />}
             color="orange"
             loading={isLoading}
           />
         )}
 
         <StatCard
-          title="Total de Vendas"
-          value={totalSales}
-          icon={<ShoppingCart className="w-4 h-4" />}
+          title="Vendas"
+          value={stats.totalSales}
+          icon={<ShoppingCart className="w-3 h-3 md:w-4 md:h-4" />}
           trend="up"
           trendValue="+8%"
           color="green"
@@ -906,13 +814,13 @@ export const Dashboard = () => {
         />
 
         <StatCard
-          title="Valor em Vendas"
+          title="Valor Vendido"
           value={new Intl.NumberFormat("pt-AO", {
             style: "currency",
             currency: "AOA",
             maximumFractionDigits: 0,
-          }).format(totalSalesValue)}
-          icon={<Wallet className="w-4 h-4" />}
+          }).format(stats.totalSalesValue)}
+          icon={<Wallet className="w-3 h-3 md:w-4 md:h-4" />}
           color="blue"
           loading={isLoading}
         />
@@ -920,35 +828,38 @@ export const Dashboard = () => {
         {userRole === "ADMINISTRADOR" && (
           <StatCard
             title="Funcionários"
-            value={totalUsers}
-            icon={<Users className="w-4 h-4" />}
-            color="green"
+            value={stats.totalUsers}
+            icon={<Users className="w-3 h-3 md:w-4 md:h-4" />}
+            color="violet"
             loading={isLoading}
           />
         )}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+      {/* Middle Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6 mb-6">
         {userRole !== "OPERADOR" && (
           <Card className="border-0 shadow-lg lg:col-span-1">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg flex items-center gap-2">
-                <PieChart className="w-5 h-5 text-violet-500" />
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base md:text-lg flex items-center gap-2">
+                <PieChart className="w-4 h-4 md:w-5 md:h-5 text-violet-500" />
                 Status das Dívidas
               </CardTitle>
-              <CardDescription>{totalDividas} dívidas no total</CardDescription>
+              <CardDescription className="text-xs">
+                {stats.totalDividas} dívidas no total
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {isLoading ? (
-                <Skeleton className="h-[200px] w-full" />
+                <Skeleton className="h-[180px] w-full" />
               ) : (
                 <div className="space-y-4">
                   <SimplePieChart data={statusData} />
 
-                  <div className="grid grid-cols-2 gap-4 pt-4">
-                    <div className="text-center p-3 bg-green-50 rounded-lg">
-                      <p className="text-2xl font-bold text-green-600">
-                        {paidDividas.length}
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                    <div className="text-center p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
+                      <p className="text-xl md:text-2xl font-bold text-green-600">
+                        {stats.paidDividas}
                       </p>
                       <p className="text-xs text-gray-600">Pagas</p>
                       <p className="text-xs font-medium text-green-600 mt-1">
@@ -956,12 +867,12 @@ export const Dashboard = () => {
                           style: "currency",
                           currency: "AOA",
                           maximumFractionDigits: 0,
-                        }).format(paidValue)}
+                        }).format(stats.paidValue)}
                       </p>
                     </div>
-                    <div className="text-center p-3 bg-red-50 rounded-lg">
-                      <p className="text-2xl font-bold text-red-600">
-                        {unpaidDividas.length}
+                    <div className="text-center p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
+                      <p className="text-xl md:text-2xl font-bold text-red-600">
+                        {stats.unpaidDividas}
                       </p>
                       <p className="text-xs text-gray-600">Não Pagas</p>
                       <p className="text-xs font-medium text-red-600 mt-1">
@@ -969,7 +880,7 @@ export const Dashboard = () => {
                           style: "currency",
                           currency: "AOA",
                           maximumFractionDigits: 0,
-                        }).format(unpaidValue)}
+                        }).format(stats.unpaidValue)}
                       </p>
                     </div>
                   </div>
@@ -979,55 +890,47 @@ export const Dashboard = () => {
           </Card>
         )}
 
-        <RecentActivityCard
-          activities={activities}
-          loading={isLoading}
-          role={userRole}
-        />
+        <RecentActivityCard activities={activities} loading={isLoading} role={userRole} />
 
         {userRole !== "OPERADOR" && (
           <DistributionCard
             title="Distribuição de Clientes"
-            icon={<BarChart3 className="w-5 h-5 text-blue-500" />}
-            data={[
-              { name: "Com dívidas", value: unpaidDividas.length },
-              {
-                name: "Sem dívidas",
-                value: Math.max(0, totalClients - unpaidDividas.length),
-              },
-            ]}
+            icon={<BarChart3 className="w-4 h-4 md:w-5 md:h-5 text-blue-500" />}
+            data={distributionData}
             loading={isLoading}
           />
         )}
+      </div>
+
+      {/* Bottom Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6">
+        {userRole !== "OPERADOR" ? (
+          <RecentDividasCard dividas={dividas || []} loading={isLoading} role={userRole} />
+        ) : (
+          <RecentSalesCard vendas={vendas || []} loading={vendasLoading} />
+        )}
 
         {userRole !== "OPERADOR" && (
-          <LowStockCard products={products} loading={productsLoading} />
+          <RecentSalesCard vendas={vendas || []} loading={vendasLoading} />
         )}
       </div>
 
-      {userRole !== "OPERADOR" ? (
-        <RecentDividasCard
-          dividas={dividas || []}
-          loading={isLoading}
-          role={userRole}
-        />
-      ) : (
-        <RecentSalesCard vendas={vendas || []} loading={vendasLoading} />
-      )}
+      {/* Alerts & Quick Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
+        {userRole !== "OPERADOR" && <LowStockCard products={products} loading={productsLoading} />}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
         {userRole !== "OPERADOR" && (
-          <Card className="border-0 shadow-sm bg-gradient-to-r from-violet-50 to-purple-50">
-            <CardContent className="p-4">
+          <Card className="border-0 shadow-sm bg-gradient-to-r from-violet-50 to-purple-50 dark:from-violet-950/30 dark:to-purple-950/30">
+            <CardContent className="p-3 md:p-4">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-violet-100 rounded-lg">
+                <div className="p-2 bg-violet-100 dark:bg-violet-900/40 rounded-lg flex-shrink-0">
                   <Target className="w-4 h-4 text-violet-600" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs text-gray-600">Taxa de pagamento</p>
-                  <p className="text-lg font-semibold">
-                    {totalDividas > 0
-                      ? Math.round((paidDividas.length / totalDividas) * 100)
+                  <p className="text-base md:text-lg font-semibold">
+                    {stats.totalDividas > 0
+                      ? Math.round((stats.paidDividas / stats.totalDividas) * 100)
                       : 0}
                     %
                   </p>
@@ -1037,21 +940,21 @@ export const Dashboard = () => {
           </Card>
         )}
 
-        <Card className="border-0 shadow-sm bg-gradient-to-r from-green-50 to-emerald-50">
-          <CardContent className="p-4">
+        <Card className="border-0 shadow-sm bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/30 dark:to-emerald-950/30">
+          <CardContent className="p-3 md:p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-green-100 rounded-lg">
-                <ShoppingCart className="w-4 h-4 text-green-600" />
+              <div className="p-2 bg-green-100 dark:bg-green-900/40 rounded-lg flex-shrink-0">
+                <TrendingUpIcon className="w-4 h-4 text-green-600" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-gray-600">Ticket médio</p>
-                <p className="text-lg font-semibold">
-                  {totalSales > 0
+                <p className="text-base md:text-lg font-semibold truncate">
+                  {stats.totalSales > 0
                     ? new Intl.NumberFormat("pt-AO", {
                         style: "currency",
                         currency: "AOA",
                         maximumFractionDigits: 0,
-                      }).format(totalSalesValue / totalSales)
+                      }).format(stats.totalSalesValue / stats.totalSales)
                     : "Kz 0"}
                 </p>
               </div>
@@ -1059,15 +962,15 @@ export const Dashboard = () => {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-sm bg-gradient-to-r from-blue-50 to-cyan-50">
-          <CardContent className="p-4">
+        <Card className="border-0 shadow-sm bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-blue-950/30 dark:to-cyan-950/30">
+          <CardContent className="p-3 md:p-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-100 rounded-lg">
+              <div className="p-2 bg-blue-100 dark:bg-blue-900/40 rounded-lg flex-shrink-0">
                 <Clock className="w-4 h-4 text-blue-600" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs text-gray-600">Última atualização</p>
-                <p className="text-sm font-semibold">
+                <p className="text-sm md:text-base font-semibold">
                   {format(new Date(), "HH:mm")}
                 </p>
               </div>

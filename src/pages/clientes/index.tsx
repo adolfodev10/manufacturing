@@ -21,7 +21,6 @@ import {
   X,
   User,
   Phone,
-  DollarSign,
   Calendar,
   Search,
   Users,
@@ -32,7 +31,6 @@ import {
   Receipt,
   PanelTopInactiveIcon,
   Package,
-  ChevronsUpDown,
   Check,
   Printer,
   CheckCircle,
@@ -44,8 +42,15 @@ import {
   Grid,
   List,
   Hash,
+  Plus,
+  MinusCircle,
+  PlusCircle,
+  ShoppingBag,
+  Archive,
+  Download,
+  IdCard,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import {
@@ -57,20 +62,6 @@ import {
 } from "@/components/ui/select";
 import { productRoutes } from "@/modules/services/api/product";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { cn } from "@/lib/utils";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -78,6 +69,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { format } from "date-fns";
+import { pt } from "date-fns/locale";
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
+import QRCode from "qrcode";
+
+// ==================== INTERFACES ====================
 
 interface Client {
   id_client: string;
@@ -91,12 +89,6 @@ interface ClientForm {
   name: string;
   telefone?: string;
   nif?: string;
-}
-
-interface DividaForm {
-  client_id: string;
-  price: number;
-  product_id?: string;
 }
 
 interface Divida {
@@ -124,6 +116,322 @@ interface Divida {
   };
 }
 
+interface CartItem {
+  product: any;
+  quantity: number;
+}
+
+interface FaturaItem {
+  codigo?: string;
+  descricao: string;
+  quantidade: number;
+  precoUnitario: number;
+  desconto?: number;
+  valor: number;
+  imposto: number;
+  total: number;
+  taxaIVA?: number;
+}
+
+interface FaturaData {
+  id?: string;
+  numero: string;
+  dataEmissao: Date;
+  cliente: {
+    nome: string;
+    nif?: string;
+    endereco?: string;
+    telefone?: string;
+    email?: string;
+  };
+  empresa: {
+    nome: string;
+    nif: string;
+    endereco: string;
+    telefone: string;
+  };
+  itens: FaturaItem[];
+  totais: {
+    semImpostos: number;
+    impostos: number;
+    descontos: number;
+    totalPagar: number;
+  };
+  formaPagamento: string;
+  operador: string;
+  hashFiscal?: string;
+  qrCodeData?: string;
+  status?: "EMITIDA" | "CANCELADA" | "PAGA";
+  statusAGT?: "PENDENTE" | "ENVIADO" | "ERRO";
+}
+
+// ==================== UTILITÁRIOS ====================
+
+const formatCurrency = (value: number): string => {
+  return value.toLocaleString("pt-PT", {
+    style: "currency",
+    currency: "AOA",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+};
+
+const formatDate = (date: Date): string => {
+  return format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
+};
+
+const EMPRESA_INFO = {
+  nome: "EKO - COMÉRCIO GERAL (SU), LDA",
+  nif: "5003862524",
+  endereco: "Rua Bairro Tala Hady, Nº A, Município do Cazenga - LUANDA, ANGOLA",
+  telefone: "+244 923 456 789",
+  email: "eko.comercial@eko.ao",
+  regimeIVA: "Regime Normal",
+  codigoEstabelecimento: "001",
+};
+
+// ==================== COMPONENTE VISUALIZAR FATURA ====================
+
+const VisualizarFaturaDivida = ({
+  open,
+  onClose,
+  faturaData,
+  onPrintComplete,
+}: {
+  open: boolean;
+  onClose: () => void;
+  faturaData: FaturaData;
+  onPrintComplete?: () => void;
+}) => {
+  const faturaRef = useRef<HTMLDivElement>(null);
+  const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
+  const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
+
+  useEffect(() => {
+    const generateQRCode = async () => {
+      if (!faturaData) return;
+      try {
+        const qrString = `${faturaData.empresa.nif}*${faturaData.cliente.nif || "999999999"}*${faturaData.numero}*${format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss")}*${faturaData.hashFiscal || ""}*${Math.round(faturaData.totais.totalPagar * 100).toString()}*`;
+        const url = await QRCode.toDataURL(qrString, { width: 200, margin: 2 });
+        setQrCodeUrl(url);
+      } catch (error) {
+        console.error("Erro ao gerar QR Code:", error);
+      }
+    };
+    generateQRCode();
+  }, [faturaData]);
+
+  const generatePDF = async () => {
+    if (!faturaRef.current) return;
+    setIsGeneratingPDF(true);
+    try {
+      const canvas = await html2canvas(faturaRef.current, { scale: 2, backgroundColor: "#ffffff", logging: false });
+      const imgData = canvas.toDataURL("image/png");
+      const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const imgWidth = 190;
+      const pageHeight = 277;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+      let position = 0;
+
+      pdf.addImage(imgData, "PNG", 10, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 10, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+      }
+      pdf.save(`Fatura_Divida_${faturaData.numero}.pdf`);
+      toast.success("PDF gerado com sucesso!");
+    } catch {
+      toast.error("Erro ao gerar PDF!");
+    } finally {
+      setIsGeneratingPDF(false);
+    }
+  };
+
+  const generatePrintContent = () => {
+    const qrCodeHtml = qrCodeUrl
+      ? `<div style="text-align:center; margin-top:20px; padding:10px; border:1px dashed #000;">
+          <p style="font-size:9px; margin-bottom:5px;">QR Code Fiscal - AGT</p>
+          <img src="${qrCodeUrl}" style="width:100px; height:100px; display:block; margin:0 auto;" alt="QR Code Fiscal" />
+        </div>`
+      : "";
+
+    return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Fatura Dívida - ${faturaData.numero}</title>
+      <style>
+        *{margin:0;padding:0;box-sizing:border-box}body{font-family:'Courier New',monospace;font-size:10px;padding:15px;background:white}
+        .fatura{max-width:210mm;margin:0 auto}.text-center{text-align:center}.text-right{text-align:right}
+        .header{text-align:center;margin-bottom:20px}.header-nome{font-size:14px;font-weight:bold}
+        .header-endereco{font-size:9px}.info-row{display:flex;justify-content:space-between;margin-bottom:15px}
+        .info-box{border:1px solid #000;padding:6px 10px;width:48%}
+        table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #000;padding:6px 4px;vertical-align:top}
+        th{background:#f5f5f5;font-weight:bold}.totals{margin-top:15px;text-align:right}
+        .totals-box{border:1px solid #000;padding:10px;display:inline-block;width:100%}
+        .totals-row{display:flex;justify-content:space-between;margin-bottom:5px}
+        .totals-final{border-top:1px solid #000;margin-top:8px;padding-top:8px;font-weight:bold}
+        .footer{text-align:center;margin-top:20px;font-size:8px;border-top:1px dashed #000;padding-top:10px}
+        .divida-badge{background:#ff6b6b;color:white;padding:4px 8px;border-radius:4px;font-size:10px;font-weight:bold;display:inline-block;margin-bottom:10px}
+        @media print{body{padding:0;margin:0}}
+      </style></head><body><div class="fatura">
+        <div class="header"><div class="header-nome">${faturaData.empresa.nome}</div>
+        <div class="header-endereco">${faturaData.empresa.endereco}</div>
+        <div class="header-endereco">Contacto: ${faturaData.empresa.telefone}</div>
+        <div class="header-endereco">NIF: ${faturaData.empresa.nif}</div></div>
+        <div style="text-align:center;margin:10px 0;"><span class="divida-badge">DÍVIDA - PENDENTE</span></div>
+        <div class="info-row"><div class="info-box"><strong>Factura nº</strong> ${faturaData.numero}</div>
+        <div class="info-box"><strong>Data de emissão:</strong> ${formatDate(faturaData.dataEmissao)}</div></div>
+        <div style="margin-bottom:10px;font-size:9px;"><strong>Cliente:</strong> ${faturaData.cliente.nome} | <strong>NIF:</strong> ${faturaData.cliente.nif || "999999999"}</div>
+        <table><thead><tr><th>Código</th><th>Descrição</th><th class="text-center">Qt</th>
+        <th class="text-right">Preço Unit</th><th class="text-right">Valor</th><th class="text-right">IVA</th><th class="text-right">Total</th></tr></thead>
+        <tbody>${faturaData.itens.map((item) => `<tr><td>${item.codigo || "-"}</td><td>${item.descricao}</td>
+        <td class="text-center">${item.quantidade}</td><td class="text-right">${formatCurrency(item.precoUnitario)}</td>
+        <td class="text-right">${formatCurrency(item.valor)}</td><td class="text-right">${formatCurrency(item.imposto)}</td>
+        <td class="text-right">${formatCurrency(item.total)}</td></tr>`).join("")}</tbody></table>
+        <div class="totals"><div class="totals-box"><div class="totals-row"><span>Subtotal</span><span>${formatCurrency(faturaData.totais.semImpostos)}</span></div>
+        <div class="totals-row"><span>IVA (14%)</span><span>${formatCurrency(faturaData.totais.impostos)}</span></div>
+        <div class="totals-row totals-final"><span>TOTAL</span><span>${formatCurrency(faturaData.totais.totalPagar)}</span></div></div></div>
+        <div style="margin-top:10px;font-size:9px;"><div>Forma de Pagamento: ${faturaData.formaPagamento}</div><div>Operador: ${faturaData.operador}</div></div>
+        ${qrCodeHtml}
+        <div class="footer"><div>Documento processado por computador</div><div>Dívida registrada - Aguardando pagamento</div></div>
+      </div></body></html>`;
+  };
+
+  const handlePrint = async () => {
+    setIsPrinting(true);
+    try {
+      const printContent = generatePrintContent();
+      const iframe = document.createElement("iframe");
+      iframe.style.cssText = "position:absolute;width:0;height:0;border:none;";
+      document.body.appendChild(iframe);
+
+      const iframeDoc = iframe.contentWindow?.document;
+      if (iframeDoc) {
+        iframeDoc.open();
+        iframeDoc.write(printContent);
+        iframeDoc.close();
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+          setIsPrinting(false);
+          onPrintComplete?.();
+          toast.success("Fatura enviada para impressão!");
+        }, 1000);
+      }
+    } catch {
+      toast.error("Erro ao imprimir fatura!");
+      setIsPrinting(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 bg-gray-100">
+        <div className="sticky top-0 z-10 bg-white border-b px-6 py-4 flex justify-between items-center shadow-sm">
+          <DialogHeader className="p-0">
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <FileText className="w-5 h-5 text-violet-600" />
+              Fatura Dívida - {faturaData.numero}
+            </DialogTitle>
+            <DialogDescription>Documento fiscal de dívida</DialogDescription>
+          </DialogHeader>
+          <div className="flex gap-2">
+            <Button onClick={generatePDF} disabled={isGeneratingPDF} className="bg-green-600 hover:bg-green-700">
+              {isGeneratingPDF ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" /> : <Download className="w-4 h-4 mr-2" />}
+              PDF
+            </Button>
+            <Button onClick={handlePrint} disabled={isPrinting} className="bg-violet-600 hover:bg-violet-700">
+              {isPrinting ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" /> : <Printer className="w-4 h-4 mr-2" />}
+              Imprimir
+            </Button>
+            <Button variant="outline" onClick={onClose}><X className="w-4 h-4 mr-2" />Fechar</Button>
+          </div>
+        </div>
+
+        <div ref={faturaRef} className="p-8 bg-white m-6 shadow-lg rounded-lg" style={{ fontFamily: "'Courier New', monospace", fontSize: "11px" }}>
+          <div className="text-center mb-5">
+            <div className="font-bold text-base">{faturaData.empresa.nome}</div>
+            <div className="text-xs">{faturaData.empresa.endereco}</div>
+            <div className="text-xs">Contacto: {faturaData.empresa.telefone}</div>
+            <div className="text-xs">NIF: {faturaData.empresa.nif}</div>
+          </div>
+
+          <div className="text-center my-3">
+            <Badge className="bg-red-500 text-white px-4 py-1">DÍVIDA - PENDENTE</Badge>
+          </div>
+
+          <div className="flex gap-3 mb-4">
+            <div className="border border-black p-2 flex-1"><span className="font-bold">Factura nº</span> {faturaData.numero}</div>
+            <div className="border border-black p-2 flex-1"><span className="font-bold">Data de emissão:</span> {formatDate(faturaData.dataEmissao)}</div>
+          </div>
+
+          <div className="text-xs mb-4"><strong>Cliente:</strong> {faturaData.cliente.nome} | <strong>NIF:</strong> {faturaData.cliente.nif || "999999999"}</div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse border border-black text-xs">
+              <thead><tr className="bg-gray-100">
+                <th className="border border-black p-1 text-left">Código</th>
+                <th className="border border-black p-1 text-left">Descrição</th>
+                <th className="border border-black p-1 text-center">Qt</th>
+                <th className="border border-black p-1 text-right">Preço Unit</th>
+                <th className="border border-black p-1 text-right">Valor</th>
+                <th className="border border-black p-1 text-right">IVA</th>
+                <th className="border border-black p-1 text-right">Total</th>
+              </tr></thead>
+              <tbody>
+                {faturaData.itens.map((item, idx) => (
+                  <tr key={idx}>
+                    <td className="border border-black p-1">{item.codigo || "-"}</td>
+                    <td className="border border-black p-1">{item.descricao}</td>
+                    <td className="border border-black p-1 text-center">{item.quantidade}</td>
+                    <td className="border border-black p-1 text-right">{formatCurrency(item.precoUnitario)}</td>
+                    <td className="border border-black p-1 text-right">{formatCurrency(item.valor)}</td>
+                    <td className="border border-black p-1 text-right">{formatCurrency(item.imposto)}</td>
+                    <td className="border border-black p-1 text-right font-medium">{formatCurrency(item.total)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-5">
+            <div className="font-bold text-xs mb-1">Totais do documento</div>
+            <div className="border border-black p-3">
+              <div className="flex justify-between text-xs"><span>Totais sem impostos</span><span>{formatCurrency(faturaData.totais.semImpostos)}</span></div>
+              <div className="flex justify-between text-xs mt-1"><span>Valor de impostos</span><span>{formatCurrency(faturaData.totais.impostos)}</span></div>
+              <div className="flex justify-between font-bold text-sm mt-2 pt-2 border-t border-black">
+                <span>Valor total a pagar</span>
+                <span className="text-violet-700">{formatCurrency(faturaData.totais.totalPagar)}</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-3 text-xs">
+            <div>Forma de Pagamento: {faturaData.formaPagamento}</div>
+            <div>Operador: {faturaData.operador}</div>
+          </div>
+
+          {qrCodeUrl && (
+            <div className="flex flex-col items-center mt-6 border rounded-lg p-4 bg-gray-50">
+              <p className="text-xs text-gray-500 mb-2 font-medium">QR Code Fiscal - AGT</p>
+              <img src={qrCodeUrl} alt="QR Code Fiscal" className="w-36 h-36" />
+            </div>
+          )}
+
+          <div className="mt-5 pt-3 border-t border-dashed text-center text-xs text-gray-600">
+            <div>Documento processado por computador</div>
+            <div className="mt-1 text-red-600 font-semibold">Dívida registrada - Aguardando pagamento</div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// ==================== COMPONENTE PRINCIPAL ====================
 export const Clientes = () => {
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -137,9 +445,16 @@ export const Clientes = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [clientToEdit, setClientToEdit] = useState<Client | null>(null);
   const [clientToDelete, setClientToDelete] = useState<string | null>(null);
-  const [openProduto, setOpenProduto] = useState(false);
-  const [produtoSelecionado, setProdutoSelecionado] = useState("");
   const [selectedDivida, setSelectedDivida] = useState<Divida | null>(null);
+  const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(null);
+  const [visualizerOpen, setVisualizerOpen] = useState(false);
+
+  // Estados do Carrinho de Dívida
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [selectedProduct, setSelectedProduct] = useState<any>(null);
+  const [productQuantity, setProductQuantity] = useState<number>(1);
+  const [searchProductTerm,] = useState("");
+  const [clientForDivida, setClientForDivida] = useState<Client | null>(null);
 
   const {
     register,
@@ -148,17 +463,6 @@ export const Clientes = () => {
     formState: { errors },
     setValue,
   } = useForm<ClientForm>();
-
-  const {
-    register: registerDivida,
-    handleSubmit: handleSubmitDivida,
-    reset: resetDivida,
-    setValue: setValueDivida,
-    watch: watchDivida,
-    formState: { errors: errorsDivida },
-  } = useForm<DividaForm>({
-    defaultValues: { price: 0, client_id: "" },
-  });
 
   const { data: localClients = [], isLoading } = useQuery<Client[]>({
     queryKey: ["localClients"],
@@ -187,33 +491,203 @@ export const Clientes = () => {
     refetchInterval: 3000,
   });
 
+  const filteredClients = localClients?.filter(
+    (client: Client) =>
+      client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      client.telefone?.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
+
   const comDividas = localClients.filter((c: Client) =>
     localDividas?.some((d: Divida) => d.client_id === c.id_client && d.approval === "NAO_PAGAS"),
   );
 
-  const createDividaMutation = useMutation({
-    mutationFn: async (data: DividaForm) => {
-      const dividaPayload = {
-        id_divida: crypto.randomUUID(),
-        client_id: data.client_id,
-        product_id: data.product_id || crypto.randomUUID(),
-        price: data.price.toString(),
-        date: new Date().toISOString(),
-        approval: "NAO_PAGAS" as const,
+  // ==================== FUNÇÕES DO CARRINHO ====================
+
+  const addToCart = () => {
+    if (!selectedProduct) {
+      toast.error("Selecione um produto!");
+      return;
+    }
+
+    if (productQuantity < 1) {
+      toast.error("A quantidade deve ser pelo menos 1!");
+      return;
+    }
+
+    if (productQuantity > Number(selectedProduct.quantity)) {
+      toast.error(`Estoque insuficiente! Disponível: ${selectedProduct.quantity}`);
+      return;
+    }
+
+    const existingItem = cartItems.find(
+      (item) => item.product.id_product === selectedProduct.id_product
+    );
+
+    if (existingItem) {
+      const newQuantity = existingItem.quantity + productQuantity;
+      if (newQuantity > Number(selectedProduct.quantity)) {
+        toast.error(`Estoque insuficiente! Disponível: ${selectedProduct.quantity}`);
+        return;
+      }
+      setCartItems(
+        cartItems.map((item) =>
+          item.product.id_product === selectedProduct.id_product
+            ? { ...item, quantity: newQuantity }
+            : item
+        )
+      );
+    } else {
+      setCartItems([...cartItems, { product: selectedProduct, quantity: productQuantity }]);
+    }
+
+    toast.success(`${selectedProduct.name_product} adicionado ao carrinho!`);
+    setSelectedProduct(null);
+    setProductQuantity(1);
+  };
+
+  const removeFromCart = (productId: string) => {
+    setCartItems(cartItems.filter((item) => item.product.id_product !== productId));
+  };
+
+  const updateCartQuantity = (productId: string, newQuantity: number) => {
+    const item = cartItems.find((item) => item.product.id_product === productId);
+    if (!item) return;
+
+    if (newQuantity < 1) {
+      removeFromCart(productId);
+      return;
+    }
+
+    if (newQuantity > Number(item.product.quantity)) {
+      toast.error(`Estoque insuficiente! Disponível: ${item.product.quantity}`);
+      return;
+    }
+
+    setCartItems(
+      cartItems.map((item) =>
+        item.product.id_product === productId
+          ? { ...item, quantity: newQuantity }
+          : item
+      )
+    );
+  };
+
+  const clearCart = () => {
+    setCartItems([]);
+    setSelectedProduct(null);
+    setProductQuantity(1);
+  };
+
+  // ==================== FUNÇÕES DE FATURA ====================
+
+  const getNextInvoiceNumber = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth() + 1;
+    const key = `invoice-counter-divida-${year}-${month}`;
+    const current = parseInt(localStorage.getItem(key) || "0", 10);
+    const next = current + 1;
+    localStorage.setItem(key, next.toString());
+    const monthFormatted = month.toString().padStart(2, "0");
+    return `DIV${year}/${monthFormatted}${next.toString().padStart(5, "0")}`;
+  };
+
+  const generateFaturaData = (cliente: Client): FaturaData => {
+    const invoiceNumber = getNextInvoiceNumber();
+
+    const itens: FaturaItem[] = cartItems.map((item) => {
+      const precoUnitario = parseFloat(item.product.price || "0");
+      const valor = precoUnitario * item.quantity;
+      const imposto = valor * 0.14;
+      return {
+        codigo: item.product.id_product?.substring(0, 10) || "-",
+        descricao: item.product.name_product || "Produto sem descrição",
+        quantidade: item.quantity,
+        precoUnitario,
+        desconto: 0,
+        valor,
+        imposto,
+        total: valor + imposto,
+        taxaIVA: 14,
       };
-      return await dividaRoutes.createDivida(dividaPayload as any);
-    },
-    onSuccess: () => {
+    });
+
+    const semImpostos = itens.reduce((sum, item) => sum + item.valor, 0);
+    const impostos = itens.reduce((sum, item) => sum + item.imposto, 0);
+
+    return {
+      id: Date.now().toString(),
+      numero: `FR-DIV ${invoiceNumber}`,
+      dataEmissao: new Date(),
+      cliente: {
+        nome: cliente.name,
+        nif: cliente.nif || "999999999",
+        endereco: "Não informado",
+        telefone: cliente.telefone || "Não informado",
+      },
+      empresa: EMPRESA_INFO,
+      itens,
+      totais: {
+        semImpostos,
+        impostos,
+        descontos: 0,
+        totalPagar: semImpostos + impostos,
+      },
+      formaPagamento: "DÍVIDA",
+      operador: "Sistema",
+      status: "EMITIDA",
+    };
+  };
+
+  const handleFinalizeDivida = async () => {
+    if (!clientForDivida) {
+      toast.error("Selecione um cliente!");
+      return;
+    }
+
+    if (cartItems.length === 0) {
+      toast.error("Adicione pelo menos um produto ao carrinho!");
+      return;
+    }
+
+    try {
+      const faturaData = generateFaturaData(clientForDivida);
+      setCurrentFaturaData(faturaData);
+
+      // Criar dívidas para cada item
+      for (const item of cartItems) {
+        const dividaPayload = {
+          id_divida: crypto.randomUUID(),
+          client_id: clientForDivida.id_client,
+          product_id: item.product.id_product,
+          price: (parseFloat(item.product.price || "0") * item.quantity * 1.14).toString(),
+          date: new Date().toISOString(),
+          approval: "NAO_PAGAS" as const,
+          product_name: item.product.name_product,
+          quantity: item.quantity,
+        };
+
+        await dividaRoutes.createDivida(dividaPayload as any);
+      }
+
       toast.success("Dívida cadastrada com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["dividas"] });
       queryClient.invalidateQueries({ queryKey: ["localClients"] });
-      resetDivida();
+
+      // Abrir visualização da fatura
+      setVisualizerOpen(true);
+
+      // Limpar carrinho
+      clearCart();
+      setClientForDivida(null);
       setIsAddDividaModal(false);
-    },
-    onError: (error: any) => {
+
+    } catch (error: any) {
       toast.error(error?.response?.data?.error || "Erro ao cadastrar dívida");
-    },
-  });
+    }
+  };
+
+  // ==================== FUNÇÕES CRUD ====================
 
   const createMutation = useMutation({
     mutationFn: async (data: ClientForm) => {
@@ -260,10 +734,6 @@ export const Clientes = () => {
     } else {
       await createMutation.mutateAsync(data);
     }
-  };
-
-  const onSubmitDivida = async (data: DividaForm) => {
-    await createDividaMutation.mutateAsync(data);
   };
 
   const handleDelete = async (id: string) => {
@@ -328,7 +798,7 @@ export const Clientes = () => {
         <tr><td><strong>Cliente:</strong></td><td>${selectedClient?.name}</td></tr>
         <tr><td><strong>Produto:</strong></td><td>${divida.product_name || "N/A"}</td></tr>
         <tr><td><strong>Quantidade:</strong></td><td>${divida.quantity || 1}</td></tr>
-        <tr><td><strong>Valor:</strong></td><td>${new Intl.NumberFormat("pt-AO",{style:"currency",currency:"AOA"}).format(Number(divida.price)||0)}</td></tr>
+        <tr><td><strong>Valor:</strong></td><td>${new Intl.NumberFormat("pt-AO", { style: "currency", currency: "AOA" }).format(Number(divida.price) || 0)}</td></tr>
         <tr><td><strong>Data:</strong></td><td>${new Date(divida.date).toLocaleString("pt-PT")}</td></tr>
         <tr><td><strong>Status:</strong></td><td>${divida.approval}</td></tr>
         </table></div><div class="footer"><p>Documento emitido eletronicamente</p><p>${new Date().toLocaleString("pt-PT")}</p></div></body></html>
@@ -357,11 +827,22 @@ export const Clientes = () => {
     setIsModalDividaOpen(true);
   };
 
-  const filteredClients = localClients?.filter(
-    (client) =>
-      client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      client.telefone?.toLowerCase().includes(searchTerm.toLowerCase()),
-  );
+  // ==================== CÁLCULOS ====================
+
+  const totalCartValue = cartItems.reduce((sum, item) => {
+    return sum + parseFloat(item.product.price || "0") * item.quantity;
+  }, 0);
+
+  const totalCartWithIVA = totalCartValue * 1.14;
+
+  const availableProducts = localProducts
+    ?.filter((p: any) => Number(p.quantity) > 0)
+    ?.filter((p: any) => new Date(p.date_validate as any) >= new Date())
+    ?.filter((p: any) =>
+      p?.name_product?.toLowerCase().includes(searchProductTerm?.toLowerCase())
+    );
+
+  // ==================== RENDER ====================
 
   const getStatusBadge = (approval: string) => {
     if (approval === "PAGAS") {
@@ -391,8 +872,7 @@ export const Clientes = () => {
           </h1>
           <p className="text-sm text-gray-600 mt-1">Gerencie seus clientes e suas dívidas</p>
         </div>
-        <div className="flex items-center gap-3">
-          {/* Toggle View */}
+        <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center bg-white rounded-lg border border-gray-200 p-1 shadow-sm">
             <Button
               variant={viewMode === "card" ? "default" : "ghost"}
@@ -411,7 +891,7 @@ export const Clientes = () => {
               <List className="w-4 h-4 mr-1" />Tabela
             </Button>
           </div>
-          <Button onClick={() => setIsAddDividaModal(true)} className="bg-gradient-to-r from-black to-gray-800 hover:from-black hover:to-gray-700 text-white shadow-lg">
+          <Button onClick={() => { setCartItems([]); setClientForDivida(null); setIsAddDividaModal(true); }} className="bg-gradient-to-r from-black to-gray-800 hover:from-black hover:to-gray-700 text-white shadow-lg">
             <PanelTopInactiveIcon className="w-4 h-4 mr-2" />Dívida
           </Button>
           <Button onClick={() => setIsModalOpen(true)} className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200">
@@ -441,7 +921,7 @@ export const Clientes = () => {
         <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-blue-50">
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
-              <div><p className="text-xs text-gray-600">Com Telefone</p><p className="text-2xl font-bold text-blue-700">{localClients?.filter((c) => c.telefone && c.telefone !== "0").length || 0}</p></div>
+              <div><p className="text-xs text-gray-600">Com Telefone</p><p className="text-2xl font-bold text-blue-700">{localClients?.filter((c: Client) => c.telefone && c.telefone !== "0").length || 0}</p></div>
               <div className="p-2 bg-blue-100 rounded-lg"><Phone className="w-5 h-5 text-blue-600" /></div>
             </div>
           </CardContent>
@@ -470,7 +950,6 @@ export const Clientes = () => {
                 const totalDividasClient = localDividas?.filter((d: Divida) => d.client_id === client.id_client && d.approval === "NAO_PAGAS").length || 0;
                 return (
                   <Card key={client.id_client} className="group relative overflow-hidden border-0 shadow-md hover:shadow-xl transition-all duration-300 bg-white rounded-2xl">
-                    {/* Header com gradiente */}
                     <div className={`h-28 bg-gradient-to-br ${temDivida ? "from-red-500 to-red-600" : "from-violet-600 to-purple-600"} relative overflow-hidden`}>
                       <div className="absolute -top-8 -right-8 w-24 h-24 bg-white/10 rounded-full" />
                       <div className="absolute -bottom-6 -left-6 w-20 h-20 bg-white/10 rounded-full" />
@@ -481,13 +960,11 @@ export const Clientes = () => {
                         </div>
                       )}
                     </div>
-                    {/* Avatar */}
                     <div className="absolute top-16 left-1/2 transform -translate-x-1/2">
                       <div className={`w-16 h-16 rounded-2xl border-4 border-white shadow-lg flex items-center justify-center text-xl font-bold text-white ${temDivida ? "bg-red-500" : "bg-violet-600"}`}>
                         {getInitials(client.name)}
                       </div>
                     </div>
-                    {/* Conteúdo */}
                     <div className="pt-12 pb-4 px-4">
                       <div className="text-center mb-3">
                         <h3 className="font-semibold text-gray-900 text-sm truncate">{client.name}</h3>
@@ -507,7 +984,6 @@ export const Clientes = () => {
                           <span>{totalDividasClient} dívida(s)</span>
                         </div>
                       </div>
-                      {/* Ações */}
                       <div className="flex items-center justify-center gap-1 mt-3 pt-3 border-t border-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
                         <Button onClick={() => handleEdit(client)} className="h-7 w-7 bg-transparent hover:bg-yellow-100 shadow-none p-0" title="Editar">
                           <PencilIcon className="w-3.5 h-3.5 text-yellow-600" />
@@ -553,7 +1029,7 @@ export const Clientes = () => {
                     <TableRow key={client.id_client} className="hover:bg-gray-50 transition-colors group">
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <div className={`h-8 w-8 rounded-full flex items-center justify-center text-white text-xs font-medium ${client.dividas?.some((d: any) => d.approval === "NAO_PAGAS") ? "bg-red-500" : "bg-gradient-to-br from-violet-500 to-purple-500"}`}>
+                          <div className={`h-8 w-8 rounded-full flex items-center justify-center text-white text-xs font-medium ${localDividas?.some((d: Divida) => d.client_id === client.id_client && d.approval === "NAO_PAGAS") ? "bg-red-500" : "bg-gradient-to-br from-violet-500 to-purple-500"}`}>
                             {getInitials(client.name)}
                           </div>
                           <p className="font-medium text-sm">{client.name}</p>
@@ -579,13 +1055,268 @@ export const Clientes = () => {
         </Card>
       )}
 
+      {/* ========== MODAL DE DÍVIDA (COM CARRINHO) ========== */}
+      {isAddDividaModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <Card className="w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+            <CardHeader className="bg-gradient-to-r from-black to-gray-600 text-white sticky top-0 z-10 rounded-t-xl">
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <Receipt className="w-5 h-5" />
+                  Cadastrar Dívida
+                </CardTitle>
+                <Button variant="ghost" size="sm" onClick={() => { setIsAddDividaModal(false); clearCart(); setClientForDivida(null); }} className="text-white hover:bg-white/20">
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-6 space-y-4">
+              {/* Seleção de Cliente */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <User className="w-4 h-4 text-black" />
+                  Cliente <span className="text-red-500">*</span>
+                </label>
+                <Select
+                  value={clientForDivida?.id_client || ""}
+                  onValueChange={(value) => {
+                    const client = localClients.find((c: Client) => c.id_client === value);
+                    setClientForDivida(client || null);
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um cliente" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {localClients.map((client: Client) => (
+                      <SelectItem key={client.id_client} value={client.id_client}>
+                        {client.name} {client.nif && `(${client.nif})`}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {clientForDivida && (
+                <>
+                  {/* Seleção de Produto */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                      <Package className="w-4 h-4 text-black" />
+                      Produto <span className="text-red-500">*</span>
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-3">
+                      <div className="flex-1">
+                        <Select
+                          value={selectedProduct?.id_product || ""}
+                          onValueChange={(value) => {
+                            const product = localProducts.find((p: any) => p.id_product === value);
+                            setSelectedProduct(product || null);
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Selecione um produto" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableProducts?.map((p: any) => (
+                              <SelectItem key={p.id_product} value={p.id_product}>
+                                <div className="flex items-center justify-between w-full">
+                                  <span>{p.name_product}</span>
+                                  <span className="text-xs text-gray-500 ml-2">
+                                    {formatCurrency(parseFloat(p.price))} | Estoque: {p.quantity}
+                                  </span>
+                                </div>
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="w-32">
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-10 w-10 p-0"
+                            onClick={() => setProductQuantity(Math.max(1, productQuantity - 1))}
+                          >
+                            <MinusCircle className="w-4 h-4" />
+                          </Button>
+                          <Input
+                            type="number"
+                            min={1}
+                            max={selectedProduct ? Number(selectedProduct.quantity) : 999}
+                            value={productQuantity}
+                            onChange={(e) => setProductQuantity(Math.max(1, Number(e.target.value) || 1))}
+                            className="w-16 text-center"
+                          />
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-10 w-10 p-0"
+                            onClick={() => {
+                              if (selectedProduct) {
+                                setProductQuantity(Math.min(
+                                  productQuantity + 1,
+                                  Number(selectedProduct.quantity)
+                                ));
+                              }
+                            }}
+                          >
+                            <PlusCircle className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="flex items-end">
+                        <Button
+                          onClick={addToCart}
+                          disabled={!selectedProduct || productQuantity < 1}
+                          className="bg-violet-600 hover:bg-violet-700 w-full sm:w-auto"
+                        >
+                          <Plus className="w-4 h-4 mr-2" />
+                          Adicionar
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Carrinho */}
+                  <div className="border rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <h4 className="font-medium flex items-center gap-2">
+                        <ShoppingBag className="w-4 h-4 text-violet-600" />
+                        Carrinho
+                        <Badge variant="outline">{cartItems.length} itens</Badge>
+                      </h4>
+                      {cartItems.length > 0 && (
+                        <Button variant="ghost" size="sm" onClick={clearCart} className="text-red-500 hover:text-red-700">
+                          <X className="w-4 h-4 mr-1" />Limpar
+                        </Button>
+                      )}
+                    </div>
+
+                    {cartItems.length === 0 ? (
+                      <div className="text-center py-8 text-gray-500">
+                        <Archive className="w-12 h-12 mx-auto mb-3 text-gray-300" />
+                        <p>Carrinho vazio</p>
+                        <p className="text-sm">Adicione produtos para criar a dívida</p>
+                      </div>
+                    ) : (
+                      <div className="space-y-3 max-h-64 overflow-y-auto">
+                        {cartItems.map((item) => (
+                          <Card key={item.product.id_product} className="border border-gray-200">
+                            <CardContent className="p-3">
+                              <div className="flex items-start justify-between">
+                                <div className="flex-1">
+                                  <p className="font-medium text-sm">{item.product.name_product}</p>
+                                  <p className="text-xs text-gray-500">
+                                    {formatCurrency(parseFloat(item.product.price))} / un
+                                  </p>
+                                </div>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => removeFromCart(item.product.id_product)}
+                                  className="h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              </div>
+                              <div className="flex items-center justify-between mt-2">
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-7 w-7 p-0"
+                                    onClick={() => updateCartQuantity(item.product.id_product, item.quantity - 1)}
+                                  >
+                                    <MinusCircle className="w-3 h-3" />
+                                  </Button>
+                                  <span className="w-8 text-center font-medium">{item.quantity}</span>
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="h-7 w-7 p-0"
+                                    onClick={() => updateCartQuantity(item.product.id_product, item.quantity + 1)}
+                                    disabled={item.quantity >= Number(item.product.quantity)}
+                                  >
+                                    <PlusCircle className="w-3 h-3" />
+                                  </Button>
+                                </div>
+                                <span className="font-semibold text-violet-600 text-sm">
+                                  {formatCurrency(parseFloat(item.product.price) * item.quantity * 1.14)}
+                                </span>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        ))}
+
+                        {/* Resumo */}
+                        <div className="border-t pt-3 mt-3">
+                          <div className="flex justify-between text-sm">
+                            <span className="text-gray-600">Subtotal (sem IVA)</span>
+                            <span className="font-medium">{formatCurrency(totalCartValue)}</span>
+                          </div>
+                          <div className="flex justify-between text-sm">
+                            <span className="text-gray-600">IVA (14%)</span>
+                            <span className="font-medium">{formatCurrency(totalCartValue * 0.14)}</span>
+                          </div>
+                          <div className="flex justify-between font-semibold text-base mt-2 pt-2 border-t">
+                            <span>Total da Dívida</span>
+                            <span className="text-red-600">{formatCurrency(totalCartWithIVA)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Botões */}
+                  <div className="flex justify-end gap-2 pt-4">
+                    <Button variant="outline" onClick={() => { setIsAddDividaModal(false); clearCart(); setClientForDivida(null); }}>
+                      Cancelar
+                    </Button>
+                    <Button
+                      className="bg-gradient-to-r from-black to-gray-600 hover:from-black hover:to-gray-700"
+                      onClick={handleFinalizeDivida}
+                      disabled={cartItems.length === 0 || !clientForDivida}
+                    >
+                      <Check className="w-4 h-4 mr-2" />
+                      Emitir Dívida
+                    </Button>
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Modal de Visualização da Fatura */}
+      {currentFaturaData && (
+        <VisualizarFaturaDivida
+          open={visualizerOpen}
+          onClose={() => {
+            setVisualizerOpen(false);
+            setCurrentFaturaData(null);
+          }}
+          faturaData={currentFaturaData}
+          onPrintComplete={() => toast.success("Fatura impressa!")}
+        />
+      )}
+
       {/* Modal de Cadastro de Cliente */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-md">
             <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-t-xl">
               <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2"><UserPlus className="w-5 h-5" />Cadastrar Cliente</CardTitle>
+                <CardTitle className="flex items-center gap-2">
+                  <UserPlus className="w-5 h-5" />
+                  Cadastrar Cliente
+                </CardTitle>
                 <Button variant="ghost" size="sm" onClick={() => setIsModalOpen(false)} className="text-white hover:bg-white/20"><X className="w-4 h-4" /></Button>
               </div>
             </CardHeader>
@@ -596,81 +1327,26 @@ export const Clientes = () => {
                   <Input {...register("name", { required: "Nome é obrigatório" })} placeholder="Digite o nome do cliente" className="focus-visible:ring-violet-500" />
                   {errors.name && <p className="text-xs text-red-500">{errors.name.message}</p>}
                 </div>
+
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                    <IdCard className="w-4 h-4 text-violet-600" />
+                    NIF (Opcional)
+                  </label>
+                  <Input {...register("nif")} placeholder="Digite o NIF" className="focus-visible:ring-violet-500" />
+                </div>
+
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-gray-700 flex items-center gap-2"><Phone className="w-4 h-4 text-violet-600" />Telefone (Opcional)</label>
                   <Input {...register("telefone")} placeholder="Digite o telefone" className="focus-visible:ring-violet-500" />
                 </div>
+
+
                 <div className="flex justify-end gap-2 pt-4">
                   <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
                   <Button type="submit" className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700" disabled={createMutation.isPending}>
                     {createMutation.isPending ? "Cadastrando..." : "Cadastrar"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* Modal de Cadastro de Dívida */}
-      {isAddDividaModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="w-full max-w-md">
-            <CardHeader className="bg-gradient-to-r from-black to-gray-600 text-white rounded-t-xl">
-              <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2"><UserPlus className="w-5 h-5" />Cadastrar Dívidas</CardTitle>
-                <Button variant="ghost" size="sm" onClick={() => { setIsAddDividaModal(false); resetDivida(); setProdutoSelecionado(""); }} className="text-white hover:bg-white/20"><X className="w-4 h-4" /></Button>
-              </div>
-            </CardHeader>
-            <CardContent className="p-6">
-              <form onSubmit={handleSubmitDivida(onSubmitDivida)} className="space-y-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700 flex items-center gap-2"><User className="w-4 h-4 text-black" />Clientes <span className="text-red-500">*</span></label>
-                  <Select onValueChange={(value) => setValueDivida("client_id", value)}>
-                    <SelectTrigger><SelectValue placeholder="Selecione um cliente" /></SelectTrigger>
-                    <SelectContent>{localClients.map((p) => <SelectItem key={p.id_client} value={p.id_client}>{p.name}</SelectItem>)}</SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700 flex items-center gap-2"><Package className="w-4 h-4 text-black" />Produto <span className="text-red-500">*</span></label>
-                  <Popover open={openProduto} onOpenChange={setOpenProduto}>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" role="combobox" className="w-full justify-between">
-                        {produtoSelecionado ? localProducts.find((p: any) => p.id_product === produtoSelecionado)?.name_product : "Selecione um produto"}
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-full p-0">
-                      <Command>
-                        <CommandInput placeholder="Buscar produto..." />
-                        <CommandList>
-                          <CommandEmpty>Nenhum produto encontrado.</CommandEmpty>
-                          <CommandGroup>
-                            {localProducts.map((product: any) => (
-                              <CommandItem key={product.id_product} value={product.name_product} onSelect={(currentValue: any) => {
-                                const selected = localProducts.find((p: any) => p.name_product === currentValue);
-                                if (selected) { setProdutoSelecionado(selected.id_product); setValueDivida("product_id", selected.id_product); setValueDivida("price", selected.price || 0); }
-                                setOpenProduto(false);
-                              }}>
-                                <Check className={cn("mr-2 h-4 w-4", produtoSelecionado === product.id_product ? "opacity-100" : "opacity-0")} />
-                                <div className="flex flex-col"><span>{product.name_product}</span><span className="text-xs text-gray-500">Preço: Kz {(product.price || 0).toLocaleString()}</span></div>
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-700 flex items-center gap-2"><DollarSign className="w-4 h-4 text-black" />Preço (AOA) <span className="text-red-500">*</span></label>
-                  <Input {...registerDivida("price", { required: "Preço é obrigatório", valueAsNumber: true, min: { value: 0.01, message: "Preço deve ser positivo" } })} type="number" step="0.01" min="0.01" placeholder="Digite o preço" className="focus-visible:ring-black" value={watchDivida("price") || ""} onChange={(e) => { const value = parseFloat(e.target.value); setValueDivida("price", isNaN(value) ? 0 : value); }} />
-                  {errorsDivida.price && <p className="text-xs text-red-500">{errorsDivida.price.message}</p>}
-                </div>
-                <div className="flex justify-end gap-2 pt-4">
-                  <Button type="button" variant="outline" onClick={() => { setIsAddDividaModal(false); resetDivida(); setProdutoSelecionado(""); }}>Cancelar</Button>
-                  <Button type="submit" className="bg-gradient-to-r from-black to-gray-600 hover:from-black hover:to-gray-700" disabled={createDividaMutation.isPending}>
-                    {createDividaMutation.isPending ? "Cadastrando..." : "Cadastrar"}
                   </Button>
                 </div>
               </form>
@@ -729,7 +1405,7 @@ export const Clientes = () => {
                             <div className="flex items-center gap-2 text-sm"><Clock className="w-4 h-4 text-gray-400" /><span className="text-gray-600">Hora:</span><span className="font-medium">{new Date(divida.date).toLocaleTimeString("pt-PT")}</span></div>
                           </div>
                           <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-sm"><Package className="w-4 h-4 text-gray-400" /><span className="text-gray-600">Produto:</span><span className="font-medium">{divida.products?.name_product || "N/A"}</span></div>
+                            <div className="flex items-center gap-2 text-sm"><Package className="w-4 h-4 text-gray-400" /><span className="text-gray-600">Produto:</span><span className="font-medium">{divida.product_name || "N/A"}</span></div>
                             {divida.quantity && <div className="flex items-center gap-2 text-sm"><span className="text-gray-600">Qtd:</span><span className="font-medium">{divida.quantity}</span></div>}
                           </div>
                         </div>
