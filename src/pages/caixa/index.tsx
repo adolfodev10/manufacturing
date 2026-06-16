@@ -139,10 +139,10 @@ const CaixaOperador = ({
 
   const handleAbrirCaixa = () => {
     const valor = parseFloat(valorInicial);
-    if (!valor || valor <= 0) {
-      toast.error("Informe um valor inicial válido!");
-      return;
-    }
+    // if (!valor || valor <= 0) {
+    //   toast.error("Informe um valor inicial válido!");
+    //   return;
+    // }
 
     setIsLoading(true);
     setTimeout(() => {

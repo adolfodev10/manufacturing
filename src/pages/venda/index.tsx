@@ -7,7 +7,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -29,12 +28,9 @@ import {
   ShoppingCart,
   Search,
   Package,
-  DollarSign,
   CreditCard,
   Users,
   Calendar,
-  CheckCircle2,
-  XCircle,
   Printer,
   LoaderCircle,
   Banknote,
@@ -53,6 +49,9 @@ import {
   Lock,
   Unlock,
   AlertTriangle,
+  Plus,
+  Archive,
+  ArrowRight,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
@@ -76,6 +75,11 @@ import {
 import { createFatura } from "@/modules/services/api/fatura";
 
 // ==================== INTERFACES ====================
+
+interface CartItem {
+  product: IProduct;
+  quantity: number;
+}
 
 interface FaturaItem {
   codigo?: string;
@@ -188,10 +192,6 @@ const ModalAberturaCaixa = ({
 
   const handleConfirm = () => {
     const valor = parseFloat(valorInicial);
-    if (!valor || valor <= 0) {
-      toast.error("Informe um valor inicial válido!");
-      return;
-    }
     setIsLoading(true);
     setTimeout(() => {
       onConfirm(valor);
@@ -279,7 +279,7 @@ const ModalAberturaCaixa = ({
   );
 };
 
-// --- Visualizar Fatura Modal (COM QR CODE AGT) ---
+// --- Visualizar Fatura Modal ---
 const VisualizarFatura = ({
   open,
   onClose,
@@ -294,10 +294,8 @@ const VisualizarFatura = ({
   const faturaRef = useRef<HTMLDivElement>(null);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
-  // ✅ Estado para o QR Code
   const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
 
-  // ✅ Gerar QR Code quando a fatura mudar
   useEffect(() => {
     const generateQRCode = async () => {
       if (!faturaData) return;
@@ -421,7 +419,6 @@ const VisualizarFatura = ({
   };
 
   const generatePrintContent = () => {
-    // ✅ Usar o QR Code gerado pelo useEffect
     const qrCodeHtml = qrCodeUrl
       ? `<div style="text-align:center; margin-top:20px; padding:10px; border:1px dashed #000;">
           <p style="font-size:9px; margin-bottom:5px;">QR Code Fiscal - AGT</p>
@@ -460,15 +457,15 @@ const VisualizarFatura = ({
         <table><thead><tr><th>Código</th><th>Descrição</th><th class="text-center">Qt</th>
         <th class="text-right">Preço Unit</th><th class="text-right">Valor</th><th class="text-right">IVA</th><th class="text-right">Total</th></tr></thead>
         <tbody>${faturaData.itens
-          .map(
-            (
-              item,
-            ) => `<tr><td>${item.codigo || "-"}</td><td>${item.descricao}</td>
+        .map(
+          (
+            item,
+          ) => `<tr><td>${item.codigo || "-"}</td><td>${item.descricao}</td>
         <td class="text-center">${item.quantidade}</td><td class="text-right">${formatCurrency(item.precoUnitario)}</td>
         <td class="text-right">${formatCurrency(item.valor)}</td><td class="text-right">${formatCurrency(item.imposto)}</td>
         <td class="text-right">${formatCurrency(item.total)}</td></tr>`,
-          )
-          .join("")}</tbody></table>
+        )
+        .join("")}</tbody></table>
         <div class="totals"><div class="totals-box"><div class="totals-row"><span>Subtotal</span><span>${formatCurrency(faturaData.totais.semImpostos)}</span></div>
         <div class="totals-row"><span>IVA (14%)</span><span>${formatCurrency(faturaData.totais.impostos)}</span></div>
         <div class="totals-row totals-final"><span>TOTAL</span><span>${formatCurrency(faturaData.totais.totalPagar)}</span></div></div></div>
@@ -622,7 +619,6 @@ const VisualizarFatura = ({
             <div>Operador: {faturaData.operador}</div>
           </div>
 
-          {/* ✅ QR Code visível no ecrã */}
           {qrCodeUrl && (
             <div className="flex flex-col items-center mt-6 border rounded-lg p-4 bg-gray-50">
               <p className="text-xs text-gray-500 mb-2 font-medium">
@@ -830,10 +826,15 @@ export const Vendas = () => {
   const [selectedClient, setSelectedClient] = useState<IClient | null>(null);
   const [visualizerOpen, setVisualizerOpen] = useState(false);
   const [historicoOpen, setHistoricoOpen] = useState(false);
-  const [selectedProducts, setSelectedProducts] = useState<IProduct[]>([]);
-  const [saleQuantities, setSaleQuantities] = useState<Record<string, number>>(
-    {},
-  );
+
+  // Carrinho
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+
+  // Produto sendo adicionado
+  const [selectedProduct, setSelectedProduct] = useState<IProduct | null>(null);
+  const [productQuantity, setProductQuantity] = useState<number>(1);
+
+  // Pagamento
   const [paymentSplits, setPaymentSplits] = useState({ CACHE: 0, TPA: 0 });
   const [isNewClient, setIsNewClient] = useState(false);
   const [newClientData, setNewClientData] = useState({ name: "" });
@@ -856,6 +857,8 @@ export const Vendas = () => {
   useEffect(() => {
     verificarStatusCaixa();
   }, []);
+
+  // ==================== FUNÇÕES DO CAIXA ====================
 
   const prepararFechamentoCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
@@ -998,21 +1001,84 @@ export const Vendas = () => {
     toast.success("Caixa aberto com sucesso! Pode começar a vender.");
   };
 
-  const toggleProduct = (p: IProduct, checked: boolean) => {
-    setSelectedProducts((prev) =>
-      checked
-        ? [...prev, p]
-        : prev.filter((x) => x.id_product !== p.id_product),
+  // ==================== FUNÇÕES DO CARRINHO ====================
+
+  const addToCart = () => {
+    if (!selectedProduct) {
+      toast.error("Selecione um produto!");
+      return;
+    }
+
+    if (productQuantity < 1) {
+      toast.error("A quantidade deve ser pelo menos 1!");
+      return;
+    }
+
+    if (productQuantity > Number(selectedProduct.quantity)) {
+      toast.error(`Estoque insuficiente! Disponível: ${selectedProduct.quantity}`);
+      return;
+    }
+
+    const existingItem = cartItems.find(
+      (item) => item.product.id_product === selectedProduct.id_product
     );
-    setSaleQuantities((prev) => ({
-      ...prev,
-      [p.id_product]: prev[p.id_product] || 1,
-    }));
+
+    if (existingItem) {
+      const newQuantity = existingItem.quantity + productQuantity;
+      if (newQuantity > Number(selectedProduct.quantity)) {
+        toast.error(`Estoque insuficiente! Disponível: ${selectedProduct.quantity}`);
+        return;
+      }
+      setCartItems(
+        cartItems.map((item) =>
+          item.product.id_product === selectedProduct.id_product
+            ? { ...item, quantity: newQuantity }
+            : item
+        )
+      );
+    } else {
+      setCartItems([...cartItems, { product: selectedProduct, quantity: productQuantity }]);
+    }
+
+    toast.success(`${selectedProduct.name_product} adicionado ao carrinho!`);
+    setSelectedProduct(null);
+    setProductQuantity(1);
   };
 
-  const handleQuantityChange = (id: string, qty: number) => {
-    setSaleQuantities((prev) => ({ ...prev, [id]: qty }));
+  const removeFromCart = (productId: string) => {
+    setCartItems(cartItems.filter((item) => item.product.id_product !== productId));
   };
+
+  const updateCartQuantity = (productId: string, newQuantity: number) => {
+    const item = cartItems.find((item) => item.product.id_product === productId);
+    if (!item) return;
+
+    if (newQuantity < 1) {
+      removeFromCart(productId);
+      return;
+    }
+
+    if (newQuantity > Number(item.product.quantity)) {
+      toast.error(`Estoque insuficiente! Disponível: ${item.product.quantity}`);
+      return;
+    }
+
+    setCartItems(
+      cartItems.map((item) =>
+        item.product.id_product === productId
+          ? { ...item, quantity: newQuantity }
+          : item
+      )
+    );
+  };
+
+  const clearCart = () => {
+    setCartItems([]);
+    setSelectedProduct(null);
+    setProductQuantity(1);
+  };
+
+  // ==================== FUNÇÕES DE FATURA ====================
 
   const getFormaPagamento = (): string => {
     const temNumerario = (paymentSplits.CACHE || 0) > 0;
@@ -1045,17 +1111,14 @@ export const Vendas = () => {
       endereco: "Não informado",
     };
 
-    const totalPago = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
-
-    const itens: FaturaItem[] = selectedProducts.map((p) => {
-      const quantity = saleQuantities[p.id_product] || 1;
-      const precoUnitario = parseFloat(p.price || "0");
-      const valor = precoUnitario * quantity;
+    const itens: FaturaItem[] = cartItems.map((item) => {
+      const precoUnitario = parseFloat(item.product.price || "0");
+      const valor = precoUnitario * item.quantity;
       const imposto = valor * 0.14;
       return {
-        codigo: p.id_product?.substring(0, 10) || "-",
-        descricao: p.name_product || "Produto sem descrição",
-        quantidade: quantity,
+        codigo: item.product.id_product?.substring(0, 10) || "-",
+        descricao: item.product.name_product || "Produto sem descrição",
+        quantidade: item.quantity,
         precoUnitario,
         desconto: 0,
         valor,
@@ -1092,20 +1155,29 @@ export const Vendas = () => {
       },
       formaPagamento,
       operador: user?.user?.name || "Sistema",
-      status:
-        Math.round(totalPago * 100) >=
-        Math.round((semImpostos + impostos) * 100)
-          ? "PAGA"
-          : "EMITIDA",
+      status: "EMITIDA",
     };
   };
 
   const handleFinalizeSale = async () => {
     const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
-    if (totalPaid !== totalWithIVA) {
-      toast.error("O valor pago deve ser igual ao total da venda!");
+    const totalWithIVA = cartItems.reduce((sum, item) => {
+      return sum + parseFloat(item.product.price || "0") * item.quantity * 1.14;
+    }, 0);
+
+    const totalPaidRounded = Math.round(totalPaid * 100) / 100;
+    const totalWithIVARounded = Math.round(totalWithIVA * 100) / 100;
+
+    if (cartItems.length === 0) {
+      toast.error("Adicione pelo menos um produto ao carrinho!");
       return;
     }
+
+    if (totalPaidRounded < totalWithIVARounded - 0.01) {
+      toast.error(`Valor pago insuficiente! Total: ${formatCurrency(totalWithIVARounded)}, Pago: ${formatCurrency(totalPaidRounded)}`);
+      return;
+    }
+
     if (!paymentSplits.CACHE && !paymentSplits.TPA) {
       toast.error("Selecione pelo menos uma forma de pagamento!");
       return;
@@ -1129,45 +1201,36 @@ export const Vendas = () => {
       return;
     }
 
-    for (const p of selectedProducts) {
-      const qty = saleQuantities[p.id_product] || 0;
-      if (qty < 1 || qty > Number(p.quantity)) {
-        toast.error(`Quantidade inválida para ${p.name_product}!`);
-        return;
-      }
-    }
-
     try {
       const methodPayment = getFormaPagamento();
 
-      for (const p of selectedProducts) {
-        const qty = saleQuantities[p.id_product] || 0;
-        const newQuantity = Number(p.quantity) - qty;
+      for (const item of cartItems) {
+        const newQuantity = Number(item.product.quantity) - item.quantity;
 
-        await productRoutes.updateProduct(p.id_product, {
-          ...p,
+        await productRoutes.updateProduct(item.product.id_product, {
+          ...item.product,
           quantity: newQuantity.toString(),
           estado: newQuantity === 0 ? "VENDIDO" : "VENDENDO",
-          category: p.category ?? "Sem categoria",
-          created_at: new Date(p.created_at as any).toISOString() as any,
+          category: item.product.category ?? "Sem categoria",
+          created_at: new Date(item.product.created_at as any).toISOString() as any,
           updated_at: new Date().toISOString(),
-          date_validate: p.date_validate as any,
-          name_product: p.name_product,
-          price: p.price,
+          date_validate: item.product.date_validate as any,
+          name_product: item.product.name_product,
+          price: item.product.price,
         });
 
         await vendaRoutes.createVenda({
-          name_product: p.name_product,
-          category: p.category ?? "Sem categoria",
+          name_product: item.product.name_product,
+          category: item.product.category ?? "Sem categoria",
           methodPayment: methodPayment as any,
           date_validate: new Date(),
-          price: p.price,
-          quantity: String(qty),
+          price: item.product.price,
+          quantity: String(item.quantity),
           estado: "VENDIDO" as any,
           date_venda: new Date(),
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-          id: p.id_product,
+          id: item.product.id_product,
           client_name: clientToUse?.name || "Consumidor Final",
           client_nif: clientToUse?.nif || "999999999",
           payment_details: {
@@ -1200,8 +1263,8 @@ export const Vendas = () => {
             iva: faturaData.totais.impostos,
             total: faturaData.totais.totalPagar,
           },
-          hashSoftware: "", // Será preenchido pela AGT
-          qrCodeData: "", // Será preenchido pela AGT
+          hashSoftware: "",
+          qrCodeData: "",
         };
 
         const agtResponse = await submitDocumentoToAGT(agtDocumento);
@@ -1267,6 +1330,7 @@ export const Vendas = () => {
       } catch (error) {
         console.error("Erro ao criar fatura no backend", error);
       }
+
       setCurrentFaturaData(faturaData);
 
       const savedInvoices = JSON.parse(
@@ -1279,33 +1343,42 @@ export const Vendas = () => {
 
       setIsModalOpen(false);
       setVisualizerOpen(true);
-      setSelectedProducts([]);
-      setSaleQuantities({});
+
+      clearCart();
       setPaymentSplits({ CACHE: 0, TPA: 0 });
       setSelectedClient(null);
       setIsNewClient(false);
       setNewClientData({ name: "" });
 
-      toast.success("Venda realizada com sucesso!");
+      if (totalPaidRounded > totalWithIVARounded) {
+        const troco = totalPaidRounded - totalWithIVARounded;
+        toast.success(`Venda realizada! Troco: ${formatCurrency(troco)}`);
+      } else {
+        toast.success("Venda realizada com sucesso!");
+      }
+
     } catch {
       toast.error("Erro ao finalizar venda!");
     }
   };
 
-  // Cálculos
-  const filteredProducts = products
-    ?.filter((p: IProduct) =>
-      p?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase()),
-    )
-    ?.filter((p: IProduct) => Number(p.quantity) > 0)
-    ?.filter((p: IProduct) => new Date(p.date_validate as any) >= new Date());
+  // ==================== CÁLCULOS ====================
 
-  const totalValue = selectedProducts.reduce((sum, p) => {
-    const qty = saleQuantities[p.id_product] || 0;
-    return sum + parseFloat(p.price || "0") * qty;
+  const totalCartValue = cartItems.reduce((sum, item) => {
+    return sum + parseFloat(item.product.price || "0") * item.quantity;
   }, 0);
-  const totalWithIVA = totalValue * 1.14;
-  const isAnySwitchChecked = selectedProducts.length > 0;
+
+  const totalCartWithIVA = totalCartValue * 1.14;
+
+  const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
+  const troco = totalPaid > totalCartWithIVA ? totalPaid - totalCartWithIVA : 0;
+
+  const availableProducts = products
+    ?.filter((p: IProduct) => Number(p.quantity) > 0)
+    ?.filter((p: IProduct) => new Date(p.date_validate as any) >= new Date())
+    ?.filter((p: IProduct) =>
+      p?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase())
+    );
 
   if (loadingProducts) {
     return (
@@ -1317,19 +1390,21 @@ export const Vendas = () => {
 
   // ==================== RENDER PRINCIPAL ====================
   return (
-    <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+    <div className="space-y-6 p-4 md:p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {/* Banner do Caixa */}
       {caixaAberto ? (
-        <Card className="border-2 border-green-300 bg-green-50">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between flex-wrap gap-4">
+        <Card className="border-2 border-green-300 bg-green-50 shadow-sm">
+          <CardContent className="p-3 md:p-4">
+            <div className="flex items-center justify-between flex-wrap gap-3">
               <div className="flex items-center gap-3">
-                <Unlock className="w-5 h-5 text-green-600" />
+                <div className="p-2 bg-green-200 rounded-full">
+                  <Unlock className="w-4 h-4 md:w-5 md:h-5 text-green-600" />
+                </div>
                 <div>
-                  <span className="font-medium text-green-800">
+                  <span className="font-medium text-green-800 text-sm md:text-base">
                     Caixa Aberto
                   </span>
-                  <span className="text-sm text-green-600 ml-2">
+                  <span className="text-xs md:text-sm text-green-600 ml-2 hidden sm:inline">
                     — Pronto para vender
                   </span>
                 </div>
@@ -1337,34 +1412,36 @@ export const Vendas = () => {
               <Button
                 onClick={prepararFechamentoCaixa}
                 variant="outline"
+                size="sm"
                 className="border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700"
               >
                 <Lock className="w-4 h-4 mr-2" />
-                Fechar Caixa
+                Fechar
               </Button>
             </div>
           </CardContent>
         </Card>
       ) : (
-        <Card className="border-2 border-yellow-300 bg-yellow-50">
-          <CardContent className="p-6">
+        <Card className="border-2 border-yellow-300 bg-yellow-50 shadow-sm">
+          <CardContent className="p-4 md:p-6">
             <div className="flex items-center justify-between flex-wrap gap-4">
               <div className="flex items-center gap-3">
-                <div className="p-3 bg-yellow-200 rounded-full">
-                  <Lock className="w-6 h-6 text-yellow-700" />
+                <div className="p-2 md:p-3 bg-yellow-200 rounded-full">
+                  <Lock className="w-5 h-5 md:w-6 md:h-6 text-yellow-700" />
                 </div>
                 <div>
-                  <h3 className="font-semibold text-yellow-800">
+                  <h3 className="font-semibold text-yellow-800 text-sm md:text-base">
                     Caixa Fechado
                   </h3>
-                  <p className="text-sm text-yellow-700">
-                    É necessário abrir o caixa para realizar vendas
+                  <p className="text-xs md:text-sm text-yellow-700">
+                    Abra o caixa para começar a vender
                   </p>
                 </div>
               </div>
               <Button
                 onClick={() => setShowCaixaModal(true)}
                 className="bg-yellow-600 hover:bg-yellow-700"
+                size="sm"
               >
                 <Banknote className="w-4 h-4 mr-2" />
                 Abrir Caixa
@@ -1375,294 +1452,374 @@ export const Vendas = () => {
       )}
 
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
+          <h1 className="text-xl md:text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
             Vendas
           </h1>
-          <p className="text-sm text-gray-600 mt-1">
-            Gerencie as vendas e realize transações com fatura eletrônica
+          <p className="text-xs md:text-sm text-gray-600 mt-0.5">
+            Adicione produtos ao carrinho e finalize a venda
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
           <Button
             variant="outline"
+            size="sm"
             onClick={() => setHistoricoOpen(true)}
             className="border-violet-200 text-violet-600 hover:bg-violet-50"
           >
             <History className="w-4 h-4 mr-2" />
             Histórico
           </Button>
-          {isAnySwitchChecked && caixaAberto && (
+          {cartItems.length > 0 && caixaAberto && (
             <Button
               onClick={() => setIsModalOpen(true)}
+              size="sm"
               className="bg-gradient-to-r from-green-600 to-emerald-600 text-white shadow-lg"
             >
               <ShoppingCart className="w-4 h-4 mr-2" />
-              Finalizar Venda ({selectedProducts.length})
+              Finalizar ({cartItems.length})
             </Button>
           )}
         </div>
       </div>
 
-      {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <Input
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          placeholder="Pesquisar produtos..."
-          className="pl-10 border-0 shadow-sm bg-white"
-        />
+      {/* Área principal */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
+        {/* Coluna da esquerda */}
+        <div className="lg:col-span-2 space-y-4">
+          {/* Busca */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Pesquisar produtos..."
+              className="pl-10 border-0 shadow-sm bg-white"
+            />
+          </div>
+
+          {/* Seleção */}
+          <Card className="border-0 shadow-sm">
+            <CardContent className="p-3 md:p-4">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="flex-1">
+                  <label className="text-xs md:text-sm font-medium text-gray-700 mb-1 block">
+                    Produto
+                  </label>
+                  <Select
+                    value={selectedProduct?.id_product || ""}
+                    onValueChange={(value) => {
+                      const product = products.find((p: IProduct) => p.id_product === value);
+                      setSelectedProduct(product || null);
+                    }}
+                  >
+                    <SelectTrigger className="h-9 md:h-10">
+                      <SelectValue placeholder="Selecione um produto" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableProducts?.map((p: IProduct) => (
+                        <SelectItem key={p.id_product} value={p.id_product}>
+                          <div className="flex items-center justify-between w-full">
+                            <span className="text-sm">{p.name_product}</span>
+                            <span className="text-xs text-gray-500 ml-2">
+                              {formatCurrency(parseFloat(p.price))} | Estoque: {p.quantity}
+                            </span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="w-28 md:w-32">
+                  <label className="text-xs md:text-sm font-medium text-gray-700 mb-1 block">
+                    Qtd
+                  </label>
+                  <div className="flex items-center gap-1 md:gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 w-8 md:h-10 md:w-10 p-0"
+                      onClick={() => setProductQuantity(Math.max(1, productQuantity - 1))}
+                    >
+                      <MinusCircle className="w-3 h-3 md:w-4 md:h-4" />
+                    </Button>
+                    <Input
+                      type="number"
+                      min={1}
+                      max={selectedProduct ? Number(selectedProduct.quantity) : 999}
+                      value={productQuantity}
+                      onChange={(e) => setProductQuantity(Math.max(1, Number(e.target.value) || 1))}
+                      className="w-12 md:w-16 text-center h-8 md:h-10"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-8 w-8 md:h-10 md:w-10 p-0"
+                      onClick={() => {
+                        if (selectedProduct) {
+                          setProductQuantity(Math.min(
+                            productQuantity + 1,
+                            Number(selectedProduct.quantity)
+                          ));
+                        }
+                      }}
+                    >
+                      <PlusCircle className="w-3 h-3 md:w-4 md:h-4" />
+                    </Button>
+                  </div>
+                </div>
+
+                <div className="flex items-end">
+                  <Button
+                    onClick={addToCart}
+                    disabled={!selectedProduct || productQuantity < 1}
+                    className="bg-violet-600 hover:bg-violet-700 w-full sm:w-auto h-9 md:h-10"
+                    size="sm"
+                  >
+                    <Plus className="w-4 h-4 mr-2" />
+                    Adicionar
+                  </Button>
+                </div>
+              </div>
+
+              {selectedProduct && (
+                <div className="mt-3 text-xs md:text-sm text-gray-600 bg-gray-50 p-2 rounded">
+                  <span className="font-medium">{selectedProduct.name_product}</span>
+                  <span className="ml-3">
+                    Preço: {formatCurrency(parseFloat(selectedProduct.price))}
+                  </span>
+                  <span className="ml-3">
+                    Estoque: {selectedProduct.quantity}
+                  </span>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Tabela */}
+          <Card className="border-0 shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-gray-50">
+                  <TableRow>
+                    <TableHead className="text-xs font-semibold">Produto</TableHead>
+                    <TableHead className="text-xs font-semibold">Qtd</TableHead>
+                    <TableHead className="text-xs font-semibold">Validade</TableHead>
+                    <TableHead className="text-xs font-semibold text-right">
+                      Ações
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {availableProducts?.slice(0, 10).map((e: IProduct) => {
+                    const isInCart = cartItems.some(
+                      (item) => item.product.id_product === e.id_product
+                    );
+                    const isExpired = new Date(e.date_validate as any) < new Date();
+                    return (
+                      <TableRow key={e.id_product} className="hover:bg-gray-50">
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <div className="p-1 bg-violet-100 rounded-lg hidden sm:block">
+                              <Box className="w-3 h-3 md:w-4 md:h-4 text-violet-600" />
+                            </div>
+                            <span className="font-medium text-sm">{e.name_product}</span>
+                            {isInCart && (
+                              <Badge className="bg-green-100 text-green-700 border-0 text-[10px]">
+                                No carrinho
+                              </Badge>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="text-xs">{e.quantity}</Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1 text-xs text-gray-600">
+                            <Calendar className="w-3 h-3" />
+                            {new Date(e.date_validate as any).toLocaleDateString(
+                              "pt-PT",
+                            )}
+                          </div>
+                        </TableCell>
+                      
+                        <TableCell className="text-right">
+                          {isExpired ? (
+                            <Button
+                              onClick={() => handleDeleteClick(e)}
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 w-7 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
+                            >
+                              <Trash2Icon className="w-3 h-3 md:w-4 md:h-4" />
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setSelectedProduct(e);
+                                setProductQuantity(1);
+                                addToCart();
+                              }}
+                              className="h-7 text-xs"
+                              disabled={isInCart}
+                            >
+                              <ShoppingCart className="w-3 h-3 mr-1" />
+                              {isInCart ? "Adicionado" : "Adicionar"}
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
+          </Card>
+        </div>
+
+        {/* Coluna da direita - Carrinho */}
+        <div className="lg:col-span-1">
+          <Card className="border-0 shadow-sm sticky top-6">
+            <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white p-3 md:p-4">
+              <CardTitle className="flex items-center justify-between text-sm md:text-base">
+                <span className="flex items-center gap-2">
+                  <ShoppingBag className="w-4 h-4 md:w-5 md:h-5" />
+                  Carrinho
+                </span>
+                <Badge variant="secondary" className="bg-white/20 text-white text-xs">
+                  {cartItems.length} itens
+                </Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-3 md:p-4 max-h-[400px] md:max-h-[500px] overflow-y-auto">
+              {cartItems.length === 0 ? (
+                <div className="text-center py-8 text-gray-500">
+                  <Archive className="w-10 h-10 md:w-12 md:h-12 mx-auto mb-3 text-gray-300" />
+                  <p className="text-sm">Carrinho vazio</p>
+                  <p className="text-xs">Adicione produtos para começar</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {cartItems.map((item) => (
+                    <Card key={item.product.id_product} className="border border-gray-200">
+                      <CardContent className="p-2 md:p-3">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1 min-w-0">
+                            <p className="font-medium text-sm truncate">{item.product.name_product}</p>
+                            <p className="text-xs text-gray-500">
+                              {formatCurrency(parseFloat(item.product.price))} / un
+                            </p>
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeFromCart(item.product.id_product)}
+                            className="h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-50 flex-shrink-0"
+                          >
+                            <X className="w-3 h-3" />
+                          </Button>
+                        </div>
+                        <div className="flex items-center justify-between mt-2">
+                          <div className="flex items-center gap-1 md:gap-2">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-6 w-6 md:h-7 md:w-7 p-0"
+                              onClick={() => updateCartQuantity(item.product.id_product, item.quantity - 1)}
+                            >
+                              <MinusCircle className="w-3 h-3" />
+                            </Button>
+                            <span className="w-6 md:w-8 text-center font-medium text-sm">{item.quantity}</span>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-6 w-6 md:h-7 md:w-7 p-0"
+                              onClick={() => updateCartQuantity(item.product.id_product, item.quantity + 1)}
+                              disabled={item.quantity >= Number(item.product.quantity)}
+                            >
+                              <PlusCircle className="w-3 h-3" />
+                            </Button>
+                          </div>
+                          <span className="font-semibold text-violet-600 text-xs md:text-sm">
+                            {formatCurrency(parseFloat(item.product.price) * item.quantity * 1.14)}
+                          </span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+
+                  {/* Resumo */}
+                  <div className="border-t pt-3 mt-3">
+                    <div className="flex justify-between text-xs md:text-sm">
+                      <span className="text-gray-600">Subtotal (sem IVA)</span>
+                      <span className="font-medium">{formatCurrency(totalCartValue)}</span>
+                    </div>
+                    <div className="flex justify-between text-xs md:text-sm">
+                      <span className="text-gray-600">IVA (14%)</span>
+                      <span className="font-medium">{formatCurrency(totalCartValue * 0.14)}</span>
+                    </div>
+                    <div className="flex justify-between font-semibold text-sm md:text-base mt-2 pt-2 border-t">
+                      <span>Total a Pagar</span>
+                      <span className="text-violet-600">{formatCurrency(totalCartWithIVA)}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-2 mt-4">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={clearCart}
+                      className="flex-1 text-red-600 hover:text-red-700 hover:bg-red-50 text-xs md:text-sm"
+                    >
+                      <X className="w-3 h-3 md:w-4 md:h-4 mr-1" />
+                      Limpar
+                    </Button>
+                    <Button
+                      onClick={() => setIsModalOpen(true)}
+                      disabled={cartItems.length === 0 || !caixaAberto}
+                      className="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-xs md:text-sm"
+                      size="sm"
+                    >
+                      <ArrowRight className="w-3 h-3 md:w-4 md:h-4 mr-1" />
+                      Finalizar
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
-      {/* Resumo */}
-      {isAnySwitchChecked && (
-        <Card className="border-0 shadow-lg bg-gradient-to-r from-violet-600 to-purple-600 text-white">
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between flex-wrap gap-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-white/20 rounded-lg">
-                  <ShoppingBag className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm text-white/80">Produtos selecionados</p>
-                  <p className="text-2xl font-bold">
-                    {selectedProducts.length}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-white/20 rounded-lg">
-                  <DollarSign className="w-5 h-5" />
-                </div>
-                <div>
-                  <p className="text-sm text-white/80">Valor total (+IVA)</p>
-                  <p className="text-2xl font-bold">
-                    {totalWithIVA.toLocaleString("pt-PT", {
-                      style: "currency",
-                      currency: "AOA",
-                      maximumFractionDigits: 0,
-                    })}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Tabela de Produtos */}
-      <Card className="border-0 shadow-lg overflow-hidden">
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader className="bg-gray-50">
-              <TableRow>
-                <TableHead className="text-xs font-semibold">Produto</TableHead>
-                <TableHead className="text-xs font-semibold">Preço</TableHead>
-                <TableHead className="text-xs font-semibold">Qtd</TableHead>
-                <TableHead className="text-xs font-semibold">
-                  Categoria
-                </TableHead>
-                <TableHead className="text-xs font-semibold">
-                  Validade
-                </TableHead>
-                <TableHead className="text-xs font-semibold">Status</TableHead>
-                <TableHead className="text-xs font-semibold text-right">
-                  Ações
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredProducts?.map((e: IProduct) => {
-                const checked = selectedProducts.some(
-                  (x) => x.id_product === e.id_product,
-                );
-                const isExpired = new Date(e.date_validate as any) < new Date();
-                return (
-                  <TableRow key={e.id_product} className="hover:bg-gray-50">
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <div className="p-1.5 bg-violet-100 rounded-lg">
-                          <Box className="w-4 h-4 text-violet-600" />
-                        </div>
-                        <span className="font-medium">{e.name_product}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      {formatCurrency(parseFloat(e.price))}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">{e.quantity}</Badge>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="outline">
-                        {e.category || "Sem categoria"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1 text-sm text-gray-600">
-                        <Calendar className="w-3 h-3" />
-                        {new Date(e.date_validate as any).toLocaleDateString(
-                          "pt-PT",
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {isExpired ? (
-                        <Badge className="bg-red-100 text-red-700 border-0">
-                          <XCircle className="w-3 h-3 mr-1" />
-                          Expirado
-                        </Badge>
-                      ) : (
-                        <Badge className="bg-green-100 text-green-700 border-0">
-                          <CheckCircle2 className="w-3 h-3 mr-1" />
-                          Disponível
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {isExpired ? (
-                        <Button
-                          onClick={() => handleDeleteClick(e)}
-                          className="h-8 w-8 bg-transparent hover:bg-red-100 p-0"
-                          title="Eliminar"
-                        >
-                          <Trash2Icon className="w-4 h-4 text-red-600" />
-                        </Button>
-                      ) : (
-                        <div className="flex items-center justify-end gap-2">
-                          <span className="text-xs text-gray-400">
-                            {checked ? "Selecionado" : "Selecionar"}
-                          </span>
-                          <Switch
-                            checked={checked}
-                            onCheckedChange={(c) => toggleProduct(e, c)}
-                            className="data-[state=checked]:bg-green-500"
-                          />
-                        </div>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      {/* Modal de Venda */}
+      {/* Modal de Finalização */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white sticky top-0 z-10">
+            <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white sticky top-0 z-10 p-4">
               <div className="flex items-center justify-between">
-                <CardTitle className="flex items-center gap-2">
-                  <ShoppingCart className="w-5 h-5" />
+                <CardTitle className="flex items-center gap-2 text-base md:text-lg">
+                  <ShoppingCart className="w-4 h-4 md:w-5 md:h-5" />
                   Finalizar Venda
                 </CardTitle>
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => setIsModalOpen(false)}
-                  className="text-white hover:bg-white/20"
+                  className="text-white hover:bg-white/20 h-8 w-8 p-0"
                 >
                   <X className="w-4 h-4" />
                 </Button>
               </div>
             </CardHeader>
-            <CardContent className="p-6 space-y-6">
-              {/* Pagamento */}
-              <div className="space-y-3">
-                <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-violet-600" />
-                  Forma de Pagamento
-                </label>
-
-                <div className="p-4 border rounded-lg space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Banknote className="w-5 h-5 text-green-600" />
-                      <span className="font-medium">Numerário</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="number"
-                        min="0"
-                        max={totalWithIVA}
-                        value={paymentSplits.CACHE || ""}
-                        onChange={(e) =>
-                          setPaymentSplits((prev) => ({
-                            ...prev,
-                            CACHE: Math.min(
-                              Number(e.target.value) || 0,
-                              totalWithIVA - (paymentSplits.TPA || 0),
-                            ),
-                          }))
-                        }
-                        className="w-32"
-                        placeholder="0,00"
-                      />
-                      <span className="text-sm text-gray-500">AOA</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4 border rounded-lg space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <CreditCard className="w-5 h-5 text-blue-600" />
-                      <span className="font-medium">TPA</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="number"
-                        min="0"
-                        max={totalWithIVA}
-                        value={paymentSplits.TPA || ""}
-                        onChange={(e) =>
-                          setPaymentSplits((prev) => ({
-                            ...prev,
-                            TPA: Math.min(
-                              Number(e.target.value) || 0,
-                              totalWithIVA - (paymentSplits.CACHE || 0),
-                            ),
-                          }))
-                        }
-                        className="w-32"
-                        placeholder="0,00"
-                      />
-                      <span className="text-sm text-gray-500">AOA</span>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
-                  <div className="flex-1">
-                    <div className="text-sm text-gray-600">Total Pago:</div>
-                    <div className="font-semibold">
-                      {formatCurrency(
-                        (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0),
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex-1">
-                    <div className="text-sm text-gray-600">Restante:</div>
-                    <div
-                      className={`font-semibold ${totalWithIVA - ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) > 0 ? "text-red-600" : "text-green-600"}`}
-                    >
-                      {formatCurrency(
-                        totalWithIVA -
-                          ((paymentSplits.CACHE || 0) +
-                            (paymentSplits.TPA || 0)),
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
+            <CardContent className="p-4 md:p-6 space-y-4 md:space-y-6">
               {/* Cliente */}
-              <div className="space-y-3">
+              <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Users className="w-4 h-4 text-violet-600" />
                   Cliente
@@ -1689,7 +1846,7 @@ export const Vendas = () => {
                       }
                     }}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="h-9 md:h-10">
                       <SelectValue placeholder="Selecione um cliente" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1698,7 +1855,7 @@ export const Vendas = () => {
                           placeholder="Pesquisar cliente..."
                           value={customerSearch}
                           onChange={(e) => setCustomerSearch(e.target.value)}
-                          className="mb-2"
+                          className="mb-2 h-8"
                         />
                       </div>
                       {clients
@@ -1717,7 +1874,7 @@ export const Vendas = () => {
                           >
                             <div className="flex items-center gap-2">
                               <User className="w-4 h-4" />
-                              <span>{client.name}</span>
+                              <span className="text-sm">{client.name}</span>
                               {client.nif && (
                                 <span className="text-xs text-gray-500">
                                   ({client.nif})
@@ -1750,7 +1907,7 @@ export const Vendas = () => {
                   <Card className="border border-violet-200 bg-violet-50">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <h4 className="font-medium text-violet-800">
+                        <h4 className="font-medium text-violet-800 text-sm">
                           Novo Cliente
                         </h4>
                         <Button
@@ -1760,7 +1917,7 @@ export const Vendas = () => {
                             setIsNewClient(false);
                             setNewClientData({ name: "" });
                           }}
-                          className="text-violet-600"
+                          className="text-violet-600 h-8 w-8 p-0"
                         >
                           <X className="w-4 h-4" />
                         </Button>
@@ -1778,6 +1935,7 @@ export const Vendas = () => {
                             }))
                           }
                           placeholder="Nome completo"
+                          className="h-9"
                         />
                       </div>
                     </CardContent>
@@ -1785,125 +1943,130 @@ export const Vendas = () => {
                 )}
               </div>
 
-              {/* Produtos */}
-              <div className="space-y-3">
+              {/* Itens */}
+              <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Package className="w-4 h-4 text-violet-600" />
-                  Produtos
+                  Itens
                 </label>
-                {selectedProducts.map((p) => (
-                  <Card key={p.id_product} className="border border-gray-200">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between mb-3">
-                        <div className="flex items-center gap-2">
-                          <div className="p-1.5 bg-violet-100 rounded">
-                            <Box className="w-4 h-4 text-violet-600" />
-                          </div>
-                          <span className="font-medium">{p.name_product}</span>
-                        </div>
-                        <Badge variant="outline">
-                          Disponível: {p.quantity}
-                        </Badge>
+                <div className="max-h-48 overflow-y-auto space-y-1">
+                  {cartItems.map((item) => (
+                    <div key={item.product.id_product} className="flex justify-between items-center border-b pb-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-sm">{item.product.name_product}</span>
+                        <span className="text-xs text-gray-500">x{item.quantity}</span>
                       </div>
-                      <div className="flex items-center gap-4">
-                        <div className="flex-1">
-                          <label className="text-xs text-gray-500 mb-1 block">
-                            Quantidade
-                          </label>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-8 w-8 p-0"
-                              onClick={() => {
-                                const current =
-                                  saleQuantities[p.id_product] || 1;
-                                if (current > 1)
-                                  handleQuantityChange(
-                                    p.id_product,
-                                    current - 1,
-                                  );
-                              }}
-                            >
-                              <MinusCircle className="w-4 h-4" />
-                            </Button>
-                            <Input
-                              type="number"
-                              min={1}
-                              max={Number(p.quantity)}
-                              value={saleQuantities[p.id_product] ?? 1}
-                              onChange={(e) =>
-                                handleQuantityChange(
-                                  p.id_product,
-                                  Number(e.target.value),
-                                )
-                              }
-                              className="w-20 text-center"
-                            />
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              className="h-8 w-8 p-0"
-                              onClick={() => {
-                                const current =
-                                  saleQuantities[p.id_product] || 1;
-                                if (current < Number(p.quantity))
-                                  handleQuantityChange(
-                                    p.id_product,
-                                    current + 1,
-                                  );
-                              }}
-                            >
-                              <PlusCircle className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <label className="text-xs text-gray-500 mb-1 block">
-                            Subtotal (+IVA)
-                          </label>
-                          <p className="font-semibold text-violet-600">
-                            {formatCurrency(
-                              parseFloat(p.price) *
-                                (saleQuantities[p.id_product] || 1) *
-                                1.14,
-                            )}
-                          </p>
-                        </div>
+                      <span className="font-medium text-sm">
+                        {formatCurrency(parseFloat(item.product.price) * item.quantity * 1.14)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Pagamento */}
+              <div className="space-y-3">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <CreditCard className="w-4 h-4 text-violet-600" />
+                  Pagamento
+                </label>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="p-3 border rounded-lg space-y-2">
+                    <div className="flex items-center gap-2">
+                      <Banknote className="w-5 h-5 text-green-600" />
+                      <span className="font-medium text-sm">Numerário</span>
+                    </div>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={paymentSplits.CACHE || ""}
+                      onChange={(e) => {
+                        const value = Number(e.target.value) || 0;
+                        const remaining = totalCartWithIVA - (paymentSplits.TPA || 0);
+                        setPaymentSplits((prev) => ({
+                          ...prev,
+                          CACHE: Math.min(value, remaining + 10000),
+                        }));
+                      }}
+                      className="w-full h-9"
+                      placeholder="0,00"
+                    />
+                  </div>
+
+                  <div className="p-3 border rounded-lg space-y-2">
+                    <div className="flex items-center gap-2">
+                      <CreditCard className="w-5 h-5 text-blue-600" />
+                      <span className="font-medium text-sm">TPA</span>
+                    </div>
+                    <Input
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={paymentSplits.TPA || ""}
+                      onChange={(e) => {
+                        const value = Number(e.target.value) || 0;
+                        const remaining = totalCartWithIVA - (paymentSplits.CACHE || 0);
+                        setPaymentSplits((prev) => ({
+                          ...prev,
+                          TPA: Math.min(value, remaining + 10000),
+                        }));
+                      }}
+                      className="w-full h-9"
+                      placeholder="0,00"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 p-3 bg-gray-50 rounded-lg">
+                  <div>
+                    <div className="text-xs text-gray-600">Pago</div>
+                    <div className="font-semibold text-sm">
+                      {formatCurrency(totalPaid)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-gray-600">Restante</div>
+                    <div
+                      className={`font-semibold text-sm ${
+                        totalCartWithIVA - totalPaid > 0 ? "text-red-600" : "text-green-600"
+                      }`}
+                    >
+                      {formatCurrency(Math.max(0, totalCartWithIVA - totalPaid))}
+                    </div>
+                  </div>
+                  {troco > 0 && (
+                    <div>
+                      <div className="text-xs text-gray-600">Troco</div>
+                      <div className="font-semibold text-sm text-green-600">
+                        {formatCurrency(troco)}
                       </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Resumo */}
               <Card className="bg-gradient-to-r from-gray-50 to-gray-100 border-0">
-                <CardContent className="p-4">
-                  <h3 className="font-medium mb-3 flex items-center gap-2">
+                <CardContent className="p-3 md:p-4">
+                  <h3 className="font-medium text-sm mb-2 flex items-center gap-2">
                     <Receipt className="w-4 h-4 text-violet-600" />
-                    Resumo da Venda
+                    Resumo
                   </h3>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-sm">
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between">
                       <span className="text-gray-600">Subtotal (sem IVA)</span>
-                      <span className="font-medium">
-                        {formatCurrency(totalValue)}
-                      </span>
+                      <span className="font-medium">{formatCurrency(totalCartValue)}</span>
                     </div>
-                    <div className="flex justify-between text-sm">
+                    <div className="flex justify-between">
                       <span className="text-gray-600">IVA (14%)</span>
-                      <span className="font-medium">
-                        {formatCurrency(totalValue * 0.14)}
-                      </span>
+                      <span className="font-medium">{formatCurrency(totalCartValue * 0.14)}</span>
                     </div>
                     <div className="border-t pt-2 mt-2">
                       <div className="flex justify-between font-semibold">
                         <span>Total a Pagar</span>
-                        <span className="text-lg text-violet-600">
-                          {formatCurrency(totalWithIVA)}
-                        </span>
+                        <span className="text-violet-600">{formatCurrency(totalCartWithIVA)}</span>
                       </div>
                     </div>
                   </div>
@@ -1911,16 +2074,18 @@ export const Vendas = () => {
               </Card>
 
               <div className="flex justify-end gap-2 pt-4">
-                <Button variant="outline" onClick={() => setIsModalOpen(false)}>
+                <Button variant="outline" onClick={() => setIsModalOpen(false)} size="sm">
                   Cancelar
                 </Button>
                 <Button
                   className="bg-gradient-to-r from-green-600 to-emerald-600"
                   onClick={handleFinalizeSale}
                   disabled={
-                    totalWithIVA !==
-                    (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)
+                    cartItems.length === 0 ||
+                    (paymentSplits.CACHE === 0 && paymentSplits.TPA === 0) || 
+                    totalCartWithIVA > totalPaid + 0.01
                   }
+                  size="sm"
                 >
                   <Check className="w-4 h-4 mr-2" />
                   Emitir Fatura
@@ -1931,7 +2096,7 @@ export const Vendas = () => {
         </div>
       )}
 
-      {/* Modal de Abertura de Caixa */}
+      {/* Modais auxiliares */}
       <ModalAberturaCaixa
         open={showCaixaModal}
         onClose={() => setShowCaixaModal(false)}
@@ -1939,7 +2104,6 @@ export const Vendas = () => {
         operador={user?.user?.name || "Operador"}
       />
 
-      {/* Modal de Histórico */}
       <Dialog open={historicoOpen} onOpenChange={setHistoricoOpen}>
         <DialogContent className="max-w-5xl min-h-[80vh] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -1962,7 +2126,6 @@ export const Vendas = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Modal de Visualização da Fatura (COM QR CODE) */}
       {currentFaturaData && (
         <VisualizarFatura
           open={visualizerOpen}
@@ -1975,7 +2138,6 @@ export const Vendas = () => {
         />
       )}
 
-      {/* Modal de Fechamento de Caixa */}
       <Dialog
         open={showFecharCaixaModal}
         onOpenChange={setShowFecharCaixaModal}
@@ -1993,14 +2155,11 @@ export const Vendas = () => {
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex -mb-11 items-start gap-2 p-3 bg-red-50 rounded-lg text-sm text-red-700">
+          <div className="flex items-start gap-2 p-3 bg-red-50 rounded-lg text-sm text-red-700">
             <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Atenção!</p>
-              <p>
-                Ao fechar o caixa, não será possível realizar mais vendas neste
-                turno.
-              </p>
+              <p>Ao fechar o caixa, não será possível realizar mais vendas neste turno.</p>
             </div>
           </div>
 
@@ -2056,18 +2215,12 @@ export const Vendas = () => {
           </div>
 
           <div className="flex gap-2 justify-end">
-            <Button
-              variant="outline"
-              onClick={() => setShowFecharCaixaModal(false)}
-            >
+            <Button variant="outline" onClick={() => setShowFecharCaixaModal(false)}>
               Cancelar
             </Button>
-            <Button
-              onClick={handleFecharCaixa}
-              className="bg-red-600 hover:bg-red-700"
-            >
+            <Button onClick={handleFecharCaixa} className="bg-red-600 hover:bg-red-700">
               <Lock className="w-4 h-4 mr-2" />
-              Confirmar Fechamento
+              Confirmar
             </Button>
           </div>
         </DialogContent>
