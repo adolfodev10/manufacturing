@@ -10,12 +10,6 @@ interface SmsWelcomeData {
 
 export async function sendWelcomeSms(data: SmsWelcomeData): Promise<boolean> {
   try {
-    console.log("📱 Enviando SMS para:", data.telefone);
-    console.log("📝 Dados:", {
-      name: data.name,
-      email: data.email,
-      password: data.password,
-    });
 
     const response = await api.post("/sms/welcome", {
       telefone: data.telefone,
@@ -25,7 +19,6 @@ export async function sendWelcomeSms(data: SmsWelcomeData): Promise<boolean> {
     });
 
     if (response.data.success) {
-      console.log("✅ SMS enviado com sucesso!");
       return true;
     }
     return false;
