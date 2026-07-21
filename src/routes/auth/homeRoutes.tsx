@@ -110,7 +110,7 @@ export const HomesRoutes: IRouteProps = {
       visibility: "private",
     },
     {
-      path: "/formulas",
+      path: "/home/formulas",
       element: Formulas,
       visibility: "private"
     },
