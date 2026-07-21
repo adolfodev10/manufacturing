@@ -4,6 +4,7 @@ import { Clientes } from "@/pages/clientes";
 import { Configuracoes } from "@/pages/configuracoes";
 import { Estoque } from "@/pages/estoque";
 import Faturas from "@/pages/faturas";
+import Formulas from "@/pages/formulas";
 import { Fornecedores } from "@/pages/fornecedores";
 import { Home } from "@/pages/home";
 import { HomeLayout } from "@/pages/layout/homeLayout";
@@ -107,6 +108,11 @@ export const HomesRoutes: IRouteProps = {
       path: "/home/materias-primas",
       element: MateriasPrimas,
       visibility: "private",
+    },
+    {
+      path: "/formulas",
+      element: Formulas,
+      visibility: "private"
     },
     {
       path: "*",
