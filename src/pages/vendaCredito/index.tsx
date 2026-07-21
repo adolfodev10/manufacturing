@@ -1112,10 +1112,9 @@ export const VendaCredito = () => {
   };
 
   const handleFinalizeSale = async () => {
-    const totalPaid = Math.round(((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) * 100) / 100;
-    const totalExpected = Math.round(totalWithIVA * 100) / 100;
+    const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
 
-    if (totalPaid !== totalExpected) {
+    if (totalPaid !== totalWithIVA) {
       toast.error("O valor pago deve ser igual ao total da venda!");
       return;
     }
@@ -1600,38 +1599,37 @@ export const VendaCredito = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       <Input
-                        type="number"
-                        min="0"
-                        max={totalWithIVA}
-                        value={paymentSplits.CACHE || ""}
+                        type="text"
+                        inputMode="decimal"
+                        value={paymentSplits.CACHE === 0 ? "" : paymentSplits.CACHE.toString()}
                         onChange={(e) => {
-                          const value = e.target.value;
-                          if (value === "") {
-                            setPaymentSplits((prev) => ({
-                              ...prev,
-                              CACHE: 0,
-                            }));
+                          const rawValue = e.target.value.replace(/[^\d.,]/g, "");
+                          if (rawValue === "" || rawValue === "." || rawValue === ",") {
+                            setPaymentSplits((prev) => ({ ...prev, CACHE: 0 }));
                             return;
                           }
-                          const numValue = Math.round(parseFloat(value) * 100) / 100;
-                          const tpaValue = paymentSplits.TPA || 0;
-                          const maxAllowed = Math.round((totalWithIVA - tpaValue) * 100) / 100;
 
-                          if (numValue > maxAllowed) {
-                            setPaymentSplits((prev) => ({
-                              ...prev,
-                              CACHE: maxAllowed,
-                            }));
-                          } else {
-                            setPaymentSplits((prev) => ({
-                              ...prev,
-                              CACHE: numValue,
-                            }));
+                          const normalizeValue = rawValue.replace(/,/g, ".");
+
+                          const parts = normalizeValue.split(".");
+                          if (parts.length > 2) return;
+
+                          if (parts[1] && parts[1].length > 2) {
+                            parts[1] = parts[1].substring(0, 2);
                           }
+
+                          const cleanValue = parts.join(".");
+                          const numValue = parseFloat(cleanValue);
+
+                          if (isNaN(numValue)) return;
+
+                          setPaymentSplits((prev) => ({
+                            ...prev,
+                            CACHE: numValue,
+                          }));
                         }}
                         className="w-32"
                         placeholder="0,00"
-                        step="0.01"
                       />
                       <span className="text-sm text-gray-500">AOA</span>
                     </div>
@@ -1646,36 +1644,38 @@ export const VendaCredito = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       <Input
-                        type="number"
-                        min="0"
-                        max={totalWithIVA}
-                        value={paymentSplits.TPA || ""}
+                        type="text"
+                        inputMode="decimal"
+                        value={paymentSplits.TPA === 0 ? "" : paymentSplits.TPA.toString()}
                         onChange={(e) => {
-                          const value = e.target.value;
-                          if (value === "") {
+                          const rawValue = e.target.value.replace(/[^\d.,]/g, "");
 
-                            setPaymentSplits((prev) => ({
-                              ...prev,
-                              TPA: 0,
-                            }));
+                          if (rawValue === "" || rawValue === "." || rawValue === ",") {
+                            setPaymentSplits((prev) => ({ ...prev, TPA: 0 }));
                             return;
                           }
 
-                          const numValue = Math.round(parseFloat(value) * 100) / 100;
-                          const cacheValue = paymentSplits.CACHE || 0;
-                          const maxAllowed = Math.round((totalWithIVA - cacheValue) * 100) / 100;
+                          // Converter vírgula para ponto
+                          const normalizedValue = rawValue.replace(/,/g, ".");
 
-                          if (numValue > maxAllowed) {
-                            setPaymentSplits((prev) => ({
-                              ...prev,
-                              TPA: maxAllowed,
-                            }));
-                          } else {
-                            setPaymentSplits((prev) => ({
-                              ...prev,
-                              TPA: numValue,
-                            }));
+                          // Permitir apenas um ponto decimal
+                          const parts = normalizedValue.split(".");
+                          if (parts.length > 2) return;
+
+                          // Limitar a 2 casas decimais
+                          if (parts[1] && parts[1].length > 2) {
+                            parts[1] = parts[1].substring(0, 2);
                           }
+
+                          const cleanValue = parts.join(".");
+                          const numValue = parseFloat(cleanValue);
+
+                          if (isNaN(numValue)) return;
+
+                          setPaymentSplits((prev) => ({
+                            ...prev,
+                            TPA: numValue,
+                          }));
                         }}
                         className="w-32"
                         placeholder="0,00"
@@ -1690,21 +1690,15 @@ export const VendaCredito = () => {
                   <div className="flex-1">
                     <div className="text-sm text-gray-600">Total Pago:</div>
                     <div className="font-semibold">
-                      {formatCurrency(Math.round(((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) * 100) / 100,
-                      )}
+                      {formatCurrency((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0))},
                     </div>
                   </div>
                   <div className="flex-1">
                     <div className="text-sm text-gray-600">Restante:</div>
                     <div
-                      className={`font-semibold ${Math.round((totalWithIVA - ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0))) * 100) / 100 > 0 ? "text-red-600" : "text-green-600"}`}
+                      className={`font-semibold ${totalWithIVA - ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) !== 0 ? "text-red-600" : "text-green-600"}`}
                     >
-                      {formatCurrency(
-                        Math.max(0,
-                          Math.round((totalWithIVA -
-                            ((paymentSplits.CACHE || 0) +
-                              (paymentSplits.TPA || 0))) * 100) / 100)
-                      )}
+                      {formatCurrency(totalWithIVA - ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)))}
                     </div>
                   </div>
                 </div>
@@ -1966,9 +1960,7 @@ export const VendaCredito = () => {
                 <Button
                   className="bg-gradient-to-r from-green-600 to-emerald-600"
                   onClick={handleFinalizeSale}
-                  disabled={
-                    Math.round(((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) * 100) / 100
-                    !== Math.round(totalWithIVA * 100) / 100
+                  disabled={(paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) !== totalWithIVA
                   }
                 >
                   <Check className="w-4 h-4 mr-2" />
