@@ -49,7 +49,6 @@ import {
   Lock,
   Unlock,
   AlertTriangle,
-  Plus,
   Archive,
   ArrowRight,
 } from "lucide-react";
@@ -151,7 +150,7 @@ interface IClient {
 // ==================== UTILITÁRIOS ====================
 
 const formatCurrency = (value: number): string => {
-  return value.toLocaleString("pt-PT", {
+  return value?.toLocaleString("pt-PT", {
     style: "currency",
     currency: "AOA",
     minimumFractionDigits: 2,
@@ -236,7 +235,7 @@ const ModalAberturaCaixa = ({
             <label className="text-sm font-medium text-gray-700">
               Valor Inicial (Troco) <span className="text-red-500">*</span>
             </label>
-            <div className="relative">
+            {/* <div className="relative">
               <Input
                 type="number"
                 min="0"
@@ -250,7 +249,7 @@ const ModalAberturaCaixa = ({
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
                 AOA
               </span>
-            </div>
+            </div> */}
             <p className="text-xs text-gray-500">
               Este valor será usado como troco inicial do caixa
             </p>
@@ -263,7 +262,7 @@ const ModalAberturaCaixa = ({
           </Button>
           <Button
             onClick={handleConfirm}
-            disabled={isLoading || !valorInicial}
+            disabled={isLoading}
             className="bg-yellow-600 hover:bg-yellow-700"
           >
             {isLoading ? (
@@ -862,7 +861,7 @@ export const Vendas = () => {
 
   const prepararFechamentoCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
-    const dataHoje = new Date().toLocaleDateString("pt-PT");
+    const dataHoje = new Date()?.toLocaleDateString("pt-PT");
     const caixaKey = `caixa-${userId}-${dataHoje}`;
     const caixaData = localStorage.getItem(caixaKey || "{}");
 
@@ -953,7 +952,7 @@ export const Vendas = () => {
 
   const handleFecharCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
-    const dataHoje = new Date().toLocaleDateString("pt-PT");
+    const dataHoje = new Date()?.toLocaleDateString("pt-PT");
     const caixaKey = `caixa-${userId}-${dataHoje}`;
 
     const caixaData = JSON.parse(localStorage.getItem(caixaKey) || "{}");
@@ -969,7 +968,7 @@ export const Vendas = () => {
 
   const verificarStatusCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
-    const dataHoje = new Date().toLocaleDateString("pt-PT");
+    const dataHoje = new Date()?.toLocaleDateString("pt-PT");
 
     const caixaKey = `caixa-${userId}-${dataHoje}`;
     const caixaData = localStorage.getItem(caixaKey);
@@ -984,7 +983,7 @@ export const Vendas = () => {
 
   const handleAbrirCaixa = (valorInicial: number) => {
     const userId = user?.user?.id_user || user?.user?.email;
-    const dataHoje = new Date().toLocaleDateString("pt-PT");
+    const dataHoje = new Date()?.toLocaleDateString("pt-PT");
     const caixaKey = `caixa-${userId}-${dataHoje}`;
 
     const caixaData = {
@@ -1003,8 +1002,10 @@ export const Vendas = () => {
 
   // ==================== FUNÇÕES DO CARRINHO ====================
 
-  const addToCart = () => {
-    if (!selectedProduct) {
+  const addToCart = (product?: IProduct) => {
+    const productToAdd = product || selectedProduct;
+
+    if (!productToAdd) {
       toast.error("Selecione um produto!");
       return;
     }
@@ -1014,33 +1015,33 @@ export const Vendas = () => {
       return;
     }
 
-    if (productQuantity > Number(selectedProduct.quantity)) {
-      toast.error(`Estoque insuficiente! Disponível: ${selectedProduct.quantity}`);
+    if (productQuantity > Number(productToAdd.quantity)) {
+      toast.error(`Estoque insuficiente! Disponível: ${productToAdd.quantity}`);
       return;
     }
 
     const existingItem = cartItems.find(
-      (item) => item.product.id_product === selectedProduct.id_product
+      (item) => item.product.id_product === productToAdd.id_product
     );
 
     if (existingItem) {
       const newQuantity = existingItem.quantity + productQuantity;
-      if (newQuantity > Number(selectedProduct.quantity)) {
-        toast.error(`Estoque insuficiente! Disponível: ${selectedProduct.quantity}`);
+      if (newQuantity > Number(productToAdd.quantity)) {
+        toast.error(`Estoque insuficiente! Disponível: ${productToAdd.quantity}`);
         return;
       }
       setCartItems(
         cartItems.map((item) =>
-          item.product.id_product === selectedProduct.id_product
+          item.product.id_product === productToAdd.id_product
             ? { ...item, quantity: newQuantity }
             : item
         )
       );
     } else {
-      setCartItems([...cartItems, { product: selectedProduct, quantity: productQuantity }]);
+      setCartItems([...cartItems, { product: productToAdd, quantity: productQuantity }]);
     }
 
-    toast.success(`${selectedProduct.name_product} adicionado ao carrinho!`);
+    toast.success(`${productToAdd.name_product} adicionado ao carrinho!`);
     setSelectedProduct(null);
     setProductQuantity(1);
   };
@@ -1575,13 +1576,17 @@ export const Vendas = () => {
 
                 <div className="flex items-end">
                   <Button
-                    onClick={addToCart}
-                    disabled={!selectedProduct || productQuantity < 1}
-                    className="bg-violet-600 hover:bg-violet-700 w-full sm:w-auto h-9 md:h-10"
+                    variant="outline"
                     size="sm"
+                    onClick={() => {
+                      setProductQuantity(1);
+                      if (selectedProduct) addToCart(selectedProduct);  // ✅ Passa o produto diretamente
+                    }}
+                    className="h-7 text-xs"
+                    disabled={selectedProduct ? cartItems.some(item => item.product.id_product === selectedProduct.id_product) : false}
                   >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Adicionar
+                    <ShoppingCart className="w-3 h-3 mr-1" />
+                    {selectedProduct && cartItems.some(item => item.product.id_product === selectedProduct.id_product) ? "Adicionado" : "Adicionar"}
                   </Button>
                 </div>
               </div>
@@ -1641,12 +1646,12 @@ export const Vendas = () => {
                         <TableCell>
                           <div className="flex items-center gap-1 text-xs text-gray-600">
                             <Calendar className="w-3 h-3" />
-                            {new Date(e.date_validate as any).toLocaleDateString(
+                            {new Date(e.date_validate as any)?.toLocaleDateString(
                               "pt-PT",
                             )}
                           </div>
                         </TableCell>
-                      
+
                         <TableCell className="text-right">
                           {isExpired ? (
                             <Button
@@ -1664,7 +1669,7 @@ export const Vendas = () => {
                               onClick={() => {
                                 setSelectedProduct(e);
                                 setProductQuantity(1);
-                                addToCart();
+                                addToCart(e);
                               }}
                               className="h-7 text-xs"
                               disabled={isInCart}
@@ -2029,9 +2034,8 @@ export const Vendas = () => {
                   <div>
                     <div className="text-xs text-gray-600">Restante</div>
                     <div
-                      className={`font-semibold text-sm ${
-                        totalCartWithIVA - totalPaid > 0 ? "text-red-600" : "text-green-600"
-                      }`}
+                      className={`font-semibold text-sm ${totalCartWithIVA - totalPaid > 0 ? "text-red-600" : "text-green-600"
+                        }`}
                     >
                       {formatCurrency(Math.max(0, totalCartWithIVA - totalPaid))}
                     </div>
@@ -2082,7 +2086,7 @@ export const Vendas = () => {
                   onClick={handleFinalizeSale}
                   disabled={
                     cartItems.length === 0 ||
-                    (paymentSplits.CACHE === 0 && paymentSplits.TPA === 0) || 
+                    (paymentSplits.CACHE === 0 && paymentSplits.TPA === 0) ||
                     totalCartWithIVA > totalPaid + 0.01
                   }
                   size="sm"
