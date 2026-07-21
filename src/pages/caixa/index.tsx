@@ -78,7 +78,7 @@ interface FaturaData {
 
 // ==================== UTILITÁRIOS ====================
 const formatCurrency = (value: number): string => {
-  return value.toLocaleString("pt-PT", {
+  return value?.toLocaleString("pt-PT", {
     style: "currency",
     currency: "AOA",
     minimumFractionDigits: 2,
