@@ -46,7 +46,7 @@ export const Login = () => {
     try {
       const response = await authRoute.login(values);
       const { user, token } = response;
-      
+
       const expirationDate = new Date();
       expirationDate.setDate(expirationDate.getDate() + 1);
       Cookies.set("manufacturing-role", user.role);
@@ -156,6 +156,15 @@ export const Login = () => {
               {isLoading ? "Entrando..." : "Entrar"}
             </Button>
           </form>
+
+          <div className="text-center mt-3">
+            <Link
+              to="/auth/forgot-password"
+              className="text-sm text-violet-600 hover:underline"
+            >
+              Esqueceu sua senha?
+            </Link>
+          </div>
         </Form>
         <p className="text-center text-sm text-gray-500 mt-4">
           Não tem uma conta?{" "}
