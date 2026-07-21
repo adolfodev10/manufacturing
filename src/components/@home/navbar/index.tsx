@@ -1,9 +1,6 @@
 import { Button } from "@/components/ui/button";
-import { api } from "@/modules/services/api/axios";
 import { useAuthStore } from "@/modules/services/store/auth-store";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, CircleUser, Settings, LogOut, Info, CheckCheck, BellOff } from "lucide-react";
-import { useState, useEffect } from "react";
+import { CircleUser, Settings, LogOut, Info } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,90 +20,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { toast } from "sonner";
-
-interface Notification {
-  id: string;
-  message: string;
-  read: boolean;
-  created_at: string;
-  user_id: string;
-}
+import { NotificationBadge } from "@/components/NotificationBadge";
+import { useState } from "react";
 
 export const Navbar = () => {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [logoutOpenModal, setLogoutModalOpen] = useState(false);
-  
-  // Estado local para notificações com persistência
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-
-  // Chave para localStorage
-  const getStorageKey = () => `notifications-read-${user?.id_user || 'anonymous'}`;
-
-  // Carregar estado salvo das notificações
-  const loadSavedReadStatus = (notifs: Notification[]): Notification[] => {
-    try {
-      const saved = localStorage.getItem(getStorageKey());
-      if (saved) {
-        const readIds = JSON.parse(saved) as string[];
-        return notifs.map(n => ({
-          ...n,
-          read: readIds.includes(n.id) ? true : n.read
-        }));
-      }
-    } catch (error) {
-      console.error("Erro ao carregar status das notificações:", error);
-    }
-    return notifs;
-  };
-
-  // Salvar estado das notificações
-  const saveReadStatus = (notifs: Notification[]) => {
-    try {
-      const readIds = notifs.filter(n => n.read).map(n => n.id);
-      localStorage.setItem(getStorageKey(), JSON.stringify(readIds));
-    } catch (error) {
-      console.error("Erro ao salvar status das notificações:", error);
-    }
-  };
-
-  // Buscar notificações do backend
-  const { refetch: refetchNotifications } = useQuery<Notification[]>({
-    queryKey: ["notifications", user?.id_user],
-    queryFn: async () => {
-      try {
-        const response = await api.get(`/notification/${user?.id_user}`);
-        const data = response.data || [];
-        // Aplicar estado salvo
-        const withSavedStatus = loadSavedReadStatus(data);
-        setNotifications(withSavedStatus);
-        saveReadStatus(withSavedStatus);
-        return withSavedStatus;
-      } catch (error) {
-        console.error("Erro ao buscar notificações:", error);
-        return [];
-      }
-    },
-    enabled: !!user?.id_user,
-    refetchInterval: 30000,
-  });
-
-  // Inicializar notificações ao montar
-  useEffect(() => {
-    if (user?.id_user) {
-      refetchNotifications();
-    }
-  }, [user?.id_user]);
-
-  // Atualizar notificações quando o dropdown abrir
-  useEffect(() => {
-    if (isNotificationOpen && user?.id_user) {
-      refetchNotifications();
-    }
-  }, [isNotificationOpen]);
 
   const getUserInitials = () => {
     if (!user?.name) return "U";
@@ -135,40 +55,6 @@ export const Navbar = () => {
     navigate("/auth/login");
   };
 
-  // Contar não lidas
-  const unreadCount = notifications.filter((n) => !n.read).length;
-
-  // Marcar uma notificação como lida (persistente)
-  const handleMarkAsRead = (notificationId: string) => {
-    const updated = notifications.map((n) =>
-      n.id === notificationId ? { ...n, read: true } : n
-    );
-    setNotifications(updated);
-    saveReadStatus(updated);
-    
-    // Atualizar cache do React Query
-    queryClient.setQueryData(
-      ["notifications", user?.id_user],
-      updated
-    );
-    
-    toast.success("Notificação marcada como lida");
-  };
-
-  // Marcar todas como lidas (persistente)
-  const handleMarkAllAsRead = () => {
-    const updated = notifications.map((n) => ({ ...n, read: true }));
-    setNotifications(updated);
-    saveReadStatus(updated);
-    
-    queryClient.setQueryData(
-      ["notifications", user?.id_user],
-      updated
-    );
-    
-    toast.success("Todas as notificações marcadas como lidas");
-  };
-
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="flex h-16 items-center px-4 md:px-6 justify-between">
@@ -189,111 +75,8 @@ export const Navbar = () => {
 
         {/* Right Section - Actions */}
         <div className="flex items-center gap-2 md:gap-3">
-          {/* Notifications Dropdown */}
-          <DropdownMenu
-            open={isNotificationOpen}
-            onOpenChange={(open) => {
-              setIsNotificationOpen(open);
-            }}
-          >
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="relative hover:bg-accent h-9 w-9 md:h-10 md:w-10"
-                aria-label="Notificações"
-              >
-                <Bell className="h-4 w-4 md:h-5 md:w-5 text-muted-foreground" />
-                {unreadCount > 0 && (
-                  <Badge
-                    variant="destructive"
-                    className="absolute -top-1 -right-1 h-5 w-5 p-0 flex items-center justify-center text-[10px]"
-                  >
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </Badge>
-                )}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[320px] md:w-80 max-h-[500px]">
-              <DropdownMenuLabel className="flex items-center justify-between">
-                <span className="flex items-center gap-2">
-                  <Bell className="h-4 w-4" />
-                  Notificações
-                </span>
-                {unreadCount > 0 && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-xs h-7 px-2"
-                    onClick={handleMarkAllAsRead}
-                  >
-                    <CheckCheck className="h-3 w-3 mr-1" />
-                    Marcar todas
-                  </Button>
-                )}
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              {notifications.length === 0 ? (
-                <div className="py-8 text-center text-sm text-muted-foreground">
-                  <BellOff className="h-8 w-8 mx-auto mb-2 opacity-20" />
-                  Nenhuma notificação
-                </div>
-              ) : (
-                <div className="max-h-80 overflow-y-auto">
-                  {notifications.map((notification) => (
-                    <div
-                      key={notification.id}
-                      className={`flex flex-col items-start gap-1 p-3 cursor-pointer ${
-                        !notification.read ? "bg-muted/50" : ""
-                      } hover:bg-muted/70 transition-colors rounded-md`}
-                      onClick={() => handleMarkAsRead(notification.id)}
-                    >
-                      <div className="flex items-center justify-between w-full">
-                        <span
-                          className={`text-sm ${
-                            !notification.read
-                              ? "font-medium"
-                              : "text-muted-foreground"
-                          }`}
-                        >
-                          {notification.message}
-                        </span>
-                        {!notification.read && (
-                          <Badge variant="default" className="h-4 px-1 text-[10px] flex-shrink-0 ml-2">
-                            Nova
-                          </Badge>
-                        )}
-                      </div>
-                      <span className="text-xs text-muted-foreground">
-                        {new Date(notification.created_at).toLocaleString("pt-PT", {
-                          day: "2-digit",
-                          month: "2-digit",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-              {notifications.length > 0 && (
-                <>
-                  <DropdownMenuSeparator />
-                  <div className="p-2 text-center">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-xs text-muted-foreground w-full"
-                      onClick={() => setIsNotificationOpen(false)}
-                    >
-                      Fechar
-                    </Button>
-                  </div>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* NotificationBadge - Alertas de Estoque */}
+          <NotificationBadge />
 
           {/* User Menu */}
           <DropdownMenu>
