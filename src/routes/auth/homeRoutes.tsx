@@ -8,6 +8,7 @@ import { Fornecedores } from "@/pages/fornecedores";
 import { Home } from "@/pages/home";
 import { HomeLayout } from "@/pages/layout/homeLayout";
 import { Logs } from "@/pages/logs";
+import MateriasPrimas from "@/pages/materias-primas";
 import { NotFound } from "@/pages/not-found";
 import { Permissoes } from "@/pages/permissoes";
 import Producao from "@/pages/producao";
@@ -100,6 +101,11 @@ export const HomesRoutes: IRouteProps = {
     {
       path: "/home/producao",
       element: Producao,
+      visibility: "private",
+    },
+    {
+      path: "/home/materias-primas",
+      element: MateriasPrimas,
       visibility: "private",
     },
     {

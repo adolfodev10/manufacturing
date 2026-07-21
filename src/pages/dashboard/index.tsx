@@ -447,16 +447,19 @@ const RecentDividasCard = ({
 
 // --- Card de Estoque Baixo ---
 const LowStockCard = ({ products, loading }: { products: any[]; loading?: boolean }) => {
+  // ✅ Garantir que products é sempre um array
+  const productsArray = Array.isArray(products) ? products : [];
+  
   const lowStockProducts = useMemo(
-    () => products?.filter((p) => Number(p.quantity) <= 5 && Number(p.quantity) > 0) || [],
-    [products]
+    () => productsArray.filter((p) => Number(p.quantity) <= 5 && Number(p.quantity) > 0),
+    [productsArray]
   );
   const outOfStockProducts = useMemo(
-    () => products?.filter((p) => Number(p.quantity) === 0) || [],
-    [products]
+    () => productsArray.filter((p) => Number(p.quantity) === 0),
+    [productsArray]
   );
 
-  if ((!loading && lowStockProducts.length === 0 && outOfStockProducts.length === 0) || loading) {
+  if (!loading && lowStockProducts.length === 0 && outOfStockProducts.length === 0) {
     return null;
   }
 
