@@ -1114,8 +1114,14 @@ export const VendaCredito = () => {
   const handleFinalizeSale = async () => {
     const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
 
-    if (totalPaid !== totalWithIVA) {
-      toast.error("O valor pago deve ser igual ao total da venda!");
+    if (totalPaid < totalWithIVA) {
+      toast.info(`Valor Insuficiente! Falta : ${formatCurrency(totalWithIVA - totalPaid)}`, { duration: 5000 });
+      return;
+    }
+
+    if (totalPaid > totalWithIVA) {
+      const troco = totalPaid - totalWithIVA;
+      toast.info(`Troco a devolver: ${formatCurrency(troco)}`, { duration: 5000 });
       return;
     }
     if (!paymentSplits.CACHE && !paymentSplits.TPA) {
@@ -1600,7 +1606,7 @@ export const VendaCredito = () => {
                     <div className="flex items-center gap-2">
                       <Input
                         type="text"
-                        inputMode="decimal"
+                        // inputMode="decimal"
                         value={paymentSplits.CACHE === 0 ? "" : paymentSplits.CACHE.toString()}
                         onChange={(e) => {
                           const rawValue = e.target.value.replace(/[^\d.,]/g, "");
@@ -1645,7 +1651,7 @@ export const VendaCredito = () => {
                     <div className="flex items-center gap-2">
                       <Input
                         type="text"
-                        inputMode="decimal"
+                        // inputMode="decimal"
                         value={paymentSplits.TPA === 0 ? "" : paymentSplits.TPA.toString()}
                         onChange={(e) => {
                           const rawValue = e.target.value.replace(/[^\d.,]/g, "");
@@ -1679,7 +1685,6 @@ export const VendaCredito = () => {
                         }}
                         className="w-32"
                         placeholder="0,00"
-                        step="0.01"
                       />
                       <span className="text-sm text-gray-500">AOA</span>
                     </div>
@@ -1690,15 +1695,23 @@ export const VendaCredito = () => {
                   <div className="flex-1">
                     <div className="text-sm text-gray-600">Total Pago:</div>
                     <div className="font-semibold">
-                      {formatCurrency((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0))},
+                      {formatCurrency((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0))}
                     </div>
                   </div>
                   <div className="flex-1">
-                    <div className="text-sm text-gray-600">Restante:</div>
-                    <div
-                      className={`font-semibold ${totalWithIVA - ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) !== 0 ? "text-red-600" : "text-green-600"}`}
-                    >
-                      {formatCurrency(totalWithIVA - ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)))}
+                    <div className="text-sm text-gray-600">Diferença:</div>
+                    <div className={`font-semibold ${(paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) === totalWithIVA
+                        ? "text-green-600"
+                        : (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) > totalWithIVA
+                          ? "text-blue-600"
+                          : "text-red-600"
+                      }`}>
+                      {(() => {
+                        const diferenca = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) - totalWithIVA;
+                        if (diferenca === 0) return "Exato ✓";
+                        if (diferenca > 0) return `Troco: ${formatCurrency(diferenca)}`;
+                        return `Falta: ${formatCurrency(Math.abs(diferenca))}`;
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -1960,7 +1973,7 @@ export const VendaCredito = () => {
                 <Button
                   className="bg-gradient-to-r from-green-600 to-emerald-600"
                   onClick={handleFinalizeSale}
-                  disabled={(paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) !== totalWithIVA
+                  disabled={(paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) < totalWithIVA
                   }
                 >
                   <Check className="w-4 h-4 mr-2" />

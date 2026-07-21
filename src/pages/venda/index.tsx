@@ -235,21 +235,29 @@ const ModalAberturaCaixa = ({
             <label className="text-sm font-medium text-gray-700">
               Valor Inicial (Troco) <span className="text-red-500">*</span>
             </label>
-            {/* <div className="relative">
+            <div className="relative">
               <Input
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 placeholder="Ex: 50.000,00"
                 value={valorInicial}
-                onChange={(e) => setValorInicial(e.target.value)}
+                onChange={(e) => {
+                  const rawValue = e.target.value.replace(/[^\d.,]/g, "");
+                  const normalizedValue = rawValue.replace(/,/g, ".");
+                  const parts = normalizedValue.split(".");
+                  if (parts.length > 2) return;
+                  if (parts[1] && parts[1].length > 2) {
+                    parts[1] = parts[1].substring(0, 2);
+                  }
+                  setValorInicial(parts.join("."));
+                }}
                 className="pl-10"
                 autoFocus
               />
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
                 AOA
               </span>
-            </div> */}
+            </div>
             <p className="text-xs text-gray-500">
               Este valor será usado como troco inicial do caixa
             </p>
@@ -807,7 +815,6 @@ export const Vendas = () => {
   // Estados do Caixa
   const [caixaAberto, setCaixaAberto] = useState(false);
   const [showCaixaModal, setShowCaixaModal] = useState(false);
-
   const [showFecharCaixaModal, setShowFecharCaixaModal] = useState(false);
   const [resumoCaixa, setResumoCaixa] = useState({
     valorInicial: 0,
@@ -838,9 +845,7 @@ export const Vendas = () => {
   const [isNewClient, setIsNewClient] = useState(false);
   const [newClientData, setNewClientData] = useState({ name: "" });
   const [customerSearch, setCustomerSearch] = useState("");
-  const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(
-    null,
-  );
+  const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(null);
 
   // Queries
   const { data: clients = [] } = useQuery({
@@ -889,9 +894,7 @@ export const Vendas = () => {
       f.formaPagamento.includes("+"),
     );
     faturasMistas.forEach((f: FaturaData) => {
-      const matchNumerario = f.formaPagamento.match(
-        /Numerário:\s*([\d.,]+)\s*AOA/,
-      );
+      const matchNumerario = f.formaPagamento.match(/Numerário:\s*([\d.,]+)\s*AOA/);
       const matchTPA = f.formaPagamento.match(/TPA:\s*([\d.,]+)\s*AOA/);
 
       if (matchNumerario) {
@@ -916,15 +919,13 @@ export const Vendas = () => {
       totalTPA,
       totalMisto: faturasMistas.length,
       totalFaturas: minhasFaturas.length,
-      saldoFinal:
-        (caixaData ? JSON.parse(caixaData).valorInicial : 0) + totalVendas,
+      saldoFinal: (caixaData ? JSON.parse(caixaData).valorInicial : 0) + totalVendas,
     });
     setShowFecharCaixaModal(true);
   };
 
   const handleDeleteClick = (product: IProduct) => {
     const isExpired = new Date(product.date_validate as any) < new Date();
-
     setProductToDelete({
       id_product: product.id_product,
       name_product: product.name_product,
@@ -939,7 +940,6 @@ export const Vendas = () => {
 
   const confirmDeleteProduct = async () => {
     if (!productToDelete) return;
-
     try {
       await productRoutes.deleteProduct(productToDelete.id_product);
       toast.success("Produto excluído com sucesso!");
@@ -969,7 +969,6 @@ export const Vendas = () => {
   const verificarStatusCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
     const dataHoje = new Date()?.toLocaleDateString("pt-PT");
-
     const caixaKey = `caixa-${userId}-${dataHoje}`;
     const caixaData = localStorage.getItem(caixaKey);
 
@@ -1004,17 +1003,14 @@ export const Vendas = () => {
 
   const addToCart = (product?: IProduct) => {
     const productToAdd = product || selectedProduct;
-
     if (!productToAdd) {
       toast.error("Selecione um produto!");
       return;
     }
-
     if (productQuantity < 1) {
       toast.error("A quantidade deve ser pelo menos 1!");
       return;
     }
-
     if (productQuantity > Number(productToAdd.quantity)) {
       toast.error(`Estoque insuficiente! Disponível: ${productToAdd.quantity}`);
       return;
@@ -1023,7 +1019,6 @@ export const Vendas = () => {
     const existingItem = cartItems.find(
       (item) => item.product.id_product === productToAdd.id_product
     );
-
     if (existingItem) {
       const newQuantity = existingItem.quantity + productQuantity;
       if (newQuantity > Number(productToAdd.quantity)) {
@@ -1053,17 +1048,14 @@ export const Vendas = () => {
   const updateCartQuantity = (productId: string, newQuantity: number) => {
     const item = cartItems.find((item) => item.product.id_product === productId);
     if (!item) return;
-
     if (newQuantity < 1) {
       removeFromCart(productId);
       return;
     }
-
     if (newQuantity > Number(item.product.quantity)) {
       toast.error(`Estoque insuficiente! Disponível: ${item.product.quantity}`);
       return;
     }
-
     setCartItems(
       cartItems.map((item) =>
         item.product.id_product === productId
@@ -1084,7 +1076,6 @@ export const Vendas = () => {
   const getFormaPagamento = (): string => {
     const temNumerario = (paymentSplits.CACHE || 0) > 0;
     const temTPA = (paymentSplits.TPA || 0) > 0;
-
     if (temNumerario && temTPA) return "MISTO";
     if (temNumerario) return "CACHE";
     if (temTPA) return "TPA";
@@ -1131,7 +1122,6 @@ export const Vendas = () => {
 
     const semImpostos = itens.reduce((sum, item) => sum + item.valor, 0);
     const impostos = itens.reduce((sum, item) => sum + item.imposto, 0);
-
     const formaPagamento = getFormaPagamento();
 
     return {
@@ -1166,16 +1156,14 @@ export const Vendas = () => {
       return sum + parseFloat(item.product.price || "0") * item.quantity * 1.14;
     }, 0);
 
-    const totalPaidRounded = Math.round(totalPaid * 100) / 100;
-    const totalWithIVARounded = Math.round(totalWithIVA * 100) / 100;
-
     if (cartItems.length === 0) {
       toast.error("Adicione pelo menos um produto ao carrinho!");
       return;
     }
 
-    if (totalPaidRounded < totalWithIVARounded - 0.01) {
-      toast.error(`Valor pago insuficiente! Total: ${formatCurrency(totalWithIVARounded)}, Pago: ${formatCurrency(totalPaidRounded)}`);
+    // ✅ Só bloqueia se for MENOR (insuficiente)
+    if (totalPaid < totalWithIVA) {
+      toast.error(`Valor pago insuficiente! Total: ${formatCurrency(totalWithIVA)}, Pago: ${formatCurrency(totalPaid)}`);
       return;
     }
 
@@ -1269,16 +1257,12 @@ export const Vendas = () => {
         };
 
         const agtResponse = await submitDocumentoToAGT(agtDocumento);
-
         if (agtResponse.success && agtResponse.hashFiscal) {
           faturaData.hashFiscal = agtResponse.hashFiscal;
           faturaData.statusAGT = "ENVIADO";
         } else {
           faturaData.statusAGT = "ERRO";
-          console.error(
-            "Falha ao enviar documento para AGT:",
-            agtResponse.message,
-          );
+          console.error("Falha ao enviar documento para AGT:", agtResponse.message);
         }
       } catch (error) {
         faturaData.statusAGT = "ERRO";
@@ -1334,9 +1318,7 @@ export const Vendas = () => {
 
       setCurrentFaturaData(faturaData);
 
-      const savedInvoices = JSON.parse(
-        localStorage.getItem("invoices") || "[]",
-      );
+      const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
       savedInvoices.push(faturaData);
       localStorage.setItem("invoices", JSON.stringify(savedInvoices));
 
@@ -1344,20 +1326,19 @@ export const Vendas = () => {
 
       setIsModalOpen(false);
       setVisualizerOpen(true);
-
       clearCart();
       setPaymentSplits({ CACHE: 0, TPA: 0 });
       setSelectedClient(null);
       setIsNewClient(false);
       setNewClientData({ name: "" });
 
-      if (totalPaidRounded > totalWithIVARounded) {
-        const troco = totalPaidRounded - totalWithIVARounded;
+      // ✅ Mostra troco se pagou a mais
+      if (totalPaid > totalWithIVA) {
+        const troco = totalPaid - totalWithIVA;
         toast.success(`Venda realizada! Troco: ${formatCurrency(troco)}`);
       } else {
         toast.success("Venda realizada com sucesso!");
       }
-
     } catch {
       toast.error("Erro ao finalizar venda!");
     }
@@ -1370,9 +1351,7 @@ export const Vendas = () => {
   }, 0);
 
   const totalCartWithIVA = totalCartValue * 1.14;
-
   const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
-  const troco = totalPaid > totalCartWithIVA ? totalPaid - totalCartWithIVA : 0;
 
   const availableProducts = products
     ?.filter((p: IProduct) => Number(p.quantity) > 0)
@@ -1580,7 +1559,7 @@ export const Vendas = () => {
                     size="sm"
                     onClick={() => {
                       setProductQuantity(1);
-                      if (selectedProduct) addToCart(selectedProduct);  // ✅ Passa o produto diretamente
+                      if (selectedProduct) addToCart(selectedProduct);
                     }}
                     className="h-7 text-xs"
                     disabled={selectedProduct ? cartItems.some(item => item.product.id_product === selectedProduct.id_product) : false}
@@ -1646,12 +1625,9 @@ export const Vendas = () => {
                         <TableCell>
                           <div className="flex items-center gap-1 text-xs text-gray-600">
                             <Calendar className="w-3 h-3" />
-                            {new Date(e.date_validate as any)?.toLocaleDateString(
-                              "pt-PT",
-                            )}
+                            {new Date(e.date_validate as any)?.toLocaleDateString("pt-PT")}
                           </div>
                         </TableCell>
-
                         <TableCell className="text-right">
                           {isExpired ? (
                             <Button
@@ -1867,31 +1843,21 @@ export const Vendas = () => {
                         .filter(
                           (c: IClient) =>
                             !customerSearch ||
-                            c.name
-                              .toLowerCase()
-                              .includes(customerSearch.toLowerCase()) ||
+                            c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
                             (c.nif && c.nif.includes(customerSearch)),
                         )
                         .map((client: IClient) => (
-                          <SelectItem
-                            key={client.id_client}
-                            value={client.id_client}
-                          >
+                          <SelectItem key={client.id_client} value={client.id_client}>
                             <div className="flex items-center gap-2">
                               <User className="w-4 h-4" />
                               <span className="text-sm">{client.name}</span>
                               {client.nif && (
-                                <span className="text-xs text-gray-500">
-                                  ({client.nif})
-                                </span>
+                                <span className="text-xs text-gray-500">({client.nif})</span>
                               )}
                             </div>
                           </SelectItem>
                         ))}
-                      <SelectItem
-                        value="new"
-                        className="text-violet-600 font-medium"
-                      >
+                      <SelectItem value="new" className="text-violet-600 font-medium">
                         <div className="flex items-center gap-2">
                           <PlusCircle className="w-4 h-4" />
                           Novo Cliente
@@ -1901,9 +1867,7 @@ export const Vendas = () => {
                         <div className="flex items-center gap-2">
                           <User className="w-4 h-4" />
                           Consumidor Final{" "}
-                          <span className="text-xs text-gray-500">
-                            (999999999)
-                          </span>
+                          <span className="text-xs text-gray-500">(999999999)</span>
                         </div>
                       </SelectItem>
                     </SelectContent>
@@ -1912,9 +1876,7 @@ export const Vendas = () => {
                   <Card className="border border-violet-200 bg-violet-50">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <h4 className="font-medium text-violet-800 text-sm">
-                          Novo Cliente
-                        </h4>
+                        <h4 className="font-medium text-violet-800 text-sm">Novo Cliente</h4>
                         <Button
                           variant="ghost"
                           size="sm"
@@ -1934,10 +1896,7 @@ export const Vendas = () => {
                         <Input
                           value={newClientData.name}
                           onChange={(e) =>
-                            setNewClientData((prev) => ({
-                              ...prev,
-                              name: e.target.value,
-                            }))
+                            setNewClientData((prev) => ({ ...prev, name: e.target.value }))
                           }
                           placeholder="Nome completo"
                           className="h-9"
@@ -1969,7 +1928,7 @@ export const Vendas = () => {
                 </div>
               </div>
 
-              {/* Pagamento */}
+              {/* Pagamento - ✅ CORRIGIDO: Campos de texto livres, sem forçar máximo */}
               <div className="space-y-3">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-violet-600" />
@@ -1983,19 +1942,28 @@ export const Vendas = () => {
                       <span className="font-medium text-sm">Numerário</span>
                     </div>
                     <Input
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={paymentSplits.CACHE || ""}
+                      type="text"
+                      inputMode="decimal"
+                      value={paymentSplits.CACHE === 0 ? "" : paymentSplits.CACHE.toString()}
                       onChange={(e) => {
-                        const value = Number(e.target.value) || 0;
-                        const remaining = totalCartWithIVA - (paymentSplits.TPA || 0);
-                        setPaymentSplits((prev) => ({
-                          ...prev,
-                          CACHE: Math.min(value, remaining + 10000),
-                        }));
+                        const rawValue = e.target.value.replace(/[^\d.,]/g, "");
+                        if (rawValue === "" || rawValue === "." || rawValue === ",") {
+                          setPaymentSplits((prev) => ({ ...prev, CACHE: 0 }));
+                          return;
+                        }
+                        const normalizedValue = rawValue.replace(/,/g, ".");
+                        const parts = normalizedValue.split(".");
+                        if (parts.length > 2) return;
+                        if (parts[1] && parts[1].length > 2) {
+                          parts[1] = parts[1].substring(0, 2);
+                        }
+                        const cleanValue = parts.join(".");
+                        const numValue = parseFloat(cleanValue);
+                        if (isNaN(numValue)) return;
+                        // ✅ Aceita qualquer valor, sem limite máximo
+                        setPaymentSplits((prev) => ({ ...prev, CACHE: numValue }));
                       }}
-                      className="w-full h-9"
+                      className="w-full h-9 text-right font-mono"
                       placeholder="0,00"
                     />
                   </div>
@@ -2006,19 +1974,28 @@ export const Vendas = () => {
                       <span className="font-medium text-sm">TPA</span>
                     </div>
                     <Input
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={paymentSplits.TPA || ""}
+                      type="text"
+                      inputMode="decimal"
+                      value={paymentSplits.TPA === 0 ? "" : paymentSplits.TPA.toString()}
                       onChange={(e) => {
-                        const value = Number(e.target.value) || 0;
-                        const remaining = totalCartWithIVA - (paymentSplits.CACHE || 0);
-                        setPaymentSplits((prev) => ({
-                          ...prev,
-                          TPA: Math.min(value, remaining + 10000),
-                        }));
+                        const rawValue = e.target.value.replace(/[^\d.,]/g, "");
+                        if (rawValue === "" || rawValue === "." || rawValue === ",") {
+                          setPaymentSplits((prev) => ({ ...prev, TPA: 0 }));
+                          return;
+                        }
+                        const normalizedValue = rawValue.replace(/,/g, ".");
+                        const parts = normalizedValue.split(".");
+                        if (parts.length > 2) return;
+                        if (parts[1] && parts[1].length > 2) {
+                          parts[1] = parts[1].substring(0, 2);
+                        }
+                        const cleanValue = parts.join(".");
+                        const numValue = parseFloat(cleanValue);
+                        if (isNaN(numValue)) return;
+                        // ✅ Aceita qualquer valor, sem limite máximo
+                        setPaymentSplits((prev) => ({ ...prev, TPA: numValue }));
                       }}
-                      className="w-full h-9"
+                      className="w-full h-9 text-right font-mono"
                       placeholder="0,00"
                     />
                   </div>
@@ -2027,27 +2004,24 @@ export const Vendas = () => {
                 <div className="grid grid-cols-3 gap-2 p-3 bg-gray-50 rounded-lg">
                   <div>
                     <div className="text-xs text-gray-600">Pago</div>
-                    <div className="font-semibold text-sm">
-                      {formatCurrency(totalPaid)}
+                    <div className="font-semibold text-sm">{formatCurrency(totalPaid)}</div>
+                  </div>
+                  <div>
+                    <div className="text-xs text-gray-600">
+                      {totalPaid >= totalCartWithIVA ? "Troco" : "Falta"}
+                    </div>
+                    <div className={`font-semibold text-sm ${totalPaid >= totalCartWithIVA ? "text-green-600" : "text-red-600"}`}>
+                      {totalPaid >= totalCartWithIVA
+                        ? formatCurrency(totalPaid - totalCartWithIVA)
+                        : formatCurrency(totalCartWithIVA - totalPaid)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-gray-600">Restante</div>
-                    <div
-                      className={`font-semibold text-sm ${totalCartWithIVA - totalPaid > 0 ? "text-red-600" : "text-green-600"
-                        }`}
-                    >
-                      {formatCurrency(Math.max(0, totalCartWithIVA - totalPaid))}
+                    <div className="text-xs text-gray-600">Total</div>
+                    <div className="font-semibold text-sm text-violet-600">
+                      {formatCurrency(totalCartWithIVA)}
                     </div>
                   </div>
-                  {troco > 0 && (
-                    <div>
-                      <div className="text-xs text-gray-600">Troco</div>
-                      <div className="font-semibold text-sm text-green-600">
-                        {formatCurrency(troco)}
-                      </div>
-                    </div>
-                  )}
                 </div>
               </div>
 
@@ -2087,7 +2061,7 @@ export const Vendas = () => {
                   disabled={
                     cartItems.length === 0 ||
                     (paymentSplits.CACHE === 0 && paymentSplits.TPA === 0) ||
-                    totalCartWithIVA > totalPaid + 0.01
+                    totalPaid < totalCartWithIVA // ✅ Só bloqueia se pagamento for insuficiente
                   }
                   size="sm"
                 >
@@ -2142,18 +2116,13 @@ export const Vendas = () => {
         />
       )}
 
-      <Dialog
-        open={showFecharCaixaModal}
-        onOpenChange={setShowFecharCaixaModal}
-      >
+      <Dialog open={showFecharCaixaModal} onOpenChange={setShowFecharCaixaModal}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-red-100 mb-4">
               <Lock className="w-4 h-4 text-red-600" />
             </div>
-            <DialogTitle className="text-center text-xl">
-              Fechar Caixa
-            </DialogTitle>
+            <DialogTitle className="text-center text-xl">Fechar Caixa</DialogTitle>
             <DialogDescription className="text-center">
               Confirme o fechamento do caixa.
             </DialogDescription>
@@ -2169,15 +2138,11 @@ export const Vendas = () => {
 
           <div className="space-y-4 py-4">
             <div className="bg-gray-50 rounded-lg p-4 space-y-3">
-              <h4 className="font-medium text-gray-700 text-sm">
-                Resumo do Turno
-              </h4>
+              <h4 className="font-medium text-gray-700 text-sm">Resumo do Turno</h4>
 
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Valor Inicial</span>
-                <span className="font-medium">
-                  {formatCurrency(resumoCaixa.valorInicial)}
-                </span>
+                <span className="font-medium">{formatCurrency(resumoCaixa.valorInicial)}</span>
               </div>
 
               <div className="flex justify-between text-sm">
@@ -2190,15 +2155,11 @@ export const Vendas = () => {
               <div className="border-t pt-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">💰 Dinheiro</span>
-                  <span className="font-medium">
-                    {formatCurrency(resumoCaixa.totalCache)}
-                  </span>
+                  <span className="font-medium">{formatCurrency(resumoCaixa.totalCache)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">💳 TPA</span>
-                  <span className="font-medium">
-                    {formatCurrency(resumoCaixa.totalTPA)}
-                  </span>
+                  <span className="font-medium">{formatCurrency(resumoCaixa.totalTPA)}</span>
                 </div>
               </div>
 
@@ -2210,9 +2171,7 @@ export const Vendas = () => {
               <div className="border-t pt-2">
                 <div className="flex justify-between font-semibold text-base">
                   <span>Saldo Final</span>
-                  <span className="text-violet-700">
-                    {formatCurrency(resumoCaixa.saldoFinal)}
-                  </span>
+                  <span className="text-violet-700">{formatCurrency(resumoCaixa.saldoFinal)}</span>
                 </div>
               </div>
             </div>
