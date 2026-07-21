@@ -56,8 +56,15 @@ import {
   AlertCircle,
   Wallet,
   TrendingUp as TrendingUpIcon,
+  Factory,
+  Package,
+  FlaskConical,
+  Beaker,
+  ArrowRight,
 } from "lucide-react";
 import { productRoutes } from "@/modules/services/api/product";
+import { api } from "@/modules/services/api/axios";
+import { useNavigate } from "react-router-dom";
 
 type UserRole = "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
 
@@ -186,6 +193,7 @@ const RecentActivityCard = ({
       usuario: <Users className="w-4 h-4 text-violet-500" />,
       pagamento: <CreditCard className="w-4 h-4 text-green-500" />,
       venda: <ShoppingCart className="w-4 h-4 text-emerald-500" />,
+      producao: <Factory className="w-4 h-4 text-blue-500" />,
     };
     return icons[tipo] || <Activity className="w-4 h-4 text-gray-500" />;
   };
@@ -543,8 +551,8 @@ const DistributionCard = ({
 const WelcomeCard = ({ user, role }: { user: any; role: UserRole }) => {
   const getRoleMessage = () => {
     const messages: Record<UserRole, string> = {
-      ADMINISTRADOR: "Você tem acesso total ao sistema. Gerencie usuários, clientes, vendas e dívidas.",
-      GERENTE: "Gerencie clientes, vendas, dívidas e acompanhe o estoque da loja.",
+      ADMINISTRADOR: "Você tem acesso total ao sistema. Gerencie usuários, clientes, vendas e produção.",
+      GERENTE: "Gerencie clientes, vendas, produção e acompanhe o estoque da fábrica.",
       OPERADOR: "Registre vendas, emita faturas e acompanhe suas atividades diárias.",
     };
     return messages[role] || "Bem-vindo ao sistema.";
@@ -553,7 +561,7 @@ const WelcomeCard = ({ user, role }: { user: any; role: UserRole }) => {
   const getRoleIcon = () => {
     const icons: Record<UserRole, React.ReactNode> = {
       ADMINISTRADOR: <Award className="w-6 h-6 md:w-8 md:h-8" />,
-      GERENTE: <BarChart3 className="w-6 h-6 md:w-8 md:h-8" />,
+      GERENTE: <Factory className="w-6 h-6 md:w-8 md:h-8" />,
       OPERADOR: <ShoppingCart className="w-6 h-6 md:w-8 md:h-8" />,
     };
     return icons[role] || <Activity className="w-6 h-6 md:w-8 md:h-8" />;
@@ -581,6 +589,198 @@ const WelcomeCard = ({ user, role }: { user: any; role: UserRole }) => {
   );
 };
 
+// --- Card de Produção ---
+const ProductionCard = ({ producoes, loading }: { producoes: any[]; loading?: boolean }) => {
+  const navigate = useNavigate();
+
+  const todayProducoes = useMemo(() => {
+    if (!producoes) return [];
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return producoes.filter((p: any) => {
+      const prodDate = new Date(p.data_producao);
+      prodDate.setHours(0, 0, 0, 0);
+      return prodDate.getTime() === today.getTime();
+    });
+  }, [producoes]);
+
+  const totalLitros = todayProducoes.reduce((sum: number, p: any) => sum + (p.quantidade || 0), 0);
+
+  return (
+    <Card className="border-0 shadow-lg">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base md:text-lg flex items-center gap-2">
+            <Factory className="w-4 h-4 md:w-5 md:h-5 text-blue-500" />
+            Produção de Hoje
+          </CardTitle>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate("/home/producao")}
+            className="text-xs h-8"
+          >
+            Ver todas
+            <ArrowRight className="w-3 h-3 ml-1" />
+          </Button>
+        </div>
+        {totalLitros > 0 && (
+          <CardDescription className="text-xs">
+            Total: <strong>{totalLitros.toLocaleString()} L</strong> produzidos hoje
+          </CardDescription>
+        )}
+      </CardHeader>
+      <CardContent>
+        <ScrollArea className="h-[220px] pr-2">
+          {loading ? (
+            <div className="space-y-2">
+              {[1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-12 w-full" />
+              ))}
+            </div>
+          ) : todayProducoes.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <Factory className="w-10 h-10 md:w-12 md:h-12 mx-auto mb-3 opacity-20" />
+              <p className="text-sm">Nenhuma produção hoje</p>
+              <Button
+                variant="link"
+                size="sm"
+                onClick={() => navigate("/home/producao")}
+                className="text-violet-600 mt-2"
+              >
+                Registrar produção
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {todayProducoes.map((prod: any) => (
+                <div
+                  key={prod.id}
+                  className="flex items-center justify-between py-2 px-2 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-1.5 bg-blue-100 dark:bg-blue-900/40 rounded-lg flex-shrink-0">
+                      <Beaker className="w-3.5 h-3.5 text-blue-600" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium truncate">
+                        {prod.produto?.name_product || "Produto"}
+                      </p>
+                      <p className="text-xs text-gray-500 truncate">
+                        {prod.responsavel?.name || "Sistema"} •{" "}
+                        {format(new Date(prod.data_producao), "HH:mm")}
+                      </p>
+                    </div>
+                  </div>
+                  <Badge variant="outline" className="bg-blue-50 text-blue-600 border-blue-200 text-xs flex-shrink-0 ml-2">
+                    {prod.quantidade} L
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
+        </ScrollArea>
+      </CardContent>
+    </Card>
+  );
+};
+
+// --- Card de Matérias-Primas ---
+const RawMaterialsCard = ({ materias, loading }: { materias: any[]; loading?: boolean }) => {
+  const navigate = useNavigate();
+
+  const lowStockMaterias = useMemo(() => {
+    if (!materias) return [];
+    return materias.filter(
+      (m: any) => m.quantidade_atual <= m.quantidade_minima
+    );
+  }, [materias]);
+
+  const getStockStatus = (atual: number, minimo: number) => {
+    if (atual === 0) return { label: "Esgotado", className: "bg-red-100 text-red-700 border-red-200" };
+    if (atual <= minimo) return { label: "Baixo", className: "bg-orange-100 text-orange-700 border-orange-200" };
+    return { label: "Normal", className: "bg-green-100 text-green-700 border-green-200" };
+  };
+
+  return (
+    <Card className="border-0 shadow-lg">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-base md:text-lg flex items-center gap-2">
+            <Package className="w-4 h-4 md:w-5 md:h-5 text-amber-500" />
+            Matérias-Primas
+          </CardTitle>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate("/home/materias-primas")}
+            className="text-xs h-8"
+          >
+            Ver todas
+            <ArrowRight className="w-3 h-3 ml-1" />
+          </Button>
+        </div>
+        {lowStockMaterias.length > 0 && (
+          <CardDescription className="text-xs text-orange-600">
+            ⚠️ {lowStockMaterias.length} matérias-primas com estoque baixo
+          </CardDescription>
+        )}
+      </CardHeader>
+      <CardContent>
+        <ScrollArea className="h-[220px] pr-2">
+          {loading ? (
+            <div className="space-y-2">
+              {[1, 2, 3, 4].map((i) => (
+                <Skeleton key={i} className="h-10 w-full" />
+              ))}
+            </div>
+          ) : materias?.length === 0 ? (
+            <div className="text-center py-8 text-gray-500">
+              <Package className="w-10 h-10 md:w-12 md:h-12 mx-auto mb-3 opacity-20" />
+              <p className="text-sm">Nenhuma matéria-prima cadastrada</p>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {materias?.slice(0, 8).map((materia: any) => {
+                const status = getStockStatus(
+                  materia.quantidade_atual || 0,
+                  materia.quantidade_minima || 10
+                );
+                return (
+                  <div
+                    key={materia.id}
+                    className="flex items-center justify-between py-2 px-2 border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800 rounded-lg transition-colors"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="p-1.5 bg-amber-100 dark:bg-amber-900/40 rounded-lg flex-shrink-0">
+                        <FlaskConical className="w-3.5 h-3.5 text-amber-600" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium truncate">{materia.nome}</p>
+                        <p className="text-xs text-gray-500">
+                          {materia.categoria || "Sem categoria"}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0 ml-2">
+                      <span className="text-xs text-gray-500">
+                        {materia.quantidade_atual || 0} {materia.unidade || "KG"}
+                      </span>
+                      <Badge className={`${status.className} text-[10px] border`}>
+                        {status.label}
+                      </Badge>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </ScrollArea>
+      </CardContent>
+    </Card>
+  );
+};
+
 // ============================================================
 // COMPONENTE PRINCIPAL
 // ============================================================
@@ -590,10 +790,27 @@ export const Dashboard = () => {
   const [timeRange, setTimeRange] = useState("month");
   const [refreshing, setRefreshing] = useState(false);
   const [activities, setActivities] = useState<any[]>([]);
-
   const userRole = (user?.role as UserRole) || "OPERADOR";
 
   // Queries
+  const { data: producoes, isLoading: producoesLoading } = useQuery({
+    queryKey: ["producoes"],
+    queryFn: async () => {
+      const response = await api.get("/producao/getAll");
+      return response.data?.producoes || [];
+    },
+    enabled: userRole !== "OPERADOR",
+  });
+
+  const { data: materiasPrimas, isLoading: materiasLoading } = useQuery({
+    queryKey: ["materias-primas"],
+    queryFn: async () => {
+      const response = await api.get("/materias-primas/getAll");
+      return response.data?.materias || [];
+    },
+    enabled: userRole !== "OPERADOR",
+  });
+
   const { data: clients, isLoading: clientsLoading } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => {
@@ -654,6 +871,17 @@ export const Dashboard = () => {
     const paidValue = paidDividas.reduce((acc: number, d: any) => acc + (d.price || 0), 0);
     const unpaidValue = unpaidDividas.reduce((acc: number, d: any) => acc + (d.price || 0), 0);
 
+    // Estatísticas de produção
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayProducoes = producoes?.filter((p: any) => {
+      const prodDate = new Date(p.data_producao);
+      prodDate.setHours(0, 0, 0, 0);
+      return prodDate.getTime() === today.getTime();
+    }) || [];
+
+    const totalLitrosHoje = todayProducoes.reduce((sum: number, p: any) => sum + (p.quantidade || 0), 0);
+
     return {
       totalClients,
       totalDividas,
@@ -664,8 +892,11 @@ export const Dashboard = () => {
       unpaidDividas: unpaidDividas.length,
       paidValue,
       unpaidValue,
+      totalProducoes: producoes?.length || 0,
+      totalLitrosHoje,
+      totalMateriasPrimas: materiasPrimas?.length || 0,
     };
-  }, [clients, dividas, users, vendas]);
+  }, [clients, dividas, users, vendas, producoes, materiasPrimas]);
 
   // Build activities
   useEffect(() => {
@@ -708,12 +939,24 @@ export const Dashboard = () => {
           });
         });
       }
+
+      // Adicionar produções recentes às atividades
+      if (producoes && producoes.length > 0) {
+        producoes.slice(-3).forEach((prod: any) => {
+          newActivities.push({
+            tipo: "producao",
+            descricao: `Produção: ${prod.quantidade}L de ${prod.produto?.name_product || "bebida"}`,
+            usuario: prod.responsavel?.name || "Sistema",
+            timestamp: format(new Date(prod.data_producao), "HH:mm"),
+          });
+        });
+      }
     }
 
     setActivities(
       newActivities.sort((a, b) => b.timestamp.localeCompare(a.timestamp))
     );
-  }, [clients, dividas, vendas, userRole, user]);
+  }, [clients, dividas, vendas, producoes, userRole, user]);
 
   // Refresh handler
   const handleRefresh = async () => {
@@ -836,6 +1079,48 @@ export const Dashboard = () => {
         )}
       </div>
 
+      {/* Production Stats - APENAS Admin/Gerente */}
+      {userRole !== "OPERADOR" && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6 mb-6">
+          <StatCard
+            title="Produções Hoje"
+            value={`${stats.totalLitrosHoje.toLocaleString()} L`}
+            icon={<Factory className="w-3 h-3 md:w-4 md:h-4" />}
+            color="blue"
+            loading={producoesLoading}
+          />
+          <StatCard
+            title="Total Produções"
+            value={stats.totalProducoes}
+            icon={<Beaker className="w-3 h-3 md:w-4 md:h-4" />}
+            color="violet"
+            loading={producoesLoading}
+          />
+          <StatCard
+            title="Matérias-Primas"
+            value={stats.totalMateriasPrimas}
+            icon={<Package className="w-3 h-3 md:w-4 md:h-4" />}
+            color="orange"
+            loading={materiasLoading}
+          />
+          <StatCard
+            title="Produtos em Estoque"
+            value={products?.length || 0}
+            icon={<ShoppingCart className="w-3 h-3 md:w-4 md:h-4" />}
+            color="green"
+            loading={productsLoading}
+          />
+        </div>
+      )}
+
+      {/* Production & Materials Section */}
+      {userRole !== "OPERADOR" && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6">
+          <ProductionCard producoes={producoes || []} loading={producoesLoading} />
+          <RawMaterialsCard materias={materiasPrimas || []} loading={materiasLoading} />
+        </div>
+      )}
+
       {/* Middle Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6 mb-6">
         {userRole !== "OPERADOR" && (
@@ -951,10 +1236,10 @@ export const Dashboard = () => {
                 <p className="text-base md:text-lg font-semibold truncate">
                   {stats.totalSales > 0
                     ? new Intl.NumberFormat("pt-AO", {
-                        style: "currency",
-                        currency: "AOA",
-                        maximumFractionDigits: 0,
-                      }).format(stats.totalSalesValue / stats.totalSales)
+                      style: "currency",
+                      currency: "AOA",
+                      maximumFractionDigits: 0,
+                    }).format(stats.totalSalesValue / stats.totalSales)
                     : "Kz 0"}
                 </p>
               </div>

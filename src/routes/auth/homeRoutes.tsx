@@ -10,6 +10,7 @@ import { HomeLayout } from "@/pages/layout/homeLayout";
 import { Logs } from "@/pages/logs";
 import { NotFound } from "@/pages/not-found";
 import { Permissoes } from "@/pages/permissoes";
+import Producao from "@/pages/producao";
 import { Produtos } from "@/pages/produtos";
 import { Relatorios } from "@/pages/relatorios";
 import { Usuarios } from "@/pages/usuarios";
@@ -94,6 +95,11 @@ export const HomesRoutes: IRouteProps = {
     {
       path: "/home/configuracoes",
       element: Configuracoes,
+      visibility: "private",
+    },
+    {
+      path: "/home/producao",
+      element: Producao,
       visibility: "private",
     },
     {
