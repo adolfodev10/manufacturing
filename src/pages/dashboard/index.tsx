@@ -4,6 +4,12 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 import {
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
+  ResponsiveContainer, BarChart, Bar, PieChart as RePieChart,
+  Pie, Cell, Legend
+} from 'recharts';
+
+import {
   Card,
   CardContent,
   CardDescription,
@@ -72,37 +78,39 @@ type UserRole = "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
 // COMPONENTES REUTILIZÁVEIS
 // ============================================================
 
-// --- Gráfico de Pizza Simples ---
-const SimplePieChart = ({ data }: { data: { name: string; value: number }[] }) => {
-  const colors = ["#8b5cf6", "#f59e0b", "#10b981", "#ef4444", "#3b82f6", "#ec4899"];
-  const total = data.reduce((acc, item) => acc + item.value, 0);
+// --- Gráfico de Pizza com Recharts ---
+const DonutChart = ({ data, title }: { data: { name: string; value: number }[]; title: string }) => {
+  const COLORS = ['#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#ec4899'];
 
-  if (total === 0) {
+  if (data.every(d => d.value === 0)) {
     return (
       <div className="text-center py-6 text-gray-400">
         <PieChart className="w-10 h-10 mx-auto mb-2 opacity-30" />
-        <p className="text-sm">Sem dados para exibir</p>
+        <p className="text-sm">Sem dados para {title.toLowerCase()}</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
-      {data.map((item, index) => (
-        <div key={index} className="flex items-center gap-3">
-          <div
-            className="w-3 h-3 rounded-full flex-shrink-0"
-            style={{ backgroundColor: colors[index % colors.length] }}
-          />
-          <div className="flex-1 flex justify-between text-sm">
-            <span className="text-gray-600 truncate">{item.name}</span>
-            <span className="font-medium ml-2">
-              {Math.round((item.value / total) * 100)}%
-            </span>
-          </div>
-        </div>
-      ))}
-    </div>
+    <ResponsiveContainer width="100%" height={200}>
+      <RePieChart>
+        <Pie
+          data={data}
+          cx="50%"
+          cy="50%"
+          innerRadius={50}
+          outerRadius={80}
+          paddingAngle={2}
+          dataKey="value"
+        >
+          {data.map((_, index) => (
+            <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+          ))}
+        </Pie>
+        <Tooltip formatter={(value: number) => value.toLocaleString()} />
+        <Legend />
+      </RePieChart>
+    </ResponsiveContainer>
   );
 };
 
@@ -263,6 +271,193 @@ const RecentActivityCard = ({
   );
 };
 
+
+// --- Gráfico de Vendas (Linha) ---
+const SalesChart = ({ vendas, loading }: { vendas: any[]; loading?: boolean }) => {
+  const chartData = useMemo(() => {
+    if (!vendas?.length) return [];
+
+    const last7Days = Array.from({ length: 7 }, (_, i) => {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      return date.toISOString().split('T')[0];
+    }).reverse();
+
+    return last7Days.map(date => {
+      const dayVendas = vendas.filter(v => {
+        const vDate = (v.date_venda || v.created_at)?.toString().split('T')[0];
+        return vDate === date;
+      });
+
+      const total = dayVendas.reduce((sum: number, v: any) =>
+        sum + (parseFloat(v.price) || 0) * (parseFloat(v.quantity) || 1), 0
+      );
+
+      return {
+        data: format(new Date(date), 'dd/MM'),
+        valor: total,
+        vendas: dayVendas.length,
+      };
+    });
+  }, [vendas]);
+
+  return (
+    <Card className="border-0 shadow-lg">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base md:text-lg flex items-center gap-2">
+          <TrendingUpIcon className="w-4 h-4 md:w-5 md:h-5 text-green-500" />
+          Vendas - Últimos 7 Dias
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <Skeleton className="h-[250px] w-full" />
+        ) : chartData.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            <BarChart3 className="w-10 h-10 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">Sem dados de vendas</p>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height={250}>
+            <LineChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <XAxis dataKey="data" fontSize={12} />
+              <YAxis fontSize={12} />
+              <Tooltip
+                formatter={(value: number) =>
+                  new Intl.NumberFormat("pt-AO", {
+                    style: "currency",
+                    currency: "AOA",
+                    maximumFractionDigits: 0,
+                  }).format(value)
+                }
+              />
+              <Line
+                type="monotone"
+                dataKey="valor"
+                stroke="#10b981"
+                strokeWidth={3}
+                dot={{ fill: '#10b981', strokeWidth: 2 }}
+                activeDot={{ r: 6 }}
+              />
+            </LineChart>
+          </ResponsiveContainer>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+// --- Gráfico de Produção (Barras) ---
+const ProductionChart = ({ producoes, loading }: { producoes: any[]; loading?: boolean }) => {
+  const chartData = useMemo(() => {
+    if (!producoes?.length) return [];
+
+    const last7Days = Array.from({ length: 7 }, (_, i) => {
+      const date = new Date();
+      date.setDate(date.getDate() - i);
+      return date.toISOString().split('T')[0];
+    }).reverse();
+
+    return last7Days.map(date => {
+      const dayProducoes = producoes.filter(p => {
+        const pDate = p.data_producao?.toString().split('T')[0];
+        return pDate === date;
+      });
+
+      return {
+        data: format(new Date(date), 'dd/MM'),
+        litros: dayProducoes.reduce((sum: number, p: any) => sum + (p.quantidade || 0), 0),
+      };
+    });
+  }, [producoes]);
+
+  return (
+    <Card className="border-0 shadow-lg">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base md:text-lg flex items-center gap-2">
+          <Factory className="w-4 h-4 md:w-5 md:h-5 text-blue-500" />
+          Produção - Últimos 7 Dias
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <Skeleton className="h-[250px] w-full" />
+        ) : chartData.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            <Factory className="w-10 h-10 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">Sem dados de produção</p>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height={250}>
+            <BarChart data={chartData}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <XAxis dataKey="data" fontSize={12} />
+              <YAxis fontSize={12} />
+              <Tooltip formatter={(value: number) => `${value.toLocaleString()} L`} />
+              <Bar dataKey="litros" fill="#3b82f6" radius={[8, 8, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+// --- Gráfico de Produtos Mais Vendidos ---
+const TopProductsChart = ({ vendas, loading }: { vendas: any[]; loading?: boolean }) => {
+  const COLORS = ['#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#3b82f6'];
+
+  const chartData = useMemo(() => {
+    if (!vendas?.length) return [];
+
+    const productMap: Record<string, number> = {};
+    vendas.forEach(v => {
+      const name = v.name_product || 'Desconhecido';
+      productMap[name] = (productMap[name] || 0) + (parseFloat(v.quantity) || 0);
+    });
+
+    return Object.entries(productMap)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 5);
+  }, [vendas]);
+
+  return (
+    <Card className="border-0 shadow-lg">
+      <CardHeader className="pb-2">
+        <CardTitle className="text-base md:text-lg flex items-center gap-2">
+          <ShoppingCart className="w-4 h-4 md:w-5 md:h-5 text-violet-500" />
+          Top 5 Produtos Vendidos
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <Skeleton className="h-[250px] w-full" />
+        ) : chartData.length === 0 ? (
+          <div className="text-center py-8 text-gray-500">
+            <Package className="w-10 h-10 mx-auto mb-2 opacity-30" />
+            <p className="text-sm">Sem dados de vendas</p>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height={250}>
+            <BarChart data={chartData} layout="vertical">
+              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+              <XAxis type="number" fontSize={12} />
+              <YAxis dataKey="name" type="category" width={100} fontSize={11} />
+              <Tooltip />
+              <Bar dataKey="value" radius={[0, 8, 8, 0]}>
+                {chartData.map((_, index) => (
+                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
 // --- Card de Vendas Recentes ---
 const RecentSalesCard = ({ vendas, loading }: { vendas: any[]; loading?: boolean }) => {
   const vendasRecentes = useMemo(() => {
@@ -449,7 +644,7 @@ const RecentDividasCard = ({
 const LowStockCard = ({ products, loading }: { products: any[]; loading?: boolean }) => {
   // ✅ Garantir que products é sempre um array
   const productsArray = Array.isArray(products) ? products : [];
-  
+
   const lowStockProducts = useMemo(
     () => productsArray.filter((p) => Number(p.quantity) <= 5 && Number(p.quantity) > 0),
     [productsArray]
@@ -510,41 +705,6 @@ const LowStockCard = ({ products, loading }: { products: any[]; loading?: boolea
             </div>
           )}
         </div>
-      </CardContent>
-    </Card>
-  );
-};
-
-// --- Card de Distribuição ---
-const DistributionCard = ({
-  title,
-  icon,
-  data,
-  loading,
-}: {
-  title: string;
-  icon: React.ReactNode;
-  data: { name: string; value: number }[];
-  loading?: boolean;
-}) => {
-  return (
-    <Card className="border-0 shadow-lg">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-base md:text-lg flex items-center gap-2">
-          {icon}
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {loading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-full" />
-          </div>
-        ) : (
-          <SimplePieChart data={data} />
-        )}
       </CardContent>
     </Card>
   );
@@ -1124,69 +1284,80 @@ export const Dashboard = () => {
         </div>
       )}
 
-      {/* Middle Section */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6 mb-6">
+      {/* Charts Section - Gráficos */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6">
+        <SalesChart vendas={vendas || []} loading={vendasLoading} />
         {userRole !== "OPERADOR" && (
-          <Card className="border-0 shadow-lg lg:col-span-1">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base md:text-lg flex items-center gap-2">
-                <PieChart className="w-4 h-4 md:w-5 md:h-5 text-violet-500" />
-                Status das Dívidas
-              </CardTitle>
-              <CardDescription className="text-xs">
-                {stats.totalDividas} dívidas no total
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {isLoading ? (
-                <Skeleton className="h-[180px] w-full" />
-              ) : (
-                <div className="space-y-4">
-                  <SimplePieChart data={statusData} />
+          <ProductionChart producoes={producoes || []} loading={producoesLoading} />
+        )}
+      </div>
 
-                  <div className="grid grid-cols-2 gap-3 pt-2">
-                    <div className="text-center p-3 bg-green-50 dark:bg-green-900/20 rounded-lg">
-                      <p className="text-xl md:text-2xl font-bold text-green-600">
-                        {stats.paidDividas}
-                      </p>
-                      <p className="text-xs text-gray-600">Pagas</p>
-                      <p className="text-xs font-medium text-green-600 mt-1">
-                        {new Intl.NumberFormat("pt-AO", {
-                          style: "currency",
-                          currency: "AOA",
-                          maximumFractionDigits: 0,
-                        }).format(stats.paidValue)}
-                      </p>
-                    </div>
-                    <div className="text-center p-3 bg-red-50 dark:bg-red-900/20 rounded-lg">
-                      <p className="text-xl md:text-2xl font-bold text-red-600">
-                        {stats.unpaidDividas}
-                      </p>
-                      <p className="text-xs text-gray-600">Não Pagas</p>
-                      <p className="text-xs font-medium text-red-600 mt-1">
-                        {new Intl.NumberFormat("pt-AO", {
-                          style: "currency",
-                          currency: "AOA",
-                          maximumFractionDigits: 0,
-                        }).format(stats.unpaidValue)}
-                      </p>
+      {/* Top Products + Status Dívidas */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6 mb-6">
+        <div className="lg:col-span-1">
+          {userRole !== "OPERADOR" && (
+            <Card className="border-0 shadow-lg">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base md:text-lg flex items-center gap-2">
+                  <PieChart className="w-4 h-4 md:w-5 md:h-5 text-violet-500" />
+                  Status das Dívidas
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  {stats.totalDividas} dívidas no total
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {isLoading ? (
+                  <Skeleton className="h-[180px] w-full" />
+                ) : (
+                  <div className="space-y-4">
+                    <DonutChart data={statusData} title="Status das Dívidas" />
+                    <div className="grid grid-cols-2 gap-2">
+                      <div className="text-center p-2 bg-green-50 rounded-lg">
+                        <p className="text-lg font-bold text-green-600">{stats.paidDividas}</p>
+                        <p className="text-xs text-gray-600">Pagas</p>
+                      </div>
+                      <div className="text-center p-2 bg-red-50 rounded-lg">
+                        <p className="text-lg font-bold text-red-600">{stats.unpaidDividas}</p>
+                        <p className="text-xs text-gray-600">Não Pagas</p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        )}
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </div>
 
+        <div className="lg:col-span-2">
+          <TopProductsChart vendas={vendas || []} loading={vendasLoading} />
+        </div>
+      </div>
+
+      {/* Atividades + Distribuição */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6">
         <RecentActivityCard activities={activities} loading={isLoading} role={userRole} />
 
         {userRole !== "OPERADOR" && (
-          <DistributionCard
-            title="Distribuição de Clientes"
-            icon={<BarChart3 className="w-4 h-4 md:w-5 md:h-5 text-blue-500" />}
-            data={distributionData}
-            loading={isLoading}
-          />
+          <Card className="border-0 shadow-lg">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base md:text-lg flex items-center gap-2">
+                <BarChart3 className="w-4 h-4 md:w-5 md:h-5 text-blue-500" />
+                Distribuição de Clientes
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-full" />
+                </div>
+              ) : (
+                <DonutChart data={distributionData} title="Distribuição de Clientes" />
+              )}
+            </CardContent>
+          </Card>
         )}
       </div>
 
