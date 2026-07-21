@@ -20,8 +20,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { NotificationBadge } from "@/components/NotificationBadge";
 import { useState } from "react";
+import { NotificationBadge } from "@/components/notificationBadge";
 
 export const Navbar = () => {
   const { user, logout } = useAuthStore();
