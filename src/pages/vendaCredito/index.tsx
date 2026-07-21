@@ -471,15 +471,15 @@ const VisualizarFatura = ({
         <table><thead><tr><th>Código</th><th>Descrição</th><th class="text-center">Qt</th>
         <th class="text-right">Preço Unit</th><th class="text-right">Valor</th><th class="text-right">IVA</th><th class="text-right">Total</th></tr></thead>
         <tbody>${faturaData.itens
-          .map(
-            (
-              item,
-            ) => `<tr><td>${item.codigo || "-"}</td><td>${item.descricao}</td>
+        .map(
+          (
+            item,
+          ) => `<tr><td>${item.codigo || "-"}</td><td>${item.descricao}</td>
         <td class="text-center">${item.quantidade}</td><td class="text-right">${formatCurrency(item.precoUnitario)}</td>
         <td class="text-right">${formatCurrency(item.valor)}</td><td class="text-right">${formatCurrency(item.imposto)}</td>
         <td class="text-right">${formatCurrency(item.total)}</td></tr>`,
-          )
-          .join("")}</tbody></table>
+        )
+        .join("")}</tbody></table>
         <div class="totals"><div class="totals-box"><div class="totals-row"><span>Subtotal</span><span>${formatCurrency(faturaData.totais.semImpostos)}</span></div>
         <div class="totals-row"><span>IVA (14%)</span><span>${formatCurrency(faturaData.totais.impostos)}</span></div>
         <div class="totals-row totals-final"><span>TOTAL</span><span>${formatCurrency(faturaData.totais.totalPagar)}</span></div></div></div>
@@ -1105,15 +1105,17 @@ export const VendaCredito = () => {
       operador: user?.user?.name || "Sistema",
       status:
         Math.round(totalPago * 100) >=
-        Math.round((semImpostos + impostos) * 100)
+          Math.round((semImpostos + impostos) * 100)
           ? "PAGA"
           : "EMITIDA",
     };
   };
 
   const handleFinalizeSale = async () => {
-    const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
-    if (totalPaid !== totalWithIVA) {
+    const totalPaid = Math.round(((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) * 100) / 100;
+    const totalExpected = Math.round(totalWithIVA * 100) / 100;
+
+    if (totalPaid !== totalExpected) {
       toast.error("O valor pago deve ser igual ao total da venda!");
       return;
     }
@@ -1602,17 +1604,34 @@ export const VendaCredito = () => {
                         min="0"
                         max={totalWithIVA}
                         value={paymentSplits.CACHE || ""}
-                        onChange={(e) =>
-                          setPaymentSplits((prev) => ({
-                            ...prev,
-                            CACHE: Math.min(
-                              Number(e.target.value) || 0,
-                              totalWithIVA - (paymentSplits.TPA || 0),
-                            ),
-                          }))
-                        }
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === "") {
+                            setPaymentSplits((prev) => ({
+                              ...prev,
+                              CACHE: 0,
+                            }));
+                            return;
+                          }
+                          const numValue = Math.round(parseFloat(value) * 100) / 100;
+                          const tpaValue = paymentSplits.TPA || 0;
+                          const maxAllowed = Math.round((totalWithIVA - tpaValue) * 100) / 100;
+
+                          if (numValue > maxAllowed) {
+                            setPaymentSplits((prev) => ({
+                              ...prev,
+                              CACHE: maxAllowed,
+                            }));
+                          } else {
+                            setPaymentSplits((prev) => ({
+                              ...prev,
+                              CACHE: numValue,
+                            }));
+                          }
+                        }}
                         className="w-32"
                         placeholder="0,00"
+                        step="0.01"
                       />
                       <span className="text-sm text-gray-500">AOA</span>
                     </div>
@@ -1631,17 +1650,36 @@ export const VendaCredito = () => {
                         min="0"
                         max={totalWithIVA}
                         value={paymentSplits.TPA || ""}
-                        onChange={(e) =>
-                          setPaymentSplits((prev) => ({
-                            ...prev,
-                            TPA: Math.min(
-                              Number(e.target.value) || 0,
-                              totalWithIVA - (paymentSplits.CACHE || 0),
-                            ),
-                          }))
-                        }
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === "") {
+
+                            setPaymentSplits((prev) => ({
+                              ...prev,
+                              TPA: 0,
+                            }));
+                            return;
+                          }
+
+                          const numValue = Math.round(parseFloat(value) * 100) / 100;
+                          const cacheValue = paymentSplits.CACHE || 0;
+                          const maxAllowed = Math.round((totalWithIVA - cacheValue) * 100) / 100;
+
+                          if (numValue > maxAllowed) {
+                            setPaymentSplits((prev) => ({
+                              ...prev,
+                              TPA: maxAllowed,
+                            }));
+                          } else {
+                            setPaymentSplits((prev) => ({
+                              ...prev,
+                              TPA: numValue,
+                            }));
+                          }
+                        }}
                         className="w-32"
                         placeholder="0,00"
+                        step="0.01"
                       />
                       <span className="text-sm text-gray-500">AOA</span>
                     </div>
@@ -1652,20 +1690,20 @@ export const VendaCredito = () => {
                   <div className="flex-1">
                     <div className="text-sm text-gray-600">Total Pago:</div>
                     <div className="font-semibold">
-                      {formatCurrency(
-                        (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0),
+                      {formatCurrency(Math.round(((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) * 100) / 100,
                       )}
                     </div>
                   </div>
                   <div className="flex-1">
                     <div className="text-sm text-gray-600">Restante:</div>
                     <div
-                      className={`font-semibold ${totalWithIVA - ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) > 0 ? "text-red-600" : "text-green-600"}`}
+                      className={`font-semibold ${Math.round((totalWithIVA - ((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0))) * 100) / 100 > 0 ? "text-red-600" : "text-green-600"}`}
                     >
                       {formatCurrency(
-                        totalWithIVA -
-                          ((paymentSplits.CACHE || 0) +
-                            (paymentSplits.TPA || 0)),
+                        Math.max(0,
+                          Math.round((totalWithIVA -
+                            ((paymentSplits.CACHE || 0) +
+                              (paymentSplits.TPA || 0))) * 100) / 100)
                       )}
                     </div>
                   </div>
@@ -1878,8 +1916,8 @@ export const VendaCredito = () => {
                           <p className="font-semibold text-violet-600">
                             {formatCurrency(
                               parseFloat(p.price) *
-                                (saleQuantities[p.id_product] || 1) *
-                                1.14,
+                              (saleQuantities[p.id_product] || 1) *
+                              1.14,
                             )}
                           </p>
                         </div>
@@ -1929,8 +1967,8 @@ export const VendaCredito = () => {
                   className="bg-gradient-to-r from-green-600 to-emerald-600"
                   onClick={handleFinalizeSale}
                   disabled={
-                    totalWithIVA !==
-                    (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)
+                    Math.round(((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0)) * 100) / 100
+                    !== Math.round(totalWithIVA * 100) / 100
                   }
                 >
                   <Check className="w-4 h-4 mr-2" />
