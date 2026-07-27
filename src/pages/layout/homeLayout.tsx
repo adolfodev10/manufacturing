@@ -30,18 +30,16 @@ export const HomeLayout = () => {
 
         <div
           className={`fixed inset-0 z-40 bg-black/50 transition-opacity lg:hidden 
-        ${
-          sidebarOpen
-            ? "opacity-100 pointer-events-auto"
-            : "opacity-0 pointer-events-none"
-        }
+        ${sidebarOpen
+              ? "opacity-100 pointer-events-auto"
+              : "opacity-0 pointer-events-none"
+            }
         `}
           onClick={() => setSidebarOpen(false)}
         >
           <div
-            className={`relative h-full w-64 bg-gray-900 text-white transform transition-transform ${
-              sidebarOpen ? "translate-x-0" : "-translate-x-full"
-            }`}
+            className={`relative h-full w-64 bg-gray-900 text-white transform transition-transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"
+              }`}
             onClick={(e) => e.stopPropagation()}
           >
             <SideBar isMobile />

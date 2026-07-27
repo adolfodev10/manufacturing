@@ -671,7 +671,7 @@ export const Logs = () => {
 
       toast.success("Logs exportados com sucesso!");
     } catch (error) {
-       toast.error("Erro ao exportar logs!");
+      toast.error("Erro ao exportar logs!");
     }
   };
 
