@@ -758,7 +758,6 @@ export const Logs = () => {
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl" />
       </div>
 
-      {/* Ações rápidas */}
       <div className="flex justify-between items-center">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-auto">
           <TabsList>
