@@ -384,7 +384,6 @@ export const Formulas = () => {
         </Card>
       )}
 
-      {/* Lista de Fórmulas */}
       <Card className="border-0 shadow-lg overflow-hidden">
         <CardHeader className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
           <CardTitle className="flex items-center gap-2">
