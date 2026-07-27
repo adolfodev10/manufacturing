@@ -58,7 +58,6 @@ export const Navbar = () => {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="flex h-16 items-center px-4 md:px-6 justify-between">
-        {/* Left Section - User Info */}
         <div className="flex items-center gap-3">
           <div className="flex flex-col">
             <span className="text-sm font-medium text-foreground truncate max-w-[120px] md:max-w-none">
@@ -73,9 +72,7 @@ export const Navbar = () => {
           </div>
         </div>
 
-        {/* Right Section - Actions */}
         <div className="flex items-center gap-2 md:gap-3">
-          {/* NotificationBadge - Alertas de Estoque */}
           <NotificationBadge />
 
           {/* User Menu */}
