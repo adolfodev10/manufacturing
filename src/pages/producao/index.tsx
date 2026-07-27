@@ -139,7 +139,7 @@ export const Producao = () => {
       toast.success("Produção registrada com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["producoes"] });
       queryClient.invalidateQueries({ queryKey: ["materias-primas"] });
-      
+
       setFormData({
         produto_id: "",
         quantidade_litros: 0,
@@ -388,7 +388,6 @@ export const Producao = () => {
         </Card>
       </div>
 
-      {/* Tabela de Produções */}
       <Card className="border-0 shadow-lg overflow-hidden">
         <CardHeader className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white">
           <CardTitle className="flex items-center gap-2">
