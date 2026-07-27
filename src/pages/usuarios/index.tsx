@@ -223,15 +223,15 @@ export const Usuarios = () => {
         return oldData.map((user: IUser) =>
           user.id === userToEdit.id
             ? {
-                ...user,
-                name: editedName,
-                email: editedEmail,
-                born: editedBorn,
-                role: roleToSend,
-                phone_number: editedTelefone,
-                user_status: editedStatus as "ACTIVO" | "INACTIVO",
-                avatar: "",
-              }
+              ...user,
+              name: editedName,
+              email: editedEmail,
+              born: editedBorn,
+              role: roleToSend,
+              phone_number: editedTelefone,
+              user_status: editedStatus as "ACTIVO" | "INACTIVO",
+              avatar: "",
+            }
             : user,
         );
       });
@@ -403,11 +403,10 @@ export const Usuarios = () => {
               variant={viewMode === "card" ? "default" : "ghost"}
               size="sm"
               onClick={() => setViewMode("card")}
-              className={`h-8 px-3 ${
-                viewMode === "card"
+              className={`h-8 px-3 ${viewMode === "card"
                   ? "bg-violet-600 text-white hover:bg-violet-700"
                   : "hover:bg-gray-100 text-gray-600"
-              }`}
+                }`}
             >
               <Grid className="w-4 h-4 mr-1" />
               Grelha
@@ -416,11 +415,10 @@ export const Usuarios = () => {
               variant={viewMode === "table" ? "default" : "ghost"}
               size="sm"
               onClick={() => setViewMode("table")}
-              className={`h-8 px-3 ${
-                viewMode === "table"
+              className={`h-8 px-3 ${viewMode === "table"
                   ? "bg-violet-600 text-white hover:bg-violet-700"
                   : "hover:bg-gray-100 text-gray-600"
-              }`}
+                }`}
             >
               <List className="w-4 h-4 mr-1" />
               Tabela
@@ -539,9 +537,8 @@ export const Usuarios = () => {
 
                       <div className="absolute top-3 left-4">
                         <div
-                          className={`w-2.5 h-2.5 rounded-full ring-2 ring-white/50 ${
-                            isActive ? "bg-green-400" : "bg-gray-400"
-                          }`}
+                          className={`w-2.5 h-2.5 rounded-full ring-2 ring-white/50 ${isActive ? "bg-green-400" : "bg-gray-400"
+                            }`}
                         />
                       </div>
                     </div>
