@@ -62,7 +62,6 @@ const StatCard = ({
           </div>
         ) : (
           <>
-            {/* Header com gradiente */}
             <div className={`bg-gradient-to-r ${bgGradient} px-6 py-3 flex items-center justify-between`}>
               <h2 className="text-sm font-medium text-white/90">{title}</h2>
               <div className="p-1.5 bg-white/20 rounded-lg backdrop-blur-sm">
