@@ -52,7 +52,6 @@ export const Help = () => {
           </Button>
         </div>
 
-        {/* Card 4 */}
         <div className="flex flex-col border border-gray-200 bg-white p-6 rounded-md items-center text-center">
           <div className="bg-gray-100 rounded-full p-2 size-11 flex justify-center items-center mb-4">
             <Share2 className="h-6 w-6" />
