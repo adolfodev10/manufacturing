@@ -324,7 +324,6 @@ const LogDetailsModal = ({
             </div>
           </div>
 
-          {/* Usuário e Recurso */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">
