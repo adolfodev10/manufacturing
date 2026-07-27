@@ -1163,7 +1163,6 @@ export const Produtos = () => {
         </CardFooter>
       </Card>
 
-      {/* Modal de Criar Produto */}
       {isModalProductOpen && (
         <ModalCreateProductEKO
           open
@@ -1171,7 +1170,6 @@ export const Produtos = () => {
         />
       )}
 
-      {/* Modal de Visualização e Impressão */}
       <VisualizarProdutosModal
         open={printModalOpen}
         onClose={() => setPrintModalOpen(false)}
