@@ -264,7 +264,6 @@ const StatCard = ({
   </motion.div>
 );
 
-// Modal de detalhes do log melhorado
 const LogDetailsModal = ({
   log,
   open,
