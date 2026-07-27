@@ -275,7 +275,6 @@ export const Relatorios = () => {
     }, {});
   };
 
-  // ==================== FUNÇÕES SAF-T ====================
   const getSaftHistory = (): SaftPeriod[] => {
     const saftList: SaftPeriod[] = [];
     for (let i = 0; i < localStorage.length; i++) {
@@ -285,7 +284,6 @@ export const Relatorios = () => {
           const saftData = JSON.parse(localStorage.getItem(key) || "{}");
           saftList.push(saftData);
         } catch {
-          // Ignorar dados inválidos
         }
       }
     }
@@ -638,7 +636,7 @@ export const Relatorios = () => {
     0,
   );
 
-  // 🔧 Função para obter o nome do operador corretamente
+  //  Função para obter o nome do operador corretamente
   const getOperadorNome = (venda: IProduct): string => {
     // Verifica se o venda tem user com name
     if ((venda as any)?.user?.name) {
@@ -1009,7 +1007,6 @@ export const Relatorios = () => {
                           </TableHeader>
                           <TableBody>
                             {filteredGroup.map((p) => {
-                              // 🔧 Obtém o nome do operador corretamente
                               const operadorNome = getOperadorNome(p);
                               
                               return (
