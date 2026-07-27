@@ -189,7 +189,6 @@ const RoleModal = ({
 
         <div className="flex-1 overflow-auto py-4">
           <div className="space-y-6">
-            {/* Informações básicas */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="nome">Nome do Perfil</Label>
@@ -241,7 +240,6 @@ const RoleModal = ({
               />
             </div>
 
-            {/* Permissões */}
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <Label>Permissões</Label>
