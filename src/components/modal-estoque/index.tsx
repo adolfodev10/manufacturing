@@ -168,7 +168,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
               )}
             </div>
 
-            {/* Preço e Quantidade - Grid 2 colunas */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="price" className="text-sm font-medium text-gray-700 flex items-center gap-2">
@@ -215,7 +214,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
               </div>
             </div>
 
-            {/* Data de Validade */}
             <div className="space-y-2">
               <Label htmlFor="date_validade" className="text-sm font-medium text-gray-700 flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-orange-500" />
