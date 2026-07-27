@@ -1666,7 +1666,6 @@ export const Vendas = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
         <div className="lg:col-span-2 space-y-4">
-          {/* Busca */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
             <Input
@@ -1677,7 +1676,6 @@ export const Vendas = () => {
             />
           </div>
 
-          {/* Seleção */}
           <Card className="border-0 shadow-sm">
             <CardContent className="p-3 md:p-4">
               <div className="flex flex-col sm:flex-row gap-3">
