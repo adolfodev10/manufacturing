@@ -1122,7 +1122,6 @@ export const Relatorios = () => {
 
       {activeMainTab === "saft" && (
         <div className="space-y-6">
-          {/* Cards de Status SAF-T */}
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <Card className="border-0 shadow-lg bg-gradient-to-r from-violet-600 to-purple-600 text-white">
               <CardContent className="p-4">
@@ -1171,7 +1170,6 @@ export const Relatorios = () => {
             </Card>
           </div>
 
-          {/* Seletor de Período para SAF-T */}
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4">
               <div className="space-y-4">
