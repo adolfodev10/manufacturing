@@ -1207,7 +1207,6 @@ export const Vendas = () => {
     toast.success("Caixa aberto com sucesso! Pode começar a vender.");
   };
 
-  // ==================== FUNÇÕES DO CARRINHO ====================
 
   const addToCart = (product?: IProduct) => {
     const productToAdd = product || selectedProduct;
@@ -1279,7 +1278,6 @@ export const Vendas = () => {
     setProductQuantity(1);
   };
 
-  // ==================== FUNÇÕES DE FATURA ====================
 
   const getFormaPagamento = (): string => {
     const temNumerario = (paymentSplits.CACHE || 0) > 0;
