@@ -134,7 +134,6 @@ export const ConfirmDeleteModal = ({
           )}
         </div>
 
-        {/* Info do Operador */}
         <div className="text-sm text-gray-600 space-y-1">
           <div className="flex justify-between">
             <span>Operador:</span>
@@ -154,7 +153,6 @@ export const ConfirmDeleteModal = ({
           </div>
         </div>
 
-        {/* Aviso */}
         {temPermissao && (
           <div className="flex items-start gap-2 p-3 bg-yellow-50 rounded-lg text-sm text-yellow-700">
             <AlertTriangle className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
@@ -168,7 +166,6 @@ export const ConfirmDeleteModal = ({
           </div>
         )}
 
-        {/* Botões */}
         <div className="flex gap-2 justify-end">
           <Button variant="outline" onClick={onClose}>
             <X className="w-4 h-4 mr-2" />
