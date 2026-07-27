@@ -1193,8 +1193,8 @@ export const VendaCredito = () => {
             iva: faturaData.totais.impostos,
             total: faturaData.totais.totalPagar,
           },
-          hashSoftware: "", // Será preenchido pela AGT
-          qrCodeData: "", // Será preenchido pela AGT
+          hashSoftware: "", 
+          qrCodeData: "", 
         };
 
         const agtResponse = await submitDocumentoToAGT(agtDocumento);
@@ -1285,7 +1285,6 @@ export const VendaCredito = () => {
     }
   };
 
-  // Cálculos
   const filteredProducts = products
     ?.filter((p: IProduct) =>
       p?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase()),
@@ -1308,7 +1307,6 @@ export const VendaCredito = () => {
     );
   }
 
-  // ==================== RENDER PRINCIPAL ====================
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {/* Banner do Caixa */}
