@@ -18,10 +18,10 @@ import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import Cookies from "js-cookie";
-import { 
-  Eye, 
-  EyeOff, 
-  Shield, 
+import {
+  Eye,
+  EyeOff,
+  Shield,
   CheckCircle2,
   LoaderCircle,
   ArrowRight
@@ -66,12 +66,12 @@ export const Login = () => {
       expirationDate.setDate(expirationDate.getDate() + 1);
       Cookies.set("manufacturing-role", user.role);
       Cookies.set("manufacturing-token", token, { expires: expirationDate });
-      
+
       toast.success("Login realizado com sucesso!", {
         icon: <CheckCircle2 className="w-5 h-5 text-green-500" />,
         duration: 3000,
       });
-      
+
       login(mapUser(user), token);
 
       let rota = user.role === "ADMINISTRADOR" ? "/dashboard" : "/dashboard";
@@ -99,7 +99,7 @@ export const Login = () => {
         <div className="absolute -top-40 -right-40 w-80 h-80 bg-indigo-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" />
         <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-purple-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-1000" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-blue-50 rounded-full mix-blend-multiply filter blur-3xl opacity-20" />
-        
+
         <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-indigo-200 to-transparent" />
         <div className="absolute bottom-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-indigo-200 to-transparent" />
       </div>
@@ -120,7 +120,7 @@ export const Login = () => {
                 </div>
               </div>
             </div>
-            
+
             <h1 className="text-2xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
               Bem-vindo de volta
             </h1>
