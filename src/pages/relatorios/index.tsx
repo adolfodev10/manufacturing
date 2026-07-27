@@ -779,7 +779,6 @@ export const Relatorios = () => {
             </Card>
           </div>
 
-          {/* Filters Avançados */}
           <Card className="border-0 shadow-sm">
             <CardContent className="p-4">
               <div className="space-y-4">
@@ -882,7 +881,6 @@ export const Relatorios = () => {
             </CardContent>
           </Card>
 
-          {/* Empty State e Listagem de Vendas */}
           {filteredProducts.length === 0 ? (
             <Card className="border-0 shadow-lg">
               <CardContent className="p-12">
