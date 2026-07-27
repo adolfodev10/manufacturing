@@ -75,7 +75,6 @@ import {
 } from "@/modules/services/api/agt";
 import { createFatura } from "@/modules/services/api/fatura";
 
-// ==================== INTERFACES ====================
 
 interface FaturaItem {
   codigo?: string;
@@ -144,7 +143,6 @@ interface IClient {
   endereco?: string;
 }
 
-// ==================== UTILITÁRIOS ====================
 
 const formatCurrency = (value: number): string => {
   return value.toLocaleString("pt-PT", {
@@ -169,9 +167,7 @@ const EMPRESA_INFO = {
   codigoEstabelecimento: "001",
 };
 
-// ==================== COMPONENTES MODAIS ====================
 
-// --- Modal de Abertura de Caixa ---
 const ModalAberturaCaixa = ({
   open,
   onClose,
