@@ -1179,7 +1179,6 @@ export const Produtos = () => {
         onPrintComplete={() => toast.success("Lista impressa com sucesso!")}
       />
 
-      {/* Modal de Detalhes do Produto */}
       <DetalhesProdutoModal
         open={isDetailsModalOpen}
         onClose={() => {
@@ -1189,7 +1188,6 @@ export const Produtos = () => {
         produto={selectedProduct}
       />
 
-      {/* Modal de Editar Produto */}
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-md">
