@@ -856,7 +856,6 @@ export const Logs = () => {
         />
       </div>
 
-      {/* Filtros avançados */}
       <Card className="border-none shadow-lg">
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
