@@ -334,7 +334,6 @@ const CaixaOperador = ({
         </div>
       )}
 
-      {/* Últimas Faturas */}
       <Card className="border-0 shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
