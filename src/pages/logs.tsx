@@ -118,7 +118,6 @@ interface LogStats {
 
 const ITEMS_PER_PAGE = 20;
 
-// Componente de ícone com tooltip
 const IconWithTooltip = ({
   icon: Icon,
   label,
