@@ -18,13 +18,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -37,9 +30,6 @@ import {
   Trash2,
   ChefHat,
   Clock,
-  Eye,
-  Pencil,
-  Search,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -49,9 +39,6 @@ export const Formulas = () => {
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [editingFormula, setEditingFormula] = useState<any>(null);
-  const [viewingFormula, setViewingFormula] = useState<any>(null);
-  const [searchTerm, setSearchTerm] = useState("");
 
   const [formData, setFormData] = useState({
     nome: "",
@@ -92,39 +79,6 @@ export const Formulas = () => {
       return response.data?.materias || [];
     },
   });
-
-  const resetForm = () => {
-    setFormData({
-      nome: "",
-      produto_id: "",
-      descricao: "",
-      rendimento: 0,
-      tempo_producao: 0,
-      instrucoes: "",
-      ingredientes: [],
-    });
-    setEditingFormula(null);
-  };
-
-  const handleEdit = (formula: any) => {
-    setEditingFormula(formula);
-    setFormData({
-      nome: formula.nome || "",
-      produto_id: formula.produto_id || "",
-      descricao: formula.descricao || "",
-      rendimento: formula.rendimento || 0,
-      tempo_producao: formula.tempo_producao || 0,
-      instrucoes: formula.instrucoes || "",
-      ingredientes: formula.itens?.map((item: any) => ({
-        materia_prima_id: item.materia_prima_id || "",
-        quantidade: item.quantidade || 0,
-        unidade: item.unidade || "KG",
-        percentual: item.percentual || 0,
-        etapa: item.etapa || "Mistura",
-      })) || [],
-    });
-    setShowForm(true);
-  };
 
   const handleAddIngrediente = () => {
     setFormData({
@@ -169,18 +123,21 @@ export const Formulas = () => {
 
     setIsSubmitting(true);
     try {
-      if (editingFormula) {
-        await api.put(`/formulas/update/${editingFormula.id}`, formData);
-        toast.success("Fórmula atualizada com sucesso!");
-      } else {
-        await api.post("/formulas/create", formData);
-        toast.success("Fórmula cadastrada com sucesso!");
-      }
+      await api.post("/formulas/create", formData);
+      toast.success("Fórmula cadastrada com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["formulas"] });
-      resetForm();
+      setFormData({
+        nome: "",
+        produto_id: "",
+        descricao: "",
+        rendimento: 0,
+        tempo_producao: 0,
+        instrucoes: "",
+        ingredientes: [],
+      });
       setShowForm(false);
     } catch (error: any) {
-      toast.error(error?.response?.data?.error || "Erro ao salvar fórmula!");
+      toast.error(error?.response?.data?.error || "Erro ao cadastrar fórmula!");
     } finally {
       setIsSubmitting(false);
     }
@@ -199,15 +156,10 @@ export const Formulas = () => {
 
   const produtosList = Array.isArray(products) ? products : [];
 
-  const filteredFormulas = formulas?.filter((f: any) =>
-    f.nome?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    f.produto?.name_product?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
-
   return (
     <div className="space-y-6 p-4 md:p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
             Fórmulas & Receitas
@@ -216,33 +168,19 @@ export const Formulas = () => {
             Cadastre as receitas das suas bebidas
           </p>
         </div>
-        <Button 
-          onClick={() => { resetForm(); setShowForm(!showForm); }} 
-          className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
-        >
+        <Button onClick={() => setShowForm(!showForm)} className="bg-emerald-600 hover:bg-emerald-700">
           <PlusCircle className="w-4 h-4 mr-2" />
           Nova Fórmula
         </Button>
       </div>
 
-      {/* Barra de busca */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <Input
-          placeholder="Pesquisar fórmulas por nome ou produto..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="pl-10 border-0 shadow-sm bg-white focus-visible:ring-violet-500"
-        />
-      </div>
-
       {/* Formulário */}
       {showForm && (
-        <Card className="border-2 border-violet-200 shadow-lg">
-          <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white">
+        <Card className="border-2 border-emerald-200 shadow-lg">
+          <CardHeader className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
             <CardTitle className="flex items-center gap-2">
               <ChefHat className="w-5 h-5" />
-              {editingFormula ? "Editar Fórmula" : "Criar Nova Fórmula"}
+              Criar Nova Fórmula
             </CardTitle>
           </CardHeader>
           <CardContent className="p-6 space-y-4">
@@ -323,7 +261,7 @@ export const Formulas = () => {
                   variant="outline"
                   size="sm"
                   onClick={handleAddIngrediente}
-                  className="text-violet-600 border-violet-200"
+                  className="text-emerald-600 border-emerald-200"
                 >
                   <PlusCircle className="w-3 h-3 mr-1" />
                   Adicionar Ingrediente
@@ -432,16 +370,16 @@ export const Formulas = () => {
             </div>
 
             <div className="flex justify-end gap-2 pt-4 border-t">
-              <Button variant="outline" onClick={() => { setShowForm(false); resetForm(); }}>
+              <Button variant="outline" onClick={() => setShowForm(false)}>
                 <X className="w-4 h-4 mr-2" /> Cancelar
               </Button>
-              <Button onClick={handleSubmit} disabled={isSubmitting} className="bg-gradient-to-r from-violet-600 to-purple-600">
+              <Button onClick={handleSubmit} disabled={isSubmitting} className="bg-emerald-600 hover:bg-emerald-700">
                 {isSubmitting ? (
                   <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
                 ) : (
                   <Save className="w-4 h-4 mr-2" />
                 )}
-                {editingFormula ? "Atualizar Fórmula" : "Salvar Fórmula"}
+                Salvar Fórmula
               </Button>
             </div>
           </CardContent>
@@ -450,27 +388,22 @@ export const Formulas = () => {
 
       {/* Lista de Fórmulas */}
       <Card className="border-0 shadow-lg overflow-hidden">
-        <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white">
+        <CardHeader className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
           <CardTitle className="flex items-center gap-2">
             <Beaker className="w-5 h-5" />
             Fórmulas Cadastradas
-            <Badge variant="secondary" className="ml-2 bg-white/20 text-white">
-              {filteredFormulas?.length || 0}
-            </Badge>
           </CardTitle>
         </CardHeader>
         <CardContent className="p-0">
           {isLoading ? (
             <div className="flex justify-center py-12">
-              <LoaderCircle className="h-8 w-8 animate-spin text-violet-600" />
+              <LoaderCircle className="h-8 w-8 animate-spin text-emerald-600" />
             </div>
-          ) : filteredFormulas?.length === 0 ? (
+          ) : formulas?.length === 0 ? (
             <div className="text-center py-12 text-gray-500">
               <ChefHat className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-              <p className="text-lg font-medium">Nenhuma fórmula encontrada</p>
-              <p className="text-sm">
-                {searchTerm ? "Tente outro termo de busca" : "Comece criando sua primeira receita!"}
-              </p>
+              <p className="text-lg font-medium">Nenhuma fórmula cadastrada</p>
+              <p className="text-sm">Comece criando sua primeira receita!</p>
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -486,11 +419,11 @@ export const Formulas = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredFormulas.map((f: any) => (
+                  {formulas.map((f: any) => (
                     <TableRow key={f.id} className="hover:bg-gray-50">
                       <TableCell className="font-medium">
                         <div className="flex items-center gap-2">
-                          <ChefHat className="w-4 h-4 text-violet-500" />
+                          <ChefHat className="w-4 h-4 text-emerald-500" />
                           {f.nome}
                         </div>
                       </TableCell>
@@ -516,35 +449,14 @@ export const Formulas = () => {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setViewingFormula(f)}
-                            className="h-8 w-8 p-0 text-blue-500 hover:text-blue-700"
-                            title="Visualizar"
-                          >
-                            <Eye className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleEdit(f)}
-                            className="h-8 w-8 p-0 text-yellow-500 hover:text-yellow-700"
-                            title="Editar"
-                          >
-                            <Pencil className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDelete(f.id)}
-                            className="h-8 w-8 p-0 text-red-500 hover:text-red-700"
-                            title="Excluir"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleDelete(f.id)}
+                          className="text-red-500 hover:text-red-700"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -554,84 +466,6 @@ export const Formulas = () => {
           )}
         </CardContent>
       </Card>
-
-      {/* Modal de Visualização */}
-      <Dialog open={!!viewingFormula} onOpenChange={() => setViewingFormula(null)}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-xl">
-              <ChefHat className="w-5 h-5 text-violet-600" />
-              {viewingFormula?.nome}
-            </DialogTitle>
-            <DialogDescription>
-              Produto final: {viewingFormula?.produto?.name_product || "N/A"}
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4">
-            <div className="grid grid-cols-3 gap-4">
-              <Card className="bg-blue-50 border-0">
-                <CardContent className="p-4 text-center">
-                  <p className="text-sm text-gray-600">Rendimento</p>
-                  <p className="text-2xl font-bold text-blue-700">{viewingFormula?.rendimento} L</p>
-                </CardContent>
-              </Card>
-              <Card className="bg-green-50 border-0">
-                <CardContent className="p-4 text-center">
-                  <p className="text-sm text-gray-600">Tempo</p>
-                  <p className="text-2xl font-bold text-green-700">{viewingFormula?.tempo_producao || "-"} min</p>
-                </CardContent>
-              </Card>
-              <Card className="bg-violet-50 border-0">
-                <CardContent className="p-4 text-center">
-                  <p className="text-sm text-gray-600">Ingredientes</p>
-                  <p className="text-2xl font-bold text-violet-700">{viewingFormula?.itens?.length || 0}</p>
-                </CardContent>
-              </Card>
-            </div>
-
-            {viewingFormula?.descricao && (
-              <div>
-                <Label className="font-semibold">Descrição</Label>
-                <p className="text-sm text-gray-600 mt-1">{viewingFormula.descricao}</p>
-              </div>
-            )}
-
-            {viewingFormula?.instrucoes && (
-              <div>
-                <Label className="font-semibold">Instruções de Preparo</Label>
-                <p className="text-sm text-gray-600 mt-1 whitespace-pre-line">{viewingFormula.instrucoes}</p>
-              </div>
-            )}
-
-            <div>
-              <Label className="font-semibold">Ingredientes</Label>
-              <Table className="mt-2">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Matéria-Prima</TableHead>
-                    <TableHead>Quantidade</TableHead>
-                    <TableHead>Etapa</TableHead>
-                    <TableHead className="text-right">%</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {viewingFormula?.itens?.map((item: any, idx: number) => (
-                    <TableRow key={idx}>
-                      <TableCell>{item.materia_prima?.nome || item.materia_prima_id}</TableCell>
-                      <TableCell>{item.quantidade} {item.unidade}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline">{item.etapa}</Badge>
-                      </TableCell>
-                      <TableCell className="text-right">{item.percentual}%</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 };
