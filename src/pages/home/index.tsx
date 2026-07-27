@@ -141,7 +141,6 @@ export const Home = () => {
     },
   });
 
-  // Calcular algumas métricas adicionais (opcional)
   const clientesCount = totalClientes?.length || 0;
   const funcionariosCount = totalFuncionarios?.length || 0;
   const produtosCount = totalProdutos?.length || 0;
