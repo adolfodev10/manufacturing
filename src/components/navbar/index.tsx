@@ -39,7 +39,6 @@ export const Navbar = () => {
           ))}
         </ul>
 
-        {/* Área de busca e botões */}
         <div className="flex flex-col lg:flex-row items-center gap-3 mt-4 lg:mt-0">
           <InputWithIcon
             icon={<Search className="h-5 text-gray-700" />}
@@ -48,12 +47,10 @@ export const Navbar = () => {
             type="text"
           />
 
-          {/* Botão para cadastrar caso */}
           <ShinyButton className="bg-blue-600 whitespace-nowrap text-white px-4 py-2 rounded-md w-full lg:w-auto">
             + Cadastrar Caso
           </ShinyButton>
 
-          {/* Ícone de usuário */}
           <div className="flex cursor-pointer items-center border border-gray-300 rounded-md p-2">
             <User className="h-5 text-gray-700" />
           </div>
