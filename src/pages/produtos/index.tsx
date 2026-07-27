@@ -284,12 +284,12 @@ const DetalhesProdutoModal = ({
                 </p>
                 {daysLeft > 0 && daysLeft <= 30 && (
                   <p className="text-xs text-yellow-600 mt-1">
-                    ⚠️ Atenção: Faltam {daysLeft} dias para expirar
+                     Atenção: Faltam {daysLeft} dias para expirar
                   </p>
                 )}
                 {daysLeft <= 0 && daysLeft > -365 && (
                   <p className="text-xs text-red-600 mt-1">
-                    ⚠️ Produto expirado há {Math.abs(daysLeft)} dias
+                     Produto expirado há {Math.abs(daysLeft)} dias
                   </p>
                 )}
               </div>

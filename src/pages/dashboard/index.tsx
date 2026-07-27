@@ -74,11 +74,6 @@ import { useNavigate } from "react-router-dom";
 
 type UserRole = "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
 
-// ============================================================
-// COMPONENTES REUTILIZÁVEIS
-// ============================================================
-
-// --- Gráfico de Pizza com Recharts ---
 const DonutChart = ({ data, title }: { data: { name: string; value: number }[]; title: string }) => {
   const COLORS = ['#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#ec4899'];
 
@@ -114,7 +109,6 @@ const DonutChart = ({ data, title }: { data: { name: string; value: number }[]; 
   );
 };
 
-// --- Card de Estatística ---
 const StatCard = ({
   title,
   value,
@@ -184,7 +178,6 @@ const StatCard = ({
   );
 };
 
-// --- Card de Atividades Recentes ---
 const RecentActivityCard = ({
   activities,
   loading,
@@ -272,7 +265,6 @@ const RecentActivityCard = ({
 };
 
 
-// --- Gráfico de Vendas (Linha) ---
 const SalesChart = ({ vendas, loading }: { vendas: any[]; loading?: boolean }) => {
   const chartData = useMemo(() => {
     if (!vendas?.length) return [];
@@ -348,7 +340,6 @@ const SalesChart = ({ vendas, loading }: { vendas: any[]; loading?: boolean }) =
   );
 };
 
-// --- Gráfico de Produção (Barras) ---
 const ProductionChart = ({ producoes, loading }: { producoes: any[]; loading?: boolean }) => {
   const chartData = useMemo(() => {
     if (!producoes?.length) return [];
@@ -404,7 +395,6 @@ const ProductionChart = ({ producoes, loading }: { producoes: any[]; loading?: b
   );
 };
 
-// --- Gráfico de Produtos Mais Vendidos ---
 const TopProductsChart = ({ vendas, loading }: { vendas: any[]; loading?: boolean }) => {
   const COLORS = ['#8b5cf6', '#10b981', '#f59e0b', '#ef4444', '#3b82f6'];
 
@@ -458,7 +448,6 @@ const TopProductsChart = ({ vendas, loading }: { vendas: any[]; loading?: boolea
     </Card>
   );
 };
-// --- Card de Vendas Recentes ---
 const RecentSalesCard = ({ vendas, loading }: { vendas: any[]; loading?: boolean }) => {
   const vendasRecentes = useMemo(() => {
     const sorted = [...(vendas || [])].sort(
@@ -535,7 +524,6 @@ const RecentSalesCard = ({ vendas, loading }: { vendas: any[]; loading?: boolean
   );
 };
 
-// --- Card de Dívidas Recentes ---
 const RecentDividasCard = ({
   dividas,
   loading,
@@ -640,7 +628,6 @@ const RecentDividasCard = ({
   );
 };
 
-// --- Card de Estoque Baixo ---
 const LowStockCard = ({ products, loading }: { products: any[]; loading?: boolean }) => {
   const productsArray = Array.isArray(products) ? products : [];
 
@@ -670,7 +657,7 @@ const LowStockCard = ({ products, loading }: { products: any[]; loading?: boolea
           {lowStockProducts.length > 0 && (
             <div>
               <p className="text-xs md:text-sm font-medium text-orange-600 mb-2">
-                ⚠️ Estoque Baixo (≤ 5)
+                 Estoque Baixo (≤ 5)
               </p>
               {lowStockProducts.slice(0, 3).map((product) => (
                 <div
@@ -688,7 +675,7 @@ const LowStockCard = ({ products, loading }: { products: any[]; loading?: boolea
           {outOfStockProducts.length > 0 && (
             <div>
               <p className="text-xs md:text-sm font-medium text-red-600 mb-2">
-                🚫 Produtos Esgotados
+                 Produtos Esgotados
               </p>
               {outOfStockProducts.slice(0, 3).map((product) => (
                 <div
@@ -709,7 +696,6 @@ const LowStockCard = ({ products, loading }: { products: any[]; loading?: boolea
   );
 };
 
-// --- Card de Boas-Vindas ---
 const WelcomeCard = ({ user, role }: { user: any; role: UserRole }) => {
   const getRoleMessage = () => {
     const messages: Record<UserRole, string> = {
@@ -751,7 +737,6 @@ const WelcomeCard = ({ user, role }: { user: any; role: UserRole }) => {
   );
 };
 
-// --- Card de Produção ---
 const ProductionCard = ({ producoes, loading }: { producoes: any[]; loading?: boolean }) => {
   const navigate = useNavigate();
 
@@ -847,7 +832,6 @@ const ProductionCard = ({ producoes, loading }: { producoes: any[]; loading?: bo
   );
 };
 
-// --- Card de Matérias-Primas ---
 const RawMaterialsCard = ({ materias, loading }: { materias: any[]; loading?: boolean }) => {
   const navigate = useNavigate();
 
@@ -884,7 +868,7 @@ const RawMaterialsCard = ({ materias, loading }: { materias: any[]; loading?: bo
         </div>
         {lowStockMaterias.length > 0 && (
           <CardDescription className="text-xs text-orange-600">
-            ⚠️ {lowStockMaterias.length} matérias-primas com estoque baixo
+             {lowStockMaterias.length} matérias-primas com estoque baixo
           </CardDescription>
         )}
       </CardHeader>
@@ -943,10 +927,6 @@ const RawMaterialsCard = ({ materias, loading }: { materias: any[]; loading?: bo
   );
 };
 
-// ============================================================
-// COMPONENTE PRINCIPAL
-// ============================================================
-
 export const Dashboard = () => {
   const { user } = useAuthStore();
   const [timeRange, setTimeRange] = useState("month");
@@ -954,7 +934,6 @@ export const Dashboard = () => {
   const [activities, setActivities] = useState<any[]>([]);
   const userRole = (user?.role as UserRole) || "OPERADOR";
 
-  // Queries
   const { data: producoes, isLoading: producoesLoading } = useQuery({
     queryKey: ["producoes"],
     queryFn: async () => {
@@ -1017,7 +996,6 @@ export const Dashboard = () => {
     },
   });
 
-  // Memoized calculations
   const stats = useMemo(() => {
     const totalClients = clients?.length || 0;
     const totalDividas = dividas?.length || 0;
@@ -1033,7 +1011,6 @@ export const Dashboard = () => {
     const paidValue = paidDividas.reduce((acc: number, d: any) => acc + (d.price || 0), 0);
     const unpaidValue = unpaidDividas.reduce((acc: number, d: any) => acc + (d.price || 0), 0);
 
-    // Estatísticas de produção
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const todayProducoes = producoes?.filter((p: any) => {
@@ -1060,7 +1037,6 @@ export const Dashboard = () => {
     };
   }, [clients, dividas, users, vendas, producoes, materiasPrimas]);
 
-  // Build activities
   useEffect(() => {
     const newActivities: any[] = [];
 
@@ -1102,7 +1078,6 @@ export const Dashboard = () => {
         });
       }
 
-      // Adicionar produções recentes às atividades
       if (producoes && producoes.length > 0) {
         producoes.slice(-3).forEach((prod: any) => {
           newActivities.push({
@@ -1120,7 +1095,6 @@ export const Dashboard = () => {
     );
   }, [clients, dividas, vendas, producoes, userRole, user]);
 
-  // Refresh handler
   const handleRefresh = async () => {
     setRefreshing(true);
     try {
@@ -1142,7 +1116,6 @@ export const Dashboard = () => {
   const isLoading =
     clientsLoading || dividasLoading || usersLoading || productsLoading || vendasLoading;
 
-  // Distribution data
   const distributionData = [
     { name: "Com dívidas", value: stats.unpaidDividas },
     { name: "Sem dívidas", value: Math.max(0, stats.totalClients - stats.unpaidDividas) },
@@ -1155,10 +1128,8 @@ export const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950 dark:to-gray-900 p-3 md:p-6">
-      {/* Welcome Card */}
       <WelcomeCard user={user} role={userRole} />
 
-      {/* Header */}
       <div className="mb-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
@@ -1196,7 +1167,6 @@ export const Dashboard = () => {
         </div>
       </div>
 
-      {/* Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6 mb-6">
         {userRole !== "OPERADOR" && (
           <StatCard
@@ -1241,7 +1211,6 @@ export const Dashboard = () => {
         )}
       </div>
 
-      {/* Production Stats - APENAS Admin/Gerente */}
       {userRole !== "OPERADOR" && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6 mb-6">
           <StatCard
@@ -1275,7 +1244,6 @@ export const Dashboard = () => {
         </div>
       )}
 
-      {/* Production & Materials Section */}
       {userRole !== "OPERADOR" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6">
           <ProductionCard producoes={producoes || []} loading={producoesLoading} />
@@ -1283,7 +1251,6 @@ export const Dashboard = () => {
         </div>
       )}
 
-      {/* Charts Section - Gráficos */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6">
         <SalesChart vendas={vendas || []} loading={vendasLoading} />
         {userRole !== "OPERADOR" && (
@@ -1291,7 +1258,6 @@ export const Dashboard = () => {
         )}
       </div>
 
-      {/* Top Products + Status Dívidas */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6 mb-6">
         <div className="lg:col-span-1">
           {userRole !== "OPERADOR" && (
@@ -1333,7 +1299,6 @@ export const Dashboard = () => {
         </div>
       </div>
 
-      {/* Atividades + Distribuição */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6">
         <RecentActivityCard activities={activities} loading={isLoading} role={userRole} />
 
@@ -1360,7 +1325,6 @@ export const Dashboard = () => {
         )}
       </div>
 
-      {/* Bottom Section */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6 mb-6">
         {userRole !== "OPERADOR" ? (
           <RecentDividasCard dividas={dividas || []} loading={isLoading} role={userRole} />
@@ -1373,7 +1337,6 @@ export const Dashboard = () => {
         )}
       </div>
 
-      {/* Alerts & Quick Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-4">
         {userRole !== "OPERADOR" && <LowStockCard products={products} loading={productsLoading} />}
 

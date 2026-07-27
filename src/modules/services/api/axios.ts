@@ -45,7 +45,6 @@ export const api = axios.create({
     },
 });
 
-// Interceptor para adicionar o token em todas as requisições
 api.interceptors.request.use((config) => {
     const token = getToken();
     if (token) {
@@ -95,12 +94,10 @@ export const verifyToken = () => {
     }
 };
 
-// Interceptor para tratar erros de autenticação
 api.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response?.status === 401) {
-            // Token expirado ou inválido - redirecionar para login
             localStorage.removeItem("token");
             localStorage.removeItem("manufacturing-token");
             localStorage.removeItem("manufacturing-role");

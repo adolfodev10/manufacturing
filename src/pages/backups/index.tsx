@@ -50,7 +50,6 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-// Tipos
 interface Backup {
   id: string;
   name: string;
@@ -86,7 +85,6 @@ interface BackupConfig {
   next_run?: string;
 }
 
-// Componente de badge de status
 const BackupStatusBadge = ({ status }: { status: Backup["status"] }) => {
   const colors = {
     completed: "bg-green-100 text-green-800 border-green-200",
@@ -109,7 +107,6 @@ const BackupStatusBadge = ({ status }: { status: Backup["status"] }) => {
   );
 };
 
-// Componente de badge de tipo
 const BackupTypeBadge = ({ type }: { type: Backup["type"] }) => {
   const colors = {
     manual: "bg-purple-100 text-purple-800 border-purple-200",
@@ -124,10 +121,9 @@ const BackupTypeBadge = ({ type }: { type: Backup["type"] }) => {
   );
 };
 
-// Modal de criar backup
-const CreateBackupModal = ({ open, onClose, onConfirm }: { 
-  open: boolean; 
-  onClose: () => void; 
+const CreateBackupModal = ({ open, onClose, onConfirm }: {
+  open: boolean;
+  onClose: () => void;
   onConfirm: (options: any) => void;
 }) => {
   const [options, setOptions] = useState({
@@ -247,11 +243,10 @@ const CreateBackupModal = ({ open, onClose, onConfirm }: {
   );
 };
 
-// Modal de restaurar backup
-const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: { 
-  backup: Backup | null; 
-  open: boolean; 
-  onClose: () => void; 
+const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
+  backup: Backup | null;
+  open: boolean;
+  onClose: () => void;
   onConfirm: (options: any) => void;
 }) => {
   const [options, setOptions] = useState({
@@ -262,38 +257,31 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
 
   if (!backup) return null;
 
-  // Função pura para processar tables - SEM lógica complexa no useMemo
   const parseTables = (tables: Backup['tables']): string[] => {
     if (!tables) return [];
-    
-    // Caso 1: Já é array
+
     if (Array.isArray(tables)) {
       return tables;
     }
-    
-    // Caso 2: É string
+
     if (typeof tables === 'string') {
       const trimmed = [] as any;
       if (!trimmed) return [];
-      
-      // Tenta parsear como JSON primeiro
+
       try {
         const parsed = JSON.parse(trimmed);
         return Array.isArray(parsed) ? parsed : [];
       } catch {
-        // Se falhar, assume formato CSV
         return trimmed
           .split(',')
           .map((item: any) => item.trim())
-          .filter((item:any) => item.length > 0);
+          .filter((item: any) => item.length > 0);
       }
     }
-    
-    // Caso 3: Tipo desconhecido
+
     return [];
   };
 
-  // Usar useMemo com a função pura
   const tablesArray = useMemo(
     () => parseTables(backup.tables),
     [backup.tables]
@@ -313,7 +301,6 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
         </AlertDialogHeader>
 
         <div className="space-y-4 py-4">
-          {/* Aviso de atenção */}
           <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
             <div className="flex gap-3">
               <AlertCircle className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
@@ -324,15 +311,14 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
             </div>
           </div>
 
-          {/* Seletor de tabelas */}
           <div className="space-y-2">
             <Label htmlFor="tables-select">Tabelas para restaurar</Label>
             <Select
               value={options.restoreTables.join(",")}
-              onValueChange={(value) => 
-                setOptions({ 
-                  ...options, 
-                  restoreTables: value ? value.split(",").filter(Boolean) : [] 
+              onValueChange={(value) =>
+                setOptions({
+                  ...options,
+                  restoreTables: value ? value.split(",").filter(Boolean) : []
                 })
               }
             >
@@ -358,7 +344,6 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
             </p>
           </div>
 
-          {/* Opções de restauração */}
           <div className="space-y-4 pt-2">
             <div className="flex items-center justify-between">
               <div className="space-y-0.5">
@@ -370,7 +355,7 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
               <Switch
                 id="overwrite-switch"
                 checked={options.overwrite}
-                onCheckedChange={(checked) => 
+                onCheckedChange={(checked) =>
                   setOptions({ ...options, overwrite: checked })
                 }
               />
@@ -386,7 +371,7 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
               <Switch
                 id="backup-switch"
                 checked={options.createBackup}
-                onCheckedChange={(checked) => 
+                onCheckedChange={(checked) =>
                   setOptions({ ...options, createBackup: checked })
                 }
               />
@@ -396,8 +381,8 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
 
         <AlertDialogFooter className="gap-2">
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction 
-            onClick={() => onConfirm(options)} 
+          <AlertDialogAction
+            onClick={() => onConfirm(options)}
             className="bg-amber-600 hover:bg-amber-700 focus:ring-amber-600"
           >
             Restaurar
@@ -408,10 +393,9 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
   );
 };
 
-// Modal de configurações
-const BackupConfigModal = ({ open, onClose, onSave }: { 
-  open: boolean; 
-  onClose: () => void; 
+const BackupConfigModal = ({ open, onClose, onSave }: {
+  open: boolean;
+  onClose: () => void;
   onSave: (config: BackupConfig) => void;
 }) => {
   const [config, setConfig] = useState<BackupConfig>({
@@ -572,10 +556,9 @@ const BackupConfigModal = ({ open, onClose, onSave }: {
   );
 };
 
-// Modal de detalhes do backup
-const BackupDetailsModal = ({ backup, open, onClose }: { 
-  backup: Backup | null; 
-  open: boolean; 
+const BackupDetailsModal = ({ backup, open, onClose }: {
+  backup: Backup | null;
+  open: boolean;
   onClose: () => void;
 }) => {
   if (!backup) return null;
@@ -671,7 +654,6 @@ const BackupDetailsModal = ({ backup, open, onClose }: {
   );
 };
 
-// Função para formatar bytes
 const formatBytes = (bytes: number, decimals = 2) => {
   if (bytes === 0) return "0 Bytes";
   const k = 1024;
@@ -681,7 +663,6 @@ const formatBytes = (bytes: number, decimals = 2) => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + " " + sizes[i];
 };
 
-// Componente principal
 export const Backups = () => {
   const queryClient = useQueryClient();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -691,7 +672,6 @@ export const Backups = () => {
   const [selectedBackup, setSelectedBackup] = useState<Backup | null>(null);
   const [selectedTab, setSelectedTab] = useState("backups");
 
-  // Mutation para criar backup
   const createBackupMutation = useMutation({
     mutationFn: async (options: any) => {
       const { data } = await api.post("/backups/create", options);
@@ -708,7 +688,6 @@ export const Backups = () => {
     },
   });
 
-  // Mutation para deletar backup
   const deleteBackupMutation = useMutation({
     mutationFn: async (id: string) => {
       await api.delete(`/backups/${id}`);
@@ -723,7 +702,6 @@ export const Backups = () => {
     },
   });
 
-  // Mutation para restaurar backup
   const restoreBackupMutation = useMutation({
     mutationFn: async ({ id, options }: { id: string; options: any }) => {
       const { data } = await api.post(`/backups/${id}/restore`, options);
@@ -738,7 +716,6 @@ export const Backups = () => {
     },
   });
 
-  // Mutation para salvar configurações
   const saveConfigMutation = useMutation({
     mutationFn: async (config: BackupConfig) => {
       const { data } = await api.post("/backups/config", config);
@@ -754,7 +731,6 @@ export const Backups = () => {
     },
   });
 
-  // Buscar backups
   const { data: backups, isLoading } = useQuery({
     queryKey: ["backups"],
     queryFn: async () => {
@@ -769,7 +745,6 @@ export const Backups = () => {
     refetchInterval: 10000,
   });
 
-  // Buscar estatísticas
   const { data: stats } = useQuery({
     queryKey: ["backup-stats"],
     queryFn: async () => {
@@ -783,7 +758,6 @@ export const Backups = () => {
     },
   });
 
-  // Buscar configurações
   const { data: config } = useQuery({
     queryKey: ["backup-config"],
     queryFn: async () => {
@@ -810,13 +784,11 @@ export const Backups = () => {
   const handleDownloadBackup = async (backup: Backup) => {
     try {
       toast.loading("Preparando download...");
-      
-      // Fazer download real do arquivo
+
       const response = await api.get(`/backups/${backup.id}/download`, {
         responseType: 'blob',
       });
-      
-      // Criar link de download
+
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
@@ -825,7 +797,7 @@ export const Backups = () => {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
-      
+
       toast.success("Download iniciado!");
     } catch (error) {
       console.error("Erro ao fazer download:", error);
@@ -834,7 +806,7 @@ export const Backups = () => {
   };
 
   const handleDeleteBackup = async (backup: Backup) => {
-      await deleteBackupMutation.mutateAsync(backup.id);
+    await deleteBackupMutation.mutateAsync(backup.id);
   };
 
   const handleSaveConfig = async (config: BackupConfig) => {
@@ -851,7 +823,6 @@ export const Backups = () => {
 
   return (
     <div className="space-y-6 p-6">
-      {/* Header */}
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Backups</h1>
@@ -879,7 +850,6 @@ export const Backups = () => {
         </div>
       </div>
 
-      {/* Cards de estatísticas */}
       <div className="grid grid-cols-4 gap-4">
         <Card>
           <CardHeader className="pb-2">
@@ -903,8 +873,8 @@ export const Backups = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatBytes(stats?.total_size || 0)}</div>
-            <Progress 
-              value={((stats?.storage_used || 0) / (stats?.storage_available || 1)) * 100} 
+            <Progress
+              value={((stats?.storage_used || 0) / (stats?.storage_available || 1)) * 100}
               className="mt-2 h-1"
             />
           </CardContent>
@@ -942,7 +912,6 @@ export const Backups = () => {
         </Card>
       </div>
 
-      {/* Configuração atual */}
       {config && config.enabled && (
         <Card className="bg-violet-50 border-violet-200">
           <CardContent className="p-4">
@@ -958,15 +927,14 @@ export const Backups = () => {
               </div>
               <Badge variant="outline" className="bg-violet-100">
                 {config.frequency === "hourly" ? "A cada hora" :
-                 config.frequency === "daily" ? "Diário" :
-                 config.frequency === "weekly" ? "Semanal" : "Mensal"}
+                  config.frequency === "daily" ? "Diário" :
+                    config.frequency === "weekly" ? "Semanal" : "Mensal"}
               </Badge>
             </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
         <TabsList>
           <TabsTrigger value="backups">Backups</TabsTrigger>
@@ -1185,7 +1153,6 @@ export const Backups = () => {
         </TabsContent>
       </Tabs>
 
-      {/* Modais */}
       <CreateBackupModal
         open={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}

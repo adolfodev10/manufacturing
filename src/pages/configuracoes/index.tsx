@@ -59,7 +59,6 @@ import { toast } from "sonner";
 import { api } from "@/modules/services/api/axios";
 import { Textarea } from "@/components/ui/textarea";
 
-// Tipos
 interface ConfiguracaoGeral {
   nome_empresa: string;
   nif: string;
@@ -91,7 +90,7 @@ interface ConfiguracaoFiscal {
   certificate_number?: string;
   software_certificate?: string;
 
-   rsa_private_key?: string;
+  rsa_private_key?: string;
   rsa_public_key?: string;
   hash_chain_enabled: boolean;
   hash_algorithm: string;
@@ -112,17 +111,17 @@ interface ConfiguracaoNotificacao {
   email_smtp_pass: string;
   email_from: string;
   email_from_name: string;
-  
+
   sms_enabled: boolean;
   sms_provider: string;
   sms_api_key: string;
   sms_api_secret: string;
   sms_sender: string;
-  
+
   push_enabled: boolean;
   push_public_key: string;
   push_private_key: string;
-  
+
   notify_on_user_register: boolean;
   notify_on_sale: boolean;
   notify_on_payment: boolean;
@@ -195,15 +194,14 @@ interface ConfiguracaoSistema {
   queue_driver: "sync" | "database" | "redis";
 }
 
-// Componente de seção
-const ConfigSection = ({ 
-  title, 
-  description, 
+const ConfigSection = ({
+  title,
+  description,
   children,
-  icon 
-}: { 
-  title: string; 
-  description: string; 
+  icon
+}: {
+  title: string;
+  description: string;
   children: React.ReactNode;
   icon: React.ReactNode;
 }) => {
@@ -227,14 +225,13 @@ const ConfigSection = ({
   );
 };
 
-// Modal de teste de email
-const TestEmailModal = ({ 
-  open, 
-  onClose, 
-  onTest 
-}: { 
-  open: boolean; 
-  onClose: () => void; 
+const TestEmailModal = ({
+  open,
+  onClose,
+  onTest
+}: {
+  open: boolean;
+  onClose: () => void;
   onTest: (email: string) => void;
 }) => {
   const [email, setEmail] = useState("");
@@ -272,14 +269,13 @@ const TestEmailModal = ({
   );
 };
 
-// Modal de backup manual
-const ManualBackupModal = ({ 
-  open, 
-  onClose, 
-  onBackup 
-}: { 
-  open: boolean; 
-  onClose: () => void; 
+const ManualBackupModal = ({
+  open,
+  onClose,
+  onBackup
+}: {
+  open: boolean;
+  onClose: () => void;
   onBackup: (options: any) => void;
 }) => {
   const [options, setOptions] = useState({
@@ -356,7 +352,6 @@ const ManualBackupModal = ({
   );
 };
 
-// Componente auxiliar para o ícone Hash
 const Hash = (props: any) => (
   <svg
     {...props}
@@ -377,7 +372,6 @@ const Hash = (props: any) => (
   </svg>
 );
 
-// Componente principal
 export const Configuracoes = () => {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("geral");
@@ -387,127 +381,125 @@ export const Configuracoes = () => {
   const [isManualBackupOpen, setIsManualBackupOpen] = useState(false);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
   const [showRsaKeys, setShowRsaKeys] = useState(false);
-  
-  // Estados para cada seção
+
   const [geral, setGeral] = useState<ConfiguracaoGeral>({
-     nome_empresa: "",
-  nif: "",
-  endereco: "",
-  cidade: "",
-  pais: "",
-  telefone: "",
-  email: "",
-  website: "",
-  timezone: "",
-  data_formato: "",
-  moeda: "",
-  idioma: "",
+    nome_empresa: "",
+    nif: "",
+    endereco: "",
+    cidade: "",
+    pais: "",
+    telefone: "",
+    email: "",
+    website: "",
+    timezone: "",
+    data_formato: "",
+    moeda: "",
+    idioma: "",
   } as ConfiguracaoGeral);
-  
+
   const [fiscal, setFiscal] = useState<ConfiguracaoFiscal>({
     regime: "",
-  tax_rate: 14,
-  invoice_prefix: "",
-  invoice_series: "",
-  invoice_next_number: 0,
-  receipt_prefix: "",
-  receipt_series: "",
-  receipt_next_number: 0,
-  vat_number: "",
-  company_type: "",
-  economic_activity: "",
-  hash_chain_enabled: false,
-  hash_algorithm: "SHA-256",
-  agt_webservice_url: "",
-  agt_api_key: "",
-  agt_sync_enabled: false,
-  invoice_immutability: false,
-  invoice_footer_text: "",
-  tax_rates: [],
+    tax_rate: 14,
+    invoice_prefix: "",
+    invoice_series: "",
+    invoice_next_number: 0,
+    receipt_prefix: "",
+    receipt_series: "",
+    receipt_next_number: 0,
+    vat_number: "",
+    company_type: "",
+    economic_activity: "",
+    hash_chain_enabled: false,
+    hash_algorithm: "SHA-256",
+    agt_webservice_url: "",
+    agt_api_key: "",
+    agt_sync_enabled: false,
+    invoice_immutability: false,
+    invoice_footer_text: "",
+    tax_rates: [],
   } as ConfiguracaoFiscal);
 
   const [notificacao, setNotificacao] = useState<ConfiguracaoNotificacao>({
-      email_enabled: false,
-  email_smtp_host: "",
-  email_smtp_port: 587,
-  email_smtp_secure: false,
-  email_smtp_user: "",
-  email_smtp_pass: "",
-  email_from: "",
-  email_from_name: "",
-  sms_enabled: false,
-  sms_provider: "",
-  sms_api_key: "",
-  sms_api_secret: "",
-  sms_sender: "",
-  push_enabled: false,
-  push_public_key: "",
-  push_private_key: "",
-  notify_on_user_register: false,
-  notify_on_sale: false,
-  notify_on_payment: false,
-  notify_on_low_stock: false,
-  notify_on_backup: false,
-  notify_on_error: false,
+    email_enabled: false,
+    email_smtp_host: "",
+    email_smtp_port: 587,
+    email_smtp_secure: false,
+    email_smtp_user: "",
+    email_smtp_pass: "",
+    email_from: "",
+    email_from_name: "",
+    sms_enabled: false,
+    sms_provider: "",
+    sms_api_key: "",
+    sms_api_secret: "",
+    sms_sender: "",
+    push_enabled: false,
+    push_public_key: "",
+    push_private_key: "",
+    notify_on_user_register: false,
+    notify_on_sale: false,
+    notify_on_payment: false,
+    notify_on_low_stock: false,
+    notify_on_backup: false,
+    notify_on_error: false,
   } as ConfiguracaoNotificacao);
 
   const [seguranca, setSeguranca] = useState<ConfiguracaoSeguranca>({
     two_factor_auth: false,
-  session_timeout: 30,
-  max_login_attempts: 5,
-  lockout_duration: 15,
-  password_min_length: 8,
-  password_require_uppercase: false,
-  password_require_lowercase: false,
-  password_require_numbers: false,
-  password_require_symbols: false,
-  password_expiry_days: 90,
-  api_rate_limit: 60,
-  ip_whitelist: [],
-  maintenance_mode: false,
+    session_timeout: 30,
+    max_login_attempts: 5,
+    lockout_duration: 15,
+    password_min_length: 8,
+    password_require_uppercase: false,
+    password_require_lowercase: false,
+    password_require_numbers: false,
+    password_require_symbols: false,
+    password_expiry_days: 90,
+    api_rate_limit: 60,
+    ip_whitelist: [],
+    maintenance_mode: false,
   } as ConfiguracaoSeguranca);
 
   const [backup, setBackup] = useState<ConfiguracaoBackup>({
-     auto_backup: false,
-  backup_frequency: "daily",
-  backup_time: "",
-  backup_retention_days: 30,
-  backup_tables: [],
-  backup_compression: false,
-  backup_encryption: false,
-  backup_location: "",
-  backup_cloud_enabled: false,
-  backup_notify_on_failure: false,
+    auto_backup: false,
+    backup_frequency: "daily",
+    backup_time: "",
+    backup_retention_days: 30,
+    backup_tables: [],
+    backup_compression: false,
+    backup_encryption: false,
+    backup_location: "",
+    backup_cloud_enabled: false,
+    backup_notify_on_failure: false,
   } as ConfiguracaoBackup);
 
   const [personalizacao, setPersonalizacao] = useState<ConfiguracaoPersonalizacao>({
-     theme: "system",
-  primary_color: "#3b82f6",
-  secondary_color: "",
-  accent_color: "",
-  font_family: "",
-  font_size: "medium",
-  sidebar_collapsed: false,
-  dense_mode: false,
-  animations_enabled: false,
+    theme: "system",
+    primary_color: "#3b82f6",
+    secondary_color: "",
+    accent_color: "",
+    font_family: "",
+    font_size: "medium",
+    sidebar_collapsed: false,
+    dense_mode: false,
+    animations_enabled: false,
   } as ConfiguracaoPersonalizacao);
 
   const [sistema, setSistema] = useState<ConfiguracaoSistema>({
     sistema_nome: "",
-  sistema_versao: "",
-  sistema_ambiente: "production",
-  debug_mode: false,
-  log_level: "info",
-  log_retention_days: 30,
-  allow_registrations: false,
-  require_email_verification: false,
-  default_user_role: "",
-  session_driver: "database",
-  cache_driver: "file",
-  queue_driver: "database",
+    sistema_versao: "",
+    sistema_ambiente: "production",
+    debug_mode: false,
+    log_level: "info",
+    log_retention_days: 30,
+    allow_registrations: false,
+    require_email_verification: false,
+    default_user_role: "",
+    session_driver: "database",
+    cache_driver: "file",
+    queue_driver: "database",
   } as ConfiguracaoSistema);
 
-  // Buscar configurações
   const { data: configData, isLoading } = useQuery({
     queryKey: ["configuracoes"],
     queryFn: async () => {
@@ -516,7 +508,6 @@ export const Configuracoes = () => {
         return data;
       } catch (error) {
         console.error("Erro ao buscar configurações:", error);
-        // Usar dados mockados
         return;
       }
     },
@@ -524,13 +515,13 @@ export const Configuracoes = () => {
 
   useEffect(() => {
     if (configData) {
-      if(configData.geral) setGeral(configData.geral);
-      if(configData.fiscal) setFiscal(configData.fiscal);
-      if(configData.notificacao) setNotificacao(configData.notificacao);
-      if(configData.seguranca) setSeguranca(configData.seguranca);
-      if(configData.backup) setBackup(configData.backup);
-      if(configData.personalizacao) setPersonalizacao(configData.personalizacao);
-      if(configData.sistema) setSistema(configData.sistema);
+      if (configData.geral) setGeral(configData.geral);
+      if (configData.fiscal) setFiscal(configData.fiscal);
+      if (configData.notificacao) setNotificacao(configData.notificacao);
+      if (configData.seguranca) setSeguranca(configData.seguranca);
+      if (configData.backup) setBackup(configData.backup);
+      if (configData.personalizacao) setPersonalizacao(configData.personalizacao);
+      if (configData.sistema) setSistema(configData.sistema);
     }
   }, [configData]);
 
@@ -600,8 +591,7 @@ export const Configuracoes = () => {
     setShowPassword(prev => ({ ...prev, [field]: !prev[field] }));
   };
 
-   const handleGenerateRSA = () => {
-    // Simular geração
+  const handleGenerateRSA = () => {
     const mockPublic = "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...\n-----END PUBLIC KEY-----";
     const mockPrivate = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQ...\n-----END PRIVATE KEY-----";
     setFiscal({
@@ -613,7 +603,7 @@ export const Configuracoes = () => {
     setShowRsaKeys(true);
   };
 
-   const addTaxRate = () => {
+  const addTaxRate = () => {
     const newRate = {
       id: Date.now().toString(),
       name: "Nova Taxa",
@@ -626,7 +616,6 @@ export const Configuracoes = () => {
     });
   };
 
-    // Atualizar taxa de imposto
   const updateTaxRate = (id: string, field: string, value: any) => {
     setFiscal({
       ...fiscal,
@@ -636,7 +625,6 @@ export const Configuracoes = () => {
     });
   };
 
-  // Remover taxa de imposto
   const removeTaxRate = (id: string) => {
     setFiscal({
       ...fiscal,
@@ -654,7 +642,6 @@ export const Configuracoes = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Configurações</h1>
@@ -690,7 +677,6 @@ export const Configuracoes = () => {
         </div>
       </div>
 
-      {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
         <TabsList className="grid grid-cols-7 w-full">
           <TabsTrigger value="geral">Geral</TabsTrigger>
@@ -702,7 +688,6 @@ export const Configuracoes = () => {
           <TabsTrigger value="sistema">Sistema</TabsTrigger>
         </TabsList>
 
-        {/* Tab: Geral */}
         <TabsContent value="geral" className="space-y-4">
           <ConfigSection
             title="Informações da Empresa"
@@ -866,7 +851,6 @@ export const Configuracoes = () => {
           </ConfigSection>
         </TabsContent>
 
-        {/* Tab: Fiscal */}
         <TabsContent value="fiscal" className="space-y-4">
           <ConfigSection
             title="Configurações Fiscais"
@@ -928,7 +912,6 @@ export const Configuracoes = () => {
             </div>
           </ConfigSection>
 
-           {/* NOVO: Certificação Digital e RSA */}
           <ConfigSection
             title="Certificação Digital AGT"
             description="Chaves RSA e certificados para assinatura de documentos"
@@ -999,7 +982,6 @@ export const Configuracoes = () => {
             </div>
           </ConfigSection>
 
-            {/* NOVO: Hash Encadeado */}
           <ConfigSection
             title="Integridade - Hash Encadeado"
             description="Garantia de imutabilidade da sequência de documentos"
@@ -1039,7 +1021,6 @@ export const Configuracoes = () => {
           </ConfigSection>
 
 
-           {/* NOVO: Comunicação Web Services AGT */}
           <ConfigSection
             title="Web Services AGT"
             description="Comunicação em tempo real com a administração tributária"
@@ -1082,7 +1063,6 @@ export const Configuracoes = () => {
 
 
 
-          {/* NOVO: Imutabilidade de Documentos */}
           <ConfigSection
             title="Imutabilidade Documental"
             description="Proteção contra edição e exclusão de documentos fiscais"
@@ -1102,7 +1082,6 @@ export const Configuracoes = () => {
             </div>
           </ConfigSection>
 
-          {/* NOVO: Menção de Certificação no Rodapé */}
           <ConfigSection
             title="Menção de Certificação"
             description="Personalize o rodapé dos documentos fiscais"
@@ -1114,23 +1093,22 @@ export const Configuracoes = () => {
                 value={fiscal.invoice_footer_text}
                 onChange={(e) => setFiscal({ ...fiscal, invoice_footer_text: e.target.value })}
                 rows={3}
-                placeholder="Use [NOME_SOFTWARE], [CERTIFICADO], [NIF] como placeholders"
+                placeholder="Use EKO, [CERTIFICADO], [NIF] como placeholders"
               />
               <p className="text-xs text-gray-500">
-                Placeholders disponíveis: <code>[NOME_SOFTWARE]</code>, <code>[CERTIFICADO]</code>, <code>[NIF]</code>, <code>[VERSAO]</code>
+                Placeholders disponíveis: <code>EKO</code>, <code>[CERTIFICADO]</code>, <code>[NIF]</code>, <code>1.0</code>
               </p>
               <div className="p-2 bg-gray-50 rounded text-xs">
                 Prévia: {fiscal.invoice_footer_text
-                  ?.replace('[NOME_SOFTWARE]', sistema.sistema_nome)
+                  ?.replace('EKO', sistema.sistema_nome)
                   ?.replace('[CERTIFICADO]', fiscal.software_certificate || 'XXXXX')
                   ?.replace('[NIF]', fiscal.vat_number || 'NIF')
-                  ?.replace('[VERSAO]', sistema.sistema_versao)
+                  ?.replace('1.0', sistema.sistema_versao)
                 }
               </div>
             </div>
           </ConfigSection>
 
-          {/* NOVO: Taxas de IVA detalhadas */}
           <ConfigSection
             title="Taxas de IVA / Impostos"
             description="Gerencie as diferentes taxas aplicáveis"
@@ -1179,9 +1157,6 @@ export const Configuracoes = () => {
               </Button>
             </div>
           </ConfigSection>
-
-
-
 
           <ConfigSection
             title="Numeração de Documentos"
@@ -1239,7 +1214,6 @@ export const Configuracoes = () => {
           </ConfigSection>
         </TabsContent>
 
-        {/* Tab: Notificações */}
         <TabsContent value="notificacoes" className="space-y-4">
           <ConfigSection
             title="Configurações de Email"
@@ -1418,7 +1392,6 @@ export const Configuracoes = () => {
           </ConfigSection>
         </TabsContent>
 
-        {/* Tab: Segurança */}
         <TabsContent value="seguranca" className="space-y-4">
           <ConfigSection
             title="Políticas de Senha"
@@ -1541,7 +1514,6 @@ export const Configuracoes = () => {
           </ConfigSection>
         </TabsContent>
 
-        {/* Tab: Backup */}
         <TabsContent value="backup" className="space-y-4">
           <ConfigSection
             title="Backup Automático"
@@ -1655,7 +1627,6 @@ export const Configuracoes = () => {
           </ConfigSection>
         </TabsContent>
 
-        {/* Tab: Personalização */}
         <TabsContent value="personalizacao" className="space-y-4">
           <ConfigSection
             title="Aparência"
@@ -1752,7 +1723,6 @@ export const Configuracoes = () => {
           </ConfigSection>
         </TabsContent>
 
-        {/* Tab: Sistema */}
         <TabsContent value="sistema" className="space-y-4">
           <ConfigSection
             title="Informações do Sistema"
@@ -1845,7 +1815,6 @@ export const Configuracoes = () => {
         </TabsContent>
       </Tabs>
 
-      {/* Modais */}
       <TestEmailModal
         open={isTestEmailOpen}
         onClose={() => setIsTestEmailOpen(false)}

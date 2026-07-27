@@ -453,7 +453,7 @@ const ClearLogsModal = ({
               permanentemente removidos do sistema.
             </p>
             <p className="font-medium text-yellow-600 bg-yellow-50 p-2 rounded">
-              ⚠️ Recomendamos fazer um backup antes de prosseguir.
+              Recomendamos fazer um backup antes de prosseguir.
             </p>
           </AlertDialogDescription>
         </AlertDialogHeader>

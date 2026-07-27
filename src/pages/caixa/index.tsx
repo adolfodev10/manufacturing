@@ -48,7 +48,6 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
 
-// ==================== INTERFACES ====================
 interface CaixaData {
   id?: string;
   aberto: boolean;
@@ -76,7 +75,6 @@ interface FaturaData {
   status: string;
 }
 
-// ==================== UTILITÁRIOS ====================
 const formatCurrency = (value: number): string => {
   return value?.toLocaleString("pt-PT", {
     style: "currency",
@@ -90,7 +88,6 @@ const formatDate = (date: string): string => {
   return format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
 };
 
-// ==================== COMPONENTE OPERADOR ====================
 const CaixaOperador = ({
   operadorNome,
   operadorId,
@@ -116,12 +113,6 @@ const CaixaOperador = ({
     verificarStatusCaixa();
   }, []);
 
-  /*
-   * Não quero começar usar localStorage!
-   * Os dados do caixa devem ser guardados
-   * em outro local que não seja localStorage
-   */
-
   const getCaixaKey = () => {
     const dataHoje = new Date().toLocaleDateString("pt-PT");
     return `caixa-${operadorId}-${dataHoje}`;
@@ -139,11 +130,6 @@ const CaixaOperador = ({
 
   const handleAbrirCaixa = () => {
     const valor = parseFloat(valorInicial);
-    // if (!valor || valor <= 0) {
-    //   toast.error("Informe um valor inicial válido!");
-    //   return;
-    // }
-
     setIsLoading(true);
     setTimeout(() => {
       const caixaData: CaixaData = {
@@ -219,7 +205,6 @@ const CaixaOperador = ({
     toast.success("Caixa fechado com sucesso!");
   };
 
-  // Buscar faturas do dia
   const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
   const faturasHoje = savedInvoices.filter(
     (f: FaturaData) => f.operador === operadorNome,
@@ -227,7 +212,6 @@ const CaixaOperador = ({
 
   return (
     <div className="space-y-6">
-      {/* Status do Caixa */}
       <Card
         className={`border-2 ${caixaAberto ? "border-green-300 bg-green-50" : "border-yellow-300 bg-yellow-50"}`}
       >
@@ -280,7 +264,6 @@ const CaixaOperador = ({
         </CardContent>
       </Card>
 
-      {/* Cards de Resumo (apenas quando aberto) */}
       {caixaAberto && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="border-0 shadow-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white">
@@ -306,7 +289,7 @@ const CaixaOperador = ({
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-white/80">💰 Dinheiro</p>
+                  <p className="text-sm text-white/80"> Dinheiro</p>
                   <p className="text-2xl font-bold">
                     {formatCurrency(
                       faturasHoje
@@ -331,7 +314,7 @@ const CaixaOperador = ({
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-white/80">💳 TPA</p>
+                  <p className="text-sm text-white/80">TPA</p>
                   <p className="text-2xl font-bold">
                     {formatCurrency(
                       faturasHoje
@@ -409,7 +392,6 @@ const CaixaOperador = ({
         </CardContent>
       </Card>
 
-      {/* Modal Abrir Caixa */}
       <Dialog open={showAbrirModal} onOpenChange={setShowAbrirModal}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -478,7 +460,6 @@ const CaixaOperador = ({
         </DialogContent>
       </Dialog>
 
-      {/* Modal Fechar Caixa */}
       <Dialog open={showFecharModal} onOpenChange={setShowFecharModal}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -565,7 +546,6 @@ const CaixaOperador = ({
   );
 };
 
-// ==================== COMPONENTE ADMIN/GERENTE ====================
 const CaixaAdmin = () => {
   const [caixas, setCaixas] = useState<CaixaData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -579,7 +559,6 @@ const CaixaAdmin = () => {
 
   const carregarCaixas = () => {
     const allCaixas: CaixaData[] = [];
-    // Buscar todas as chaves de caixa no localStorage
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith("caixa-")) {
@@ -590,11 +569,9 @@ const CaixaAdmin = () => {
             ...caixaData,
           });
         } catch {
-          // Ignorar dados inválidos
         }
       }
     }
-    // Ordenar por data de abertura (mais recente primeiro)
     allCaixas.sort(
       (a, b) =>
         new Date(b.dataAbertura).getTime() - new Date(a.dataAbertura).getTime(),
@@ -622,7 +599,6 @@ const CaixaAdmin = () => {
 
   return (
     <div className="space-y-6">
-      {/* Cards de Resumo Geral */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="border-0 shadow-lg bg-gradient-to-r from-violet-600 to-purple-600 text-white">
           <CardContent className="p-4">
@@ -672,7 +648,6 @@ const CaixaAdmin = () => {
         </Card>
       </div>
 
-      {/* Filtros */}
       <Card className="border-0 shadow-lg">
         <CardContent className="p-4">
           <div className="flex gap-4">
@@ -699,7 +674,6 @@ const CaixaAdmin = () => {
         </CardContent>
       </Card>
 
-      {/* Tabela de Caixas */}
       <Card className="border-0 shadow-lg overflow-hidden">
         <CardContent className="p-0">
           <Table>
@@ -743,11 +717,6 @@ const CaixaAdmin = () => {
                     <TableCell className="text-sm">
                       {formatDate(caixa.dataAbertura)}
                     </TableCell>
-
-                    {/*
-                     * Quando passar 1 dia depois de da data de abertura o caixa é fechado
-                     * e ao invés da data Fechamento ficar __ deve ficar com o final do dia !
-                     */}
 
                     <TableCell className="text-sm">
                       {caixa.dataFechamento
@@ -798,7 +767,6 @@ const CaixaAdmin = () => {
         </CardContent>
       </Card>
 
-      {/* Modal de Detalhes */}
       <Dialog open={detalhesOpen} onOpenChange={setDetalhesOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -891,7 +859,7 @@ const CaixaAdmin = () => {
                     <span className="text-violet-700">
                       {formatCurrency(
                         selectedCaixa.resumoFinal?.saldoFinal ||
-                          selectedCaixa.valorInicial,
+                        selectedCaixa.valorInicial,
                       )}
                     </span>
                   </div>
@@ -910,7 +878,6 @@ const CaixaAdmin = () => {
   );
 };
 
-// ==================== COMPONENTE PRINCIPAL ====================
 export const Caixa = () => {
   const { user } = useAuthStore();
 
@@ -946,7 +913,6 @@ export const Caixa = () => {
 
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
           {isAdmin ? "Gestão de Caixas" : "Meu Caixa"}
@@ -958,7 +924,6 @@ export const Caixa = () => {
         </p>
       </div>
 
-      {/* Conteúdo por perfil */}
       {isOperator ? (
         <CaixaOperador
           operadorNome={user?.name || "Operador"}

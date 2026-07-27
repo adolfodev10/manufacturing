@@ -105,7 +105,6 @@ export const Estoque = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const ITEMS_PER_PAGE = 5;
 
-  // ESTADOS PARA A MODAL DE QUANTIDADE
   const [isQuantityModalOpen, setIsQuantityModalOpen] = useState(false);
   const [productToAdd, setProductToAdd] = useState<EstoqueType | null>(null);
   const [selectedQuantity, setSelectedQuantity] = useState<string>("");
@@ -474,7 +473,7 @@ export const Estoque = () => {
           <h2>Lista de Produtos em Estoque</h2>
             ${content}
             <div class="total-container">
-             💰 Total Geral: ${total.toLocaleString("pt-PT", {
+             Total Geral: ${total.toLocaleString("pt-PT", {
         style: "currency",
         currency: "AOA",
       })}
@@ -795,7 +794,6 @@ export const Estoque = () => {
         </CardFooter>
       </Card>
 
-      {/* MODAL DE QUANTIDADE PARA ADICIONAR À LOJA */}
       <Dialog open={isQuantityModalOpen} onOpenChange={setIsQuantityModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -811,7 +809,6 @@ export const Estoque = () => {
           </DialogHeader>
 
           <div className="space-y-4 py-4">
-            {/* Informações do Produto */}
             <div className="bg-gray-50 rounded-lg p-4 space-y-2">
               <div className="flex justify-between text-sm">
                 <span className="text-gray-600">Preço unitário:</span>

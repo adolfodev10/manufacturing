@@ -2076,13 +2076,13 @@ export const VendaCredito = () => {
 
               <div className="border-t pt-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">💰 Dinheiro</span>
+                  <span className="text-gray-500">Dinheiro</span>
                   <span className="font-medium">
                     {formatCurrency(resumoCaixa.totalCache)}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">💳 TPA</span>
+                  <span className="text-gray-500">TPA</span>
                   <span className="font-medium">
                     {formatCurrency(resumoCaixa.totalTPA)}
                   </span>

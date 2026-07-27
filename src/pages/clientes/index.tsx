@@ -75,7 +75,6 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
 
-// ==================== INTERFACES ====================
 
 interface Client {
   id_client: string;
@@ -165,7 +164,6 @@ interface FaturaData {
   statusAGT?: "PENDENTE" | "ENVIADO" | "ERRO";
 }
 
-// ==================== UTILITÁRIOS ====================
 
 const formatCurrency = (value: number): string => {
   return value.toLocaleString("pt-PT", {
@@ -190,7 +188,6 @@ const EMPRESA_INFO = {
   codigoEstabelecimento: "001",
 };
 
-// ==================== COMPONENTE VISUALIZAR FATURA ====================
 
 const VisualizarFaturaDivida = ({
   open,
@@ -431,7 +428,6 @@ const VisualizarFaturaDivida = ({
   );
 };
 
-// ==================== COMPONENTE PRINCIPAL ====================
 export const Clientes = () => {
   const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -449,7 +445,6 @@ export const Clientes = () => {
   const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(null);
   const [visualizerOpen, setVisualizerOpen] = useState(false);
 
-  // Estados do Carrinho de Dívida
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   const [productQuantity, setProductQuantity] = useState<number>(1);
@@ -501,7 +496,6 @@ export const Clientes = () => {
     localDividas?.some((d: Divida) => d.client_id === c.id_client && d.approval === "NAO_PAGAS"),
   );
 
-  // ==================== FUNÇÕES DO CARRINHO ====================
 
   const addToCart = () => {
     if (!selectedProduct) {
@@ -578,7 +572,6 @@ export const Clientes = () => {
     setProductQuantity(1);
   };
 
-  // ==================== FUNÇÕES DE FATURA ====================
 
   const getNextInvoiceNumber = () => {
     const today = new Date();
@@ -654,7 +647,6 @@ export const Clientes = () => {
       const faturaData = generateFaturaData(clientForDivida);
       setCurrentFaturaData(faturaData);
 
-      // Criar dívidas para cada item
       for (const item of cartItems) {
         const dividaPayload = {
           id_divida: crypto.randomUUID(),
@@ -674,10 +666,8 @@ export const Clientes = () => {
       queryClient.invalidateQueries({ queryKey: ["dividas"] });
       queryClient.invalidateQueries({ queryKey: ["localClients"] });
 
-      // Abrir visualização da fatura
       setVisualizerOpen(true);
 
-      // Limpar carrinho
       clearCart();
       setClientForDivida(null);
       setIsAddDividaModal(false);
@@ -687,7 +677,6 @@ export const Clientes = () => {
     }
   };
 
-  // ==================== FUNÇÕES CRUD ====================
 
   const createMutation = useMutation({
     mutationFn: async (data: ClientForm) => {
@@ -827,7 +816,6 @@ export const Clientes = () => {
     setIsModalDividaOpen(true);
   };
 
-  // ==================== CÁLCULOS ====================
 
   const totalCartValue = cartItems.reduce((sum, item) => {
     return sum + parseFloat(item.product.price || "0") * item.quantity;
@@ -842,7 +830,6 @@ export const Clientes = () => {
       p?.name_product?.toLowerCase().includes(searchProductTerm?.toLowerCase())
     );
 
-  // ==================== RENDER ====================
 
   const getStatusBadge = (approval: string) => {
     if (approval === "PAGAS") {
@@ -864,7 +851,6 @@ export const Clientes = () => {
 
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
@@ -900,7 +886,6 @@ export const Clientes = () => {
         </div>
       </div>
 
-      {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-violet-50">
           <CardContent className="p-4">
@@ -928,13 +913,11 @@ export const Clientes = () => {
         </Card>
       </div>
 
-      {/* Search Bar */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
         <Input placeholder="Pesquisar clientes por nome ou telefone..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="pl-10 border-0 shadow-sm bg-white focus-visible:ring-violet-500" />
       </div>
 
-      {/* ========== VISUALIZAÇÃO EM GRELHA ========== */}
       {viewMode === "card" && (
         <>
           {filteredClients.length === 0 ? (
@@ -1004,7 +987,6 @@ export const Clientes = () => {
         </>
       )}
 
-      {/* ========== VISUALIZAÇÃO EM TABELA ========== */}
       {viewMode === "table" && (
         <Card className="border-0 shadow-lg overflow-hidden">
           <CardContent className="p-0">
@@ -1055,7 +1037,6 @@ export const Clientes = () => {
         </Card>
       )}
 
-      {/* ========== MODAL DE DÍVIDA (COM CARRINHO) ========== */}
       {isAddDividaModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
           <Card className="w-full max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -1071,7 +1052,6 @@ export const Clientes = () => {
               </div>
             </CardHeader>
             <CardContent className="p-6 space-y-4">
-              {/* Seleção de Cliente */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <User className="w-4 h-4 text-black" />
@@ -1099,7 +1079,6 @@ export const Clientes = () => {
 
               {clientForDivida && (
                 <>
-                  {/* Seleção de Produto */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                       <Package className="w-4 h-4 text-black" />
@@ -1183,7 +1162,6 @@ export const Clientes = () => {
                     </div>
                   </div>
 
-                  {/* Carrinho */}
                   <div className="border rounded-lg p-4">
                     <div className="flex items-center justify-between mb-3">
                       <h4 className="font-medium flex items-center gap-2">
@@ -1254,7 +1232,6 @@ export const Clientes = () => {
                           </Card>
                         ))}
 
-                        {/* Resumo */}
                         <div className="border-t pt-3 mt-3">
                           <div className="flex justify-between text-sm">
                             <span className="text-gray-600">Subtotal (sem IVA)</span>
@@ -1273,7 +1250,6 @@ export const Clientes = () => {
                     )}
                   </div>
 
-                  {/* Botões */}
                   <div className="flex justify-end gap-2 pt-4">
                     <Button variant="outline" onClick={() => { setIsAddDividaModal(false); clearCart(); setClientForDivida(null); }}>
                       Cancelar
@@ -1294,7 +1270,6 @@ export const Clientes = () => {
         </div>
       )}
 
-      {/* Modal de Visualização da Fatura */}
       {currentFaturaData && (
         <VisualizarFaturaDivida
           open={visualizerOpen}
@@ -1307,7 +1282,6 @@ export const Clientes = () => {
         />
       )}
 
-      {/* Modal de Cadastro de Cliente */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-md">
@@ -1355,7 +1329,6 @@ export const Clientes = () => {
         </div>
       )}
 
-      {/* Modal de Dívidas do Cliente */}
       {isModalDividaOpen && selectedClient && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -1430,7 +1403,6 @@ export const Clientes = () => {
         </div>
       )}
 
-      {/* Modal de Detalhes da Dívida */}
       {selectedDivida && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-lg">
@@ -1456,7 +1428,6 @@ export const Clientes = () => {
         </div>
       )}
 
-      {/* Modal de Edição */}
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-md">
@@ -1481,7 +1452,6 @@ export const Clientes = () => {
         </div>
       )}
 
-      {/* Modal de Confirmação de Eliminação */}
       <Dialog open={!!clientToDelete} onOpenChange={(open) => { if (!open) setClientToDelete(null); }}>
         <DialogContent className="sm:max-w-md" onPointerDownOutside={(e) => e.preventDefault()}>
           <DialogHeader>
