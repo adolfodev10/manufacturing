@@ -1537,7 +1537,6 @@ export const VendaCredito = () => {
         </CardContent>
       </Card>
 
-      {/* Modal de Venda */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -1558,7 +1557,6 @@ export const VendaCredito = () => {
               </div>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
-              {/* Pagamento */}
               <div className="space-y-3">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-violet-600" />
