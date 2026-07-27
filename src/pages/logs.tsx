@@ -741,7 +741,6 @@ export const Logs = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header com gradiente */}
       <div className="relative overflow-hidden rounded-lg bg-gradient-to-r from-primary/10 via-primary/5 to-background p-8">
         <div className="relative z-10">
           <div className="flex items-center gap-3 mb-2">
