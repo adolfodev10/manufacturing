@@ -1040,14 +1040,12 @@ export const Vendas = () => {
     saldoFinal: 0,
   });
 
-  // Estados da Venda
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<IClient | null>(null);
   const [visualizerOpen, setVisualizerOpen] = useState(false);
   const [historicoOpen, setHistoricoOpen] = useState(false);
 
-  // Carrinho
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
   // Produto sendo adicionado
