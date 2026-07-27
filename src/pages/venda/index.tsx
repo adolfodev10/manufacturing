@@ -1573,7 +1573,6 @@ export const Vendas = () => {
 
   return (
     <div className="space-y-6 p-4 md:p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
-      {/* Banner do Caixa */}
       {caixaAberto ? (
         <Card className="border-2 border-green-300 bg-green-50 shadow-sm">
           <CardContent className="p-3 md:p-4">
@@ -1633,7 +1632,6 @@ export const Vendas = () => {
         </Card>
       )}
 
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl md:text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
