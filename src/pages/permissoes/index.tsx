@@ -617,7 +617,6 @@ export const Permissoes = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Permissões</h1>
@@ -646,7 +645,6 @@ export const Permissoes = () => {
         </div>
       </div>
 
-      {/* Tabs */}
       <Tabs value={selectedTab} onValueChange={setSelectedTab}>
         <TabsList>
           <TabsTrigger value="perfis">Perfis de Acesso</TabsTrigger>
