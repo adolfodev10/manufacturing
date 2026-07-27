@@ -1807,7 +1807,6 @@ export const VendaCredito = () => {
                 )}
               </div>
 
-              {/* Produtos */}
               <div className="space-y-3">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Package className="w-4 h-4 text-violet-600" />
@@ -1900,7 +1899,6 @@ export const VendaCredito = () => {
                 ))}
               </div>
 
-              {/* Resumo */}
               <Card className="bg-gradient-to-r from-gray-50 to-gray-100 border-0">
                 <CardContent className="p-4">
                   <h3 className="font-medium mb-3 flex items-center gap-2">
