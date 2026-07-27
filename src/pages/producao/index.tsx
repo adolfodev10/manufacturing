@@ -344,7 +344,6 @@ export const Producao = () => {
         </Card>
       )}
 
-      {/* Cards de Resumo */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="border-0 shadow-sm bg-gradient-to-br from-blue-50 to-cyan-50">
           <CardContent className="p-4">
