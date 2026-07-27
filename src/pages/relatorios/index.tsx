@@ -646,10 +646,8 @@ export const Relatorios = () => {
     if ((venda as any)?.operador) {
       return (venda as any).operador;
     }
-    // Verifica se tem o campo operador_id para buscar no localStorage
     if ((venda as any)?.operador_id) {
       const operadorId = (venda as any).operador_id;
-      // Tenta buscar o nome do operador no localStorage
       try {
         const userData = localStorage.getItem(`user-${operadorId}`);
         if (userData) {
@@ -657,7 +655,6 @@ export const Relatorios = () => {
           return user.name || operadorId;
         }
       } catch {
-        // Ignora erro
       }
       return operadorId;
     }
