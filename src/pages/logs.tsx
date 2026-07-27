@@ -1076,7 +1076,6 @@ export const Logs = () => {
             </Table>
           </div>
 
-          {/* Paginação */}
           {totalPages > 1 && (
             <div className="mt-4">
               <Pagination
@@ -1089,7 +1088,6 @@ export const Logs = () => {
         </CardContent>
       </Card>
 
-      {/* Modais */}
       <LogDetailsModal
         log={selectedLog}
         open={isDetailsOpen}
