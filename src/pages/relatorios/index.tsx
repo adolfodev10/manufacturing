@@ -406,8 +406,8 @@ export const Relatorios = () => {
         </SpecialRegimes>
         <CustomerID>${fatura.cliente?.codigoCliente || fatura.cliente?.nif || "999999999"}</CustomerID>
         ${(fatura.itens || [])
-          .map(
-            (item, idx) => `
+              .map(
+                (item, idx) => `
         <Line>
           <LineNumber>${idx + 1}</LineNumber>
           <ProductCode>${item.codigo || "SEM_CODIGO"}</ProductCode>
@@ -426,8 +426,8 @@ export const Relatorios = () => {
           <TaxExemptionReason>${(item.taxaIVA || 14) === 0 ? "Isento" : "N/A"}</TaxExemptionReason>
           <SettlementAmount>${(item.total || 0).toFixed(2)}</SettlementAmount>
         </Line>`,
-          )
-          .join("")}
+              )
+              .join("")}
         <DocumentTotals>
           <TaxPayable>${(fatura.totais?.impostos || 0).toFixed(2)}</TaxPayable>
           <NetTotal>${(fatura.totais?.semImpostos || 0).toFixed(2)}</NetTotal>
@@ -580,9 +580,9 @@ export const Relatorios = () => {
           ${content}
           <div class="total-container">
              Total: ${total.toLocaleString("pt-PT", {
-               style: "currency",
-               currency: "AOA",
-             })}
+        style: "currency",
+        currency: "AOA",
+      })}
           </div>
         </body>
         </html>
@@ -995,7 +995,7 @@ export const Relatorios = () => {
                           <TableBody>
                             {filteredGroup.map((p) => {
                               const operadorNome = getOperadorNome(p);
-                              
+
                               return (
                                 <TableRow
                                   key={p.id_product || p.id}
@@ -1395,7 +1395,6 @@ export const Relatorios = () => {
         </div>
       )}
 
-      {/* Modal de Detalhes SAF-T */}
       <Dialog open={showSaftDetails} onOpenChange={setShowSaftDetails}>
         <DialogContent className="max-w-md">
           <DialogHeader>
