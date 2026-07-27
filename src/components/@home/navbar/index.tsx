@@ -75,7 +75,6 @@ export const Navbar = () => {
         <div className="flex items-center gap-2 md:gap-3">
           <NotificationBadge />
 
-          {/* User Menu */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-8 w-8 rounded-full p-0">
@@ -119,7 +118,6 @@ export const Navbar = () => {
         </div>
       </div>
 
-      {/* Logout Confirmation Dialog */}
       <Dialog open={logoutOpenModal} onOpenChange={setLogoutModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
