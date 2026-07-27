@@ -640,11 +640,9 @@ export const Relatorios = () => {
     if ((venda as any)?.user?.name) {
       return (venda as any).user.name;
     }
-    // Verifica se tem operador_nome
     if ((venda as any)?.operador_nome) {
       return (venda as any).operador_nome;
     }
-    // Verifica se tem operador
     if ((venda as any)?.operador) {
       return (venda as any).operador;
     }
