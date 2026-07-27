@@ -1309,7 +1309,6 @@ export const VendaCredito = () => {
 
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
-      {/* Banner do Caixa */}
       {caixaAberto ? (
         <Card className="border-2 border-green-300 bg-green-50">
           <CardContent className="p-4">
@@ -1579,7 +1578,6 @@ export const VendaCredito = () => {
                     <div className="flex items-center gap-2">
                       <Input
                         type="text"
-                        // inputMode="decimal"
                         value={paymentSplits.CACHE === 0 ? "" : paymentSplits.CACHE.toString()}
                         onChange={(e) => {
                           const rawValue = e.target.value.replace(/[^\d.,]/g, "");
@@ -1624,7 +1622,6 @@ export const VendaCredito = () => {
                     <div className="flex items-center gap-2">
                       <Input
                         type="text"
-                        // inputMode="decimal"
                         value={paymentSplits.TPA === 0 ? "" : paymentSplits.TPA.toString()}
                         onChange={(e) => {
                           const rawValue = e.target.value.replace(/[^\d.,]/g, "");
