@@ -69,7 +69,6 @@ const StatCard = ({
               </div>
             </div>
 
-            {/* Conteúdo principal */}
             <div className="p-6">
               <div className="flex items-end justify-between mb-2">
                 <div>
