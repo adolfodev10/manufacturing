@@ -376,7 +376,6 @@ const LogDetailsModal = ({
             </div>
           </div>
 
-          {/* Alterações */}
           {(log.old_value || log.new_value) && (
             <div className="space-y-2">
               <p className="text-xs font-medium text-muted-foreground">
