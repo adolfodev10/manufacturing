@@ -458,7 +458,6 @@ const ClearLogsModal = ({
   );
 };
 
-// Componente de busca com debounce
 const SearchInput = ({
   value,
   onChange,
