@@ -1949,7 +1949,6 @@ export const VendaCredito = () => {
         </div>
       )}
 
-      {/* Modal de Abertura de Caixa */}
       <ModalAberturaCaixa
         open={showCaixaModal}
         onClose={() => setShowCaixaModal(false)}
@@ -1957,7 +1956,6 @@ export const VendaCredito = () => {
         operador={user?.user?.name || "Operador"}
       />
 
-      {/* Modal de Histórico */}
       <Dialog open={historicoOpen} onOpenChange={setHistoricoOpen}>
         <DialogContent className="max-w-5xl min-h-[80vh] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -1980,7 +1978,6 @@ export const VendaCredito = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Modal de Visualização da Fatura (COM QR CODE) */}
       {currentFaturaData && (
         <VisualizarFatura
           open={visualizerOpen}
