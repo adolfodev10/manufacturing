@@ -1664,9 +1664,7 @@ export const Vendas = () => {
         </div>
       </div>
 
-      {/* Área principal */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
-        {/* Coluna da esquerda */}
         <div className="lg:col-span-2 space-y-4">
           {/* Busca */}
           <div className="relative">
