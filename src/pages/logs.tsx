@@ -956,7 +956,6 @@ export const Logs = () => {
         </CardContent>
       </Card>
 
-      {/* Tabela de logs */}
       <Card className="border-none shadow-lg">
         <CardHeader>
           <div className="flex items-center justify-between">
