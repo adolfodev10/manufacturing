@@ -187,7 +187,6 @@ const ConfirmModal = ({
   );
 };
 
-// ==================== MODAL DE VISUALIZAÇÃO DE FATURA (LAYOUT DO VENDAS) ====================
 
 const VisualizarFaturaModal = ({
   open,
