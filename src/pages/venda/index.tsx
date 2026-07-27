@@ -1929,7 +1929,6 @@ export const Vendas = () => {
                     </Card>
                   ))}
 
-                  {/* Resumo */}
                   <div className="border-t pt-3 mt-3">
                     <div className="flex justify-between text-xs md:text-sm">
                       <span className="text-gray-600">Subtotal (sem IVA)</span>
@@ -1972,7 +1971,6 @@ export const Vendas = () => {
         </div>
       </div>
 
-      {/* Modal de Finalização */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
