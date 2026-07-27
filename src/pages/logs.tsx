@@ -217,7 +217,6 @@ const ActionIcon = ({ action }: { action: string }) => {
   return <IconWithTooltip icon={Icon} label={label} className={color} />;
 };
 
-// Card de estatística animado
 const StatCard = ({
   title,
   value,
