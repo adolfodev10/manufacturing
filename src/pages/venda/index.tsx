@@ -460,7 +460,7 @@ const VisualizarFatura = ({
   <title>Fatura - ${faturaData.numero}</title>
   <style>
     @page {
-      size: 80mm auto; /* Largura da impressora térmica */
+      size: 80mm auto;
       margin: 0;
     }
     
