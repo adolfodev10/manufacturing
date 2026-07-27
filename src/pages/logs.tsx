@@ -669,7 +669,6 @@ export const Logs = () => {
     setActiveTab("all");
   };
 
-  // Dados mockados
   const getMockLogs = (): Log[] => [
     {
       id: "1",
