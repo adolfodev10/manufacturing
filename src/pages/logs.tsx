@@ -596,7 +596,6 @@ export const Logs = () => {
     refetchInterval: autoRefresh ? 5000 : false,
   });
 
-  // Calcular estatísticas
   const stats: LogStats = {
     total: logs?.length || 0,
     info: logs?.filter((log: Log) => log.level === "INFO").length || 0,
