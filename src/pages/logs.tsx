@@ -116,7 +116,6 @@ interface LogStats {
   avgResponseTime: number;
 }
 
-// Configurações de paginação
 const ITEMS_PER_PAGE = 20;
 
 // Componente de ícone com tooltip
