@@ -230,7 +230,6 @@ export const Producao = () => {
               />
             </div>
 
-            {/* Matérias-Primas */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label>Matérias-Primas Utilizadas *</Label>
@@ -323,7 +322,6 @@ export const Producao = () => {
               )}
             </div>
 
-            {/* Botões */}
             <div className="flex justify-end gap-2 pt-4 border-t">
               <Button variant="outline" onClick={() => setShowForm(false)}>
                 <X className="w-4 h-4 mr-2" />
