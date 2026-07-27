@@ -169,9 +169,6 @@ const EMPRESA_INFO = {
   codigoEstabelecimento: "001",
 };
 
-// ==================== COMPONENTES MODAIS ====================
-
-// --- Modal de Abertura de Caixa ---
 const ModalAberturaCaixa = ({
   open,
   onClose,
