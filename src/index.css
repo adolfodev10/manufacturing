@@ -92,7 +92,6 @@ body {
       padding: 2mm;
     }
 
-    /* Esconde elementos que não devem ser impressos */
     .no-print {
       display: none !important;
     }
