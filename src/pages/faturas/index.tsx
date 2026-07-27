@@ -791,7 +791,6 @@ const VisualizarFaturaModal = ({
   );
 };
 
-// ==================== MODAL DE DETALHES DA FATURA ====================
 
 const DetalhesFaturaModal = ({
   open,
@@ -993,7 +992,6 @@ const DetalhesFaturaModal = ({
   );
 };
 
-// ==================== COMPONENTE PRINCIPAL ====================
 
 export const Faturas = () => {
   const { user } = useAuthStore();
@@ -1010,7 +1008,6 @@ export const Faturas = () => {
     useState<FaturaData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // ===== VERIFICAÇÃO DE PERMISSÃO =====
   const userRole = user?.role?.toUpperCase();
   const isAdmin =
     userRole === "ADMIN" ||
@@ -1026,7 +1023,6 @@ export const Faturas = () => {
   const loadFaturas = async () => {
     setIsLoading(true);
     try {
-      // Tentar buscar do backend primeiro
       try {
         const response = await api.get("/fatura/getAll");
         if (response.data && Array.isArray(response.data)) {
@@ -1038,7 +1034,6 @@ export const Faturas = () => {
         console.log("Backend não disponível, usando localStorage");
       }
 
-      // Fallback para localStorage
       const savedInvoices = JSON.parse(
         localStorage.getItem("invoices") || "[]",
       );
@@ -1054,7 +1049,6 @@ export const Faturas = () => {
     }
   };
 
-  // ===== FILTRO POR OPERADOR (apenas para operadores) =====
   const getFaturasVisiveis = (): FaturaData[] => {
     if (isAdmin) {
       return faturas;
@@ -1063,7 +1057,6 @@ export const Faturas = () => {
     return faturas.filter((f) => f.operador === operadorNome);
   };
 
-  // ===== AÇÕES PERMITIDAS =====
   const handleCancelarFatura = (fatura: FaturaData) => {
     if (!isAdmin) {
       toast.error("Apenas administradores podem cancelar faturas!");
@@ -1122,7 +1115,6 @@ export const Faturas = () => {
     const todasFaturas = [...updatedFaturas, notaCredito];
 
     setFaturas(todasFaturas);
-    // Salvar no localStorage como fallback
     localStorage.setItem("invoices", JSON.stringify(todasFaturas));
     
     toast.success(
@@ -1176,7 +1168,6 @@ export const Faturas = () => {
     }
   };
 
-  // ===== DADOS FILTRADOS =====
   const faturasVisiveis = getFaturasVisiveis();
 
   const filteredFaturas = faturasVisiveis.filter((fatura) => {
@@ -1200,7 +1191,6 @@ export const Faturas = () => {
     return matchesSearch && matchesStatus && matchesDate;
   });
 
-  // ===== ESTATÍSTICAS =====
   const totalFaturas = filteredFaturas.length;
   const totalValor = filteredFaturas.reduce(
     (sum, f) => sum + f.totais.totalPagar,
@@ -1214,7 +1204,6 @@ export const Faturas = () => {
     f.numero.startsWith("NC "),
   ).length;
 
-  // ===== SEM ACESSO =====
   if (!hasAccess) {
     return (
       <div className="flex items-center justify-center h-[calc(100vh-200px)]">
@@ -1239,7 +1228,6 @@ export const Faturas = () => {
     );
   }
 
-  // ===== LOADING =====
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -1248,7 +1236,6 @@ export const Faturas = () => {
     );
   }
 
-  // ===== RENDER =====
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {/* Header */}
