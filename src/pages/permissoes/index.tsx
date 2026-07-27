@@ -546,11 +546,9 @@ export const Permissoes = () => {
   const handleSavePerfil = async (data: Partial<Perfil>) => {
     try {
       if (selectedPerfil) {
-        // Editar
         await api.put(`/perfis/${selectedPerfil.id}`, data);
         toast.success("Perfil atualizado com sucesso!");
       } else {
-        // Criar
         await api.post("/perfis", data);
         toast.success("Perfil criado com sucesso!");
       }
