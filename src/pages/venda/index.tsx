@@ -699,65 +699,7 @@ const VisualizarFatura = ({
 </body>
 </html>`;
   };
-
-  // const generatePrintContent = () => {
-  //   const qrCodeHtml = qrCodeUrl
-  //     ? `<div style="text-align:center; margin-top:20px; padding:10px; border:1px dashed #000;">
-  //         <p style="font-size:9px; margin-bottom:5px;">QR Code Fiscal - AGT</p>
-  //         <img src="${qrCodeUrl}" style="width:100px; height:100px; display:block; margin:0 auto;" alt="QR Code Fiscal" />
-  //         <p style="font-size:7px; color:#666; margin-top:3px;">Digitalize para verificar a autenticidade</p>
-  //       </div>`
-  //     : "";
-
-  //   const hashFiscalHtml = faturaData.hashFiscal
-  //     ? `<div style="text-align:center; margin-top:10px; font-size:8px; font-family:monospace;">
-  //         <strong>Hash Fiscal AGT:</strong><br/>${faturaData.hashFiscal}
-  //       </div>`
-  //     : "";
-
-  //   return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Fatura - ${faturaData.numero}</title>
-  //     <style>
-  //       *{margin:0;padding:0;box-sizing:border-box}body{font-family:'Courier New',monospace;font-size:10px;padding:15px;background:white}
-  //       .fatura{max-width:210mm;margin:0 auto}.text-center{text-align:center}.text-right{text-align:right}
-  //       .cooperativa{text-align:center;margin-bottom:20px}.cooperativa-nome{font-size:14px;font-weight:bold}
-  //       .cooperativa-endereco{font-size:9px}.info-row{display:flex;justify-content:space-between;margin-bottom:15px}
-  //       .info-box{border:1px solid #000;padding:6px 10px;width:48%}
-  //       table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #000;padding:6px 4px;vertical-align:top}
-  //       th{background:#f5f5f5;font-weight:bold}.totals{margin-top:15px;text-align:right}
-  //       .totals-box{border:1px solid #000;padding:10px;display:inline-block;width:100%}
-  //       .totals-row{display:flex;justify-content:space-between;margin-bottom:5px}
-  //       .totals-final{border-top:1px solid #000;margin-top:8px;padding-top:8px;font-weight:bold}
-  //       .footer{text-align:center;margin-top:20px;font-size:8px;border-top:1px dashed #000;padding-top:10px}
-  //       @media print{body{padding:0;margin:0}}
-  //     </style></head><body><div class="fatura">
-  //       <div class="cooperativa"><div class="cooperativa-nome">${faturaData.empresa.nome}</div>
-  //       <div class="cooperativa-endereco">${faturaData.empresa.endereco}</div>
-  //       <div class="cooperativa-endereco">Contacto: ${faturaData.empresa.telefone}</div>
-  //       <div class="cooperativa-endereco">NIF: ${faturaData.empresa.nif}</div></div>
-  //       <div class="info-row"><div class="info-box"><strong>Factura nº</strong> ${faturaData.numero}</div>
-  //       <div class="info-box"><strong>Data de emissão:</strong> ${formatDate(faturaData.dataEmissao)}</div></div>
-  //       <table><thead><tr><th>Código</th><th>Descrição</th><th class="text-center">Qt</th>
-  //       <th class="text-right">Preço Unit</th><th class="text-right">Valor</th><th class="text-right">IVA</th><th class="text-right">Total</th></tr></thead>
-  //       <tbody>${faturaData.itens
-  //       .map(
-  //         (
-  //           item,
-  //         ) => `<tr><td>${item.codigo || "-"}</td><td>${item.descricao}</td>
-  //       <td class="text-center">${item.quantidade}</td><td class="text-right">${formatCurrency(item.precoUnitario)}</td>
-  //       <td class="text-right">${formatCurrency(item.valor)}</td><td class="text-right">${formatCurrency(item.imposto)}</td>
-  //       <td class="text-right">${formatCurrency(item.total)}</td></tr>`,
-  //       )
-  //       .join("")}</tbody></table>
-  //       <div class="totals"><div class="totals-box"><div class="totals-row"><span>Subtotal</span><span>${formatCurrency(faturaData.totais.semImpostos)}</span></div>
-  //       <div class="totals-row"><span>IVA (14%)</span><span>${formatCurrency(faturaData.totais.impostos)}</span></div>
-  //       <div class="totals-row totals-final"><span>TOTAL</span><span>${formatCurrency(faturaData.totais.totalPagar)}</span></div></div></div>
-  //       <div style="margin-top:10px;font-size:9px"><div>Forma de Pagamento: ${faturaData.formaPagamento}</div><div>Operador: ${faturaData.operador}</div></div>
-  //       ${qrCodeHtml}
-  //       ${hashFiscalHtml}
-  //       <div class="footer"><div>Obrigado pela preferência! Volte sempre.</div><div>Documento processado por computador</div></div>
-  //     </div></body></html>`;
-  // };
-
+  
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 bg-gray-100">
