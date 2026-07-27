@@ -1262,7 +1262,6 @@ export const Relatorios = () => {
             </CardContent>
           </Card>
 
-          {/* Histórico SAF-T */}
           <Card className="border-0 shadow-lg overflow-hidden">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -1361,7 +1360,6 @@ export const Relatorios = () => {
             </CardContent>
           </Card>
 
-          {/* Resumo SAF-T */}
           {faturasParaSaft.length > 0 && (
             <Card className="border-0 shadow-lg bg-gradient-to-r from-violet-600 to-purple-600 text-white">
               <CardContent className="p-6">
