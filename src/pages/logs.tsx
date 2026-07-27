@@ -367,7 +367,6 @@ const LogDetailsModal = ({
             </div>
           </div>
 
-          {/* Detalhes */}
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">
               Detalhes
