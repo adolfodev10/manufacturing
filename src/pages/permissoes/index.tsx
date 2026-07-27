@@ -476,7 +476,6 @@ export const Permissoes = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [expandedModulos, setExpandedModulos] = useState<string[]>([]);
 
-  // Buscar perfis
   const { data: perfis = [], isLoading: perfisLoading } = useQuery({
     queryKey: ["perfis"],
     queryFn: async () => {
@@ -505,7 +504,6 @@ export const Permissoes = () => {
     },
   });
 
-  // Agrupar permissões por módulo para facilitar
   const permissoesPorModulo = useMemo<Record<string, Permissao[]>>(() => {
     if (!permissoesArray.length) return {};
     return permissoesArray.reduce(
