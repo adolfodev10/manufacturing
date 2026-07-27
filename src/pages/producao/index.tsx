@@ -45,7 +45,6 @@ export const Producao = () => {
   const [showForm, setShowForm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Estado do formulário
   const [formData, setFormData] = useState({
     produto_id: "",
     quantidade_litros: 0,
@@ -110,7 +109,6 @@ export const Producao = () => {
   };
 
   const handleSubmit = async () => {
-    // Validações
     if (!formData.produto_id) {
       toast.error("Selecione um produto!");
       return;
@@ -142,7 +140,6 @@ export const Producao = () => {
       queryClient.invalidateQueries({ queryKey: ["producoes"] });
       queryClient.invalidateQueries({ queryKey: ["materias-primas"] });
       
-      // Resetar formulário
       setFormData({
         produto_id: "",
         quantidade_litros: 0,
