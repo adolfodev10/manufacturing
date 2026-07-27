@@ -275,7 +275,6 @@ const ModalAberturaCaixa = ({
   );
 };
 
-// --- Visualizar Fatura Modal (COM QR CODE AGT) ---
 const VisualizarFatura = ({
   open,
   onClose,
@@ -640,7 +639,6 @@ const VisualizarFatura = ({
   );
 };
 
-// --- Histórico de Faturas ---
 const HistoricoFaturas = ({
   onSelectFatura,
   operadorNome,
