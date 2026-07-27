@@ -13,7 +13,6 @@ export const Statistics = () => {
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-        {/* Card 1 */}
         <div className="flex flex-col border border-gray-200 bg-white p-6 rounded-md items-center text-center">
           <Users className="h-6 w-6 text-yellow-300 mb-5" />
           <span className="text-2xl font-bold">127</span>
@@ -23,7 +22,6 @@ export const Statistics = () => {
           </p>
         </div>
 
-        {/* Card 2 */}
         <div className="flex flex-col border border-gray-200 bg-white p-6 rounded-md items-center text-center">
           <ArrowDownUp className="h-6 w-6 text-green-500 mb-5" />
           <span className="text-2xl font-bold">1,234</span>
