@@ -8,14 +8,12 @@ interface WelcomeEmailData {
 
 export async function sendWelcomeEmail(data: WelcomeEmailData): Promise<boolean> {
     try {
-        console.log("Enviando requisição para backend:", data);
 
         const response = await api.post("/email/welcome", {
             to: data.to,
             name: data.name,
             password: data.password,
         });
-           console.log("Resposta do backend:", response.data);
         return response.data.status === true;
     }
     catch (error) {

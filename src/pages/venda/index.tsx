@@ -1161,7 +1161,6 @@ export const Vendas = () => {
       return;
     }
 
-    // ✅ Só bloqueia se for MENOR (insuficiente)
     if (totalPaid < totalWithIVA) {
       toast.error(`Valor pago insuficiente! Total: ${formatCurrency(totalWithIVA)}, Pago: ${formatCurrency(totalPaid)}`);
       return;
@@ -1332,7 +1331,6 @@ export const Vendas = () => {
       setIsNewClient(false);
       setNewClientData({ name: "" });
 
-      // ✅ Mostra troco se pagou a mais
       if (totalPaid > totalWithIVA) {
         const troco = totalPaid - totalWithIVA;
         toast.success(`Venda realizada! Troco: ${formatCurrency(troco)}`);
@@ -1928,7 +1926,6 @@ export const Vendas = () => {
                 </div>
               </div>
 
-              {/* Pagamento - ✅ CORRIGIDO: Campos de texto livres, sem forçar máximo */}
               <div className="space-y-3">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-violet-600" />
@@ -1960,7 +1957,6 @@ export const Vendas = () => {
                         const cleanValue = parts.join(".");
                         const numValue = parseFloat(cleanValue);
                         if (isNaN(numValue)) return;
-                        // ✅ Aceita qualquer valor, sem limite máximo
                         setPaymentSplits((prev) => ({ ...prev, CACHE: numValue }));
                       }}
                       className="w-full h-9 text-right font-mono"
@@ -1992,7 +1988,6 @@ export const Vendas = () => {
                         const cleanValue = parts.join(".");
                         const numValue = parseFloat(cleanValue);
                         if (isNaN(numValue)) return;
-                        // ✅ Aceita qualquer valor, sem limite máximo
                         setPaymentSplits((prev) => ({ ...prev, TPA: numValue }));
                       }}
                       className="w-full h-9 text-right font-mono"
@@ -2061,7 +2056,7 @@ export const Vendas = () => {
                   disabled={
                     cartItems.length === 0 ||
                     (paymentSplits.CACHE === 0 && paymentSplits.TPA === 0) ||
-                    totalPaid < totalCartWithIVA // ✅ Só bloqueia se pagamento for insuficiente
+                    totalPaid < totalCartWithIVA 
                   }
                   size="sm"
                 >

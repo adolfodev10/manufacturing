@@ -305,10 +305,8 @@ const VisualizarFatura = ({
   const faturaRef = useRef<HTMLDivElement>(null);
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
-  // ✅ Estado para o QR Code
   const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
 
-  // ✅ Gerar QR Code quando a fatura mudar
   useEffect(() => {
     const generateQRCode = async () => {
       if (!faturaData) return;
@@ -432,7 +430,6 @@ const VisualizarFatura = ({
   };
 
   const generatePrintContent = () => {
-    // ✅ Usar o QR Code gerado pelo useEffect
     const qrCodeHtml = qrCodeUrl
       ? `<div style="text-align:center; margin-top:20px; padding:10px; border:1px dashed #000;">
           <p style="font-size:9px; margin-bottom:5px;">QR Code Fiscal - AGT</p>
@@ -633,7 +630,6 @@ const VisualizarFatura = ({
             <div>Operador: {faturaData.operador}</div>
           </div>
 
-          {/* ✅ QR Code visível no ecrã */}
           {qrCodeUrl && (
             <div className="flex flex-col items-center mt-6 border rounded-lg p-4 bg-gray-50">
               <p className="text-xs text-gray-500 mb-2 font-medium">
@@ -1701,10 +1697,10 @@ export const VendaCredito = () => {
                   <div className="flex-1">
                     <div className="text-sm text-gray-600">Diferença:</div>
                     <div className={`font-semibold ${(paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) === totalWithIVA
-                        ? "text-green-600"
-                        : (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) > totalWithIVA
-                          ? "text-blue-600"
-                          : "text-red-600"
+                      ? "text-green-600"
+                      : (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) > totalWithIVA
+                        ? "text-blue-600"
+                        : "text-red-600"
                       }`}>
                       {(() => {
                         const diferenca = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) - totalWithIVA;

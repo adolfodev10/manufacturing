@@ -171,7 +171,6 @@ export const Usuarios = () => {
     setIsEditModalUserOpen(true);
   };
 
-  // 🔥 Função que ABRE a modal de confirmação
   const handleDeleteClick = (user: IUser) => {
     if (!isAdmin) {
       toast.error("Apenas administradores podem eliminar usuários!");
@@ -181,7 +180,6 @@ export const Usuarios = () => {
     setIsDeleteModalOpen(true);
   };
 
-  // 🔥 Função que EXECUTA a eliminação após confirmação
   const handleConfirmDelete = async () => {
     if (!userToDelete) return;
 
@@ -303,9 +301,9 @@ export const Usuarios = () => {
       await userRoutes.createUser(userData);
 
       if (smsSent) {
-        toast.success(`✅ Usuário criado e SMS enviado com sucesso para ${newUser.telefone}!`);
+        toast.success(`Usuário criado e SMS enviado com sucesso para ${newUser.telefone}!`);
       } else {
-        toast.warning(`⚠️ Usuário criado, mas falha ao enviar SMS.\n\nSenha: ${generatedPassword}\n\nEnvie manualmente para ${newUser.telefone}`);
+        toast.warning(`Usuário criado, mas falha ao enviar SMS.\n\nSenha: ${generatedPassword}\n\nEnvie manualmente para ${newUser.telefone}`);
       }
 
       setIsAddUserOpen(false);

@@ -642,7 +642,6 @@ const RecentDividasCard = ({
 
 // --- Card de Estoque Baixo ---
 const LowStockCard = ({ products, loading }: { products: any[]; loading?: boolean }) => {
-  // ✅ Garantir que products é sempre um array
   const productsArray = Array.isArray(products) ? products : [];
 
   const lowStockProducts = useMemo(

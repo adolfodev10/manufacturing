@@ -109,6 +109,8 @@ export const Estoque = () => {
   const [isAddingToStore, setIsAddingToStore] = useState(false);
   const [quantityError, setQuantityError] = useState<string>("");
 
+  const isProcessingRef = useRef(false);
+
   const schemas = z.object({
     id_estoque: z.string().uuid().optional(),
     name: z.string().min(3),
@@ -191,8 +193,12 @@ export const Estoque = () => {
     setIsQuantityModalOpen(true);
   };
 
-  // 🔥 FUNÇÃO PRINCIPAL CORRIGIDA
   const handleConfirmAddToStore = async () => {
+
+    if (isProcessingRef.current) {
+      return;
+    }
+
     if (!productToAdd) return;
 
     const qty = parseInt(selectedQuantity);
@@ -213,36 +219,35 @@ export const Estoque = () => {
       setQuantityError(`Quantidade máxima disponível: ${maxQty}`);
       return;
     }
-
+    isProcessingRef.current = true;
     setIsAddingToStore(true);
     try {
       const product = mapEstoqueToProduct(productToAdd, String(qty));
-      
+
       try {
         await addProductRoutes.AddProduct(product);
-        
+
         toast.success(
           `${qty} unidade(s) de "${productToAdd.name}" adicionada(s) à loja com sucesso!`
         );
-        
+
       } catch (error: any) {
         if (error?.response?.status === 409 || error?.status === 409) {
-          
+
           // Busca o produto existente na loja pelo nome
           const existingProduct = await addProductRoutes.findByName(productToAdd.name);
-          
+
           if (existingProduct && existingProduct.id_product) {
             // Calcula a nova quantidade
             const currentQty = parseInt(existingProduct.quantity) || 0;
             const newQty = currentQty + qty;
-            
-            // 🔥 USA A ROTA CORRETA: PUT /product/edit/:id_product
+
             await addProductRoutes.updateProduct(existingProduct.id_product, {
               quantity: String(newQty),
             });
-            
+
             toast.success(
-              `✅ ${qty} unidade(s) adicionada(s) a "${productToAdd.name}" na loja! ` +
+              `${qty} unidade(s) adicionada(s) a "${productToAdd.name}" na loja! ` +
               `(Total: ${newQty} unidade(s))`
             );
           } else {
@@ -256,37 +261,36 @@ export const Estoque = () => {
         }
       }
 
-      // 🔥 ATUALIZA O ESTOQUE LOCAL
       if (qty === maxQty) {
         // Remove todo o produto do estoque
         await estoqueRoutes.deleteProduct(productToAdd.id_estoque);
-        toast.success(`📦 Estoque de "${productToAdd.name}" zerado!`);
+        toast.success(`Estoque de "${productToAdd.name}" zerado!`);
       } else {
         // Atualiza quantidade restante no estoque
         const newQuantity = maxQty - qty;
         await estoqueRoutes.updateProduct(productToAdd.id_estoque, {
-          name:productToAdd.name,
+          name: productToAdd.name,
           category: productToAdd.category || "Sem Categoria",
           price: productToAdd.price,
           quantity: String(newQuantity),
           date_validate: productToAdd.date_validate,
         } as any);
-        toast.info(`📦 Restam ${newQuantity} unidade(s) de "${productToAdd.name}" no estoque.`);
+        toast.info(`Restam ${newQuantity} unidade(s) de "${productToAdd.name}" no estoque.`);
       }
 
       // Atualiza a lista de produtos
       await queryClient.invalidateQueries({ queryKey: ["estoque"] });
-      
+
       // Fecha a modal
       setIsQuantityModalOpen(false);
       setProductToAdd(null);
       setSelectedQuantity("");
-      
+
     } catch (error: any) {
-      console.error("❌ Erro ao processar transferência:", error);
-      
+      console.error("Erro ao processar transferência:", error);
+
       let errorMessage = "Erro ao transferir produto para a loja.";
-      
+
       if (error?.response?.data?.message) {
         errorMessage = error.response.data.message;
       } else if (error?.response?.data?.error) {
@@ -294,10 +298,14 @@ export const Estoque = () => {
       } else if (error?.message) {
         errorMessage = error.message;
       }
-      
+
       toast.error(errorMessage);
     } finally {
       setIsAddingToStore(false);
+
+      setTimeout(() => {
+        isProcessingRef.current = false;
+      }, 500);
     }
   };
 
@@ -449,9 +457,9 @@ export const Estoque = () => {
             ${content}
             <div class="total-container">
              💰 Total Geral: ${total.toLocaleString("pt-PT", {
-               style: "currency",
-               currency: "AOA",
-             })}
+        style: "currency",
+        currency: "AOA",
+      })}
             </div>
           </body>
         </html> 
@@ -829,9 +837,8 @@ export const Estoque = () => {
                     setSelectedQuantity(e.target.value);
                     setQuantityError("");
                   }}
-                  className={`pr-20 focus-visible:ring-violet-500 ${
-                    quantityError ? "border-red-500" : ""
-                  }`}
+                  className={`pr-20 focus-visible:ring-violet-500 ${quantityError ? "border-red-500" : ""
+                    }`}
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
                   / {productToAdd?.quantity || 0} un.
@@ -920,7 +927,7 @@ export const Estoque = () => {
             <AlertDialogCancel className="flex-1" disabled={isDeleting}>
               Cancelar
             </AlertDialogCancel>
-            <Button              onClick={handleConfirmDelete}
+            <Button onClick={handleConfirmDelete}
               disabled={isDeleting}
               className="flex-1 bg-red-600 hover:bg-red-700 text-white"
             >
