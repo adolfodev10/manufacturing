@@ -400,7 +400,9 @@ const VisualizarFatura = ({
   const handlePrint = async () => {
     setIsPrinting(true);
     try {
-      const printContent = generatePrintContent();
+      // const printContent = generatePrintContent();
+      const printContent = generateThermalPrintContent();
+
       const iframe = document.createElement("iframe");
       iframe.style.cssText = "position:absolute;width:0;height:0;border:none;";
       document.body.appendChild(iframe);
@@ -410,15 +412,19 @@ const VisualizarFatura = ({
         iframeDoc.open();
         iframeDoc.write(printContent);
         iframeDoc.close();
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
 
         setTimeout(() => {
-          document.body.removeChild(iframe);
-          setIsPrinting(false);
-          onPrintComplete?.();
-          toast.success("Fatura enviada para impressão!");
-        }, 1000);
+
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+
+          setTimeout(() => {
+            document.body.removeChild(iframe);
+            setIsPrinting(false);
+            onPrintComplete?.();
+            toast.success("Fatura enviada para impressão!");
+          }, 1000);
+        }, 500)
       }
     } catch {
       toast.error("Erro ao imprimir fatura!");
@@ -426,63 +432,339 @@ const VisualizarFatura = ({
     }
   };
 
-  const generatePrintContent = () => {
+  const generateThermalPrintContent = () => {
     const qrCodeHtml = qrCodeUrl
-      ? `<div style="text-align:center; margin-top:20px; padding:10px; border:1px dashed #000;">
-          <p style="font-size:9px; margin-bottom:5px;">QR Code Fiscal - AGT</p>
-          <img src="${qrCodeUrl}" style="width:100px; height:100px; display:block; margin:0 auto;" alt="QR Code Fiscal" />
-          <p style="font-size:7px; color:#666; margin-top:3px;">Digitalize para verificar a autenticidade</p>
-        </div>`
+      ? `<div style="text-align:center; margin:10px 0;">
+        <img src="${qrCodeUrl}" style="width:120px; height:120px;" alt="QR Code" />
+        <p style="font-size:8px;">QR Code Fiscal - AGT</p>
+      </div>`
       : "";
 
     const hashFiscalHtml = faturaData.hashFiscal
-      ? `<div style="text-align:center; margin-top:10px; font-size:8px; font-family:monospace;">
-          <strong>Hash Fiscal AGT:</strong><br/>${faturaData.hashFiscal}
-        </div>`
+      ? `<div style="text-align:center; font-size:7px; word-break:break-all; margin:5px 0;">
+        <strong>Hash:</strong> ${faturaData.hashFiscal}
+      </div>`
       : "";
 
-    return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Fatura - ${faturaData.numero}</title>
-      <style>
-        *{margin:0;padding:0;box-sizing:border-box}body{font-family:'Courier New',monospace;font-size:10px;padding:15px;background:white}
-        .fatura{max-width:210mm;margin:0 auto}.text-center{text-align:center}.text-right{text-align:right}
-        .cooperativa{text-align:center;margin-bottom:20px}.cooperativa-nome{font-size:14px;font-weight:bold}
-        .cooperativa-endereco{font-size:9px}.info-row{display:flex;justify-content:space-between;margin-bottom:15px}
-        .info-box{border:1px solid #000;padding:6px 10px;width:48%}
-        table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #000;padding:6px 4px;vertical-align:top}
-        th{background:#f5f5f5;font-weight:bold}.totals{margin-top:15px;text-align:right}
-        .totals-box{border:1px solid #000;padding:10px;display:inline-block;width:100%}
-        .totals-row{display:flex;justify-content:space-between;margin-bottom:5px}
-        .totals-final{border-top:1px solid #000;margin-top:8px;padding-top:8px;font-weight:bold}
-        .footer{text-align:center;margin-top:20px;font-size:8px;border-top:1px dashed #000;padding-top:10px}
-        @media print{body{padding:0;margin:0}}
-      </style></head><body><div class="fatura">
-        <div class="cooperativa"><div class="cooperativa-nome">${faturaData.empresa.nome}</div>
-        <div class="cooperativa-endereco">${faturaData.empresa.endereco}</div>
-        <div class="cooperativa-endereco">Contacto: ${faturaData.empresa.telefone}</div>
-        <div class="cooperativa-endereco">NIF: ${faturaData.empresa.nif}</div></div>
-        <div class="info-row"><div class="info-box"><strong>Factura nº</strong> ${faturaData.numero}</div>
-        <div class="info-box"><strong>Data de emissão:</strong> ${formatDate(faturaData.dataEmissao)}</div></div>
-        <table><thead><tr><th>Código</th><th>Descrição</th><th class="text-center">Qt</th>
-        <th class="text-right">Preço Unit</th><th class="text-right">Valor</th><th class="text-right">IVA</th><th class="text-right">Total</th></tr></thead>
-        <tbody>${faturaData.itens
-        .map(
-          (
-            item,
-          ) => `<tr><td>${item.codigo || "-"}</td><td>${item.descricao}</td>
-        <td class="text-center">${item.quantidade}</td><td class="text-right">${formatCurrency(item.precoUnitario)}</td>
-        <td class="text-right">${formatCurrency(item.valor)}</td><td class="text-right">${formatCurrency(item.imposto)}</td>
-        <td class="text-right">${formatCurrency(item.total)}</td></tr>`,
-        )
-        .join("")}</tbody></table>
-        <div class="totals"><div class="totals-box"><div class="totals-row"><span>Subtotal</span><span>${formatCurrency(faturaData.totais.semImpostos)}</span></div>
-        <div class="totals-row"><span>IVA (14%)</span><span>${formatCurrency(faturaData.totais.impostos)}</span></div>
-        <div class="totals-row totals-final"><span>TOTAL</span><span>${formatCurrency(faturaData.totais.totalPagar)}</span></div></div></div>
-        <div style="margin-top:10px;font-size:9px"><div>Forma de Pagamento: ${faturaData.formaPagamento}</div><div>Operador: ${faturaData.operador}</div></div>
-        ${qrCodeHtml}
-        ${hashFiscalHtml}
-        <div class="footer"><div>Obrigado pela preferência! Volte sempre.</div><div>Documento processado por computador</div></div>
-      </div></body></html>`;
+    const itensHtml = faturaData.itens.map((item) => {
+      const descricao = item.descricao.length > 20
+        ? item.descricao.substring(0, 18) + ".."
+        : item.descricao;
+
+      return `
+      <tr>
+        <td style="text-align:left; font-size:10px;">${descricao}</td>
+        <td style="text-align:center; font-size:10px;">${item.quantidade}</td>
+        <td style="text-align:right; font-size:10px;">${formatCurrency(item.precoUnitario)}</td>
+        <td style="text-align:right; font-size:10px;">${formatCurrency(item.total)}</td>
+      </tr>
+    `;
+    }).join("");
+
+    return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Fatura - ${faturaData.numero}</title>
+  <style>
+    @page {
+      size: 80mm auto; /* Largura da impressora térmica */
+      margin: 0;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: 'Courier New', 'Consolas', monospace;
+      font-size: 9px;
+      width: 80mm;
+      padding: 5mm;
+      background: white;
+      color: #000;
+    }
+    
+    .header {
+      text-align: center;
+      margin-bottom: 5mm;
+      border-bottom: 1px dashed #000;
+      padding-bottom: 3mm;
+    }
+    
+    .company-name {
+      font-size: 12px;
+      font-weight: bold;
+      text-transform: uppercase;
+    }
+    
+    .company-info {
+      font-size: 8px;
+      line-height: 1.3;
+    }
+    
+    .divider {
+      border-top: 1px dashed #000;
+      margin: 3mm 0;
+    }
+    
+    .divider-double {
+      border-top: 2px solid #000;
+      margin: 3mm 0;
+    }
+    
+    .section-title {
+      font-weight: bold;
+      font-size: 10px;
+      text-align: center;
+      margin: 3mm 0;
+    }
+    
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9px;
+      margin: 1mm 0;
+    }
+    
+    .label {
+      font-weight: bold;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 3mm 0;
+    }
+    
+    th {
+      font-size: 8px;
+      font-weight: bold;
+      border-bottom: 1px solid #000;
+      padding: 1mm 0;
+      text-align: left;
+    }
+    
+    td {
+      font-size: 9px;
+      padding: 1mm 0;
+      border-bottom: 1px dotted #ccc;
+    }
+    
+    .totals {
+      margin: 3mm 0;
+    }
+    
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      margin: 1mm 0;
+    }
+    
+    .total-final {
+      font-size: 14px;
+      font-weight: bold;
+      margin-top: 2mm;
+    }
+    
+    .footer {
+      text-align: center;
+      font-size: 8px;
+      margin-top: 5mm;
+      border-top: 1px dashed #000;
+      padding-top: 3mm;
+    }
+    
+    .agt-info {
+      text-align: center;
+      font-size: 7px;
+      margin: 3mm 0;
+      padding: 2mm;
+      border: 1px solid #ccc;
+    }
+    
+    @media print {
+      body {
+        width: 80mm;
+        padding: 2mm;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- CABEÇALHO -->
+  <div class="header">
+    <div class="company-name">${faturaData.empresa.nome}</div>
+    <div class="company-info">
+      ${faturaData.empresa.endereco}<br>
+      Tel: ${faturaData.empresa.telefone}<br>
+      NIF: ${faturaData.empresa.nif}
+    </div>
+  </div>
+
+  <!-- TIPO DE DOCUMENTO -->
+  <div class="section-title">FACTURA RECIBO</div>
+  
+  <div class="divider-double"></div>
+
+  <!-- DADOS DA FATURA -->
+  <div class="info-row">
+    <span class="label">Fatura nº:</span>
+    <span>${faturaData.numero}</span>
+  </div>
+  <div class="info-row">
+    <span class="label">Data:</span>
+    <span>${formatDate(faturaData.dataEmissao)}</span>
+  </div>
+  
+  <div class="divider"></div>
+
+  <!-- DADOS DO CLIENTE -->
+  <div class="info-row">
+    <span class="label">Cliente:</span>
+    <span>${faturaData.cliente.nome}</span>
+  </div>
+  ${faturaData.cliente.nif ? `
+  <div class="info-row">
+    <span class="label">NIF:</span>
+    <span>${faturaData.cliente.nif}</span>
+  </div>
+  ` : ''}
+
+  <div class="divider-double"></div>
+
+  <!-- ITENS -->
+  <table>
+    <thead>
+      <tr>
+        <th style="width:40%;">Descrição</th>
+        <th style="width:10%;text-align:center;">Qtd</th>
+        <th style="width:25%;text-align:right;">Preço</th>
+        <th style="width:25%;text-align:right;">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${itensHtml}
+    </tbody>
+  </table>
+
+  <div class="divider-double"></div>
+
+  <!-- TOTAIS -->
+  <div class="totals">
+    <div class="total-row">
+      <span>Subtotal (sem IVA):</span>
+      <span>${formatCurrency(faturaData.totais.semImpostos)}</span>
+    </div>
+    <div class="total-row">
+      <span>IVA (14%):</span>
+      <span>${formatCurrency(faturaData.totais.impostos)}</span>
+    </div>
+    <div class="total-row total-final">
+      <span>TOTAL:</span>
+      <span>${formatCurrency(faturaData.totais.totalPagar)}</span>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- PAGAMENTO -->
+  <div class="info-row">
+    <span class="label">Pagamento:</span>
+    <span>${faturaData.formaPagamento}</span>
+  </div>
+  <div class="info-row">
+    <span class="label">Operador:</span>
+    <span>${faturaData.operador}</span>
+  </div>
+
+  ${hashFiscalHtml}
+
+  ${qrCodeUrl ? `
+  <div class="divider"></div>
+  <div style="text-align:center;">
+    ${qrCodeHtml}
+  </div>
+  ` : ''}
+
+  <!-- RODAPÉ -->
+  <div class="footer">
+    <div>Obrigado pela preferência!</div>
+    <div>Volte sempre</div>
+    <div style="margin-top:2mm; font-size:7px;">
+      Documento processado por computador<br>
+      Válido para efeitos fiscais
+    </div>
+  </div>
+
+  <!-- ESPAÇO PARA CORTE -->
+  <div style="height: 10mm;"></div>
+</body>
+</html>`;
   };
+
+  // const generatePrintContent = () => {
+  //   const qrCodeHtml = qrCodeUrl
+  //     ? `<div style="text-align:center; margin-top:20px; padding:10px; border:1px dashed #000;">
+  //         <p style="font-size:9px; margin-bottom:5px;">QR Code Fiscal - AGT</p>
+  //         <img src="${qrCodeUrl}" style="width:100px; height:100px; display:block; margin:0 auto;" alt="QR Code Fiscal" />
+  //         <p style="font-size:7px; color:#666; margin-top:3px;">Digitalize para verificar a autenticidade</p>
+  //       </div>`
+  //     : "";
+
+  //   const hashFiscalHtml = faturaData.hashFiscal
+  //     ? `<div style="text-align:center; margin-top:10px; font-size:8px; font-family:monospace;">
+  //         <strong>Hash Fiscal AGT:</strong><br/>${faturaData.hashFiscal}
+  //       </div>`
+  //     : "";
+
+  //   return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Fatura - ${faturaData.numero}</title>
+  //     <style>
+  //       *{margin:0;padding:0;box-sizing:border-box}body{font-family:'Courier New',monospace;font-size:10px;padding:15px;background:white}
+  //       .fatura{max-width:210mm;margin:0 auto}.text-center{text-align:center}.text-right{text-align:right}
+  //       .cooperativa{text-align:center;margin-bottom:20px}.cooperativa-nome{font-size:14px;font-weight:bold}
+  //       .cooperativa-endereco{font-size:9px}.info-row{display:flex;justify-content:space-between;margin-bottom:15px}
+  //       .info-box{border:1px solid #000;padding:6px 10px;width:48%}
+  //       table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #000;padding:6px 4px;vertical-align:top}
+  //       th{background:#f5f5f5;font-weight:bold}.totals{margin-top:15px;text-align:right}
+  //       .totals-box{border:1px solid #000;padding:10px;display:inline-block;width:100%}
+  //       .totals-row{display:flex;justify-content:space-between;margin-bottom:5px}
+  //       .totals-final{border-top:1px solid #000;margin-top:8px;padding-top:8px;font-weight:bold}
+  //       .footer{text-align:center;margin-top:20px;font-size:8px;border-top:1px dashed #000;padding-top:10px}
+  //       @media print{body{padding:0;margin:0}}
+  //     </style></head><body><div class="fatura">
+  //       <div class="cooperativa"><div class="cooperativa-nome">${faturaData.empresa.nome}</div>
+  //       <div class="cooperativa-endereco">${faturaData.empresa.endereco}</div>
+  //       <div class="cooperativa-endereco">Contacto: ${faturaData.empresa.telefone}</div>
+  //       <div class="cooperativa-endereco">NIF: ${faturaData.empresa.nif}</div></div>
+  //       <div class="info-row"><div class="info-box"><strong>Factura nº</strong> ${faturaData.numero}</div>
+  //       <div class="info-box"><strong>Data de emissão:</strong> ${formatDate(faturaData.dataEmissao)}</div></div>
+  //       <table><thead><tr><th>Código</th><th>Descrição</th><th class="text-center">Qt</th>
+  //       <th class="text-right">Preço Unit</th><th class="text-right">Valor</th><th class="text-right">IVA</th><th class="text-right">Total</th></tr></thead>
+  //       <tbody>${faturaData.itens
+  //       .map(
+  //         (
+  //           item,
+  //         ) => `<tr><td>${item.codigo || "-"}</td><td>${item.descricao}</td>
+  //       <td class="text-center">${item.quantidade}</td><td class="text-right">${formatCurrency(item.precoUnitario)}</td>
+  //       <td class="text-right">${formatCurrency(item.valor)}</td><td class="text-right">${formatCurrency(item.imposto)}</td>
+  //       <td class="text-right">${formatCurrency(item.total)}</td></tr>`,
+  //       )
+  //       .join("")}</tbody></table>
+  //       <div class="totals"><div class="totals-box"><div class="totals-row"><span>Subtotal</span><span>${formatCurrency(faturaData.totais.semImpostos)}</span></div>
+  //       <div class="totals-row"><span>IVA (14%)</span><span>${formatCurrency(faturaData.totais.impostos)}</span></div>
+  //       <div class="totals-row totals-final"><span>TOTAL</span><span>${formatCurrency(faturaData.totais.totalPagar)}</span></div></div></div>
+  //       <div style="margin-top:10px;font-size:9px"><div>Forma de Pagamento: ${faturaData.formaPagamento}</div><div>Operador: ${faturaData.operador}</div></div>
+  //       ${qrCodeHtml}
+  //       ${hashFiscalHtml}
+  //       <div class="footer"><div>Obrigado pela preferência! Volte sempre.</div><div>Documento processado por computador</div></div>
+  //     </div></body></html>`;
+  // };
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
@@ -2057,7 +2339,7 @@ export const Vendas = () => {
                   disabled={
                     cartItems.length === 0 ||
                     (paymentSplits.CACHE === 0 && paymentSplits.TPA === 0) ||
-                    totalPaid < totalCartWithIVA 
+                    totalPaid < totalCartWithIVA
                   }
                   size="sm"
                 >
