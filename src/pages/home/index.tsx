@@ -3,10 +3,10 @@ import { estoqueRoutes } from "@/modules/services/api/estoque";
 import { productRoutes } from "@/modules/services/api/product";
 import { userRoutes } from "@/modules/services/api/user";
 import { useQuery } from "@tanstack/react-query";
-import { 
-  Users, 
-  Users2, 
-  ShoppingCart, 
+import {
+  Users,
+  Users2,
+  ShoppingCart,
   Package,
   TrendingUp,
   TrendingDown,
@@ -31,15 +31,15 @@ interface StatCardProps {
   loading?: boolean;
 }
 
-const StatCard = ({ 
-  title, 
-  value, 
-  subtitle, 
-  icon, 
-  trend, 
+const StatCard = ({
+  title,
+  value,
+  subtitle,
+  icon,
+  trend,
   trendValue,
   color = "#B032E7",
-  loading 
+  loading
 }: StatCardProps) => {
   const colorClasses = {
     "#B032E7": "from-violet-500 to-purple-500",
@@ -76,8 +76,8 @@ const StatCard = ({
                     {value}
                   </span>
                   {trend && (
-                    <Badge 
-                      variant="outline" 
+                    <Badge
+                      variant="outline"
                       className={`ml-2 ${trend === "up" ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"}`}
                     >
                       {trend === "up" ? <TrendingUp className="w-3 h-3 mr-1" /> : <TrendingDown className="w-3 h-3 mr-1" />}
@@ -95,7 +95,7 @@ const StatCard = ({
               )}
 
               <div className="mt-4 h-1 w-full bg-gray-100 rounded-full overflow-hidden">
-                <div 
+                <div
                   className={`h-full bg-gradient-to-r ${bgGradient} rounded-full transition-all duration-500`}
                   style={{ width: `${Math.min(parseInt(value) * 10, 100)}%` }}
                 />
