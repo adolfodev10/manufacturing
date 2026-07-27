@@ -112,7 +112,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden">
-        {/* Header com gradiente */}
         <div className="bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-5">
           <DialogHeader className="p-0">
             <DialogTitle className="flex items-center gap-2 text-white text-xl">
@@ -127,7 +126,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
 
         <form onSubmit={handleSubmit(onSubmit)} className="px-6 py-5">
           <div className="space-y-5">
-            {/* Nome do Produto */}
             <div className="space-y-2">
               <Label htmlFor="name" className="text-sm font-medium text-gray-700 flex items-center gap-2">
                 <Package className="w-4 h-4 text-violet-500" />
@@ -149,7 +147,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
               )}
             </div>
 
-            {/* Categoria */}
             <div className="space-y-2">
               <Label htmlFor="category" className="text-sm font-medium text-gray-700 flex items-center gap-2">
                 <Package className="w-4 h-4 text-violet-500" />
