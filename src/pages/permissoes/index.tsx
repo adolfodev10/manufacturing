@@ -817,7 +817,6 @@ export const Permissoes = () => {
           </Card>
         </TabsContent>
 
-        {/* Tab: Matriz de Permissões */}
         <TabsContent value="matriz" className="mt-4">
           <Card>
             <CardHeader>
@@ -936,7 +935,6 @@ export const Permissoes = () => {
         </TabsContent>
       </Tabs>
 
-      {/* Modais */}
       <RoleModal
         perfil={selectedPerfil}
         open={isRoleModalOpen}
