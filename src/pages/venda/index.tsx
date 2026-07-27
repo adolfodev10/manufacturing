@@ -281,7 +281,6 @@ const ModalAberturaCaixa = ({
   );
 };
 
-// --- Visualizar Fatura Modal ---
 const VisualizarFatura = ({
   open,
   onClose,
@@ -394,7 +393,6 @@ const VisualizarFatura = ({
   const handlePrint = async () => {
     setIsPrinting(true);
     try {
-      // const printContent = generatePrintContent();
       const printContent = generateThermalPrintContent();
 
       const iframe = document.createElement("iframe");
