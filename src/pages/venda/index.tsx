@@ -73,7 +73,6 @@ import {
 } from "@/modules/services/api/agt";
 import { createFatura } from "@/modules/services/api/fatura";
 
-// ==================== INTERFACES ====================
 
 interface CartItem {
   product: IProduct;
@@ -146,8 +145,6 @@ interface IClient {
   telefone?: string;
   endereco?: string;
 }
-
-// ==================== UTILITÁRIOS ====================
 
 const formatCurrency = (value: number): string => {
   return value?.toLocaleString("pt-PT", {
