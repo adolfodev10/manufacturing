@@ -47,7 +47,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   PencilIcon,
   PlusCircle,
-  PlusIcon,
   Printer,
   Trash2,
   Package,
@@ -220,8 +219,6 @@ export const Estoque = () => {
       const product = mapEstoqueToProduct(productToAdd, String(qty));
       
       try {
-        // 🔥 PRIMEIRA TENTATIVA: Adicionar como novo produto
-        console.log("🆕 Tentando adicionar novo produto à loja:", product);
         await addProductRoutes.AddProduct(product);
         
         toast.success(
@@ -229,9 +226,7 @@ export const Estoque = () => {
         );
         
       } catch (error: any) {
-        // 🔥 SE DER ERRO 409 (PRODUTO JÁ EXISTE NA LOJA)
         if (error?.response?.status === 409 || error?.status === 409) {
-          console.log("🔄 Produto já existe na loja. Buscando produto existente...");
           
           // Busca o produto existente na loja pelo nome
           const existingProduct = await addProductRoutes.findByName(productToAdd.name);
@@ -240,9 +235,6 @@ export const Estoque = () => {
             // Calcula a nova quantidade
             const currentQty = parseInt(existingProduct.quantity) || 0;
             const newQty = currentQty + qty;
-            
-            console.log(`📊 Atualizando quantidade: ${currentQty} + ${qty} = ${newQty}`);
-            console.log(`🔗 Usando rota: PUT /product/edit/${existingProduct.id_product}`);
             
             // 🔥 USA A ROTA CORRETA: PUT /product/edit/:id_product
             await addProductRoutes.updateProduct(existingProduct.id_product, {
@@ -273,7 +265,11 @@ export const Estoque = () => {
         // Atualiza quantidade restante no estoque
         const newQuantity = maxQty - qty;
         await estoqueRoutes.updateProduct(productToAdd.id_estoque, {
+          name:productToAdd.name,
+          category: productToAdd.category || "Sem Categoria",
+          price: productToAdd.price,
           quantity: String(newQuantity),
+          date_validate: productToAdd.date_validate,
         } as any);
         toast.info(`📦 Restam ${newQuantity} unidade(s) de "${productToAdd.name}" no estoque.`);
       }
@@ -357,7 +353,7 @@ export const Estoque = () => {
       category: data.category,
       price: data.price,
       quantity: data.quantity,
-      date_validate: data.date_validate as any,
+      date_validate: data.date_validate || new Date().toISOString() as any,
       created_at: new Date().toISOString(),
       estado: isExpired ? "EXPIRADO" : "NAO_VENDIDO",
       updated_at: new Date().toISOString(),
