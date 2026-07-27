@@ -208,7 +208,6 @@ export const Home = () => {
         />
       </div>
 
-      {/* Cards secundários para métricas adicionais */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
         <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-violet-50">
           <CardContent className="p-4">
