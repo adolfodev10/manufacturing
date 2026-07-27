@@ -81,7 +81,6 @@ import { toast } from "sonner";
 import { api } from "@/modules/services/api/axios";
 import { motion, AnimatePresence } from "framer-motion";
 
-// Tipos
 interface Log {
   id: string;
   timestamp: string;
