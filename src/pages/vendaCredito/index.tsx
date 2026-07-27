@@ -1990,7 +1990,6 @@ export const VendaCredito = () => {
         />
       )}
 
-      {/* Modal de Fechamento de Caixa */}
       <Dialog
         open={showFecharCaixaModal}
         onOpenChange={setShowFecharCaixaModal}
