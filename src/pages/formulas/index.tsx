@@ -174,7 +174,6 @@ export const Formulas = () => {
         </Button>
       </div>
 
-      {/* Formulário */}
       {showForm && (
         <Card className="border-2 border-emerald-200 shadow-lg">
           <CardHeader className="bg-gradient-to-r from-emerald-600 to-teal-600 text-white">
@@ -252,7 +251,6 @@ export const Formulas = () => {
               />
             </div>
 
-            {/* Ingredientes */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label className="text-lg font-semibold">Ingredientes *</Label>
