@@ -94,7 +94,6 @@ const StatCard = ({
                 </div>
               )}
 
-              {/* Barra de progresso decorativa */}
               <div className="mt-4 h-1 w-full bg-gray-100 rounded-full overflow-hidden">
                 <div 
                   className={`h-full bg-gradient-to-r ${bgGradient} rounded-full transition-all duration-500`}
