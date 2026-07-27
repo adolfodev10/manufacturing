@@ -1193,8 +1193,8 @@ export const VendaCredito = () => {
             iva: faturaData.totais.impostos,
             total: faturaData.totais.totalPagar,
           },
-          hashSoftware: "", 
-          qrCodeData: "", 
+          hashSoftware: "",
+          qrCodeData: "",
         };
 
         const agtResponse = await submitDocumentoToAGT(agtDocumento);
