@@ -417,7 +417,6 @@ const LogDetailsModal = ({
   );
 };
 
-// Modal de confirmação para limpar logs
 const ClearLogsModal = ({
   open,
   onClose,
