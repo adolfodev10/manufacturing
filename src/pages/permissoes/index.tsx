@@ -63,7 +63,6 @@ import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { api } from "@/modules/services/api/axios";
 
-// Tipos
 interface Permissao {
   id: string;
   nome: string;
