@@ -723,10 +723,8 @@ export const Relatorios = () => {
         </TabsList>
       </Tabs>
 
-      {/* Conteúdo Relatórios */}
       {activeMainTab === "relatorios" && (
         <>
-          {/* Stats Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-violet-50">
               <CardContent className="p-4">
