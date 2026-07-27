@@ -618,7 +618,6 @@ export const Logs = () => {
   );
   const totalPages = Math.ceil((logs?.length || 0) / ITEMS_PER_PAGE);
 
-  // Resetar página quando filtros mudam
   useEffect(() => {
     setCurrentPage(1);
   }, [filters, activeTab]);
