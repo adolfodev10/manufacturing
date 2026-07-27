@@ -612,7 +612,6 @@ export const Logs = () => {
       ) || 0,
   };
 
-  // Paginação
   const paginatedLogs = logs?.slice(
     (currentPage - 1) * ITEMS_PER_PAGE,
     currentPage * ITEMS_PER_PAGE,
