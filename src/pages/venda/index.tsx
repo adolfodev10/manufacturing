@@ -1991,7 +1991,6 @@ export const Vendas = () => {
               </div>
             </CardHeader>
             <CardContent className="p-4 md:p-6 space-y-4 md:space-y-6">
-              {/* Cliente */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Users className="w-4 h-4 text-violet-600" />
@@ -2099,7 +2098,6 @@ export const Vendas = () => {
                 )}
               </div>
 
-              {/* Itens */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Package className="w-4 h-4 text-violet-600" />
