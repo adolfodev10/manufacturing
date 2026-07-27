@@ -13,7 +13,6 @@ export const Help = () => {
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-6">
-        {/* Card 1 */}
         <div className="flex flex-col border border-gray-200 bg-white p-6 rounded-md items-center text-center">
           <div className="bg-blue-100 rounded-full p-2 size-11 flex justify-center items-center mb-4">
             <Plus className="h-6 w-6 text-blue-600" />
@@ -27,7 +26,6 @@ export const Help = () => {
           </Button>
         </div>
 
-        {/* Card 2 */}
         <div className="flex flex-col border border-gray-200 bg-white p-6 rounded-md items-center text-center">
           <div className="bg-green-100 rounded-full p-2 size-11 flex justify-center items-center mb-4">
             <Eye className="h-6 w-6 text-green-400" />
@@ -41,7 +39,6 @@ export const Help = () => {
           </Button>
         </div>
 
-        {/* Card 3 */}
         <div className="flex flex-col border border-gray-200 bg-white p-6 rounded-md items-center text-center">
           <div className="bg-yellow-100 rounded-full p-2 size-11 flex justify-center items-center mb-4">
             <Smartphone className="h-6 w-6 text-yellow-400" />
