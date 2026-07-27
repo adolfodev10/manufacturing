@@ -652,7 +652,6 @@ export const Permissoes = () => {
           <TabsTrigger value="matriz">Matriz de Permissões</TabsTrigger>
         </TabsList>
 
-        {/* Tab: Perfis */}
         <TabsContent value="perfis" className="mt-4">
           <Card>
             <CardHeader>
@@ -773,7 +772,6 @@ export const Permissoes = () => {
           </Card>
         </TabsContent>
 
-        {/* Tab: Todas as Permissões */}
         <TabsContent value="permissoes" className="mt-4">
           <Card>
             <CardHeader>
