@@ -1071,7 +1071,6 @@ export const Relatorios = () => {
             </div>
           )}
 
-          {/* Summary Card */}
           {filteredProducts.length > 0 && (
             <Card className="border-0 shadow-lg bg-gradient-to-br from-violet-600 to-purple-600 text-white">
               <CardContent className="p-6">
@@ -1121,7 +1120,6 @@ export const Relatorios = () => {
         </>
       )}
 
-      {/* Conteúdo SAF-T */}
       {activeMainTab === "saft" && (
         <div className="space-y-6">
           {/* Cards de Status SAF-T */}
