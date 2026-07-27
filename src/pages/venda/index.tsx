@@ -1048,11 +1048,9 @@ export const Vendas = () => {
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
-  // Produto sendo adicionado
   const [selectedProduct, setSelectedProduct] = useState<IProduct | null>(null);
   const [productQuantity, setProductQuantity] = useState<number>(1);
 
-  // Pagamento
   const [paymentSplits, setPaymentSplits] = useState({ CACHE: 0, TPA: 0 });
   const [isNewClient, setIsNewClient] = useState(false);
   const [newClientData, setNewClientData] = useState({ name: "" });
