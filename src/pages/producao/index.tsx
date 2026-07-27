@@ -177,7 +177,6 @@ export const Producao = () => {
         </Button>
       </div>
 
-      {/* Formulário de Nova Produção */}
       {showForm && (
         <Card className="border-2 border-blue-200 shadow-lg">
           <CardHeader className="bg-gradient-to-r from-blue-600 to-cyan-600 text-white">
@@ -188,7 +187,6 @@ export const Producao = () => {
           </CardHeader>
           <CardContent className="p-4 md:p-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Produto */}
               <div className="space-y-2">
                 <Label>Produto *</Label>
                 <Select
