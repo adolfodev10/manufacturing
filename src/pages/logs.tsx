@@ -139,7 +139,6 @@ const IconWithTooltip = ({
   </TooltipProvider>
 );
 
-// Componente de ícone baseado no nível do log
 const LogLevelIcon = ({ level }: { level: Log["level"] }) => {
   const icons = {
     INFO: <Info className="h-4 w-4 text-blue-500" />,
