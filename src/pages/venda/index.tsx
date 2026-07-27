@@ -253,6 +253,7 @@ const ModalAberturaCaixa = ({
                 }}
                 className="pl-10"
                 autoFocus
+                disabled
               />
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
                 AOA
@@ -2149,11 +2150,11 @@ export const Vendas = () => {
 
               <div className="border-t pt-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">💰 Dinheiro</span>
+                  <span className="text-gray-500">Dinheiro</span>
                   <span className="font-medium">{formatCurrency(resumoCaixa.totalCache)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">💳 TPA</span>
+                  <span className="text-gray-500">TPA</span>
                   <span className="font-medium">{formatCurrency(resumoCaixa.totalTPA)}</span>
                 </div>
               </div>
