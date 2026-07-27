@@ -61,7 +61,6 @@ import {
 import { ptBR } from "date-fns/locale";
 import { DatePicker } from "@/components/ui/date-picker";
 
-// ==================== INTERFACES SAF-T ====================
 interface SaftPeriod {
   id: string;
   periodo: string;
@@ -136,7 +135,6 @@ export const Relatorios = () => {
     format(new Date(), "yyyy"),
   );
 
-  // Estados SAF-T
   const [showSaftDetails, setShowSaftDetails] = useState(false);
   const [selectedSaft, setSelectedSaft] = useState<SaftPeriod | null>(null);
   const [isExportingSaft, setIsExportingSaft] = useState(false);
