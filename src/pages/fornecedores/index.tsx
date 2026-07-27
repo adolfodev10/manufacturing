@@ -186,7 +186,6 @@ export const Fornecedores = () => {
 
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
@@ -207,7 +206,6 @@ export const Fornecedores = () => {
         )}
       </div>
 
-      {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-violet-50">
           <CardContent className="p-4">
@@ -249,7 +247,6 @@ export const Fornecedores = () => {
         </Card>
       </div>
 
-      {/* Search Bar */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
         <Input
@@ -260,7 +257,6 @@ export const Fornecedores = () => {
         />
       </div>
 
-      {/* Fornecedores Table */}
       <Card className="border-0 shadow-lg overflow-hidden">
         <CardContent className="p-0">
           <Table>
@@ -366,7 +362,6 @@ export const Fornecedores = () => {
         </CardContent>
       </Card>
 
-      {/* MODAL ADICIONAR */}
       <AlertDialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
         <AlertDialogContent className="max-w-2xl">
           <AlertDialogHeader>
@@ -467,7 +462,6 @@ export const Fornecedores = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* MODAL EDITAR */}
       <AlertDialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
         <AlertDialogContent className="max-w-2xl">
           <AlertDialogHeader>
@@ -565,7 +559,6 @@ export const Fornecedores = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* MODAL VISUALIZAR */}
       <AlertDialog open={isViewModalOpen} onOpenChange={setIsViewModalOpen}>
         <AlertDialogContent className="max-w-2xl">
           <AlertDialogHeader>
