@@ -266,7 +266,6 @@ export const Home = () => {
         </Card>
       </div>
 
-      {/* Rodapé com informações adicionais */}
       <div className="mt-8 text-center">
         <p className="text-xs text-gray-400">
           Última atualização: {new Date().toLocaleDateString("pt-AO")} às {new Date().toLocaleTimeString("pt-AO")}
