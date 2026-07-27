@@ -282,12 +282,12 @@ const DetalhesProdutoModal = ({
                 </p>
                 {daysLeft > 0 && daysLeft <= 30 && (
                   <p className="text-xs text-yellow-600 mt-1">
-                     Atenção: Faltam {daysLeft} dias para expirar
+                    Atenção: Faltam {daysLeft} dias para expirar
                   </p>
                 )}
                 {daysLeft <= 0 && daysLeft > -365 && (
                   <p className="text-xs text-red-600 mt-1">
-                     Produto expirado há {Math.abs(daysLeft)} dias
+                    Produto expirado há {Math.abs(daysLeft)} dias
                   </p>
                 )}
               </div>
@@ -517,14 +517,14 @@ const VisualizarProdutosModal = ({
               </thead>
               <tbody>
                 ${produtos
-                  .map((p, index) => {
-                    const status = getStatusBadge(
-                      parseInt(p.quantity),
-                      p.date_validate,
-                    );
-                    const totalProduto =
-                      parseFloat(p.price) * parseInt(p.quantity);
-                    return `
+        .map((p, index) => {
+          const status = getStatusBadge(
+            parseInt(p.quantity),
+            p.date_validate,
+          );
+          const totalProduto =
+            parseFloat(p.price) * parseInt(p.quantity);
+          return `
                     <tr>
                       <td class="text-center">${index + 1}</td>
                       <td>${p.name_product}</td>
@@ -533,27 +533,25 @@ const VisualizarProdutosModal = ({
                       <td class="text-right">${p.quantity}</td>
                       <td class="text-right">${formatCurrency(totalProduto)}</td>
                       <td class="text-center">${formatDateBR(p.date_validate)}</td>
-                      <td class="text-center"><span class="status-badge" style="background: ${
-                        status.bg === "bg-red-50"
-                          ? "#fee2e2"
-                          : status.bg === "bg-orange-50"
-                            ? "#ffedd5"
-                            : status.bg === "bg-yellow-50"
-                              ? "#fef9c3"
-                              : "#dcfce7"
-                      }; color: ${
-                        status.color === "text-red-600"
-                          ? "#dc2626"
-                          : status.color === "text-orange-600"
-                            ? "#ea580c"
-                            : status.color === "text-yellow-600"
-                              ? "#ca8a04"
-                              : "#16a34a"
-                      }">${status.text}</span></td>
+                      <td class="text-center"><span class="status-badge" style="background: ${status.bg === "bg-red-50"
+              ? "#fee2e2"
+              : status.bg === "bg-orange-50"
+                ? "#ffedd5"
+                : status.bg === "bg-yellow-50"
+                  ? "#fef9c3"
+                  : "#dcfce7"
+            }; color: ${status.color === "text-red-600"
+              ? "#dc2626"
+              : status.color === "text-orange-600"
+                ? "#ea580c"
+                : status.color === "text-yellow-600"
+                  ? "#ca8a04"
+                  : "#16a34a"
+            }">${status.text}</span></td>
                     </tr>
                   `;
-                  })
-                  .join("")}
+        })
+        .join("")}
               </tbody>
             </table>
             <div class="footer">
@@ -1108,7 +1106,7 @@ export const Produtos = () => {
                         ) : (
                           <div className={`flex items-center gap-1 text-sm text-gray-600 }`}>
                             <Calendar className="w-3 h-3" />
-                            {formatDateBR(p.date_validate)} 
+                            {formatDateBR(p.date_validate)}
                           </div>
                         )}
                       </TableCell>
