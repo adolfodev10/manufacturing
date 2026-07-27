@@ -102,7 +102,6 @@ export const MateriasPrimas = () => {
         </Button>
       </div>
 
-      {/* Formulário */}
       {showForm && (
         <Card className="border-2 border-amber-200">
           <CardHeader className="bg-amber-50">
