@@ -152,7 +152,7 @@ export const Estoque = () => {
   ): IProduct {
     const expired = new Date(estoque.date_validate) < new Date();
     return {
-      id_product: estoque.id_estoque, // Será substituído se já existir na loja
+      id_product: estoque.id_estoque,
       name_product: estoque.name,
       category: estoque.category ?? "",
       price: String(estoque.price),
@@ -206,7 +206,6 @@ export const Estoque = () => {
     const qty = parseInt(selectedQuantity);
     const maxQty = parseInt(productToAdd.quantity);
 
-    // Validações
     if (!selectedQuantity || isNaN(qty)) {
       setQuantityError("Por favor, insira uma quantidade válida.");
       return;
@@ -236,11 +235,9 @@ export const Estoque = () => {
       } catch (error: any) {
         if (error?.response?.status === 409 || error?.status === 409) {
 
-          // Busca o produto existente na loja pelo nome
           const existingProduct = await addProductRoutes.findByName(productToAdd.name);
 
           if (existingProduct && existingProduct.id_product) {
-            // Calcula a nova quantidade
             const currentQty = parseInt(existingProduct.quantity) || 0;
             const newQty = currentQty + qty;
 
@@ -258,17 +255,14 @@ export const Estoque = () => {
             );
           }
         } else {
-          // Outro tipo de erro - propaga para o catch externo
           throw error;
         }
       }
 
       if (qty === maxQty) {
-        // Remove todo o produto do estoque
         await estoqueRoutes.deleteProduct(productToAdd.id_estoque);
         toast.success(`Estoque de "${productToAdd.name}" zerado!`);
       } else {
-        // Atualiza quantidade restante no estoque
         const newQuantity = maxQty - qty;
         await estoqueRoutes.updateProduct(productToAdd.id_estoque, {
           name: productToAdd.name,
@@ -280,10 +274,8 @@ export const Estoque = () => {
         toast.info(`Restam ${newQuantity} unidade(s) de "${productToAdd.name}" no estoque.`);
       }
 
-      // Atualiza a lista de produtos
       await queryClient.invalidateQueries({ queryKey: ["estoque"] });
 
-      // Fecha a modal
       setIsQuantityModalOpen(false);
       setProductToAdd(null);
       setSelectedQuantity("");
