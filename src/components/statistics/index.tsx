@@ -31,7 +31,6 @@ export const Statistics = () => {
           </p>
         </div>
 
-        {/* Card 3 */}
         <div className="flex flex-col border border-gray-200 bg-white p-6 rounded-md items-center text-center">
           <MapPin className="h-6 w-6 text-blue-600 mb-5" />
           <span className="text-2xl font-bold">156</span>
@@ -41,7 +40,6 @@ export const Statistics = () => {
           </p>
         </div>
 
-        {/* Card 4 */}
         <div className="flex flex-col border border-gray-200 bg-white p-6 rounded-md items-center text-center">
           <Timer className="h-6 w-6 text-green-500 mb-5" />
           <span className="text-2xl font-bold">72h</span>
