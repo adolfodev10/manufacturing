@@ -232,17 +232,6 @@ export const Login = () => {
               </Button>
             </form>
           </Form>
-
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-            </div>
-          </div>
-        </div>
-
-        <div className="text-center mt-6">
-          <p className="text-xs text-slate-400/80">
-            © {new Date().getFullYear()} EKO - Comércio Geral (SU), LDA. Todos os direitos reservados.
-          </p>
         </div>
       </div>
 
