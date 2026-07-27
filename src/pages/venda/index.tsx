@@ -1780,7 +1780,6 @@ export const Vendas = () => {
             </CardContent>
           </Card>
 
-          {/* Tabela */}
           <Card className="border-0 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <Table>
@@ -1860,7 +1859,6 @@ export const Vendas = () => {
           </Card>
         </div>
 
-        {/* Coluna da direita - Carrinho */}
         <div className="lg:col-span-1">
           <Card className="border-0 shadow-sm sticky top-6">
             <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white p-3 md:p-4">
