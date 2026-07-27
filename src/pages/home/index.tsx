@@ -148,7 +148,6 @@ export const Home = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 p-6">
-      {/* Header com saudação */}
       <div className="mb-8">
         <div className="flex items-center gap-2 mb-2">
           <div className="p-2 bg-gradient-to-r from-violet-500 to-purple-500 rounded-lg">
