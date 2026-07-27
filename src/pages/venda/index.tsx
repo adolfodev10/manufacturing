@@ -2212,7 +2212,6 @@ export const Vendas = () => {
                 </div>
               </div>
 
-              {/* Resumo */}
               <Card className="bg-gradient-to-r from-gray-50 to-gray-100 border-0">
                 <CardContent className="p-3 md:p-4">
                   <h3 className="font-medium text-sm mb-2 flex items-center gap-2">
@@ -2261,7 +2260,6 @@ export const Vendas = () => {
         </div>
       )}
 
-      {/* Modais auxiliares */}
       <ModalAberturaCaixa
         open={showCaixaModal}
         onClose={() => setShowCaixaModal(false)}
