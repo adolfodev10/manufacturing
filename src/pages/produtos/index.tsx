@@ -191,7 +191,6 @@ const DetalhesProdutoModal = ({
         </DialogHeader>
 
         <div className="space-y-5 py-4">
-          {/* Status Banner */}
           <div
             className={`${status.bg} rounded-lg p-4 flex items-center gap-3`}
           >
@@ -213,7 +212,6 @@ const DetalhesProdutoModal = ({
             </div>
           </div>
 
-          {/* Informações do Produto */}
           <div className="space-y-3">
             <div className="flex items-start gap-3 pb-3 border-b">
               <div className="p-2 bg-violet-100 rounded-lg">
