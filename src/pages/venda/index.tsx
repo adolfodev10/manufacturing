@@ -1020,7 +1020,6 @@ const HistoricoFaturas = ({
   );
 };
 
-// ==================== COMPONENTE PRINCIPAL ====================
 export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
@@ -1028,7 +1027,6 @@ export const Vendas = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<IProduct | null>(null);
 
-  // Estados do Caixa
   const [caixaAberto, setCaixaAberto] = useState(false);
   const [showCaixaModal, setShowCaixaModal] = useState(false);
   const [showFecharCaixaModal, setShowFecharCaixaModal] = useState(false);
