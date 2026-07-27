@@ -149,7 +149,6 @@ const LogLevelIcon = ({ level }: { level: Log["level"] }) => {
   return icons[level] || icons.INFO;
 };
 
-// Componente de badge moderno para o nível do log
 const LogLevelBadge = ({ level }: { level: Log["level"] }) => {
   const config = {
     INFO: {
