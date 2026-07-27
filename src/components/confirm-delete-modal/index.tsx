@@ -92,7 +92,6 @@ export const ConfirmDeleteModal = ({
           </DialogDescription>
         </DialogHeader>
 
-        {/* Info do Produto */}
         <div className="bg-gray-50 rounded-lg p-4 space-y-3">
           <div className="flex items-center gap-2">
             <Package className="w-4 h-4 text-gray-600" />
@@ -124,7 +123,6 @@ export const ConfirmDeleteModal = ({
             </div>
           </div>
 
-          {/* Badge de expirado */}
           {isExpired && (
             <div className="flex items-center gap-2 p-2 bg-red-50 rounded text-sm text-red-700">
               <Calendar className="w-4 h-4" />
