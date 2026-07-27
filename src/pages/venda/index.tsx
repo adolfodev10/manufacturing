@@ -699,7 +699,7 @@ const VisualizarFatura = ({
 </body>
 </html>`;
   };
-  
+
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 bg-gray-100">
@@ -868,7 +868,6 @@ const VisualizarFatura = ({
   );
 };
 
-// --- Histórico de Faturas ---
 const HistoricoFaturas = ({
   onSelectFatura,
   operadorNome,
