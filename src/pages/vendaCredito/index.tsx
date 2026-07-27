@@ -1,14 +1,3 @@
-
-
-/*
-* Essa página precisa ser refeita como um page real de Vendas a Crédito
-* Com tudo a funcionar, tudo implementado só dentro dessa página
-* Sem precisar de criar outros componentes externos
-* Tudo bem bonito, com as cores da do projecto (EKO)
-* Sem erros, sem problemas, e bem intuitivo.
-*/
-
-
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
