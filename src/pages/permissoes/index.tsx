@@ -335,7 +335,6 @@ const RoleModal = ({
   );
 };
 
-// Modal de atribuir permissões a usuários
 const AtribuirPermissoesModal = ({
   open,
   onClose,
@@ -468,7 +467,6 @@ const AtribuirPermissoesModal = ({
   );
 };
 
-// Componente principal
 export const Permissoes = () => {
   const queryClient = useQueryClient();
   const [selectedTab, setSelectedTab] = useState("perfis");
