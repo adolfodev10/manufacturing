@@ -200,7 +200,6 @@ export const MateriasPrimas = () => {
         </Card>
       )}
 
-      {/* Tabela */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
