@@ -1268,7 +1268,6 @@ export const Faturas = () => {
         </Button>
       </div>
 
-      {/* Cards de Resumo */}
       <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
         <Card className="border-0 shadow-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white">
           <CardContent className="p-4">
@@ -1335,7 +1334,6 @@ export const Faturas = () => {
         </Card>
       </div>
 
-      {/* Filtros */}
       <Card className="border-0 shadow-lg">
         <CardContent className="p-4">
           <div className="flex flex-col md:flex-row gap-4">
@@ -1382,7 +1380,6 @@ export const Faturas = () => {
         </CardContent>
       </Card>
 
-      {/* Tabela de Faturas */}
       <Card className="border-0 shadow-lg overflow-hidden">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
@@ -1556,7 +1553,6 @@ export const Faturas = () => {
         </CardContent>
       </Card>
 
-      {/* Modal de Detalhes */}
       <DetalhesFaturaModal
         open={detalhesOpen}
         onClose={() => {
@@ -1566,7 +1562,6 @@ export const Faturas = () => {
         fatura={selectedFatura}
       />
 
-      {/* Modal de Visualização/Impressão (com layout do Vendas) */}
       <VisualizarFaturaModal
         open={visualizerOpen}
         onClose={() => {
@@ -1579,7 +1574,6 @@ export const Faturas = () => {
         }}
       />
 
-      {/* Modal de Confirmação de Cancelamento */}
       <ConfirmModal
         open={confirmModalOpen}
         onClose={() => {
