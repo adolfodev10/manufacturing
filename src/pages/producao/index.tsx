@@ -206,7 +206,6 @@ export const Producao = () => {
                 </Select>
               </div>
 
-              {/* Quantidade */}
               <div className="space-y-2">
                 <Label>Quantidade (Litros) *</Label>
                 <Input
@@ -222,7 +221,6 @@ export const Producao = () => {
               </div>
             </div>
 
-            {/* Observações */}
             <div className="space-y-2">
               <Label>Observações</Label>
               <Input
