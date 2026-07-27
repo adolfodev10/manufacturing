@@ -187,7 +187,6 @@ const LogLevelBadge = ({ level }: { level: Log["level"] }) => {
   );
 };
 
-// Componente de ícone para ação com tooltip
 const ActionIcon = ({ action }: { action: string }) => {
   const actionLower = action.toLowerCase();
 
