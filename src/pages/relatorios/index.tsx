@@ -636,9 +636,7 @@ export const Relatorios = () => {
     0,
   );
 
-  //  Função para obter o nome do operador corretamente
   const getOperadorNome = (venda: IProduct): string => {
-    // Verifica se o venda tem user com name
     if ((venda as any)?.user?.name) {
       return (venda as any).user.name;
     }
