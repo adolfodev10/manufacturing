@@ -1631,14 +1631,11 @@ export const VendaCredito = () => {
                             return;
                           }
 
-                          // Converter vírgula para ponto
                           const normalizedValue = rawValue.replace(/,/g, ".");
 
-                          // Permitir apenas um ponto decimal
                           const parts = normalizedValue.split(".");
                           if (parts.length > 2) return;
 
-                          // Limitar a 2 casas decimais
                           if (parts[1] && parts[1].length > 2) {
                             parts[1] = parts[1].substring(0, 2);
                           }
@@ -1687,7 +1684,6 @@ export const VendaCredito = () => {
                 </div>
               </div>
 
-              {/* Cliente */}
               <div className="space-y-3">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Users className="w-4 h-4 text-violet-600" />
