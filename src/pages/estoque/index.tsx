@@ -519,7 +519,6 @@ export const Estoque = () => {
 
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
-      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
@@ -550,7 +549,6 @@ export const Estoque = () => {
         )}
       </div>
 
-      {/* Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-violet-50">
           <CardContent className="p-4">
@@ -621,7 +619,6 @@ export const Estoque = () => {
         </Card>
       </div>
 
-      {/* Search Bar */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
         <Input
@@ -632,7 +629,6 @@ export const Estoque = () => {
         />
       </div>
 
-      {/* Products Table */}
       <Card className="border-0 shadow-lg overflow-hidden">
         <CardContent className="p-0">
           <div ref={printRef}>
@@ -833,7 +829,6 @@ export const Estoque = () => {
               )}
             </div>
 
-            {/* Campo de Quantidade */}
             <div className="space-y-2">
               <Label htmlFor="quantity" className="text-sm font-medium">
                 Quantidade a transferir
@@ -865,7 +860,6 @@ export const Estoque = () => {
               )}
             </div>
 
-            {/* Botão de Adicionar Tudo */}
             <Button
               type="button"
               variant="outline"
@@ -914,7 +908,6 @@ export const Estoque = () => {
         </DialogContent>
       </Dialog>
 
-      {/* MODAL DE CONFIRMAÇÃO PARA ELIMINAR PRODUTO */}
       <AlertDialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
@@ -960,7 +953,6 @@ export const Estoque = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Resumo do Estoque */}
       {role === "ADMINISTRADOR" && (
         <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-violet-50">
           <CardHeader>
@@ -1000,7 +992,6 @@ export const Estoque = () => {
         </Card>
       )}
 
-      {/* Modal de Criar Produto */}
       {isModalProductOpen && (
         <ModalCreateProductEstoqueEKO
           open
@@ -1008,7 +999,6 @@ export const Estoque = () => {
         />
       )}
 
-      {/* Modal de Editar Produto */}
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-md">
