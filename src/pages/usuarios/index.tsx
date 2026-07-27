@@ -641,7 +641,6 @@ export const Usuarios = () => {
         </>
       )}
 
-      {/* ========== VISUALIZAÇÃO EM TABELA ========== */}
       {viewMode === "table" && (
         <Card className="border-0 shadow-lg overflow-hidden">
           <CardContent className="p-0">
@@ -799,7 +798,6 @@ export const Usuarios = () => {
         </Card>
       )}
 
-      {/* MODAL DE CONFIRMAÇÃO PARA ELIMINAR */}
       <AlertDialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
