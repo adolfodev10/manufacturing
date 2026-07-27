@@ -1057,7 +1057,6 @@ export const Vendas = () => {
   const [customerSearch, setCustomerSearch] = useState("");
   const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(null);
 
-  // Queries
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => clientRoutes.getAll(),
@@ -1072,7 +1071,6 @@ export const Vendas = () => {
     verificarStatusCaixa();
   }, []);
 
-  // ==================== FUNÇÕES DO CAIXA ====================
 
   const prepararFechamentoCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
