@@ -1404,7 +1404,6 @@ export const VendaCredito = () => {
         />
       </div>
 
-      {/* Resumo */}
       {isAnySwitchChecked && (
         <Card className="border-0 shadow-lg bg-gradient-to-r from-violet-600 to-purple-600 text-white">
           <CardContent className="p-4">
@@ -1440,7 +1439,6 @@ export const VendaCredito = () => {
         </Card>
       )}
 
-      {/* Tabela de Produtos */}
       <Card className="border-0 shadow-lg overflow-hidden">
         <CardContent className="p-0">
           <Table>
