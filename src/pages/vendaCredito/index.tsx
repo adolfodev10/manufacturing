@@ -791,7 +791,6 @@ const HistoricoFaturas = ({
   );
 };
 
-// ==================== COMPONENTE PRINCIPAL ====================
 export const VendaCredito = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
@@ -799,7 +798,6 @@ export const VendaCredito = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<IProduct | null>(null);
 
-  // Estados do Caixa
   const [caixaAberto, setCaixaAberto] = useState(false);
   const [showCaixaModal, setShowCaixaModal] = useState(false);
 
@@ -814,7 +812,6 @@ export const VendaCredito = () => {
     saldoFinal: 0,
   });
 
-  // Estados da Venda
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<IClient | null>(null);
@@ -832,7 +829,6 @@ export const VendaCredito = () => {
     null,
   );
 
-  // Queries
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => clientRoutes.getAll(),
