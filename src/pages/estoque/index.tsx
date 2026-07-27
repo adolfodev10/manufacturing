@@ -102,6 +102,9 @@ export const Estoque = () => {
   const [, setEstoqueToEdit] = useState<EstoqueType | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 5;
+
   // ESTADOS PARA A MODAL DE QUANTIDADE
   const [isQuantityModalOpen, setIsQuantityModalOpen] = useState(false);
   const [productToAdd, setProductToAdd] = useState<EstoqueType | null>(null);
@@ -335,6 +338,21 @@ export const Estoque = () => {
       e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       e.category?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const totalPages = Math.ceil((filteredEstoque?.length || 0) / ITEMS_PER_PAGE);
+  const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages || 1);
+
+  const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
+  const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, filteredEstoque?.length || 0);
+
+  const paginatedEstoque = filteredEstoque?.slice(startIndex, endIndex);
+
+
+  const handlePageChange = (page: number) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
+    }
+  };
 
   const totalProducts = estoque?.length || 0;
   const expiredProducts =
@@ -668,7 +686,7 @@ export const Estoque = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {!filteredEstoque || filteredEstoque.length === 0 ? (
+                {!paginatedEstoque || paginatedEstoque.length === 0 ? (
                   <TableRow>
                     <TableCell
                       colSpan={role === "ADMINISTRADOR" ? 10 : 9}
@@ -676,20 +694,26 @@ export const Estoque = () => {
                     >
                       <div className="flex flex-col items-center text-gray-500">
                         <Package className="w-12 h-12 mb-3 opacity-20" />
-                        <p className="text-sm">Nenhum produto em estoque</p>
+                        <p className="text-sm">
+                          {
+                            searchTerm
+                              ? "Nenhum produto encontrado com este termo de busca" : "Nenhum produto em estoque"
+                          }
+                        </p>
                       </div>
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredEstoque?.map((e: EstoqueType, index: number) => {
+                  paginatedEstoque?.map((e: EstoqueType, index: number) => {
                     const isExpired = new Date(e.date_validate) < new Date();
+                    const globalIndex = startIndex + index + 1;
                     return (
                       <TableRow
                         key={e.id_estoque}
                         className="hover:bg-gray-50 transition-colors group"
                       >
                         <TableCell className="font-medium text-gray-500">
-                          {index + 1}
+                          {globalIndex}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-3">
@@ -767,7 +791,7 @@ export const Estoque = () => {
           </div>
         </CardContent>
         <CardFooter className="border-t bg-gray-50 px-6 py-3">
-          <Pagination currentPage={1} totalPages={5} onPageChange={() => 2} />
+          <Pagination currentPage={safeCurrentPage} totalPages={totalPages || 1} onPageChange={handlePageChange} />
         </CardFooter>
       </Card>
 
