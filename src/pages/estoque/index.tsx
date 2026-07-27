@@ -27,7 +27,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import type { CreateProductFormValues } from "@/interfaces/routes/product";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import type { CreateProductFormValues, IProduct } from "@/interfaces/routes/product";
 import { estoqueRoutes } from "@/modules/services/api/estoque";
 import { addProductRoutes } from "@/modules/services/api/product/add";
 import { useAuthStore } from "@/modules/services/store/auth-store";
@@ -53,24 +62,12 @@ import {
   TrendingDown,
   Warehouse,
   LoaderCircle,
+  ArrowRightLeft,
+  PackagePlus,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-
-type Product = {
-  id_product: string;
-  id_estoque?: string;
-  name_product: string;
-  category?: string;
-  price: string;
-  quantity: string;
-  user_id?: string;
-  date_validate?: Date;
-  estado: "NAO_VENDIDO" | "VENDIDO" | "EXPIRADO" | "VENDENDO";
-  created_at?: string;
-  updated_at?: string;
-} & ({ id_product: string } | { id_estoque: string });
 
 type CreateEstoqueFormValues = {
   id_estoque?: string;
@@ -106,6 +103,13 @@ export const Estoque = () => {
   const [, setEstoqueToEdit] = useState<EstoqueType | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
 
+  // ESTADOS PARA A MODAL DE QUANTIDADE
+  const [isQuantityModalOpen, setIsQuantityModalOpen] = useState(false);
+  const [productToAdd, setProductToAdd] = useState<EstoqueType | null>(null);
+  const [selectedQuantity, setSelectedQuantity] = useState<string>("");
+  const [isAddingToStore, setIsAddingToStore] = useState(false);
+  const [quantityError, setQuantityError] = useState<string>("");
+
   const schemas = z.object({
     id_estoque: z.string().uuid().optional(),
     name: z.string().min(3),
@@ -139,29 +143,30 @@ export const Estoque = () => {
     setIsModalProductOpen(true);
   };
 
-  function mapEstoqueToProduct(estoque: EstoqueType): Product {
+  function mapEstoqueToProduct(
+    estoque: EstoqueType,
+    quantity?: string
+  ): IProduct {
     const expired = new Date(estoque.date_validate) < new Date();
     return {
-      id_product: estoque.id_estoque ?? "",
+      id_product: estoque.id_estoque, // Será substituído se já existir na loja
       name_product: estoque.name,
       category: estoque.category ?? "",
       price: String(estoque.price),
-      quantity: String(estoque.quantity),
+      quantity: quantity || estoque.quantity,
       user_id: estoque.user_id ?? "",
       date_validate: new Date(estoque.date_validate),
       estado: expired ? "EXPIRADO" : "VENDENDO",
-      created_at: new Date().toISOString(),
+      created_at: estoque.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString(),
     };
   }
 
-  // 🔥 Função que ABRE a modal de confirmação
   const handleDeleteClick = (product: EstoqueType) => {
     setProductToDelete(product);
     setIsDeleteModalOpen(true);
   };
 
-  // 🔥 Função que EXECUTA a eliminação após confirmação
   const handleConfirmDelete = async () => {
     if (!productToDelete) return;
 
@@ -180,23 +185,130 @@ export const Estoque = () => {
     }
   };
 
-  const deletedProduct = async (p: string) => {
-    const response = await estoqueRoutes.deleteProduct(p);
-    return response;
+  const handleOpenQuantityModal = (s: EstoqueType) => {
+    setProductToAdd(s);
+    setSelectedQuantity("");
+    setQuantityError("");
+    setIsQuantityModalOpen(true);
   };
 
-  const handleAddInVenda = async (s: EstoqueType) => {
-    try {
-      const product = mapEstoqueToProduct(s);
-      const response = await addProductRoutes.AddProduct(product);
-      if (response) {
-        toast.success("Produto adicionado à venda com sucesso!");
-        deletedProduct(s.id_estoque);
-        await queryClient.invalidateQueries({ queryKey: ["estoque"] });
-      }
-    } catch (error) {
-      toast.error("Erro ao adicionar produto à venda.");
+  // 🔥 FUNÇÃO PRINCIPAL CORRIGIDA
+  const handleConfirmAddToStore = async () => {
+    if (!productToAdd) return;
+
+    const qty = parseInt(selectedQuantity);
+    const maxQty = parseInt(productToAdd.quantity);
+
+    // Validações
+    if (!selectedQuantity || isNaN(qty)) {
+      setQuantityError("Por favor, insira uma quantidade válida.");
+      return;
     }
+
+    if (qty <= 0) {
+      setQuantityError("A quantidade deve ser maior que zero.");
+      return;
+    }
+
+    if (qty > maxQty) {
+      setQuantityError(`Quantidade máxima disponível: ${maxQty}`);
+      return;
+    }
+
+    setIsAddingToStore(true);
+    try {
+      const product = mapEstoqueToProduct(productToAdd, String(qty));
+      
+      try {
+        // 🔥 PRIMEIRA TENTATIVA: Adicionar como novo produto
+        console.log("🆕 Tentando adicionar novo produto à loja:", product);
+        await addProductRoutes.AddProduct(product);
+        
+        toast.success(
+          `${qty} unidade(s) de "${productToAdd.name}" adicionada(s) à loja com sucesso!`
+        );
+        
+      } catch (error: any) {
+        // 🔥 SE DER ERRO 409 (PRODUTO JÁ EXISTE NA LOJA)
+        if (error?.response?.status === 409 || error?.status === 409) {
+          console.log("🔄 Produto já existe na loja. Buscando produto existente...");
+          
+          // Busca o produto existente na loja pelo nome
+          const existingProduct = await addProductRoutes.findByName(productToAdd.name);
+          
+          if (existingProduct && existingProduct.id_product) {
+            // Calcula a nova quantidade
+            const currentQty = parseInt(existingProduct.quantity) || 0;
+            const newQty = currentQty + qty;
+            
+            console.log(`📊 Atualizando quantidade: ${currentQty} + ${qty} = ${newQty}`);
+            console.log(`🔗 Usando rota: PUT /product/edit/${existingProduct.id_product}`);
+            
+            // 🔥 USA A ROTA CORRETA: PUT /product/edit/:id_product
+            await addProductRoutes.updateProduct(existingProduct.id_product, {
+              quantity: String(newQty),
+            });
+            
+            toast.success(
+              `✅ ${qty} unidade(s) adicionada(s) a "${productToAdd.name}" na loja! ` +
+              `(Total: ${newQty} unidade(s))`
+            );
+          } else {
+            throw new Error(
+              `Não foi possível encontrar "${productToAdd.name}" na loja para atualizar.`
+            );
+          }
+        } else {
+          // Outro tipo de erro - propaga para o catch externo
+          throw error;
+        }
+      }
+
+      // 🔥 ATUALIZA O ESTOQUE LOCAL
+      if (qty === maxQty) {
+        // Remove todo o produto do estoque
+        await estoqueRoutes.deleteProduct(productToAdd.id_estoque);
+        toast.success(`📦 Estoque de "${productToAdd.name}" zerado!`);
+      } else {
+        // Atualiza quantidade restante no estoque
+        const newQuantity = maxQty - qty;
+        await estoqueRoutes.updateProduct(productToAdd.id_estoque, {
+          quantity: String(newQuantity),
+        } as any);
+        toast.info(`📦 Restam ${newQuantity} unidade(s) de "${productToAdd.name}" no estoque.`);
+      }
+
+      // Atualiza a lista de produtos
+      await queryClient.invalidateQueries({ queryKey: ["estoque"] });
+      
+      // Fecha a modal
+      setIsQuantityModalOpen(false);
+      setProductToAdd(null);
+      setSelectedQuantity("");
+      
+    } catch (error: any) {
+      console.error("❌ Erro ao processar transferência:", error);
+      
+      let errorMessage = "Erro ao transferir produto para a loja.";
+      
+      if (error?.response?.data?.message) {
+        errorMessage = error.response.data.message;
+      } else if (error?.response?.data?.error) {
+        errorMessage = error.response.data.error;
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+      
+      toast.error(errorMessage);
+    } finally {
+      setIsAddingToStore(false);
+    }
+  };
+
+  const handleAddAllToStore = () => {
+    if (!productToAdd) return;
+    setSelectedQuantity(productToAdd.quantity);
+    setQuantityError("");
   };
 
   const totalEntrada =
@@ -217,7 +329,7 @@ export const Estoque = () => {
   const filteredEstoque = estoque?.filter(
     (e: EstoqueType) =>
       e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      e.category?.toLowerCase().includes(searchTerm.toLowerCase()),
+      e.category?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const totalProducts = estoque?.length || 0;
@@ -264,7 +376,7 @@ export const Estoque = () => {
       "date_validate",
       e.date_validate
         ? new Date(e.date_validate).toISOString().split("T")[0]
-        : "",
+        : ""
     );
     setIsEditModalOpen(true);
   };
@@ -599,7 +711,7 @@ export const Estoque = () => {
                           <div className="flex items-center gap-1 text-sm text-gray-600">
                             <Calendar className="w-3 h-3" />
                             {new Date(e.date_validate).toLocaleDateString(
-                              "pt-PT",
+                              "pt-PT"
                             )}
                           </div>
                         </TableCell>
@@ -631,12 +743,12 @@ export const Estoque = () => {
                               </Button>
                               {!isExpired && (
                                 <Button
-                                  type="submit"
+                                  type="button"
                                   title="Adicionar à loja"
-                                  onClick={() => handleAddInVenda(e)}
+                                  onClick={() => handleOpenQuantityModal(e)}
                                   className="h-8 w-8 bg-transparent hover:bg-green-100 shadow-none p-0"
                                 >
-                                  <PlusIcon className="w-4 h-4 text-green-600" />
+                                  <PackagePlus className="w-4 h-4 text-green-600" />
                                 </Button>
                               )}
                             </div>
@@ -654,6 +766,137 @@ export const Estoque = () => {
           <Pagination currentPage={1} totalPages={5} onPageChange={() => 2} />
         </CardFooter>
       </Card>
+
+      {/* MODAL DE QUANTIDADE PARA ADICIONAR À LOJA */}
+      <Dialog open={isQuantityModalOpen} onOpenChange={setIsQuantityModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-xl">
+              <ArrowRightLeft className="w-5 h-5 text-green-600" />
+              Transferir para Loja
+            </DialogTitle>
+            <DialogDescription className="text-sm text-gray-600">
+              Defina a quantidade do produto{" "}
+              <strong className="text-violet-700">{productToAdd?.name}</strong>{" "}
+              que deseja enviar para a loja.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            {/* Informações do Produto */}
+            <div className="bg-gray-50 rounded-lg p-4 space-y-2">
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Preço unitário:</span>
+                <span className="font-semibold">
+                  {parseFloat(productToAdd?.price || "0").toLocaleString(
+                    "pt-PT",
+                    { style: "currency", currency: "AOA" }
+                  )}
+                </span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span className="text-gray-600">Disponível em estoque:</span>
+                <span className="font-semibold text-violet-700">
+                  {productToAdd?.quantity} unidade(s)
+                </span>
+              </div>
+              {selectedQuantity && !isNaN(parseInt(selectedQuantity)) && (
+                <div className="flex justify-between text-sm pt-2 border-t border-gray-200">
+                  <span className="text-gray-600">Total a transferir:</span>
+                  <span className="font-semibold text-green-600">
+                    {(
+                      parseFloat(productToAdd?.price || "0") *
+                      parseInt(selectedQuantity)
+                    ).toLocaleString("pt-PT", {
+                      style: "currency",
+                      currency: "AOA",
+                    })}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Campo de Quantidade */}
+            <div className="space-y-2">
+              <Label htmlFor="quantity" className="text-sm font-medium">
+                Quantidade a transferir
+              </Label>
+              <div className="relative">
+                <Input
+                  id="quantity"
+                  type="number"
+                  min="1"
+                  max={productToAdd?.quantity}
+                  placeholder="Digite a quantidade..."
+                  value={selectedQuantity}
+                  onChange={(e) => {
+                    setSelectedQuantity(e.target.value);
+                    setQuantityError("");
+                  }}
+                  className={`pr-20 focus-visible:ring-violet-500 ${
+                    quantityError ? "border-red-500" : ""
+                  }`}
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
+                  / {productToAdd?.quantity || 0} un.
+                </span>
+              </div>
+              {quantityError && (
+                <p className="text-xs text-red-500 flex items-center gap-1">
+                  <XCircle className="w-3 h-3" />
+                  {quantityError}
+                </p>
+              )}
+            </div>
+
+            {/* Botão de Adicionar Tudo */}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleAddAllToStore}
+              className="w-full border-green-200 text-green-700 hover:bg-green-50 hover:text-green-800"
+            >
+              <CheckCircle2 className="w-4 h-4 mr-2" />
+              Transferir TUDO ({productToAdd?.quantity} unidade
+              {parseInt(productToAdd?.quantity || "0") > 1 ? "s" : ""})
+            </Button>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setIsQuantityModalOpen(false);
+                setProductToAdd(null);
+                setSelectedQuantity("");
+                setQuantityError("");
+              }}
+              disabled={isAddingToStore}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              onClick={handleConfirmAddToStore}
+              disabled={isAddingToStore || !selectedQuantity}
+              className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg shadow-green-200"
+            >
+              {isAddingToStore ? (
+                <>
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                  Transferindo...
+                </>
+              ) : (
+                <>
+                  <ArrowRightLeft className="w-4 h-4 mr-2" />
+                  Confirmar Transferência
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* MODAL DE CONFIRMAÇÃO PARA ELIMINAR PRODUTO */}
       <AlertDialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
@@ -681,8 +924,7 @@ export const Estoque = () => {
             <AlertDialogCancel className="flex-1" disabled={isDeleting}>
               Cancelar
             </AlertDialogCancel>
-            <Button
-              onClick={handleConfirmDelete}
+            <Button              onClick={handleConfirmDelete}
               disabled={isDeleting}
               className="flex-1 bg-red-600 hover:bg-red-700 text-white"
             >
