@@ -844,7 +844,6 @@ export const Usuarios = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* MODAL EDITAR */}
       <AlertDialog
         open={isEditModalUserOpen}
         onOpenChange={setIsEditModalUserOpen}
@@ -943,7 +942,6 @@ export const Usuarios = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* MODAL ADICIONAR */}
       <AlertDialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen}>
         <AlertDialogContent className="max-w-lg">
           <AlertDialogHeader>
