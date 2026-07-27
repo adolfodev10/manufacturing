@@ -498,7 +498,6 @@ const SearchInput = ({
   );
 };
 
-// Componente de paginação
 const Pagination = ({
   currentPage,
   totalPages,
