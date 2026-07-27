@@ -359,7 +359,6 @@ const LogDetailsModal = ({
             </div>
           </div>
 
-          {/* Ação */}
           <div className="space-y-2">
             <p className="text-xs font-medium text-muted-foreground">Ação</p>
             <div className="flex items-center gap-2 p-3 bg-muted/50 rounded-lg">
