@@ -109,7 +109,6 @@ interface UsuarioRole {
   perfil: string[];
 }
 
-// Componente de ícone do módulo
 const ModuloIcon = ({ nome }: { nome: string }) => {
   const icons: Record<string, any> = {
     Home: <Home className="h-4 w-4" />,
@@ -124,7 +123,6 @@ const ModuloIcon = ({ nome }: { nome: string }) => {
   return icons[nome] || <Shield className="h-4 w-4" />;
 };
 
-// Modal de criar/editar role
 const RoleModal = ({
   perfil,
   open,
