@@ -1548,7 +1548,6 @@ export const Vendas = () => {
     }
   };
 
-  // ==================== CÁLCULOS ====================
 
   const totalCartValue = cartItems.reduce((sum, item) => {
     return sum + parseFloat(item.product.price || "0") * item.quantity;
@@ -1572,7 +1571,6 @@ export const Vendas = () => {
     );
   }
 
-  // ==================== RENDER PRINCIPAL ====================
   return (
     <div className="space-y-6 p-4 md:p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {/* Banner do Caixa */}
