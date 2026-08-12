@@ -2,7 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
-import type { MotionProps } from "motion/react"; // apenas tipo
+import type { MotionProps } from "motion/react";
 import React from "react";
 
 const animationProps: MotionProps = {

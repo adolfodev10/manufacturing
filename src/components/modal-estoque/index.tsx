@@ -22,7 +22,6 @@ import type {
 } from "@/interfaces/routes/product";
 import { Package, DollarSign, Calendar, X, LoaderCircle } from "lucide-react";
 
-// Schema com tipos explícitos
 const schemas = z.object({
   user_id: z.string().uuid().optional(),
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
@@ -32,7 +31,6 @@ const schemas = z.object({
   date_validade: z.coerce.date(),
 });
 
-// Tipo inferido do schema
 type CreateEstoqueFormValue = z.infer<typeof schemas>;
 
 interface Estoque {

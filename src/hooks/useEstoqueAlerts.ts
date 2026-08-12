@@ -8,7 +8,7 @@ export const useEstoqueAlerts = (enabled = true) => {
       const response = await api.get("/notifications/estoque-alerts");
       return response.data?.alerts || { produtos: [], materiasPrimas: [], total: 0 };
     },
-    refetchInterval: 60000, // Atualiza a cada 1 minuto
+    refetchInterval: 60000, 
     enabled,
   });
 };

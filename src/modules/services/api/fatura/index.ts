@@ -60,8 +60,6 @@ export interface FaturaResponse {
   error?: string;
 }
 
-// ==================== FUNÇÕES ====================
-
 export async function createFatura(
   data: CreateFaturaData
 ): Promise<FaturaResponse> {

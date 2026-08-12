@@ -34,7 +34,7 @@ export const AlertDialogErrorMessage = ({
 
   const handleClose = () => {
     setOpen(false);
-    onClose?.(); // Notifica o componente pai que o modal foi fechado.
+    onClose?.(); 
   };
 
   return (

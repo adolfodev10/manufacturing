@@ -10,7 +10,6 @@ export function getAgeText(data_nascimento: string): string {
     let meses = idadeMeses;
     let dias = idadeDias;
 
-    // Ajustes caso o mês/dia atual seja menor que o mês/dia de nascimento
     if (meses < 0 || (meses === 0 && dias < 0)) {
         anos--;
         meses += 12;

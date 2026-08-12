@@ -1,4 +1,3 @@
-// modules/services/sms/sms.ts
 import { api } from "../api/axios";
 
 interface SmsWelcomeData {

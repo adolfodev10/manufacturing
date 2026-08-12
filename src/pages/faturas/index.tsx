@@ -72,7 +72,7 @@ interface FaturaItem {
   taxaIVA?: number;
 }
 
-interface FaturaData {
+export interface FaturaData {
   id?: string;
   numero: string;
   dataEmissao: Date;
@@ -1031,7 +1031,6 @@ export const Faturas = () => {
           return;
         }
       } catch (error) {
-        console.log("Backend não disponível, usando localStorage");
       }
 
       const savedInvoices = JSON.parse(

@@ -3,7 +3,6 @@ export function Pagination({
   totalPages,
   onPageChange,
 }: PaginationProps) {
-  // Calcular os índices corretamente
   const itemsPerPage = 5;
   const from = (currentPage - 1) * itemsPerPage + 1;
   const to = Math.min(currentPage * itemsPerPage, totalPages * itemsPerPage);

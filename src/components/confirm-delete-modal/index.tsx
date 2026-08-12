@@ -1,4 +1,3 @@
-// src/components/confirm-delete-modal.tsx
 import {
   Dialog,
   DialogContent,

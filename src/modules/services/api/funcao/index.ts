@@ -1,6 +1,5 @@
 import { api } from "../axios";
 
-
 class FuncaoRoutes {
     async create(funcao: FuncaoToCreate) {
         const { data } = await api.post<Funcao>("/funcao/create", funcao);
@@ -18,7 +17,6 @@ class FuncaoRoutes {
     
     async getById(id: string) {
         const { data } = await api.get<FuncaoById>(`/funcao/${id}`);
-        // return Array.isArray(data.funcao) ? data.funcao : []
         return data.funcao
     }
 

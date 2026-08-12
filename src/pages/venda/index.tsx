@@ -51,6 +51,7 @@ import {
   AlertTriangle,
   Archive,
   ArrowRight,
+  BadgePercent,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
@@ -135,6 +136,13 @@ interface FaturaData {
   status?: "EMITIDA" | "CANCELADA" | "PAGA";
   statusAGT?: "PENDENTE" | "ENVIADO" | "ERRO";
   observacoes?: string;
+  descontoInfo?: {
+    tipo: "PERCENTUAL" | "VALOR";
+    valor: number;
+    autorizadoPor?: string;
+    justificativa?: string;
+    dataAutorizacao?: Date;
+  };
 }
 
 interface IClient {
@@ -1024,6 +1032,17 @@ export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
 
+  const [discountReason, setDiscountReason] = useState("");
+
+  const MAX_DISCOUNT_PERCENT_OPERATOR = 10;
+  const MAX_DISCOUNT_PERCENT_MANAGER = 50;
+  const MAX_DISCOUNT_VALUE_OPERATOR = 5000;
+  const MAX_DISCOUNT_VALUE_MANAGER = 50000;
+
+  const [discountType, setDiscountType] = useState<"PERCENTUAL" | "VALOR">("PERCENTUAL");
+  const [discountValue, setDiscountValue] = useState<number>(0);
+  const [applyDiscount, setApplyDiscount] = useState(false);
+
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<IProduct | null>(null);
 
@@ -1070,6 +1089,37 @@ export const Vendas = () => {
   useEffect(() => {
     verificarStatusCaixa();
   }, []);
+
+  const checkDiscountLimits = () => {
+    const userRole = user?.user?.role || "OPERADOR";
+    const isManager = userRole === "GERENTE" || userRole === "ADMINISTRADOR";
+
+
+    if (discountType === "PERCENTUAL") {
+      const maxPercent = isManager ? MAX_DISCOUNT_PERCENT_MANAGER : MAX_DISCOUNT_PERCENT_OPERATOR;
+      if (discountValue > maxPercent) {
+        toast.error(`Desconto máximo permitido para ${userRole}: ${maxPercent}%`);
+        return false;
+      }
+    } else {
+      const maxValue = isManager ? MAX_DISCOUNT_VALUE_MANAGER : MAX_DISCOUNT_VALUE_OPERATOR;
+      if (discountValue > maxValue) {
+        toast.error(`Desconto máximo permitido para ${userRole}: ${formatCurrency(maxValue)}`);
+        return false;
+      }
+    }
+
+    if (discountType === "PERCENTUAL" && discountValue > 5) {
+      if (!discountReason) {
+        toast.error("Justificativa obrigatória para descontos acima de 5%");
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+
 
 
   const prepararFechamentoCaixa = () => {
@@ -1309,19 +1359,36 @@ export const Vendas = () => {
       endereco: "Não informado",
     };
 
+    let totalDesconto = 0;
+
     const itens: FaturaItem[] = cartItems.map((item) => {
       const precoUnitario = parseFloat(item.product.price || "0");
       const valor = precoUnitario * item.quantity;
-      const imposto = valor * 0.14;
+
+      let descontoItem = 0;
+      if (applyDiscount && discountValue > 0) {
+        if (discountType === "PERCENTUAL") {
+          descontoItem = valor * (discountValue / 100);
+        }
+        else {
+          const totalSemDesconto = cartItems.reduce((sum, i) =>
+            sum + parseFloat(i.product.price || "0") * i.quantity, 0);
+          descontoItem = (valor / totalSemDesconto) * discountValue;
+        }
+      }
+      totalDesconto += descontoItem;
+
+      const valorComDesconto = valor - descontoItem;
+      const imposto = valorComDesconto * 0.14;
       return {
         codigo: item.product.id_product?.substring(0, 10) || "-",
         descricao: item.product.name_product || "Produto sem descrição",
         quantidade: item.quantity,
         precoUnitario,
-        desconto: 0,
-        valor,
+        desconto: descontoItem,
+        valor: valorComDesconto,
         imposto,
-        total: valor + imposto,
+        total: valorComDesconto + imposto,
         taxaIVA: 14,
       };
     });
@@ -1347,23 +1414,33 @@ export const Vendas = () => {
       totais: {
         semImpostos,
         impostos,
-        descontos: 0,
+        descontos: totalDesconto,
         totalPagar: semImpostos + impostos,
       },
       formaPagamento,
       operador: user?.user?.name || "Sistema",
       status: "EMITIDA",
+      descontoInfo: applyDiscount ? {
+        tipo: discountType,
+        valor: discountValue,
+        autorizadoPor: user?.user?.name,
+        justificativa: discountReason,
+        dataAutorizacao: new Date(),
+      } : undefined,
     };
   };
 
   const handleFinalizeSale = async () => {
     const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
-    const totalWithIVA = cartItems.reduce((sum, item) => {
-      return sum + parseFloat(item.product.price || "0") * item.quantity * 1.14;
-    }, 0);
+    const totalWithoutDiscount = totalCartValue - discountAmount;
+    const totalWithIVA = totalWithoutDiscount * 1.14;
 
     if (cartItems.length === 0) {
       toast.error("Adicione pelo menos um produto ao carrinho!");
+      return;
+    }
+
+    if (applyDiscount && !checkDiscountLimits()) {
       return;
     }
 
@@ -1374,6 +1451,21 @@ export const Vendas = () => {
 
     if (!paymentSplits.CACHE && !paymentSplits.TPA) {
       toast.error("Selecione pelo menos uma forma de pagamento!");
+      return;
+    }
+
+    if (applyDiscount && discountValue <= 0) {
+      toast.error("Informe um valor de desconto válido!");
+      return;
+    }
+
+    if (discountType === "PERCENTUAL" && discountValue > 100) {
+      toast.error("Desconto percentual não pode exceder 100%");
+      return;
+    }
+
+    if (discountType === "VALOR" && discountValue > totalCartValue) {
+      toast.error("Desconto não pode exceder o valor total");
       return;
     }
 
@@ -1553,7 +1645,19 @@ export const Vendas = () => {
     return sum + parseFloat(item.product.price || "0") * item.quantity;
   }, 0);
 
-  const totalCartWithIVA = totalCartValue * 1.14;
+  const calculateDiscount = () => {
+    if (!applyDiscount || discountValue <= 0) return 0;
+
+    if (discountType === "PERCENTUAL") {
+      return totalCartValue * (discountValue / 100);
+    } else {
+      return discountValue;
+    }
+  };
+
+  const discountAmount = calculateDiscount();
+  const totalAfterDiscount = totalCartValue - discountAmount;
+  const totalCartWithIVA = totalAfterDiscount * 1.14;
   const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
 
   const availableProducts = products
@@ -2118,6 +2222,116 @@ export const Vendas = () => {
                 </div>
               </div>
 
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <BadgePercent className="w-4 h-4 text-orange-600" />
+                  Desconto (Opcional)
+                </label>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={applyDiscount}
+                    onChange={(e) => {
+                      setApplyDiscount(e.target.checked);
+                      if (!e.target.checked) {
+                        setDiscountValue(0);
+                      }
+                    }}
+                    className="w-4 h-4"
+                  />
+                  <span className="text-sm">Aplicar desconto</span>
+                </div>
+
+                {applyDiscount && (
+                  <div className="space-y-3 p-3 bg-orange-50 rounded-lg border border-orange-200">
+                    <div className="flex gap-2">
+                      <Button
+                        variant={discountType === "PERCENTUAL" ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setDiscountType("PERCENTUAL")}
+                        className={discountType === "PERCENTUAL" ? "bg-orange-600 hover:bg-orange-700" : ""}
+                      >
+                        %
+                      </Button>
+                      <Button
+                        variant={discountType === "VALOR" ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => setDiscountType("VALOR")}
+                        className={discountType === "VALOR" ? "bg-orange-600 hover:bg-orange-700" : ""}
+                      >
+                        AOA
+                      </Button>
+
+                      <div>
+                        <label className="text-xs text-gray-600 mb-1 block">
+                          Justificativa do Desconto {discountType === "PERCENTUAL" && discountValue > 5 ? "*" : "(opcional)"}
+                        </label>
+                        <Input
+                          value={discountReason}
+                          onChange={(e) => setDiscountReason(e.target.value)}
+                          placeholder="Ex: Cliente preferencial, produto próximo da validade..."
+                          className="h-9"
+                        />
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        Limite máximo: {
+                          discountType === "PERCENTUAL"
+                            ? `${user?.user?.role === "GERENTE" || user?.user?.role === "ADMINISTRADOR" ? "50%" : "10%"}`
+                            : formatCurrency(user?.user?.role === "GERENTE" || user?.user?.role === "ADMINISTRADOR" ? 50000 : 5000)
+                        }
+                      </div>
+                    </div>
+
+                    <div className="relative">
+                      <Input
+                        type="text"
+                        inputMode="decimal"
+                        value={discountValue === 0 ? "" : discountValue.toString()}
+                        onChange={(e) => {
+                          const rawValue = e.target.value.replace(/[^\d.,]/g, "");
+                          if (rawValue === "" || rawValue === "." || rawValue === ",") {
+                            setDiscountValue(0);
+                            return;
+                          }
+                          const normalizedValue = rawValue.replace(/,/g, ".");
+                          const parts = normalizedValue.split(".");
+                          if (parts.length > 2) return;
+                          if (parts[1] && parts[1].length > 2) {
+                            parts[1] = parts[1].substring(0, 2);
+                          }
+                          const cleanValue = parts.join(".");
+                          const numValue = parseFloat(cleanValue);
+                          if (isNaN(numValue)) return;
+
+                          if (discountType === "PERCENTUAL" && numValue > 100) {
+                            toast.error("Desconto percentual não pode exceder 100%");
+                            return;
+                          }
+                          if (discountType === "VALOR" && numValue > totalCartValue) {
+                            toast.error("Desconto não pode exceder o valor total");
+                            return;
+                          }
+                          setDiscountValue(numValue);
+                        }}
+                        className="pl-10"
+                        placeholder={discountType === "PERCENTUAL" ? "Ex: 10%" : "Ex: 5000,00"}
+                      />
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
+                        {discountType === "PERCENTUAL" ? "%" : "AOA"}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-600">Valor do desconto:</span>
+                      <span className="font-medium text-orange-600">
+                        {formatCurrency(discountAmount)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="space-y-3">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-violet-600" />
@@ -2324,6 +2538,39 @@ export const Vendas = () => {
           <div className="space-y-4 py-4">
             <div className="bg-gray-50 rounded-lg p-4 space-y-3">
               <h4 className="font-medium text-gray-700 text-sm">Resumo do Turno</h4>
+
+              {/* Na seção Resumo do modal */}
+              <div className="space-y-1 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Subtotal (sem IVA)</span>
+                  <span className="font-medium">{formatCurrency(totalCartValue)}</span>
+                </div>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between">
+                    <span className="text-orange-600 flex items-center gap-1">
+                      <BadgePercent className="w-3 h-3" />
+                      Desconto ({discountType === "PERCENTUAL" ? `${discountValue}%` : formatCurrency(discountValue)})
+                    </span>
+                    <span className="font-medium text-orange-600">
+                      -{formatCurrency(discountAmount)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Subtotal com desconto</span>
+                  <span className="font-medium">{formatCurrency(totalAfterDiscount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-gray-600">IVA (14%)</span>
+                  <span className="font-medium">{formatCurrency(totalAfterDiscount * 0.14)}</span>
+                </div>
+                <div className="border-t pt-2 mt-2">
+                  <div className="flex justify-between font-semibold">
+                    <span>Total a Pagar</span>
+                    <span className="text-violet-600">{formatCurrency(totalCartWithIVA)}</span>
+                  </div>
+                </div>
+              </div>
 
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Valor Inicial</span>
