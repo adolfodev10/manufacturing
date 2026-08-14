@@ -1090,6 +1090,51 @@ export const Vendas = () => {
     verificarStatusCaixa();
   }, []);
 
+  const getUserId = () => {
+    const authUserId = user?.user?.id_user;
+    if (authUserId) {
+      return authUserId;
+    }
+
+    const localStorageUserId = localStorage.getItem("userId");
+    if (localStorageUserId) {
+      try {
+        const parsedUser = JSON.parse(localStorageUserId);
+        if (parsedUser?.user?.id_user) {
+          return parsedUser.user.id_user;
+        }
+        if (parsedUser?.user?.id) {
+          return parsedUser.user.id;
+        }
+        if (parsedUser?.id_user) {
+          return parsedUser.id_user;
+        }
+        if (parsedUser?.id) {
+          return parsedUser.id;
+        }
+      } catch (e) {
+        console.error("Erro ao parsear localStorage: ", e);
+      }
+    }
+
+    const possibleKeys = ['auth', 'token', 'auth-storage', 'user-storage', 'persist:auth'];
+    for (const key of possibleKeys) {
+      const value = localStorage.getItem(key);
+      if (value) {
+        try {
+          const parsed = JSON.parse(value);
+          const id = parsed?.user?.id_user || parsed?.user?.id || parsed?.id_user || parsed?.id;
+          if (id) {
+            return id;
+          }
+        } catch (e) {
+          // Não é JSON, continue
+        }
+      }
+    }
+    return null;
+  };
+
   const checkDiscountLimits = () => {
     const userRole = user?.user?.role || "OPERADOR";
     const isManager = userRole === "GERENTE" || userRole === "ADMINISTRADOR";
@@ -1363,23 +1408,21 @@ export const Vendas = () => {
 
     const itens: FaturaItem[] = cartItems.map((item) => {
       const precoUnitario = parseFloat(item.product.price || "0");
-      const valor = precoUnitario * item.quantity;
+      const valorBruto = precoUnitario * item.quantity;
 
       let descontoItem = 0;
       if (applyDiscount && discountValue > 0) {
         if (discountType === "PERCENTUAL") {
-          descontoItem = valor * (discountValue / 100);
+          descontoItem = valorBruto * (discountValue / 100);
         }
         else {
-          const totalSemDesconto = cartItems.reduce((sum, i) =>
-            sum + parseFloat(i.product.price || "0") * i.quantity, 0);
-          descontoItem = (valor / totalSemDesconto) * discountValue;
+          const proporcao = valorBruto / totalCartValue;
+          descontoItem = discountValue * proporcao;
         }
       }
-      totalDesconto += descontoItem;
-
-      const valorComDesconto = valor - descontoItem;
+      const valorComDesconto = valorBruto - descontoItem;
       const imposto = valorComDesconto * 0.14;
+
       return {
         codigo: item.product.id_product?.substring(0, 10) || "-",
         descricao: item.product.name_product || "Produto sem descrição",
@@ -1439,6 +1482,46 @@ export const Vendas = () => {
       toast.error("Adicione pelo menos um produto ao carrinho!");
       return;
     }
+    if (applyDiscount) {
+      if (discountValue <= 0) {
+        toast.error("Informe um valor de desconto válido!");
+        return;
+      }
+
+      if (discountType === "PERCENTUAL" && discountValue > 100) {
+        toast.error("Desconto percentual não pode exceder 100%");
+        return;
+      }
+
+      if (discountType === "VALOR" && discountValue > totalCartValue) {
+        toast.error("Desconto não pode exceder o valor total");
+        return;
+      }
+
+      const userRole = user?.user?.role || "OPERADOR";
+      const isManager = userRole === "GERENTE" || userRole === "ADMINISTRADOR";
+
+
+      if (discountType === "PERCENTUAL") {
+        const maxPercent = isManager ? 50 : 10;
+        if (discountValue > maxPercent) {
+          toast.error(`Desconto máximo permitido para ${userRole}: ${maxPercent}%`);
+          return;
+        }
+      }
+      else {
+        const maxValue = isManager ? 50000 : 5000;
+        if (discountValue > maxValue) {
+          toast.error(`Desconto máximo permitido para ${userRole}: ${formatCurrency(maxValue)}`);
+          return;
+        }
+      }
+
+      if (discountType === "PERCENTUAL" && discountValue > 5 && !discountReason) {
+        toast.error("Justificativa obrigatória para descontos acima de 5%");
+        return;
+      }
+    }
 
     if (applyDiscount && !checkDiscountLimits()) {
       return;
@@ -1490,6 +1573,13 @@ export const Vendas = () => {
     try {
       const methodPayment = getFormaPagamento();
 
+      const userId = getUserId();
+
+      if (!userId) {
+        toast.error("Erro: Usuário não identificado. Faça login novamente.");
+        return;
+      }
+
       for (const item of cartItems) {
         const newQuantity = Number(item.product.quantity) - item.quantity;
 
@@ -1524,8 +1614,10 @@ export const Vendas = () => {
             tpa: paymentSplits.TPA || 0,
             total: totalPaid,
           },
-        });
+          id_user: userId,
+        } as any);
       }
+
 
       const faturaData = generateFaturaData(clientToUse);
 
@@ -1651,12 +1743,12 @@ export const Vendas = () => {
     if (discountType === "PERCENTUAL") {
       return totalCartValue * (discountValue / 100);
     } else {
-      return discountValue;
+      return Math.min(discountValue, totalCartValue);
     }
   };
 
   const discountAmount = calculateDiscount();
-  const totalAfterDiscount = totalCartValue - discountAmount;
+  const totalAfterDiscount = Math.max(0, totalCartValue - discountAmount);
   const totalCartWithIVA = totalAfterDiscount * 1.14;
   const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
 
@@ -2026,7 +2118,7 @@ export const Vendas = () => {
                             </Button>
                           </div>
                           <span className="font-semibold text-violet-600 text-xs md:text-sm">
-                            {formatCurrency(parseFloat(item.product.price) * item.quantity * 1.14)}
+                            {formatCurrency((parseFloat(item.product.price) * item.quantity * 1.14) - (applyDiscount ? (parseFloat(item.product.price) * item.quantity * 1.14 * (discountValue / 100)) : 0))}
                           </span>
                         </div>
                       </CardContent>
@@ -2038,9 +2130,15 @@ export const Vendas = () => {
                       <span className="text-gray-600">Subtotal (sem IVA)</span>
                       <span className="font-medium">{formatCurrency(totalCartValue)}</span>
                     </div>
+                    {applyDiscount && discountAmount > 0 && (
+                      <div className="flex justify-between text-xs md:text-sm text-orange-600">
+                        <span>Desconto ({discountType === "PERCENTUAL" ? `${discountValue}%` : formatCurrency(discountValue)})</span>
+                        <span>-{formatCurrency(discountAmount)}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between text-xs md:text-sm">
                       <span className="text-gray-600">IVA (14%)</span>
-                      <span className="font-medium">{formatCurrency(totalCartValue * 0.14)}</span>
+                      <span className="font-medium">{formatCurrency(totalAfterDiscount * 0.14)}</span>
                     </div>
                     <div className="flex justify-between font-semibold text-sm md:text-base mt-2 pt-2 border-t">
                       <span>Total a Pagar</span>
@@ -2437,10 +2535,28 @@ export const Vendas = () => {
                       <span className="text-gray-600">Subtotal (sem IVA)</span>
                       <span className="font-medium">{formatCurrency(totalCartValue)}</span>
                     </div>
+                    {applyDiscount && discountValue > 0 && (
+                      <div className="flex justify-between text-orange-600">
+                        <span className="flex items-center gap-1">
+                          <BadgePercent className="w-3 h-3" />
+                          Desconto ({discountType === "PERCENTUAL" ? `${discountValue}%` : formatCurrency(discountValue)})
+                        </span>
+                        <span className="font-medium">
+                          -{formatCurrency(discountAmount)}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Subtotal com desconto</span>
+                      <span className="font-medium">{formatCurrency(totalAfterDiscount)}</span>
+                    </div>
+
                     <div className="flex justify-between">
                       <span className="text-gray-600">IVA (14%)</span>
-                      <span className="font-medium">{formatCurrency(totalCartValue * 0.14)}</span>
+                      <span className="font-medium">{formatCurrency(totalAfterDiscount * 0.14)}</span>
                     </div>
+
                     <div className="border-t pt-2 mt-2">
                       <div className="flex justify-between font-semibold">
                         <span>Total a Pagar</span>

@@ -13,7 +13,7 @@ interface IVenda {
 }
 
 interface IVendaToCreate {
-    user_id?: string
+    id_user?: string
     date_venda?: Date
     id?: string;
     name_product?: string;

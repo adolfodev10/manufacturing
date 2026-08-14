@@ -17,6 +17,11 @@ interface IUser {
     role: string;
     telefone: string;
     status: string;
+    user?: {
+        id_user: string;
+        name: string;
+        role: string;
+    };
 }
 
 interface UserAuth {
@@ -51,5 +56,5 @@ interface UserToEdit {
     role?: string,
     avatar?: string,
     user_status?: "ACTIVO" | "INACTIVO",
-    born?:Date | string,
+    born?: Date | string,
 }

@@ -20,6 +20,7 @@ interface IProduct {
     user_id?: string;
     methodPayment?: "MISTO" | "CACHE" | "TPA";
     estado: "NAO_VENDIDO" | "VENDIDO" | "EXPIRADO" | "VENDENDO";
+    users?: IUser
 }
 
 
