@@ -116,7 +116,20 @@ interface Divida {
 }
 
 interface CartItem {
-  product: any;
+  product: {
+    id_product: string;
+    name_product: string;
+    logo: null;
+    created_at: string;
+    updated_at: string;
+    date_validate: string;
+    price: string;
+    quantity: string;
+    methodPayment: "CACHE" | "TPA" | "MISTO";
+    totalLucro: null;
+    estado: "NAO_VENDIDO" | "VENDIDO";
+    category: string;
+  };
   quantity: number;
 }
 
@@ -773,9 +786,7 @@ export const Clientes = () => {
     setValue("nif", client.nif || "");
     setIsEditModalOpen(true);
   };
-
   const handleViewDividaDetails = (divida: Divida) => setSelectedDivida(divida);
-
   const handlePrintDivida = (divida: Divida) => {
     const printWindow = window.open("", "_blank");
     if (printWindow) {
@@ -785,7 +796,7 @@ export const Clientes = () => {
         <body><div class="header"><h2>Comprovante de Dívida</h2><p>ID: ${divida.id_divida}</p></div>
         <div class="content"><table>
         <tr><td><strong>Cliente:</strong></td><td>${selectedClient?.name}</td></tr>
-        <tr><td><strong>Produto:</strong></td><td>${divida.product_name || "N/A"}</td></tr>
+        <tr><td><strong>Produto:</strong></td><td>${divida.products?.name_product || "N/A"}</td></tr>
         <tr><td><strong>Quantidade:</strong></td><td>${divida.quantity || 1}</td></tr>
         <tr><td><strong>Valor:</strong></td><td>${new Intl.NumberFormat("pt-AO", { style: "currency", currency: "AOA" }).format(Number(divida.price) || 0)}</td></tr>
         <tr><td><strong>Data:</strong></td><td>${new Date(divida.date).toLocaleString("pt-PT")}</td></tr>
@@ -1378,7 +1389,7 @@ export const Clientes = () => {
                             <div className="flex items-center gap-2 text-sm"><Clock className="w-4 h-4 text-gray-400" /><span className="text-gray-600">Hora:</span><span className="font-medium">{new Date(divida.date).toLocaleTimeString("pt-PT")}</span></div>
                           </div>
                           <div className="space-y-2">
-                            <div className="flex items-center gap-2 text-sm"><Package className="w-4 h-4 text-gray-400" /><span className="text-gray-600">Produto:</span><span className="font-medium">{divida.product_name || "N/A"}</span></div>
+                            <div className="flex items-center gap-2 text-sm"><Package className="w-4 h-4 text-gray-400" /><span className="text-gray-600">Produto:</span><span className="font-medium">{divida.products?.name_product || "N/A"}</span></div>
                             {divida.quantity && <div className="flex items-center gap-2 text-sm"><span className="text-gray-600">Qtd:</span><span className="font-medium">{divida.quantity}</span></div>}
                           </div>
                         </div>
