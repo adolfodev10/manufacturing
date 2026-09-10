@@ -53,7 +53,7 @@ import {
   ArrowRight,
   BadgePercent,
 } from "lucide-react";
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect} from "react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import {
@@ -378,7 +378,6 @@ const VisualizarFatura = ({
     generateQRCode();
   }, [faturaData]);
 
-  /* ---------- PDF ---------- */
   const generatePDF = async () => {
     if (!faturaRef.current) return;
     setIsGeneratingPDF(true);
@@ -390,27 +389,18 @@ const VisualizarFatura = ({
         useCORS: true,
       });
       const imgData = canvas.toDataURL("image/png", 1.0);
+
+      // ✅ Térmica 80mm × altura dinâmica (proporcional ao conteúdo)
+      const imgWidth = 80; // mm
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
-        format: "a4",
+        format: [imgWidth, imgHeight], // ✅ largura × altura exata do conteúdo
       });
-      const imgWidth = 190;
-      const pageHeight = 277;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
-      let position = 0;
 
-      pdf.addImage(imgData, "PNG", 10, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, "PNG", 10, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-      }
-
+      pdf.addImage(imgData, "PNG", 0, 0, imgWidth, imgHeight);
       pdf.save(`Fatura_${faturaData.numero}.pdf`);
       toast.success("PDF gerado com sucesso!");
     } catch {
@@ -1138,20 +1128,9 @@ const HistoricoFaturas = ({
     refetchOnWindowFocus: true,
   });
 
-  /* Fallback: localStorage (offline) */
-  const faturasFallback = useMemo<FaturaData[]>(() => {
-    try {
-      const local = JSON.parse(localStorage.getItem("invoices") || "[]");
-      return (local as any[])
-        .filter((f) => f.operador === operadorNome)
-        .map(normalizeFatura);
-    } catch {
-      return [];
-    }
-  }, [operadorNome]);
+  console.log("Faturas do backend:", faturasBackend);
 
-  const faturas: FaturaData[] =
-    faturasBackend.length > 0 ? faturasBackend : faturasFallback;
+  const faturas: FaturaData[] = faturasBackend
 
   const filteredFaturas = faturas.filter((fatura) => {
     const matchesSearch =
@@ -1930,10 +1909,6 @@ export const Vendas = () => {
 
       setCurrentFaturaData(faturaData);
 
-      /* Cache local (fallback) */
-      const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
-      savedInvoices.push(faturaData);
-      localStorage.setItem("invoices", JSON.stringify(savedInvoices));
 
       queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
       queryClient.invalidateQueries({ queryKey: ["faturas", String(userId)] });
