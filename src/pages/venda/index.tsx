@@ -479,8 +479,8 @@ const VisualizarFatura = ({
     }
     
     body {
-      font-family: 'Courier New', 'Consolas', monospace;
-      font-size: 9px;
+      font-family: 'Times New Roman', 'Times', serif;
+      font-size: 10px;
       width: 80mm;
       padding: 5mm;
       background: white;
@@ -756,7 +756,7 @@ const VisualizarFatura = ({
         <div
           ref={faturaRef}
           className="p-8 bg-white m-6 shadow-lg rounded-lg"
-          style={{ fontFamily: "'Courier New', monospace", fontSize: "11px" }}
+          style={{ fontFamily: "'Times New Roman', 'Times', serif", fontSize: "11px" }}
         >
           <div className="text-center mb-5">
             <div className="font-bold text-base">{faturaData.empresa.nome}</div>
