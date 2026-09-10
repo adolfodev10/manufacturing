@@ -177,11 +177,11 @@ const normalizeFatura = (raw: any): FaturaData => ({
   dataVencimento: raw.dataVencimento ? new Date(raw.dataVencimento) : undefined,
   descontoInfo: raw.descontoInfo
     ? {
-        ...raw.descontoInfo,
-        dataAutorizacao: raw.descontoInfo.dataAutorizacao
-          ? new Date(raw.descontoInfo.dataAutorizacao)
-          : undefined,
-      }
+      ...raw.descontoInfo,
+      dataAutorizacao: raw.descontoInfo.dataAutorizacao
+        ? new Date(raw.descontoInfo.dataAutorizacao)
+        : undefined,
+    }
     : undefined,
 });
 
@@ -424,7 +424,6 @@ const VisualizarFatura = ({
   const handlePrint = async () => {
     setIsPrinting(true);
     try {
-      // 1. Pré-carregar QR Code em memória
       if (qrCodeUrl) {
         await new Promise<void>((resolve) => {
           const img = new Image();
@@ -435,9 +434,7 @@ const VisualizarFatura = ({
       }
 
       const printContent = generateA6PrintContent();
-
-      // 2. Abrir janela (melhor renderização que iframe)
-      const printWindow = window.open("", "_blank", "width=800,height=1000");
+      const printWindow = window.open("", "_blank", "width=400,height=800");
       if (!printWindow) {
         toast.error("Permita pop-ups para imprimir!");
         setIsPrinting(false);
@@ -448,7 +445,6 @@ const VisualizarFatura = ({
       printWindow.document.write(printContent);
       printWindow.document.close();
 
-      // 3. Esperar TODAS as imagens carregarem
       const images = Array.from(printWindow.document.images);
       await Promise.all(
         images.map(
@@ -461,19 +457,15 @@ const VisualizarFatura = ({
         ),
       );
 
-      // 4. Esperar fontes + pequeno delay para render
       try {
         await (printWindow.document as any).fonts?.ready;
-      } catch {
-        /* ignore */
-      }
-      await new Promise((r) => setTimeout(r, 350));
+      } catch { /* ignore */ }
 
-      // 5. Imprimir
+      await new Promise((r) => setTimeout(r, 250));
+
       printWindow.focus();
       printWindow.print();
 
-      // 6. Fechar depois
       setTimeout(() => {
         printWindow.close();
         setIsPrinting(false);
@@ -487,206 +479,459 @@ const VisualizarFatura = ({
     }
   };
 
-  /* ---------- HTML A6 ---------- */
   const generateA6PrintContent = () => {
-    const qrCodeHtml = qrCodeUrl
-      ? `<div style="text-align:center; margin:3mm 0;">
-           <img src="${qrCodeUrl}"
-                style="width:32mm;height:32mm;image-rendering:pixelated;"
-                alt="QR Code" />
-           <p style="font-size:6.5pt;margin:1mm 0 0;">QR Code Fiscal - AGT</p>
-         </div>`
-      : "";
+    /* ============================================================
+       Valores calculados
+       ============================================================ */
+    const subtotal = faturaData.totais.semImpostos;
+    const iva = faturaData.totais.impostos;
+    const total = faturaData.totais.totalPagar;
 
-    const hashFiscalHtml = faturaData.hashFiscal
-      ? `<div style="text-align:center;font-size:6pt;word-break:break-all;margin:2mm 0;">
-           <strong>Hash:</strong> ${faturaData.hashFiscal}
-         </div>`
-      : "";
+    // Base de incidência (subtotal antes do IVA)
+    const incidencia = subtotal;
 
-    const itensHtml = faturaData.itens
-      .map((item) => {
-        const desc =
-          item.descricao.length > 30
-            ? item.descricao.substring(0, 28) + ".."
-            : item.descricao;
-        return `
-          <tr>
-            <td style="text-align:left;">${desc}</td>
-            <td style="text-align:center;">${item.quantidade}</td>
-            <td style="text-align:right;">${formatCurrency(item.precoUnitario)}</td>
-            <td style="text-align:right;">${formatCurrency(item.total)}</td>
-          </tr>`;
-      })
-      .join("");
+    // Determinar forma de pagamento
+    const formaPagamentoLabel =
+      faturaData.formaPagamento === "CACHE"
+        ? "Dinheiro"
+        : faturaData.formaPagamento === "TPA"
+          ? "Cartão"
+          : faturaData.formaPagamento === "MISTO"
+            ? "Misto"
+            : faturaData.formaPagamento;
 
+    // Valor por extenso (simplificado — só milhares e unidades)
+    const valorPorExtenso = (v: number): string => {
+      // Implementação básica — podes melhorar com lib "extenso"
+      const inteiro = Math.floor(v);
+      const centavos = Math.round((v - inteiro) * 100);
+      const unidades = [
+        "Zero", "Um", "Dois", "Três", "Quatro", "Cinco", "Seis", "Sete",
+        "Oito", "Nove", "Dez", "Onze", "Doze", "Treze", "Catorze", "Quinze",
+        "Dezasseis", "Dezassete", "Dezoito", "Dezanove",
+      ];
+      const dezenas = [
+        "", "", "Vinte", "Trinta", "Quarenta", "Cinquenta", "Sessenta",
+        "Setenta", "Oitenta", "Noventa",
+      ];
+      const centenas = [
+        "", "Cento", "Duzentos", "Trezentos", "Quatrocentos", "Quinhentos",
+        "Seiscentos", "Setecentos", "Oitocentos", "Novecentos",
+      ];
+
+      const escreverGrupo = (n: number): string => {
+        if (n === 0) return "";
+        if (n < 20) return unidades[n];
+        if (n < 100) {
+          const d = Math.floor(n / 10);
+          const u = n % 10;
+          return u === 0 ? dezenas[d] : `${dezenas[d]} e ${unidades[u]}`;
+        }
+        const c = Math.floor(n / 100);
+        const resto = n % 100;
+        const prefix = n === 100 ? "Cem" : centenas[c];
+        return resto === 0 ? prefix : `${prefix} e ${escreverGrupo(resto)}`;
+      };
+
+      if (inteiro === 0) {
+        return centavos > 0
+          ? `${unidades[centavos]} centavos`
+          : "Zero kwanzas";
+      }
+
+      let resultado = "";
+      const milhoes = Math.floor(inteiro / 1_000_000);
+      const milhares = Math.floor((inteiro % 1_000_000) / 1000);
+      const restoFinal = inteiro % 1000;
+
+      if (milhoes > 0) {
+        resultado += milhoes === 1 ? "Um milhão" : `${escreverGrupo(milhoes)} milhões`;
+      }
+      if (milhares > 0) {
+        if (resultado) resultado += " ";
+        resultado += milhares === 1 ? "Mil" : `${escreverGrupo(milhares)} mil`;
+      }
+      if (restoFinal > 0) {
+        if (resultado) resultado += " e ";
+        resultado += escreverGrupo(restoFinal);
+      }
+
+      return `${resultado} kwanzas${centavos > 0 ? ` e ${unidades[centavos]} centavos` : ""}`;
+    };
+
+    const totalExtenso = valorPorExtenso(total);
+
+    /* ============================================================
+       HTML da fatura (80mm térmica, layout da foto)
+       ============================================================ */
     return `<!DOCTYPE html>
 <html lang="pt">
 <head>
 <meta charset="UTF-8">
 <title>Fatura ${faturaData.numero}</title>
 <style>
-  /* ===== A6 = 105mm x 148mm ===== */
+  /* ===== TÉRMICA 80mm ===== */
   @page {
-    size: 105mm 148mm;
+    size: 80mm auto;
     margin: 0;
   }
 
-  * { margin:0; padding:0; box-sizing:border-box; }
+  *,
+  *::before,
+  *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 
   html, body {
-    width: 105mm;
-    min-height: 148mm;
-    background:#fff;
-    color:#000;
+    width: 80mm;
+    background: #fff;
+    color: #000;
     font-family: Arial, Helvetica, "Segoe UI", sans-serif;
-    font-size: 8.5pt;
-    line-height: 1.35;
+    font-size: 8pt;
+    line-height: 1.25;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
   }
 
   .page {
-    width: 105mm;
-    min-height: 148mm;
-    padding: 3mm 4mm;
+    width: 80mm;
+    padding: 3mm 3mm 4mm;
   }
 
+  /* ===== CABEÇALHO ===== */
   .header {
-    text-align:center;
-    border-bottom:1px dashed #000;
-    padding-bottom:1.5mm;
-    margin-bottom:1.5mm;
+    text-align: center;
+    margin-bottom: 2mm;
   }
   .company-name {
-    font-size:9.5pt;
-    font-weight:700;
-    text-transform:uppercase;
-    letter-spacing:.2px;
+    font-size: 10pt;
+    font-weight: 700;
+    margin-bottom: 0.6mm;
   }
-  .company-info { font-size:7pt; line-height:1.3; }
-
-  .doc-title {
-    text-align:center;
-    font-weight:700;
-    font-size:10pt;
-    margin:1.5mm 0;
-    letter-spacing:1px;
+  .company-line {
+    font-size: 7pt;
+    line-height: 1.3;
   }
+  .company-line strong { font-weight: 700; }
 
-  .divider       { border-top:1px dashed #000; margin:1.5mm 0; }
-  .divider-solid { border-top:1px solid #000; margin:1.5mm 0; }
-
-  .info-row {
-    display:flex;
-    justify-content:space-between;
-    font-size:7.5pt;
-    margin:.4mm 0;
+  /* ===== Nº + FACTURA/RECIBO ===== */
+  .doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9pt;
+    font-weight: 700;
+    margin: 1.5mm 0 1mm;
   }
-  .label { font-weight:700; }
+  .doc-num { font-size: 8pt; }
+  .doc-title { font-size: 9pt; }
 
-  table { width:100%; border-collapse:collapse; margin:1.5mm 0; }
-  th {
-    font-size:7pt;
-    font-weight:700;
-    border-bottom:1px solid #000;
-    padding:.8mm 0;
-    text-align:left;
-  }
-  td {
-    font-size:7.5pt;
-    padding:.6mm 0;
-    border-bottom:1px dotted #999;
+  .doc-date {
+    font-size: 7.5pt;
+    margin-bottom: 1.5mm;
   }
 
-  .totals { margin:1.5mm 0; }
-  .total-row {
-    display:flex;
-    justify-content:space-between;
-    font-size:8pt;
-    margin:.4mm 0;
+  /* ===== CLIENTE (moldura pontilhada) ===== */
+  .cliente-box {
+    border: 1.5px dotted #000;
+    border-radius: 3mm;
+    padding: 1.5mm 2mm;
+    margin-bottom: 1.5mm;
+    font-size: 7.5pt;
+    line-height: 1.3;
   }
-  .total-final {
-    font-size:10pt;
-    font-weight:700;
-    border-top:1px solid #000;
-    padding-top:1mm;
-    margin-top:1mm;
+  .cliente-box .nome {
+    font-family: "Courier New", monospace;
+    font-size: 9pt;
+    font-weight: 700;
   }
 
-  .footer {
-    text-align:center;
-    font-size:6.5pt;
-    margin-top:2mm;
-    border-top:1px dashed #000;
-    padding-top:1.5mm;
+  /* ===== TABELA DE ITENS ===== */
+  table.items {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1mm 0;
+    font-size: 7pt;
+  }
+  table.items thead th {
+    font-weight: 700;
+    text-align: center;
+    padding: 0.8mm 0.3mm;
+    border-bottom: 1px solid #000;
+  }
+  table.items thead .col-qtd { width: 8%; }
+  table.items thead .col-desc { width: 40%; }
+  table.items thead .col-preco { width: 18%; }
+  table.items thead .col-iva { width: 10%; }
+  table.items thead .col-total { width: 24%; }
+
+  /* Sub-header Original / Loja */
+  table.items thead .sub-header {
+    font-size: 6.5pt;
+    font-weight: 400;
+    font-style: italic;
+    padding-bottom: 0.4mm;
+  }
+
+  table.items tbody td {
+    padding: 0.6mm 0.3mm;
+    font-size: 7pt;
+    vertical-align: top;
+  }
+  table.items tbody .desc {
+    text-align: center;
+    font-weight: 400;
+    padding-bottom: 0.3mm;
+    border-bottom: 1px dotted #999;
+  }
+  table.items tbody .qtd { text-align: center; font-weight: 700; }
+  table.items tbody .preco { text-align: right; }
+  table.items tbody .iva { text-align: center; }
+  table.items tbody .total { text-align: right; font-weight: 700; }
+
+  /* ===== RODAPÉ DA TABELA (Incidência / Imposto / Regime) ===== */
+  .tabela-footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 6.5pt;
+    margin: 1mm 0;
+    padding-top: 0.6mm;
+    border-top: 1px solid #000;
+  }
+  .tabela-footer > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+  }
+  .tabela-footer .label {
+    font-weight: 700;
+    font-size: 6.5pt;
+  }
+  .tabela-footer .valor {
+    font-size: 7pt;
+    margin-top: 0.3mm;
+  }
+
+  /* ===== TOTAIS ===== */
+  .totais-box {
+    border: 1px solid #000;
+    padding: 1.2mm 1.5mm;
+    margin: 1.5mm 0;
+    font-size: 7.5pt;
+  }
+  .totais-row {
+    display: flex;
+    justify-content: space-between;
+    margin: 0.4mm 0;
+  }
+  .totais-row.total {
+    font-weight: 700;
+    font-size: 10pt;
+    margin-top: 0.8mm;
+    padding-top: 0.6mm;
+    border-top: 1px solid #000;
+  }
+
+  /* ===== FORMA DE PAGAMENTO ===== */
+  table.pgto {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7pt;
+    margin: 1.5mm 0;
+  }
+  table.pgto thead th {
+    font-weight: 700;
+    text-align: center;
+    padding: 0.6mm 0.3mm;
+    border-top: 1px solid #000;
+    border-bottom: 1px solid #000;
+  }
+  table.pgto tbody td {
+    padding: 0.8mm 0.3mm;
+    text-align: center;
+  }
+  table.pgto tbody .valor {
+    text-align: right;
+    font-weight: 700;
+  }
+
+  /* ===== TROCO ===== */
+  .troco-box {
+    border: 1px solid #000;
+    padding: 1mm 2mm;
+    display: flex;
+    justify-content: space-between;
+    font-size: 8pt;
+    font-weight: 700;
+    margin: 1.5mm 0;
+  }
+
+  /* ===== EXTENSO ===== */
+  .extenso {
+    font-style: italic;
+    font-size: 7pt;
+    margin: 1.5mm 0;
+    line-height: 1.3;
+  }
+  .extenso strong { font-style: normal; }
+
+  /* ===== RODAPÉ LEGAL ===== */
+  .footer-legal {
+    font-size: 6.5pt;
+    text-align: center;
+    margin-top: 2mm;
+    line-height: 1.3;
   }
 
   @media print {
-    body { width:105mm; }
-    .page { padding:2.5mm 3.5mm; }
+    html, body { width: 80mm; }
+    .page { padding: 2mm 2.5mm 3mm; }
   }
 </style>
 </head>
 <body>
   <div class="page">
+
+    <!-- ===== CABEÇALHO ===== -->
     <div class="header">
       <div class="company-name">${faturaData.empresa.nome}</div>
-      <div class="company-info">
-        ${faturaData.empresa.endereco}<br>
-        Tel: ${faturaData.empresa.telefone} &nbsp;|&nbsp; NIF: ${faturaData.empresa.nif}
+      <div class="company-line">
+        <strong>Endereço:</strong> ${faturaData.empresa.endereco}<br>
+        <strong>NIF:</strong> ${faturaData.empresa.nif}<br>
+        <strong>Telefone:</strong> ${faturaData.empresa.telefone}<br>
+        <strong>Email:</strong> ${faturaData.empresa.email ?? "n/d"}
       </div>
     </div>
 
-    <div class="doc-title">FACTURA / RECIBO</div>
-    <div class="divider-solid"></div>
+    <!-- ===== Nº + FACTURA/RECIBO ===== -->
+    <div class="doc-header">
+      <span class="doc-num">Nº 0</span>
+      <span class="doc-title">Factura/Recibo ${faturaData.numero}</span>
+    </div>
+    <div class="doc-date">
+      Data de Emissão: ${format(faturaData.dataEmissao, "dd-MM-yyyy HH:mm")}
+    </div>
 
-    <div class="info-row"><span class="label">Fatura nº:</span><span>${faturaData.numero}</span></div>
-    <div class="info-row"><span class="label">Data:</span><span>${formatDate(faturaData.dataEmissao)}</span></div>
+    <!-- ===== CLIENTE ===== -->
+    <div class="cliente-box">
+      <div><strong>Cliente:</strong> <span class="nome">${faturaData.cliente.nome}</span></div>
+      ${faturaData.cliente.nif ? `<div><strong>NIF:</strong> ${faturaData.cliente.nif}</div>` : ""}
+    </div>
 
-    <div class="divider"></div>
-
-    <div class="info-row"><span class="label">Cliente:</span><span>${faturaData.cliente.nome}</span></div>
-    ${faturaData.cliente.nif ? `<div class="info-row"><span class="label">NIF:</span><span>${faturaData.cliente.nif}</span></div>` : ""}
-
-    <div class="divider-solid"></div>
-
-    <table>
+    <!-- ===== ITENS ===== -->
+    <table class="items">
       <thead>
+        <tr class="sub-header">
+          <th colspan="2" style="text-align:left;">Original</th>
+          <th colspan="3" style="text-align:right;">Loja</th>
+        </tr>
         <tr>
-          <th style="width:42%;">Descrição</th>
-          <th style="width:10%;text-align:center;">Qtd</th>
-          <th style="width:24%;text-align:right;">Preço</th>
-          <th style="width:24%;text-align:right;">Total</th>
+          <th class="col-qtd">Qtd</th>
+          <th class="col-desc" style="text-align:right;">Descrição</th>
+          <th class="col-preco">Preço Un.</th>
+          <th class="col-iva">IVA%</th>
+          <th class="col-total">Total</th>
         </tr>
       </thead>
-      <tbody>${itensHtml}</tbody>
+      <tbody>
+        ${faturaData.itens
+        .map(
+          (item) => `
+          <tr>
+            <td colspan="5" class="desc">${item.descricao}</td>
+          </tr>
+          <tr>
+            <td class="qtd">${item.quantidade}</td>
+            <td></td>
+            <td class="preco">${formatCurrency(item.precoUnitario)}</td>
+            <td class="iva">${item.taxaIVA ?? 14}</td>
+            <td class="total">${formatCurrency(item.total)}</td>
+          </tr>
+        `,
+        )
+        .join("")}
+      </tbody>
     </table>
 
-    <div class="divider-solid"></div>
-
-    <div class="totals">
-      <div class="total-row"><span>Subtotal (sem IVA):</span><span>${formatCurrency(faturaData.totais.semImpostos)}</span></div>
-      <div class="total-row"><span>IVA (14%):</span><span>${formatCurrency(faturaData.totais.impostos)}</span></div>
-      <div class="total-row total-final"><span>TOTAL:</span><span>${formatCurrency(faturaData.totais.totalPagar)}</span></div>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="info-row"><span class="label">Pagamento:</span><span>${faturaData.formaPagamento}</span></div>
-    <div class="info-row"><span class="label">Operador:</span><span>${faturaData.operador}</span></div>
-
-    ${hashFiscalHtml}
-    ${qrCodeHtml}
-
-    <div class="footer">
-      <div>Obrigado pela preferência! Volte sempre.</div>
-      <div style="margin-top:1mm;font-size:6pt;">
-        Documento processado por computador · Válido para efeitos fiscais
+    <!-- ===== RODAPÉ DA TABELA ===== -->
+    <div class="tabela-footer">
+      <div>
+        <span class="label">Incidência</span>
+        <span class="valor">${formatCurrency(incidencia)}</span>
+      </div>
+      <div>
+        <span class="label">Imposto</span>
+        <span class="valor">${formatCurrency(iva)}</span>
+      </div>
+      <div>
+        <span class="label">Regime</span>
+        <span class="valor">Regime Geral</span>
       </div>
     </div>
+
+    <!-- ===== TOTAIS ===== -->
+    <div class="totais-box">
+      <div class="totais-row">
+        <span>Total líquido:</span>
+        <span>${formatCurrency(subtotal)}</span>
+      </div>
+      <div class="totais-row">
+        <span>Desc. Comercial:</span>
+        <span>${formatCurrency(faturaData.totais.descontos ?? 0)}</span>
+      </div>
+      <div class="totais-row">
+        <span>Desc. Financeiro:</span>
+        <span>0,00</span>
+      </div>
+      <div class="totais-row">
+        <span>IVA:</span>
+        <span>${formatCurrency(iva)}</span>
+      </div>
+      <div class="totais-row total">
+        <span>Total(Kz):</span>
+        <span>${formatCurrency(total)}</span>
+      </div>
+    </div>
+
+    <!-- ===== FORMA DE PAGAMENTO ===== -->
+    <table class="pgto">
+      <thead>
+        <tr>
+          <th style="width:40%;">Forma Pagamento</th>
+          <th style="width:20%;">Ref.</th>
+          <th style="width:40%;text-align:right;">Valor</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>${formaPagamentoLabel}</td>
+          <td></td>
+          <td class="valor">${formatCurrency(total)}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- ===== TROCO ===== -->
+    <div class="troco-box">
+      <span>Troco:</span>
+      <span>0,00</span>
+    </div>
+
+    <!-- ===== EXTENSO ===== -->
+    <div class="extenso">
+      Recebemos a quantia de: <strong>${totalExtenso}</strong>
+    </div>
+
+    <!-- ===== RODAPÉ LEGAL ===== -->
+    <div class="footer-legal">
+      "Os bens ou serviços foram colocados à disposição do cliente no(a) Loja,
+      aos ${format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss")}.<br>
+      Não aceitamos devolução/Troca"
+    </div>
+
   </div>
 </body>
 </html>`;
@@ -1498,12 +1743,12 @@ export const Vendas = () => {
       status: "EMITIDA",
       descontoInfo: applyDiscount
         ? {
-            tipo: discountType,
-            valor: discountValue,
-            autorizadoPor: user?.user?.name,
-            justificativa: discountReason,
-            dataAutorizacao: new Date(),
-          }
+          tipo: discountType,
+          valor: discountValue,
+          autorizadoPor: user?.user?.name,
+          justificativa: discountReason,
+          dataAutorizacao: new Date(),
+        }
         : undefined,
     };
   };
@@ -1954,19 +2199,19 @@ export const Vendas = () => {
                     disabled={
                       selectedProduct
                         ? cartItems.some(
-                            (item) =>
-                              item.product.id_product ===
-                              selectedProduct.id_product,
-                          )
+                          (item) =>
+                            item.product.id_product ===
+                            selectedProduct.id_product,
+                        )
                         : false
                     }
                   >
                     <ShoppingCart className="w-3 h-3 mr-1" />
                     {selectedProduct &&
-                    cartItems.some(
-                      (item) =>
-                        item.product.id_product === selectedProduct.id_product,
-                    )
+                      cartItems.some(
+                        (item) =>
+                          item.product.id_product === selectedProduct.id_product,
+                      )
                       ? "Adicionado"
                       : "Adicionar"}
                   </Button>
@@ -2169,14 +2414,14 @@ export const Vendas = () => {
                           <span className="font-semibold text-violet-600 text-xs md:text-sm">
                             {formatCurrency(
                               parseFloat(item.product.price) *
+                              item.quantity *
+                              1.14 -
+                              (applyDiscount
+                                ? parseFloat(item.product.price) *
                                 item.quantity *
-                                1.14 -
-                                (applyDiscount
-                                  ? parseFloat(item.product.price) *
-                                    item.quantity *
-                                    1.14 *
-                                    (discountValue / 100)
-                                  : 0),
+                                1.14 *
+                                (discountValue / 100)
+                                : 0),
                             )}
                           </span>
                         </div>
@@ -2410,8 +2655,8 @@ export const Vendas = () => {
                       <span className="font-medium text-sm">
                         {formatCurrency(
                           parseFloat(item.product.price) *
-                            item.quantity *
-                            1.14,
+                          item.quantity *
+                          1.14,
                         )}
                       </span>
                     </div>
@@ -2550,18 +2795,17 @@ export const Vendas = () => {
                     <div className="text-xs text-gray-500">
                       Limite máximo:{" "}
                       {discountType === "PERCENTUAL"
-                        ? `${
-                            user?.user?.role === "GERENTE" ||
-                            user?.user?.role === "ADMINISTRADOR"
-                              ? "50%"
-                              : "10%"
-                          }`
+                        ? `${user?.user?.role === "GERENTE" ||
+                          user?.user?.role === "ADMINISTRADOR"
+                          ? "50%"
+                          : "10%"
+                        }`
                         : formatCurrency(
-                            user?.user?.role === "GERENTE" ||
-                              user?.user?.role === "ADMINISTRADOR"
-                              ? 50000
-                              : 5000,
-                          )}
+                          user?.user?.role === "GERENTE" ||
+                            user?.user?.role === "ADMINISTRADOR"
+                            ? 50000
+                            : 5000,
+                        )}
                     </div>
                   </div>
                 )}
@@ -2668,11 +2912,10 @@ export const Vendas = () => {
                       {totalPaid >= totalCartWithIVA ? "Troco" : "Falta"}
                     </div>
                     <div
-                      className={`font-semibold text-sm ${
-                        totalPaid >= totalCartWithIVA
-                          ? "text-green-600"
-                          : "text-red-600"
-                      }`}
+                      className={`font-semibold text-sm ${totalPaid >= totalCartWithIVA
+                        ? "text-green-600"
+                        : "text-red-600"
+                        }`}
                     >
                       {totalPaid >= totalCartWithIVA
                         ? formatCurrency(totalPaid - totalCartWithIVA)
