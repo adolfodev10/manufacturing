@@ -53,7 +53,7 @@ import {
   ArrowRight,
   BadgePercent,
 } from "lucide-react";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import {
@@ -72,9 +72,11 @@ import {
   submitDocumentoToAGT,
   type AgtDocumento,
 } from "@/modules/services/api/agt";
-import { createFatura } from "@/modules/services/api/fatura";
+import { createFatura, faturaRoutes } from "@/modules/services/api/fatura";
 
-
+/* ============================================================
+   TIPOS
+   ============================================================ */
 interface CartItem {
   product: IProduct;
   quantity: number;
@@ -154,29 +156,49 @@ interface IClient {
   endereco?: string;
 }
 
-const formatCurrency = (value: number): string => {
-  return value?.toLocaleString("pt-PT", {
+/* ============================================================
+   HELPERS
+   ============================================================ */
+const formatCurrency = (value: number): string =>
+  value?.toLocaleString("pt-PT", {
     style: "currency",
     currency: "AOA",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-};
 
-const formatDate = (date: Date): string => {
-  return format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
-};
+const formatDate = (date: Date): string =>
+  format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
+
+/** Converte FaturaBackend (string ISO) -> FaturaData (Date) */
+const normalizeFatura = (raw: any): FaturaData => ({
+  ...raw,
+  dataEmissao: new Date(raw.dataEmissao),
+  dataVencimento: raw.dataVencimento ? new Date(raw.dataVencimento) : undefined,
+  descontoInfo: raw.descontoInfo
+    ? {
+        ...raw.descontoInfo,
+        dataAutorizacao: raw.descontoInfo.dataAutorizacao
+          ? new Date(raw.descontoInfo.dataAutorizacao)
+          : undefined,
+      }
+    : undefined,
+});
 
 const EMPRESA_INFO = {
   nome: "EKO - COMÉRCIO GERAL (SU), LDA",
   nif: "5003862524",
-  endereco: "Rua Bairro Tala Hady, Nº A, Município do Cazenga - LUANDA, ANGOLA",
+  endereco:
+    "Rua Bairro Tala Hady, Nº A, Município do Cazenga - LUANDA, ANGOLA",
   telefone: "+244 923 456 789",
   email: "eko.comercial@eko.ao",
   regimeIVA: "Regime Normal",
   codigoEstabelecimento: "001",
 };
 
+/* ============================================================
+   MODAL ABERTURA CAIXA
+   ============================================================ */
 const ModalAberturaCaixa = ({
   open,
   onClose,
@@ -227,9 +249,7 @@ const ModalAberturaCaixa = ({
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">
-              Operador
-            </label>
+            <label className="text-sm font-medium text-gray-700">Operador</label>
             <Input value={operador} disabled className="bg-gray-50" />
           </div>
 
@@ -255,7 +275,6 @@ const ModalAberturaCaixa = ({
                 }}
                 className="pl-10"
                 autoFocus
-                disabled
               />
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
                 AOA
@@ -289,6 +308,9 @@ const ModalAberturaCaixa = ({
   );
 };
 
+/* ============================================================
+   VISUALIZAR FATURA (com impressão A6 nítida)
+   ============================================================ */
 const VisualizarFatura = ({
   open,
   onClose,
@@ -305,18 +327,15 @@ const VisualizarFatura = ({
   const [isPrinting, setIsPrinting] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
 
+  /* ---------- QR Code ---------- */
   useEffect(() => {
     const generateQRCode = async () => {
       if (!faturaData) return;
-
       try {
         const nifEmitente = faturaData.empresa.nif;
         const nifCliente = faturaData.cliente.nif || "999999999";
         const numeroFatura = faturaData.numero;
-        const dataEmissao = format(
-          faturaData.dataEmissao,
-          "yyyy-MM-dd HH:mm:ss",
-        );
+        const dataEmissao = format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss");
         const hashAGT = faturaData.hashFiscal || "";
         const total = Math.round(faturaData.totais.totalPagar * 100).toString();
 
@@ -345,8 +364,9 @@ const VisualizarFatura = ({
         const qrString = `${nifEmitente}*${nifCliente}*${numeroFatura}*${dataEmissao}*${hashAGT}*${total}*${hashSoftware}`;
 
         const url = await QRCode.toDataURL(qrString, {
-          width: 200,
-          margin: 2,
+          width: 300,
+          margin: 1,
+          errorCorrectionLevel: "M",
         });
 
         setQrCodeUrl(url);
@@ -358,16 +378,18 @@ const VisualizarFatura = ({
     generateQRCode();
   }, [faturaData]);
 
+  /* ---------- PDF ---------- */
   const generatePDF = async () => {
     if (!faturaRef.current) return;
     setIsGeneratingPDF(true);
     try {
       const canvas = await html2canvas(faturaRef.current, {
-        scale: 2,
+        scale: 3,
         backgroundColor: "#ffffff",
         logging: false,
+        useCORS: true,
       });
-      const imgData = canvas.toDataURL("image/png");
+      const imgData = canvas.toDataURL("image/png", 1.0);
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
@@ -398,312 +420,274 @@ const VisualizarFatura = ({
     }
   };
 
+  /* ---------- IMPRESSÃO A6 (corrigida) ---------- */
   const handlePrint = async () => {
     setIsPrinting(true);
     try {
-      const printContent = generateThermalPrintContent();
-
-      const iframe = document.createElement("iframe");
-      iframe.style.cssText = "position:absolute;width:0;height:0;border:none;";
-      document.body.appendChild(iframe);
-
-      const iframeDoc = iframe.contentWindow?.document;
-      if (iframeDoc) {
-        iframeDoc.open();
-        iframeDoc.write(printContent);
-        iframeDoc.close();
-
-        setTimeout(() => {
-
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-
-          setTimeout(() => {
-            document.body.removeChild(iframe);
-            setIsPrinting(false);
-            onPrintComplete?.();
-            toast.success("Fatura enviada para impressão!");
-          }, 1000);
-        }, 500)
+      // 1. Pré-carregar QR Code em memória
+      if (qrCodeUrl) {
+        await new Promise<void>((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+          img.src = qrCodeUrl;
+        });
       }
-    } catch {
+
+      const printContent = generateA6PrintContent();
+
+      // 2. Abrir janela (melhor renderização que iframe)
+      const printWindow = window.open("", "_blank", "width=800,height=1000");
+      if (!printWindow) {
+        toast.error("Permita pop-ups para imprimir!");
+        setIsPrinting(false);
+        return;
+      }
+
+      printWindow.document.open();
+      printWindow.document.write(printContent);
+      printWindow.document.close();
+
+      // 3. Esperar TODAS as imagens carregarem
+      const images = Array.from(printWindow.document.images);
+      await Promise.all(
+        images.map(
+          (img) =>
+            new Promise<void>((resolve) => {
+              if (img.complete) return resolve();
+              img.onload = () => resolve();
+              img.onerror = () => resolve();
+            }),
+        ),
+      );
+
+      // 4. Esperar fontes + pequeno delay para render
+      try {
+        await (printWindow.document as any).fonts?.ready;
+      } catch {
+        /* ignore */
+      }
+      await new Promise((r) => setTimeout(r, 350));
+
+      // 5. Imprimir
+      printWindow.focus();
+      printWindow.print();
+
+      // 6. Fechar depois
+      setTimeout(() => {
+        printWindow.close();
+        setIsPrinting(false);
+        onPrintComplete?.();
+        toast.success("Fatura enviada para impressão!");
+      }, 900);
+    } catch (err) {
+      console.error(err);
       toast.error("Erro ao imprimir fatura!");
       setIsPrinting(false);
     }
   };
 
-  const generateThermalPrintContent = () => {
+  /* ---------- HTML A6 ---------- */
+  const generateA6PrintContent = () => {
     const qrCodeHtml = qrCodeUrl
-      ? `<div style="text-align:center; margin:10px 0;">
-        <img src="${qrCodeUrl}" style="width:120px; height:120px;" alt="QR Code" />
-        <p style="font-size:8px;">QR Code Fiscal - AGT</p>
-      </div>`
+      ? `<div style="text-align:center; margin:3mm 0;">
+           <img src="${qrCodeUrl}"
+                style="width:32mm;height:32mm;image-rendering:pixelated;"
+                alt="QR Code" />
+           <p style="font-size:6.5pt;margin:1mm 0 0;">QR Code Fiscal - AGT</p>
+         </div>`
       : "";
 
     const hashFiscalHtml = faturaData.hashFiscal
-      ? `<div style="text-align:center; font-size:7px; word-break:break-all; margin:5px 0;">
-        <strong>Hash:</strong> ${faturaData.hashFiscal}
-      </div>`
+      ? `<div style="text-align:center;font-size:6pt;word-break:break-all;margin:2mm 0;">
+           <strong>Hash:</strong> ${faturaData.hashFiscal}
+         </div>`
       : "";
 
-    const itensHtml = faturaData.itens.map((item) => {
-      const descricao = item.descricao.length > 20
-        ? item.descricao.substring(0, 18) + ".."
-        : item.descricao;
-
-      return `
-      <tr>
-        <td style="text-align:left; font-size:10px;">${descricao}</td>
-        <td style="text-align:center; font-size:10px;">${item.quantidade}</td>
-        <td style="text-align:right; font-size:10px;">${formatCurrency(item.precoUnitario)}</td>
-        <td style="text-align:right; font-size:10px;">${formatCurrency(item.total)}</td>
-      </tr>
-    `;
-    }).join("");
+    const itensHtml = faturaData.itens
+      .map((item) => {
+        const desc =
+          item.descricao.length > 30
+            ? item.descricao.substring(0, 28) + ".."
+            : item.descricao;
+        return `
+          <tr>
+            <td style="text-align:left;">${desc}</td>
+            <td style="text-align:center;">${item.quantidade}</td>
+            <td style="text-align:right;">${formatCurrency(item.precoUnitario)}</td>
+            <td style="text-align:right;">${formatCurrency(item.total)}</td>
+          </tr>`;
+      })
+      .join("");
 
     return `<!DOCTYPE html>
-<html>
+<html lang="pt">
 <head>
-  <meta charset="UTF-8">
-  <title>Fatura - ${faturaData.numero}</title>
-  <style>
-    @page {
-      size: 80mm auto;
-      margin: 0;
-    }
-    
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-    
-    body {
-      font-family: 'Times New Roman', 'Times', serif;
-      font-size: 10px;
-      width: 80mm;
-      padding: 5mm;
-      background: white;
-      color: #000;
-    }
-    
-    .header {
-      text-align: center;
-      margin-bottom: 5mm;
-      border-bottom: 1px dashed #000;
-      padding-bottom: 3mm;
-    }
-    
-    .company-name {
-      font-size: 12px;
-      font-weight: bold;
-      text-transform: uppercase;
-    }
-    
-    .company-info {
-      font-size: 8px;
-      line-height: 1.3;
-    }
-    
-    .divider {
-      border-top: 1px dashed #000;
-      margin: 3mm 0;
-    }
-    
-    .divider-double {
-      border-top: 2px solid #000;
-      margin: 3mm 0;
-    }
-    
-    .section-title {
-      font-weight: bold;
-      font-size: 10px;
-      text-align: center;
-      margin: 3mm 0;
-    }
-    
-    .info-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 9px;
-      margin: 1mm 0;
-    }
-    
-    .label {
-      font-weight: bold;
-    }
-    
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 3mm 0;
-    }
-    
-    th {
-      font-size: 8px;
-      font-weight: bold;
-      border-bottom: 1px solid #000;
-      padding: 1mm 0;
-      text-align: left;
-    }
-    
-    td {
-      font-size: 9px;
-      padding: 1mm 0;
-      border-bottom: 1px dotted #ccc;
-    }
-    
-    .totals {
-      margin: 3mm 0;
-    }
-    
-    .total-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10px;
-      margin: 1mm 0;
-    }
-    
-    .total-final {
-      font-size: 14px;
-      font-weight: bold;
-      margin-top: 2mm;
-    }
-    
-    .footer {
-      text-align: center;
-      font-size: 8px;
-      margin-top: 5mm;
-      border-top: 1px dashed #000;
-      padding-top: 3mm;
-    }
-    
-    .agt-info {
-      text-align: center;
-      font-size: 7px;
-      margin: 3mm 0;
-      padding: 2mm;
-      border: 1px solid #ccc;
-    }
-    
-    @media print {
-      body {
-        width: 80mm;
-        padding: 2mm;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
-    }
-  </style>
+<meta charset="UTF-8">
+<title>Fatura ${faturaData.numero}</title>
+<style>
+  /* ===== A6 = 105mm x 148mm ===== */
+  @page {
+    size: 105mm 148mm;
+    margin: 0;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  html, body {
+    width: 105mm;
+    min-height: 148mm;
+    background:#fff;
+    color:#000;
+    font-family: Arial, Helvetica, "Segoe UI", sans-serif;
+    font-size: 8.5pt;
+    line-height: 1.35;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  .page {
+    width: 105mm;
+    min-height: 148mm;
+    padding: 3mm 4mm;
+  }
+
+  .header {
+    text-align:center;
+    border-bottom:1px dashed #000;
+    padding-bottom:1.5mm;
+    margin-bottom:1.5mm;
+  }
+  .company-name {
+    font-size:9.5pt;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:.2px;
+  }
+  .company-info { font-size:7pt; line-height:1.3; }
+
+  .doc-title {
+    text-align:center;
+    font-weight:700;
+    font-size:10pt;
+    margin:1.5mm 0;
+    letter-spacing:1px;
+  }
+
+  .divider       { border-top:1px dashed #000; margin:1.5mm 0; }
+  .divider-solid { border-top:1px solid #000; margin:1.5mm 0; }
+
+  .info-row {
+    display:flex;
+    justify-content:space-between;
+    font-size:7.5pt;
+    margin:.4mm 0;
+  }
+  .label { font-weight:700; }
+
+  table { width:100%; border-collapse:collapse; margin:1.5mm 0; }
+  th {
+    font-size:7pt;
+    font-weight:700;
+    border-bottom:1px solid #000;
+    padding:.8mm 0;
+    text-align:left;
+  }
+  td {
+    font-size:7.5pt;
+    padding:.6mm 0;
+    border-bottom:1px dotted #999;
+  }
+
+  .totals { margin:1.5mm 0; }
+  .total-row {
+    display:flex;
+    justify-content:space-between;
+    font-size:8pt;
+    margin:.4mm 0;
+  }
+  .total-final {
+    font-size:10pt;
+    font-weight:700;
+    border-top:1px solid #000;
+    padding-top:1mm;
+    margin-top:1mm;
+  }
+
+  .footer {
+    text-align:center;
+    font-size:6.5pt;
+    margin-top:2mm;
+    border-top:1px dashed #000;
+    padding-top:1.5mm;
+  }
+
+  @media print {
+    body { width:105mm; }
+    .page { padding:2.5mm 3.5mm; }
+  }
+</style>
 </head>
 <body>
-  <!-- CABEÇALHO -->
-  <div class="header">
-    <div class="company-name">${faturaData.empresa.nome}</div>
-    <div class="company-info">
-      ${faturaData.empresa.endereco}<br>
-      Tel: ${faturaData.empresa.telefone}<br>
-      NIF: ${faturaData.empresa.nif}
+  <div class="page">
+    <div class="header">
+      <div class="company-name">${faturaData.empresa.nome}</div>
+      <div class="company-info">
+        ${faturaData.empresa.endereco}<br>
+        Tel: ${faturaData.empresa.telefone} &nbsp;|&nbsp; NIF: ${faturaData.empresa.nif}
+      </div>
     </div>
-  </div>
 
-  <!-- TIPO DE DOCUMENTO -->
-  <div class="section-title">FACTURA RECIBO</div>
-  
-  <div class="divider-double"></div>
+    <div class="doc-title">FACTURA / RECIBO</div>
+    <div class="divider-solid"></div>
 
-  <!-- DADOS DA FATURA -->
-  <div class="info-row">
-    <span class="label">Fatura nº:</span>
-    <span>${faturaData.numero}</span>
-  </div>
-  <div class="info-row">
-    <span class="label">Data:</span>
-    <span>${formatDate(faturaData.dataEmissao)}</span>
-  </div>
-  
-  <div class="divider"></div>
+    <div class="info-row"><span class="label">Fatura nº:</span><span>${faturaData.numero}</span></div>
+    <div class="info-row"><span class="label">Data:</span><span>${formatDate(faturaData.dataEmissao)}</span></div>
 
-  <!-- DADOS DO CLIENTE -->
-  <div class="info-row">
-    <span class="label">Cliente:</span>
-    <span>${faturaData.cliente.nome}</span>
-  </div>
-  ${faturaData.cliente.nif ? `
-  <div class="info-row">
-    <span class="label">NIF:</span>
-    <span>${faturaData.cliente.nif}</span>
-  </div>
-  ` : ''}
+    <div class="divider"></div>
 
-  <div class="divider-double"></div>
+    <div class="info-row"><span class="label">Cliente:</span><span>${faturaData.cliente.nome}</span></div>
+    ${faturaData.cliente.nif ? `<div class="info-row"><span class="label">NIF:</span><span>${faturaData.cliente.nif}</span></div>` : ""}
 
-  <!-- ITENS -->
-  <table>
-    <thead>
-      <tr>
-        <th style="width:40%;">Descrição</th>
-        <th style="width:10%;text-align:center;">Qtd</th>
-        <th style="width:25%;text-align:right;">Preço</th>
-        <th style="width:25%;text-align:right;">Total</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${itensHtml}
-    </tbody>
-  </table>
+    <div class="divider-solid"></div>
 
-  <div class="divider-double"></div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:42%;">Descrição</th>
+          <th style="width:10%;text-align:center;">Qtd</th>
+          <th style="width:24%;text-align:right;">Preço</th>
+          <th style="width:24%;text-align:right;">Total</th>
+        </tr>
+      </thead>
+      <tbody>${itensHtml}</tbody>
+    </table>
 
-  <!-- TOTAIS -->
-  <div class="totals">
-    <div class="total-row">
-      <span>Subtotal (sem IVA):</span>
-      <span>${formatCurrency(faturaData.totais.semImpostos)}</span>
+    <div class="divider-solid"></div>
+
+    <div class="totals">
+      <div class="total-row"><span>Subtotal (sem IVA):</span><span>${formatCurrency(faturaData.totais.semImpostos)}</span></div>
+      <div class="total-row"><span>IVA (14%):</span><span>${formatCurrency(faturaData.totais.impostos)}</span></div>
+      <div class="total-row total-final"><span>TOTAL:</span><span>${formatCurrency(faturaData.totais.totalPagar)}</span></div>
     </div>
-    <div class="total-row">
-      <span>IVA (14%):</span>
-      <span>${formatCurrency(faturaData.totais.impostos)}</span>
-    </div>
-    <div class="total-row total-final">
-      <span>TOTAL:</span>
-      <span>${formatCurrency(faturaData.totais.totalPagar)}</span>
-    </div>
-  </div>
 
-  <div class="divider"></div>
+    <div class="divider"></div>
 
-  <!-- PAGAMENTO -->
-  <div class="info-row">
-    <span class="label">Pagamento:</span>
-    <span>${faturaData.formaPagamento}</span>
-  </div>
-  <div class="info-row">
-    <span class="label">Operador:</span>
-    <span>${faturaData.operador}</span>
-  </div>
+    <div class="info-row"><span class="label">Pagamento:</span><span>${faturaData.formaPagamento}</span></div>
+    <div class="info-row"><span class="label">Operador:</span><span>${faturaData.operador}</span></div>
 
-  ${hashFiscalHtml}
-
-  ${qrCodeUrl ? `
-  <div class="divider"></div>
-  <div style="text-align:center;">
+    ${hashFiscalHtml}
     ${qrCodeHtml}
-  </div>
-  ` : ''}
 
-  <!-- RODAPÉ -->
-  <div class="footer">
-    <div>Obrigado pela preferência!</div>
-    <div>Volte sempre</div>
-    <div style="margin-top:2mm; font-size:7px;">
-      Documento processado por computador<br>
-      Válido para efeitos fiscais
+    <div class="footer">
+      <div>Obrigado pela preferência! Volte sempre.</div>
+      <div style="margin-top:1mm;font-size:6pt;">
+        Documento processado por computador · Válido para efeitos fiscais
+      </div>
     </div>
   </div>
-
-  <!-- ESPAÇO PARA CORTE -->
-  <div style="height: 10mm;"></div>
 </body>
 </html>`;
   };
@@ -753,121 +737,127 @@ const VisualizarFatura = ({
           </div>
         </div>
 
+        {/* Preview no ecrã (mantém aparência A6) */}
         <div
           ref={faturaRef}
-          className="p-8 bg-white m-6 shadow-lg rounded-lg"
-          style={{ fontFamily: "'Times New Roman', 'Times', serif", fontSize: "11px" }}
+          className="p-6 bg-white m-6 shadow-lg rounded-lg mx-auto"
+          style={{
+            fontFamily: "Arial, Helvetica, sans-serif",
+            fontSize: "10px",
+            width: "105mm",
+            minHeight: "148mm",
+          }}
         >
-          <div className="text-center mb-5">
-            <div className="font-bold text-base">{faturaData.empresa.nome}</div>
-            <div className="text-xs">{faturaData.empresa.endereco}</div>
-            <div className="text-xs">
+          <div className="text-center mb-3">
+            <div className="font-bold text-sm">{faturaData.empresa.nome}</div>
+            <div className="text-[10px]">{faturaData.empresa.endereco}</div>
+            <div className="text-[10px]">
               Contacto: {faturaData.empresa.telefone}
             </div>
-            <div className="text-xs">NIF: {faturaData.empresa.nif}</div>
+            <div className="text-[10px]">NIF: {faturaData.empresa.nif}</div>
           </div>
 
-          <div className="flex gap-3 mb-4">
-            <div className="border border-black p-2 flex-1">
-              <span className="font-bold">Factura nº</span> {faturaData.numero}
-            </div>
-            <div className="border border-black p-2 flex-1">
-              <span className="font-bold">Data de emissão:</span>{" "}
-              {formatDate(faturaData.dataEmissao)}
-            </div>
+          <div className="text-center font-bold text-xs my-2">
+            FACTURA / RECIBO
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse border border-black text-xs">
-              <thead>
-                <tr className="bg-gray-100">
-                  <th className="border border-black p-1 text-left">Código</th>
-                  <th className="border border-black p-1 text-left">
-                    Descrição
-                  </th>
-                  <th className="border border-black p-1 text-center">Qt</th>
-                  <th className="border border-black p-1 text-right">
-                    Preço Unit
-                  </th>
-                  <th className="border border-black p-1 text-right">Valor</th>
-                  <th className="border border-black p-1 text-right">IVA</th>
-                  <th className="border border-black p-1 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {faturaData.itens.map((item, idx) => (
-                  <tr key={idx}>
-                    <td className="border border-black p-1">
-                      {item.codigo || "-"}
-                    </td>
-                    <td className="border border-black p-1">
-                      {item.descricao}
-                    </td>
-                    <td className="border border-black p-1 text-center">
-                      {item.quantidade}
-                    </td>
-                    <td className="border border-black p-1 text-right">
-                      {formatCurrency(item.precoUnitario)}
-                    </td>
-                    <td className="border border-black p-1 text-right">
-                      {formatCurrency(item.valor)}
-                    </td>
-                    <td className="border border-black p-1 text-right">
-                      {formatCurrency(item.imposto)}
-                    </td>
-                    <td className="border border-black p-1 text-right font-medium">
-                      {formatCurrency(item.total)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="border-t-2 border-black my-2" />
+
+          <div className="flex justify-between text-[10px]">
+            <span className="font-bold">Fatura nº:</span>
+            <span>{faturaData.numero}</span>
+          </div>
+          <div className="flex justify-between text-[10px]">
+            <span className="font-bold">Data:</span>
+            <span>{formatDate(faturaData.dataEmissao)}</span>
           </div>
 
-          <div className="mt-5">
-            <div className="font-bold text-xs mb-1">
-              Totais do documento (valores em kwanzas)
-            </div>
-            <div className="border border-black p-3">
-              <div className="flex justify-between text-xs">
-                <span>Totais sem impostos</span>
-                <span>{formatCurrency(faturaData.totais.semImpostos)}</span>
-              </div>
-              <div className="flex justify-between text-xs mt-1">
-                <span>Valor de impostos</span>
-                <span>{formatCurrency(faturaData.totais.impostos)}</span>
-              </div>
-              <div className="flex justify-between font-bold text-sm mt-2 pt-2 border-t border-black">
-                <span>Valor total a pagar</span>
-                <span className="text-violet-700">
-                  {formatCurrency(faturaData.totais.totalPagar)}
-                </span>
-              </div>
-            </div>
-          </div>
+          <div className="border-t border-dashed my-2" />
 
-          <div className="mt-3 text-xs">
-            <div>Forma de Pagamento: {faturaData.formaPagamento}</div>
-            <div>Operador: {faturaData.operador}</div>
+          <div className="flex justify-between text-[10px]">
+            <span className="font-bold">Cliente:</span>
+            <span>{faturaData.cliente.nome}</span>
           </div>
-
-          {qrCodeUrl && (
-            <div className="flex flex-col items-center mt-6 border rounded-lg p-4 bg-gray-50">
-              <p className="text-xs text-gray-500 mb-2 font-medium">
-                QR Code Fiscal - AGT
-              </p>
-              <img src={qrCodeUrl} alt="QR Code Fiscal" className="w-36 h-36" />
-              <p className="text-[10px] text-gray-400 mt-2 text-center">
-                Digitalize para validar a autenticidade da fatura
-              </p>
+          {faturaData.cliente.nif && (
+            <div className="flex justify-between text-[10px]">
+              <span className="font-bold">NIF:</span>
+              <span>{faturaData.cliente.nif}</span>
             </div>
           )}
 
-          <div className="mt-5 pt-3 border-t border-dashed text-center text-xs text-gray-600">
+          <div className="border-t-2 border-black my-2" />
+
+          <table className="w-full text-[9px] border-collapse">
+            <thead>
+              <tr>
+                <th className="text-left border-b border-black py-1">
+                  Descrição
+                </th>
+                <th className="text-center border-b border-black py-1">Qtd</th>
+                <th className="text-right border-b border-black py-1">Preço</th>
+                <th className="text-right border-b border-black py-1">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {faturaData.itens.map((item, idx) => (
+                <tr key={idx} className="border-b border-dotted border-gray-400">
+                  <td className="py-1">{item.descricao}</td>
+                  <td className="text-center py-1">{item.quantidade}</td>
+                  <td className="text-right py-1">
+                    {formatCurrency(item.precoUnitario)}
+                  </td>
+                  <td className="text-right py-1">
+                    {formatCurrency(item.total)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="border-t-2 border-black my-2" />
+
+          <div className="flex justify-between text-[10px]">
+            <span>Subtotal (sem IVA):</span>
+            <span>{formatCurrency(faturaData.totais.semImpostos)}</span>
+          </div>
+          <div className="flex justify-between text-[10px]">
+            <span>IVA (14%):</span>
+            <span>{formatCurrency(faturaData.totais.impostos)}</span>
+          </div>
+          <div className="flex justify-between font-bold text-xs border-t border-black pt-1 mt-1">
+            <span>TOTAL:</span>
+            <span>{formatCurrency(faturaData.totais.totalPagar)}</span>
+          </div>
+
+          <div className="border-t border-dashed my-2" />
+
+          <div className="flex justify-between text-[10px]">
+            <span className="font-bold">Pagamento:</span>
+            <span>{faturaData.formaPagamento}</span>
+          </div>
+          <div className="flex justify-between text-[10px]">
+            <span className="font-bold">Operador:</span>
+            <span>{faturaData.operador}</span>
+          </div>
+
+          {qrCodeUrl && (
+            <div className="flex flex-col items-center mt-4">
+              <p className="text-[9px] text-gray-500 mb-1">
+                QR Code Fiscal - AGT
+              </p>
+              <img
+                src={qrCodeUrl}
+                alt="QR Code Fiscal"
+                className="w-28 h-28"
+                style={{ imageRendering: "pixelated" }}
+              />
+            </div>
+          )}
+
+          <div className="mt-3 pt-2 border-t border-dashed text-center text-[9px] text-gray-600">
             <div>Obrigado pela preferência! Volte sempre.</div>
             <div className="mt-1">
-              Documento processado por computador - Fatura válida para efeitos
-              fiscais
+              Documento processado por computador · Válido para efeitos fiscais
             </div>
           </div>
         </div>
@@ -876,29 +866,52 @@ const VisualizarFatura = ({
   );
 };
 
+/* ============================================================
+   HISTÓRICO (agora lê do BACKEND)
+   ============================================================ */
 const HistoricoFaturas = ({
   onSelectFatura,
+  operadorId,
   operadorNome,
 }: {
   onSelectFatura: (fatura: FaturaData) => void;
+  operadorId: string;
   operadorNome: string;
 }) => {
-  const [faturas, setFaturas] = useState<FaturaData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("todos");
 
-  useEffect(() => {
-    const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
-    const minhasFaturas = savedInvoices.filter(
-      (f: FaturaData) => f.operador === operadorNome,
-    );
-    setFaturas(minhasFaturas);
+  /* Fonte de verdade: BACKEND (partilhado entre PCs) */
+  const { data: faturasBackend = [], isLoading } = useQuery({
+    queryKey: ["faturas", operadorId],
+    queryFn: async () => {
+      const res = await faturaRoutes.getByOperador(operadorId);
+      return (res || []).map(normalizeFatura);
+    },
+    enabled: !!operadorId,
+    staleTime: 1000 * 30,
+    refetchOnWindowFocus: true,
+  });
+
+  /* Fallback: localStorage (offline) */
+  const faturasFallback = useMemo<FaturaData[]>(() => {
+    try {
+      const local = JSON.parse(localStorage.getItem("invoices") || "[]");
+      return (local as any[])
+        .filter((f) => f.operador === operadorNome)
+        .map(normalizeFatura);
+    } catch {
+      return [];
+    }
   }, [operadorNome]);
+
+  const faturas: FaturaData[] =
+    faturasBackend.length > 0 ? faturasBackend : faturasFallback;
 
   const filteredFaturas = faturas.filter((fatura) => {
     const matchesSearch =
       fatura.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      fatura.cliente.nome.toLowerCase().includes(searchTerm.toLowerCase());
+      fatura.cliente?.nome?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus =
       filterStatus === "todos" || fatura.status === filterStatus;
     return matchesSearch && matchesStatus;
@@ -910,6 +923,7 @@ const HistoricoFaturas = ({
         <CardTitle className="flex items-center gap-2">
           <History className="w-5 h-5" />
           Histórico de Faturas
+          {isLoading && <LoaderCircle className="w-4 h-4 animate-spin ml-2" />}
         </CardTitle>
       </CardHeader>
       <CardContent className="p-6">
@@ -970,8 +984,11 @@ const HistoricoFaturas = ({
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredFaturas.map((fatura) => (
-                    <TableRow key={fatura.numero} className="hover:bg-gray-50">
+                  filteredFaturas.map((fatura, idx) => (
+                    <TableRow
+                      key={fatura.id || `${fatura.numero}-${idx}`}
+                      className="hover:bg-gray-50"
+                    >
                       <TableCell className="font-mono font-medium">
                         {fatura.numero}
                       </TableCell>
@@ -1028,6 +1045,9 @@ const HistoricoFaturas = ({
   );
 };
 
+/* ============================================================
+   COMPONENTE PRINCIPAL VENDAS
+   ============================================================ */
 export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
@@ -1039,7 +1059,9 @@ export const Vendas = () => {
   const MAX_DISCOUNT_VALUE_OPERATOR = 5000;
   const MAX_DISCOUNT_VALUE_MANAGER = 50000;
 
-  const [discountType, setDiscountType] = useState<"PERCENTUAL" | "VALOR">("PERCENTUAL");
+  const [discountType, setDiscountType] = useState<"PERCENTUAL" | "VALOR">(
+    "PERCENTUAL",
+  );
   const [discountValue, setDiscountValue] = useState<number>(0);
   const [applyDiscount, setApplyDiscount] = useState(false);
 
@@ -1074,7 +1096,8 @@ export const Vendas = () => {
   const [isNewClient, setIsNewClient] = useState(false);
   const [newClientData, setNewClientData] = useState({ name: "" });
   const [customerSearch, setCustomerSearch] = useState("");
-  const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(null);
+  const [currentFaturaData, setCurrentFaturaData] =
+    useState<FaturaData | null>(null);
 
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
@@ -1088,47 +1111,46 @@ export const Vendas = () => {
 
   useEffect(() => {
     verificarStatusCaixa();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const getUserId = () => {
     const authUserId = user?.user?.id_user;
-    if (authUserId) {
-      return authUserId;
-    }
+    if (authUserId) return authUserId;
 
     const localStorageUserId = localStorage.getItem("userId");
     if (localStorageUserId) {
       try {
         const parsedUser = JSON.parse(localStorageUserId);
-        if (parsedUser?.user?.id_user) {
-          return parsedUser.user.id_user;
-        }
-        if (parsedUser?.user?.id) {
-          return parsedUser.user.id;
-        }
-        if (parsedUser?.id_user) {
-          return parsedUser.id_user;
-        }
-        if (parsedUser?.id) {
-          return parsedUser.id;
-        }
+        if (parsedUser?.user?.id_user) return parsedUser.user.id_user;
+        if (parsedUser?.user?.id) return parsedUser.user.id;
+        if (parsedUser?.id_user) return parsedUser.id_user;
+        if (parsedUser?.id) return parsedUser.id;
       } catch (e) {
         console.error("Erro ao parsear localStorage: ", e);
       }
     }
 
-    const possibleKeys = ['auth', 'token', 'auth-storage', 'user-storage', 'persist:auth'];
+    const possibleKeys = [
+      "auth",
+      "token",
+      "auth-storage",
+      "user-storage",
+      "persist:auth",
+    ];
     for (const key of possibleKeys) {
       const value = localStorage.getItem(key);
       if (value) {
         try {
           const parsed = JSON.parse(value);
-          const id = parsed?.user?.id_user || parsed?.user?.id || parsed?.id_user || parsed?.id;
-          if (id) {
-            return id;
-          }
-        } catch (e) {
-          // Não é JSON, continue
+          const id =
+            parsed?.user?.id_user ||
+            parsed?.user?.id ||
+            parsed?.id_user ||
+            parsed?.id;
+          if (id) return id;
+        } catch {
+          /* ignore */
         }
       }
     }
@@ -1139,33 +1161,33 @@ export const Vendas = () => {
     const userRole = user?.user?.role || "OPERADOR";
     const isManager = userRole === "GERENTE" || userRole === "ADMINISTRADOR";
 
-
     if (discountType === "PERCENTUAL") {
-      const maxPercent = isManager ? MAX_DISCOUNT_PERCENT_MANAGER : MAX_DISCOUNT_PERCENT_OPERATOR;
+      const maxPercent = isManager
+        ? MAX_DISCOUNT_PERCENT_MANAGER
+        : MAX_DISCOUNT_PERCENT_OPERATOR;
       if (discountValue > maxPercent) {
         toast.error(`Desconto máximo permitido para ${userRole}: ${maxPercent}%`);
         return false;
       }
     } else {
-      const maxValue = isManager ? MAX_DISCOUNT_VALUE_MANAGER : MAX_DISCOUNT_VALUE_OPERATOR;
+      const maxValue = isManager
+        ? MAX_DISCOUNT_VALUE_MANAGER
+        : MAX_DISCOUNT_VALUE_OPERATOR;
       if (discountValue > maxValue) {
-        toast.error(`Desconto máximo permitido para ${userRole}: ${formatCurrency(maxValue)}`);
+        toast.error(
+          `Desconto máximo permitido para ${userRole}: ${formatCurrency(maxValue)}`,
+        );
         return false;
       }
     }
 
-    if (discountType === "PERCENTUAL" && discountValue > 5) {
-      if (!discountReason) {
-        toast.error("Justificativa obrigatória para descontos acima de 5%");
-        return false;
-      }
+    if (discountType === "PERCENTUAL" && discountValue > 5 && !discountReason) {
+      toast.error("Justificativa obrigatória para descontos acima de 5%");
+      return false;
     }
 
     return true;
   };
-
-
-
 
   const prepararFechamentoCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
@@ -1197,7 +1219,9 @@ export const Vendas = () => {
       f.formaPagamento.includes("+"),
     );
     faturasMistas.forEach((f: FaturaData) => {
-      const matchNumerario = f.formaPagamento.match(/Numerário:\s*([\d.,]+)\s*AOA/);
+      const matchNumerario = f.formaPagamento.match(
+        /Numerário:\s*([\d.,]+)\s*AOA/,
+      );
       const matchTPA = f.formaPagamento.match(/TPA:\s*([\d.,]+)\s*AOA/);
 
       if (matchNumerario) {
@@ -1206,7 +1230,6 @@ export const Vendas = () => {
         );
         totalNumerario += valorNumerario;
       }
-
       if (matchTPA) {
         const valorTPA = parseFloat(
           matchTPA[1].replace(/\./g, "").replace(/,/g, "."),
@@ -1222,7 +1245,8 @@ export const Vendas = () => {
       totalTPA,
       totalMisto: faturasMistas.length,
       totalFaturas: minhasFaturas.length,
-      saldoFinal: (caixaData ? JSON.parse(caixaData).valorInicial : 0) + totalVendas,
+      saldoFinal:
+        (caixaData ? JSON.parse(caixaData).valorInicial : 0) + totalVendas,
     });
     setShowFecharCaixaModal(true);
   };
@@ -1302,7 +1326,6 @@ export const Vendas = () => {
     toast.success("Caixa aberto com sucesso! Pode começar a vender.");
   };
 
-
   const addToCart = (product?: IProduct) => {
     const productToAdd = product || selectedProduct;
     if (!productToAdd) {
@@ -1319,7 +1342,7 @@ export const Vendas = () => {
     }
 
     const existingItem = cartItems.find(
-      (item) => item.product.id_product === productToAdd.id_product
+      (item) => item.product.id_product === productToAdd.id_product,
     );
     if (existingItem) {
       const newQuantity = existingItem.quantity + productQuantity;
@@ -1331,11 +1354,14 @@ export const Vendas = () => {
         cartItems.map((item) =>
           item.product.id_product === productToAdd.id_product
             ? { ...item, quantity: newQuantity }
-            : item
-        )
+            : item,
+        ),
       );
     } else {
-      setCartItems([...cartItems, { product: productToAdd, quantity: productQuantity }]);
+      setCartItems([
+        ...cartItems,
+        { product: productToAdd, quantity: productQuantity },
+      ]);
     }
 
     toast.success(`${productToAdd.name_product} adicionado ao carrinho!`);
@@ -1362,8 +1388,8 @@ export const Vendas = () => {
       cartItems.map((item) =>
         item.product.id_product === productId
           ? { ...item, quantity: newQuantity }
-          : item
-      )
+          : item,
+      ),
     );
   };
 
@@ -1372,7 +1398,6 @@ export const Vendas = () => {
     setSelectedProduct(null);
     setProductQuantity(1);
   };
-
 
   const getFormaPagamento = (): string => {
     const temNumerario = (paymentSplits.CACHE || 0) > 0;
@@ -1395,7 +1420,13 @@ export const Vendas = () => {
     return `000AB.${year}/${monthFormatted}${next.toString().padStart(5, "0")}`;
   };
 
-  const generateFaturaData = (cliente: IClient): FaturaData => {
+  /* ============================================================
+     CORREÇÃO DO BUG: totalCartValue agora é passado como parâmetro
+     ============================================================ */
+  const generateFaturaData = (
+    cliente: IClient,
+    totalCartValueParam: number,
+  ): FaturaData => {
     const invoiceNumber = getNextInvoiceNumber();
     const clienteInfo = cliente || {
       id_client: "999",
@@ -1414,12 +1445,14 @@ export const Vendas = () => {
       if (applyDiscount && discountValue > 0) {
         if (discountType === "PERCENTUAL") {
           descontoItem = valorBruto * (discountValue / 100);
-        }
-        else {
-          const proporcao = valorBruto / totalCartValue;
+        } else {
+          const proporcao =
+            totalCartValueParam > 0 ? valorBruto / totalCartValueParam : 0;
           descontoItem = discountValue * proporcao;
         }
       }
+      totalDesconto += descontoItem;
+
       const valorComDesconto = valorBruto - descontoItem;
       const imposto = valorComDesconto * 0.14;
 
@@ -1463,13 +1496,15 @@ export const Vendas = () => {
       formaPagamento,
       operador: user?.user?.name || "Sistema",
       status: "EMITIDA",
-      descontoInfo: applyDiscount ? {
-        tipo: discountType,
-        valor: discountValue,
-        autorizadoPor: user?.user?.name,
-        justificativa: discountReason,
-        dataAutorizacao: new Date(),
-      } : undefined,
+      descontoInfo: applyDiscount
+        ? {
+            tipo: discountType,
+            valor: discountValue,
+            autorizadoPor: user?.user?.name,
+            justificativa: discountReason,
+            dataAutorizacao: new Date(),
+          }
+        : undefined,
     };
   };
 
@@ -1487,68 +1522,28 @@ export const Vendas = () => {
         toast.error("Informe um valor de desconto válido!");
         return;
       }
-
       if (discountType === "PERCENTUAL" && discountValue > 100) {
         toast.error("Desconto percentual não pode exceder 100%");
         return;
       }
-
       if (discountType === "VALOR" && discountValue > totalCartValue) {
         toast.error("Desconto não pode exceder o valor total");
         return;
       }
-
-      const userRole = user?.user?.role || "OPERADOR";
-      const isManager = userRole === "GERENTE" || userRole === "ADMINISTRADOR";
-
-
-      if (discountType === "PERCENTUAL") {
-        const maxPercent = isManager ? 50 : 10;
-        if (discountValue > maxPercent) {
-          toast.error(`Desconto máximo permitido para ${userRole}: ${maxPercent}%`);
-          return;
-        }
-      }
-      else {
-        const maxValue = isManager ? 50000 : 5000;
-        if (discountValue > maxValue) {
-          toast.error(`Desconto máximo permitido para ${userRole}: ${formatCurrency(maxValue)}`);
-          return;
-        }
-      }
-
-      if (discountType === "PERCENTUAL" && discountValue > 5 && !discountReason) {
-        toast.error("Justificativa obrigatória para descontos acima de 5%");
-        return;
-      }
-    }
-
-    if (applyDiscount && !checkDiscountLimits()) {
-      return;
+      if (!checkDiscountLimits()) return;
     }
 
     if (totalPaid < totalWithIVA) {
-      toast.error(`Valor pago insuficiente! Total: ${formatCurrency(totalWithIVA)}, Pago: ${formatCurrency(totalPaid)}`);
+      toast.error(
+        `Valor pago insuficiente! Total: ${formatCurrency(
+          totalWithIVA,
+        )}, Pago: ${formatCurrency(totalPaid)}`,
+      );
       return;
     }
 
     if (!paymentSplits.CACHE && !paymentSplits.TPA) {
       toast.error("Selecione pelo menos uma forma de pagamento!");
-      return;
-    }
-
-    if (applyDiscount && discountValue <= 0) {
-      toast.error("Informe um valor de desconto válido!");
-      return;
-    }
-
-    if (discountType === "PERCENTUAL" && discountValue > 100) {
-      toast.error("Desconto percentual não pode exceder 100%");
-      return;
-    }
-
-    if (discountType === "VALOR" && discountValue > totalCartValue) {
-      toast.error("Desconto não pode exceder o valor total");
       return;
     }
 
@@ -1572,7 +1567,6 @@ export const Vendas = () => {
 
     try {
       const methodPayment = getFormaPagamento();
-
       const userId = getUserId();
 
       if (!userId) {
@@ -1618,9 +1612,10 @@ export const Vendas = () => {
         } as any);
       }
 
+      /* ✅ CORREÇÃO: passa totalCartValue como parâmetro */
+      const faturaData = generateFaturaData(clientToUse, totalCartValue);
 
-      const faturaData = generateFaturaData(clientToUse);
-
+      /* AGT */
       try {
         const agtDocumento: AgtDocumento = {
           nifEmitente: faturaData.empresa.nif,
@@ -1658,25 +1653,13 @@ export const Vendas = () => {
         console.error("AGT offline - fatura guardada localmente:", error);
       }
 
+      /* Backend */
       try {
         await createFatura({
           numero: faturaData.numero,
           dataEmissao: faturaData.dataEmissao.toISOString(),
-          cliente: {
-            nome: faturaData.cliente.nome,
-            nif: faturaData.cliente.nif,
-            endereco: faturaData.cliente.endereco,
-            telefone: faturaData.cliente.telefone,
-            email: faturaData.cliente.email,
-            codigoCliente: faturaData.cliente.codigoCliente,
-          },
-          empresa: {
-            nome: faturaData.empresa.nome,
-            nif: faturaData.empresa.nif,
-            endereco: faturaData.empresa.endereco,
-            telefone: faturaData.empresa.telefone,
-            email: faturaData.empresa.email,
-          },
+          cliente: { ...faturaData.cliente },
+          empresa: { ...faturaData.empresa },
           itens: faturaData.itens.map((item) => ({
             codigo: item.codigo,
             descricao: item.descricao,
@@ -1688,15 +1671,10 @@ export const Vendas = () => {
             total: item.total,
             taxaIVA: item.taxaIVA || 14,
           })),
-          totais: {
-            semImpostos: faturaData.totais.semImpostos,
-            impostos: faturaData.totais.impostos,
-            descontos: faturaData.totais.descontos || 0,
-            totalPagar: faturaData.totais.totalPagar,
-          },
+          totais: { ...faturaData.totais },
           formaPagamento: faturaData.formaPagamento,
           operador: faturaData.operador,
-          operadorId: user?.user?.id_user || user?.user?.email || "Desconecido",
+          operadorId: String(userId),
           hashFiscal: faturaData.hashFiscal,
           qrCodeData: faturaData.qrCodeData,
           statusAGT: faturaData.statusAGT || "PENDENTE",
@@ -1707,11 +1685,13 @@ export const Vendas = () => {
 
       setCurrentFaturaData(faturaData);
 
+      /* Cache local (fallback) */
       const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
       savedInvoices.push(faturaData);
       localStorage.setItem("invoices", JSON.stringify(savedInvoices));
 
       queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
+      queryClient.invalidateQueries({ queryKey: ["faturas", String(userId)] });
 
       setIsModalOpen(false);
       setVisualizerOpen(true);
@@ -1732,19 +1712,20 @@ export const Vendas = () => {
     }
   };
 
-
-  const totalCartValue = cartItems.reduce((sum, item) => {
-    return sum + parseFloat(item.product.price || "0") * item.quantity;
-  }, 0);
+  /* ============================================================
+     CÁLCULOS
+     ============================================================ */
+  const totalCartValue = cartItems.reduce(
+    (sum, item) => sum + parseFloat(item.product.price || "0") * item.quantity,
+    0,
+  );
 
   const calculateDiscount = () => {
     if (!applyDiscount || discountValue <= 0) return 0;
-
     if (discountType === "PERCENTUAL") {
       return totalCartValue * (discountValue / 100);
-    } else {
-      return Math.min(discountValue, totalCartValue);
     }
+    return Math.min(discountValue, totalCartValue);
   };
 
   const discountAmount = calculateDiscount();
@@ -1756,7 +1737,7 @@ export const Vendas = () => {
     ?.filter((p: IProduct) => Number(p.quantity) > 0)
     ?.filter((p: IProduct) => new Date(p.date_validate as any) >= new Date())
     ?.filter((p: IProduct) =>
-      p?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase())
+      p?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase()),
     );
 
   if (loadingProducts) {
@@ -1767,6 +1748,9 @@ export const Vendas = () => {
     );
   }
 
+  /* ============================================================
+     RENDER
+     ============================================================ */
   return (
     <div className="space-y-6 p-4 md:p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       {caixaAberto ? (
@@ -1882,7 +1866,9 @@ export const Vendas = () => {
                   <Select
                     value={selectedProduct?.id_product || ""}
                     onValueChange={(value) => {
-                      const product = products.find((p: IProduct) => p.id_product === value);
+                      const product = products.find(
+                        (p: IProduct) => p.id_product === value,
+                      );
                       setSelectedProduct(product || null);
                     }}
                   >
@@ -1895,7 +1881,8 @@ export const Vendas = () => {
                           <div className="flex items-center justify-between w-full">
                             <span className="text-sm">{p.name_product}</span>
                             <span className="text-xs text-gray-500 ml-2">
-                              {formatCurrency(parseFloat(p.price))} | Estoque: {p.quantity}
+                              {formatCurrency(parseFloat(p.price))} | Estoque:{" "}
+                              {p.quantity}
                             </span>
                           </div>
                         </SelectItem>
@@ -1914,16 +1901,24 @@ export const Vendas = () => {
                       variant="outline"
                       size="sm"
                       className="h-8 w-8 md:h-10 md:w-10 p-0"
-                      onClick={() => setProductQuantity(Math.max(1, productQuantity - 1))}
+                      onClick={() =>
+                        setProductQuantity(Math.max(1, productQuantity - 1))
+                      }
                     >
                       <MinusCircle className="w-3 h-3 md:w-4 md:h-4" />
                     </Button>
                     <Input
                       type="number"
                       min={1}
-                      max={selectedProduct ? Number(selectedProduct.quantity) : 999}
+                      max={
+                        selectedProduct ? Number(selectedProduct.quantity) : 999
+                      }
                       value={productQuantity}
-                      onChange={(e) => setProductQuantity(Math.max(1, Number(e.target.value) || 1))}
+                      onChange={(e) =>
+                        setProductQuantity(
+                          Math.max(1, Number(e.target.value) || 1),
+                        )
+                      }
                       className="w-12 md:w-16 text-center h-8 md:h-10"
                     />
                     <Button
@@ -1933,10 +1928,12 @@ export const Vendas = () => {
                       className="h-8 w-8 md:h-10 md:w-10 p-0"
                       onClick={() => {
                         if (selectedProduct) {
-                          setProductQuantity(Math.min(
-                            productQuantity + 1,
-                            Number(selectedProduct.quantity)
-                          ));
+                          setProductQuantity(
+                            Math.min(
+                              productQuantity + 1,
+                              Number(selectedProduct.quantity),
+                            ),
+                          );
                         }
                       }}
                     >
@@ -1954,17 +1951,33 @@ export const Vendas = () => {
                       if (selectedProduct) addToCart(selectedProduct);
                     }}
                     className="h-7 text-xs"
-                    disabled={selectedProduct ? cartItems.some(item => item.product.id_product === selectedProduct.id_product) : false}
+                    disabled={
+                      selectedProduct
+                        ? cartItems.some(
+                            (item) =>
+                              item.product.id_product ===
+                              selectedProduct.id_product,
+                          )
+                        : false
+                    }
                   >
                     <ShoppingCart className="w-3 h-3 mr-1" />
-                    {selectedProduct && cartItems.some(item => item.product.id_product === selectedProduct.id_product) ? "Adicionado" : "Adicionar"}
+                    {selectedProduct &&
+                    cartItems.some(
+                      (item) =>
+                        item.product.id_product === selectedProduct.id_product,
+                    )
+                      ? "Adicionado"
+                      : "Adicionar"}
                   </Button>
                 </div>
               </div>
 
               {selectedProduct && (
                 <div className="mt-3 text-xs md:text-sm text-gray-600 bg-gray-50 p-2 rounded">
-                  <span className="font-medium">{selectedProduct.name_product}</span>
+                  <span className="font-medium">
+                    {selectedProduct.name_product}
+                  </span>
                   <span className="ml-3">
                     Preço: {formatCurrency(parseFloat(selectedProduct.price))}
                   </span>
@@ -1981,9 +1994,13 @@ export const Vendas = () => {
               <Table>
                 <TableHeader className="bg-gray-50">
                   <TableRow>
-                    <TableHead className="text-xs font-semibold">Produto</TableHead>
+                    <TableHead className="text-xs font-semibold">
+                      Produto
+                    </TableHead>
                     <TableHead className="text-xs font-semibold">Qtd</TableHead>
-                    <TableHead className="text-xs font-semibold">Validade</TableHead>
+                    <TableHead className="text-xs font-semibold">
+                      Validade
+                    </TableHead>
                     <TableHead className="text-xs font-semibold text-right">
                       Ações
                     </TableHead>
@@ -1992,9 +2009,10 @@ export const Vendas = () => {
                 <TableBody>
                   {availableProducts?.slice(0, 10).map((e: IProduct) => {
                     const isInCart = cartItems.some(
-                      (item) => item.product.id_product === e.id_product
+                      (item) => item.product.id_product === e.id_product,
                     );
-                    const isExpired = new Date(e.date_validate as any) < new Date();
+                    const isExpired =
+                      new Date(e.date_validate as any) < new Date();
                     return (
                       <TableRow key={e.id_product} className="hover:bg-gray-50">
                         <TableCell>
@@ -2002,7 +2020,9 @@ export const Vendas = () => {
                             <div className="p-1 bg-violet-100 rounded-lg hidden sm:block">
                               <Box className="w-3 h-3 md:w-4 md:h-4 text-violet-600" />
                             </div>
-                            <span className="font-medium text-sm">{e.name_product}</span>
+                            <span className="font-medium text-sm">
+                              {e.name_product}
+                            </span>
                             {isInCart && (
                               <Badge className="bg-green-100 text-green-700 border-0 text-[10px]">
                                 No carrinho
@@ -2011,12 +2031,16 @@ export const Vendas = () => {
                           </div>
                         </TableCell>
                         <TableCell>
-                          <Badge variant="outline" className="text-xs">{e.quantity}</Badge>
+                          <Badge variant="outline" className="text-xs">
+                            {e.quantity}
+                          </Badge>
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1 text-xs text-gray-600">
                             <Calendar className="w-3 h-3" />
-                            {new Date(e.date_validate as any)?.toLocaleDateString("pt-PT")}
+                            {new Date(
+                              e.date_validate as any,
+                            )?.toLocaleDateString("pt-PT")}
                           </div>
                         </TableCell>
                         <TableCell className="text-right">
@@ -2063,7 +2087,10 @@ export const Vendas = () => {
                   <ShoppingBag className="w-4 h-4 md:w-5 md:h-5" />
                   Carrinho
                 </span>
-                <Badge variant="secondary" className="bg-white/20 text-white text-xs">
+                <Badge
+                  variant="secondary"
+                  className="bg-white/20 text-white text-xs"
+                >
                   {cartItems.length} itens
                 </Badge>
               </CardTitle>
@@ -2078,19 +2105,27 @@ export const Vendas = () => {
               ) : (
                 <div className="space-y-3">
                   {cartItems.map((item) => (
-                    <Card key={item.product.id_product} className="border border-gray-200">
+                    <Card
+                      key={item.product.id_product}
+                      className="border border-gray-200"
+                    >
                       <CardContent className="p-2 md:p-3">
                         <div className="flex items-start justify-between">
                           <div className="flex-1 min-w-0">
-                            <p className="font-medium text-sm truncate">{item.product.name_product}</p>
+                            <p className="font-medium text-sm truncate">
+                              {item.product.name_product}
+                            </p>
                             <p className="text-xs text-gray-500">
-                              {formatCurrency(parseFloat(item.product.price))} / un
+                              {formatCurrency(parseFloat(item.product.price))} /
+                              un
                             </p>
                           </div>
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => removeFromCart(item.product.id_product)}
+                            onClick={() =>
+                              removeFromCart(item.product.id_product)
+                            }
                             className="h-6 w-6 p-0 text-red-500 hover:text-red-700 hover:bg-red-50 flex-shrink-0"
                           >
                             <X className="w-3 h-3" />
@@ -2102,23 +2137,47 @@ export const Vendas = () => {
                               variant="outline"
                               size="sm"
                               className="h-6 w-6 md:h-7 md:w-7 p-0"
-                              onClick={() => updateCartQuantity(item.product.id_product, item.quantity - 1)}
+                              onClick={() =>
+                                updateCartQuantity(
+                                  item.product.id_product,
+                                  item.quantity - 1,
+                                )
+                              }
                             >
                               <MinusCircle className="w-3 h-3" />
                             </Button>
-                            <span className="w-6 md:w-8 text-center font-medium text-sm">{item.quantity}</span>
+                            <span className="w-6 md:w-8 text-center font-medium text-sm">
+                              {item.quantity}
+                            </span>
                             <Button
                               variant="outline"
                               size="sm"
                               className="h-6 w-6 md:h-7 md:w-7 p-0"
-                              onClick={() => updateCartQuantity(item.product.id_product, item.quantity + 1)}
-                              disabled={item.quantity >= Number(item.product.quantity)}
+                              onClick={() =>
+                                updateCartQuantity(
+                                  item.product.id_product,
+                                  item.quantity + 1,
+                                )
+                              }
+                              disabled={
+                                item.quantity >= Number(item.product.quantity)
+                              }
                             >
                               <PlusCircle className="w-3 h-3" />
                             </Button>
                           </div>
                           <span className="font-semibold text-violet-600 text-xs md:text-sm">
-                            {formatCurrency((parseFloat(item.product.price) * item.quantity * 1.14) - (applyDiscount ? (parseFloat(item.product.price) * item.quantity * 1.14 * (discountValue / 100)) : 0))}
+                            {formatCurrency(
+                              parseFloat(item.product.price) *
+                                item.quantity *
+                                1.14 -
+                                (applyDiscount
+                                  ? parseFloat(item.product.price) *
+                                    item.quantity *
+                                    1.14 *
+                                    (discountValue / 100)
+                                  : 0),
+                            )}
                           </span>
                         </div>
                       </CardContent>
@@ -2128,21 +2187,33 @@ export const Vendas = () => {
                   <div className="border-t pt-3 mt-3">
                     <div className="flex justify-between text-xs md:text-sm">
                       <span className="text-gray-600">Subtotal (sem IVA)</span>
-                      <span className="font-medium">{formatCurrency(totalCartValue)}</span>
+                      <span className="font-medium">
+                        {formatCurrency(totalCartValue)}
+                      </span>
                     </div>
                     {applyDiscount && discountAmount > 0 && (
                       <div className="flex justify-between text-xs md:text-sm text-orange-600">
-                        <span>Desconto ({discountType === "PERCENTUAL" ? `${discountValue}%` : formatCurrency(discountValue)})</span>
+                        <span>
+                          Desconto (
+                          {discountType === "PERCENTUAL"
+                            ? `${discountValue}%`
+                            : formatCurrency(discountValue)}
+                          )
+                        </span>
                         <span>-{formatCurrency(discountAmount)}</span>
                       </div>
                     )}
                     <div className="flex justify-between text-xs md:text-sm">
                       <span className="text-gray-600">IVA (14%)</span>
-                      <span className="font-medium">{formatCurrency(totalAfterDiscount * 0.14)}</span>
+                      <span className="font-medium">
+                        {formatCurrency(totalAfterDiscount * 0.14)}
+                      </span>
                     </div>
                     <div className="flex justify-between font-semibold text-sm md:text-base mt-2 pt-2 border-t">
                       <span>Total a Pagar</span>
-                      <span className="text-violet-600">{formatCurrency(totalCartWithIVA)}</span>
+                      <span className="text-violet-600">
+                        {formatCurrency(totalCartWithIVA)}
+                      </span>
                     </div>
                   </div>
 
@@ -2236,21 +2307,31 @@ export const Vendas = () => {
                         .filter(
                           (c: IClient) =>
                             !customerSearch ||
-                            c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
+                            c.name
+                              .toLowerCase()
+                              .includes(customerSearch.toLowerCase()) ||
                             (c.nif && c.nif.includes(customerSearch)),
                         )
                         .map((client: IClient) => (
-                          <SelectItem key={client.id_client} value={client.id_client}>
+                          <SelectItem
+                            key={client.id_client}
+                            value={client.id_client}
+                          >
                             <div className="flex items-center gap-2">
                               <User className="w-4 h-4" />
                               <span className="text-sm">{client.name}</span>
                               {client.nif && (
-                                <span className="text-xs text-gray-500">({client.nif})</span>
+                                <span className="text-xs text-gray-500">
+                                  ({client.nif})
+                                </span>
                               )}
                             </div>
                           </SelectItem>
                         ))}
-                      <SelectItem value="new" className="text-violet-600 font-medium">
+                      <SelectItem
+                        value="new"
+                        className="text-violet-600 font-medium"
+                      >
                         <div className="flex items-center gap-2">
                           <PlusCircle className="w-4 h-4" />
                           Novo Cliente
@@ -2260,7 +2341,9 @@ export const Vendas = () => {
                         <div className="flex items-center gap-2">
                           <User className="w-4 h-4" />
                           Consumidor Final{" "}
-                          <span className="text-xs text-gray-500">(999999999)</span>
+                          <span className="text-xs text-gray-500">
+                            (999999999)
+                          </span>
                         </div>
                       </SelectItem>
                     </SelectContent>
@@ -2269,7 +2352,9 @@ export const Vendas = () => {
                   <Card className="border border-violet-200 bg-violet-50">
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-center justify-between">
-                        <h4 className="font-medium text-violet-800 text-sm">Novo Cliente</h4>
+                        <h4 className="font-medium text-violet-800 text-sm">
+                          Novo Cliente
+                        </h4>
                         <Button
                           variant="ghost"
                           size="sm"
@@ -2289,7 +2374,10 @@ export const Vendas = () => {
                         <Input
                           value={newClientData.name}
                           onChange={(e) =>
-                            setNewClientData((prev) => ({ ...prev, name: e.target.value }))
+                            setNewClientData((prev) => ({
+                              ...prev,
+                              name: e.target.value,
+                            }))
                           }
                           placeholder="Nome completo"
                           className="h-9"
@@ -2307,13 +2395,24 @@ export const Vendas = () => {
                 </label>
                 <div className="max-h-48 overflow-y-auto space-y-1">
                   {cartItems.map((item) => (
-                    <div key={item.product.id_product} className="flex justify-between items-center border-b pb-1">
+                    <div
+                      key={item.product.id_product}
+                      className="flex justify-between items-center border-b pb-1"
+                    >
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm">{item.product.name_product}</span>
-                        <span className="text-xs text-gray-500">x{item.quantity}</span>
+                        <span className="font-medium text-sm">
+                          {item.product.name_product}
+                        </span>
+                        <span className="text-xs text-gray-500">
+                          x{item.quantity}
+                        </span>
                       </div>
                       <span className="font-medium text-sm">
-                        {formatCurrency(parseFloat(item.product.price) * item.quantity * 1.14)}
+                        {formatCurrency(
+                          parseFloat(item.product.price) *
+                            item.quantity *
+                            1.14,
+                        )}
                       </span>
                     </div>
                   ))}
@@ -2332,9 +2431,7 @@ export const Vendas = () => {
                     checked={applyDiscount}
                     onChange={(e) => {
                       setApplyDiscount(e.target.checked);
-                      if (!e.target.checked) {
-                        setDiscountValue(0);
-                      }
+                      if (!e.target.checked) setDiscountValue(0);
                     }}
                     className="w-4 h-4"
                   />
@@ -2345,40 +2442,48 @@ export const Vendas = () => {
                   <div className="space-y-3 p-3 bg-orange-50 rounded-lg border border-orange-200">
                     <div className="flex gap-2">
                       <Button
-                        variant={discountType === "PERCENTUAL" ? "default" : "outline"}
+                        variant={
+                          discountType === "PERCENTUAL" ? "default" : "outline"
+                        }
                         size="sm"
                         onClick={() => setDiscountType("PERCENTUAL")}
-                        className={discountType === "PERCENTUAL" ? "bg-orange-600 hover:bg-orange-700" : ""}
+                        className={
+                          discountType === "PERCENTUAL"
+                            ? "bg-orange-600 hover:bg-orange-700"
+                            : ""
+                        }
                       >
                         %
                       </Button>
                       <Button
-                        variant={discountType === "VALOR" ? "default" : "outline"}
+                        variant={
+                          discountType === "VALOR" ? "default" : "outline"
+                        }
                         size="sm"
                         onClick={() => setDiscountType("VALOR")}
-                        className={discountType === "VALOR" ? "bg-orange-600 hover:bg-orange-700" : ""}
+                        className={
+                          discountType === "VALOR"
+                            ? "bg-orange-600 hover:bg-orange-700"
+                            : ""
+                        }
                       >
                         AOA
                       </Button>
+                    </div>
 
-                      <div>
-                        <label className="text-xs text-gray-600 mb-1 block">
-                          Justificativa do Desconto {discountType === "PERCENTUAL" && discountValue > 5 ? "*" : "(opcional)"}
-                        </label>
-                        <Input
-                          value={discountReason}
-                          onChange={(e) => setDiscountReason(e.target.value)}
-                          placeholder="Ex: Cliente preferencial, produto próximo da validade..."
-                          className="h-9"
-                        />
-                      </div>
-                      <div className="text-xs text-gray-500">
-                        Limite máximo: {
-                          discountType === "PERCENTUAL"
-                            ? `${user?.user?.role === "GERENTE" || user?.user?.role === "ADMINISTRADOR" ? "50%" : "10%"}`
-                            : formatCurrency(user?.user?.role === "GERENTE" || user?.user?.role === "ADMINISTRADOR" ? 50000 : 5000)
-                        }
-                      </div>
+                    <div>
+                      <label className="text-xs text-gray-600 mb-1 block">
+                        Justificativa do Desconto{" "}
+                        {discountType === "PERCENTUAL" && discountValue > 5
+                          ? "*"
+                          : "(opcional)"}
+                      </label>
+                      <Input
+                        value={discountReason}
+                        onChange={(e) => setDiscountReason(e.target.value)}
+                        placeholder="Ex: Cliente preferencial, produto próximo da validade..."
+                        className="h-9"
+                      />
                     </div>
 
                     <div className="relative">
@@ -2388,7 +2493,11 @@ export const Vendas = () => {
                         value={discountValue === 0 ? "" : discountValue.toString()}
                         onChange={(e) => {
                           const rawValue = e.target.value.replace(/[^\d.,]/g, "");
-                          if (rawValue === "" || rawValue === "." || rawValue === ",") {
+                          if (
+                            rawValue === "" ||
+                            rawValue === "." ||
+                            rawValue === ","
+                          ) {
                             setDiscountValue(0);
                             return;
                           }
@@ -2403,17 +2512,28 @@ export const Vendas = () => {
                           if (isNaN(numValue)) return;
 
                           if (discountType === "PERCENTUAL" && numValue > 100) {
-                            toast.error("Desconto percentual não pode exceder 100%");
+                            toast.error(
+                              "Desconto percentual não pode exceder 100%",
+                            );
                             return;
                           }
-                          if (discountType === "VALOR" && numValue > totalCartValue) {
-                            toast.error("Desconto não pode exceder o valor total");
+                          if (
+                            discountType === "VALOR" &&
+                            numValue > totalCartValue
+                          ) {
+                            toast.error(
+                              "Desconto não pode exceder o valor total",
+                            );
                             return;
                           }
                           setDiscountValue(numValue);
                         }}
                         className="pl-10"
-                        placeholder={discountType === "PERCENTUAL" ? "Ex: 10%" : "Ex: 5000,00"}
+                        placeholder={
+                          discountType === "PERCENTUAL"
+                            ? "Ex: 10%"
+                            : "Ex: 5000,00"
+                        }
                       />
                       <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
                         {discountType === "PERCENTUAL" ? "%" : "AOA"}
@@ -2425,6 +2545,23 @@ export const Vendas = () => {
                       <span className="font-medium text-orange-600">
                         {formatCurrency(discountAmount)}
                       </span>
+                    </div>
+
+                    <div className="text-xs text-gray-500">
+                      Limite máximo:{" "}
+                      {discountType === "PERCENTUAL"
+                        ? `${
+                            user?.user?.role === "GERENTE" ||
+                            user?.user?.role === "ADMINISTRADOR"
+                              ? "50%"
+                              : "10%"
+                          }`
+                        : formatCurrency(
+                            user?.user?.role === "GERENTE" ||
+                              user?.user?.role === "ADMINISTRADOR"
+                              ? 50000
+                              : 5000,
+                          )}
                     </div>
                   </div>
                 )}
@@ -2445,10 +2582,18 @@ export const Vendas = () => {
                     <Input
                       type="text"
                       inputMode="decimal"
-                      value={paymentSplits.CACHE === 0 ? "" : paymentSplits.CACHE.toString()}
+                      value={
+                        paymentSplits.CACHE === 0
+                          ? ""
+                          : paymentSplits.CACHE.toString()
+                      }
                       onChange={(e) => {
                         const rawValue = e.target.value.replace(/[^\d.,]/g, "");
-                        if (rawValue === "" || rawValue === "." || rawValue === ",") {
+                        if (
+                          rawValue === "" ||
+                          rawValue === "." ||
+                          rawValue === ","
+                        ) {
                           setPaymentSplits((prev) => ({ ...prev, CACHE: 0 }));
                           return;
                         }
@@ -2461,7 +2606,10 @@ export const Vendas = () => {
                         const cleanValue = parts.join(".");
                         const numValue = parseFloat(cleanValue);
                         if (isNaN(numValue)) return;
-                        setPaymentSplits((prev) => ({ ...prev, CACHE: numValue }));
+                        setPaymentSplits((prev) => ({
+                          ...prev,
+                          CACHE: numValue,
+                        }));
                       }}
                       className="w-full h-9 text-right font-mono"
                       placeholder="0,00"
@@ -2476,10 +2624,18 @@ export const Vendas = () => {
                     <Input
                       type="text"
                       inputMode="decimal"
-                      value={paymentSplits.TPA === 0 ? "" : paymentSplits.TPA.toString()}
+                      value={
+                        paymentSplits.TPA === 0
+                          ? ""
+                          : paymentSplits.TPA.toString()
+                      }
                       onChange={(e) => {
                         const rawValue = e.target.value.replace(/[^\d.,]/g, "");
-                        if (rawValue === "" || rawValue === "." || rawValue === ",") {
+                        if (
+                          rawValue === "" ||
+                          rawValue === "." ||
+                          rawValue === ","
+                        ) {
                           setPaymentSplits((prev) => ({ ...prev, TPA: 0 }));
                           return;
                         }
@@ -2503,13 +2659,21 @@ export const Vendas = () => {
                 <div className="grid grid-cols-3 gap-2 p-3 bg-gray-50 rounded-lg">
                   <div>
                     <div className="text-xs text-gray-600">Pago</div>
-                    <div className="font-semibold text-sm">{formatCurrency(totalPaid)}</div>
+                    <div className="font-semibold text-sm">
+                      {formatCurrency(totalPaid)}
+                    </div>
                   </div>
                   <div>
                     <div className="text-xs text-gray-600">
                       {totalPaid >= totalCartWithIVA ? "Troco" : "Falta"}
                     </div>
-                    <div className={`font-semibold text-sm ${totalPaid >= totalCartWithIVA ? "text-green-600" : "text-red-600"}`}>
+                    <div
+                      className={`font-semibold text-sm ${
+                        totalPaid >= totalCartWithIVA
+                          ? "text-green-600"
+                          : "text-red-600"
+                      }`}
+                    >
                       {totalPaid >= totalCartWithIVA
                         ? formatCurrency(totalPaid - totalCartWithIVA)
                         : formatCurrency(totalCartWithIVA - totalPaid)}
@@ -2533,34 +2697,43 @@ export const Vendas = () => {
                   <div className="space-y-1 text-sm">
                     <div className="flex justify-between">
                       <span className="text-gray-600">Subtotal (sem IVA)</span>
-                      <span className="font-medium">{formatCurrency(totalCartValue)}</span>
+                      <span className="font-medium">
+                        {formatCurrency(totalCartValue)}
+                      </span>
                     </div>
                     {applyDiscount && discountValue > 0 && (
                       <div className="flex justify-between text-orange-600">
                         <span className="flex items-center gap-1">
                           <BadgePercent className="w-3 h-3" />
-                          Desconto ({discountType === "PERCENTUAL" ? `${discountValue}%` : formatCurrency(discountValue)})
+                          Desconto (
+                          {discountType === "PERCENTUAL"
+                            ? `${discountValue}%`
+                            : formatCurrency(discountValue)}
+                          )
                         </span>
                         <span className="font-medium">
                           -{formatCurrency(discountAmount)}
                         </span>
                       </div>
                     )}
-
                     <div className="flex justify-between">
                       <span className="text-gray-600">Subtotal com desconto</span>
-                      <span className="font-medium">{formatCurrency(totalAfterDiscount)}</span>
+                      <span className="font-medium">
+                        {formatCurrency(totalAfterDiscount)}
+                      </span>
                     </div>
-
                     <div className="flex justify-between">
                       <span className="text-gray-600">IVA (14%)</span>
-                      <span className="font-medium">{formatCurrency(totalAfterDiscount * 0.14)}</span>
+                      <span className="font-medium">
+                        {formatCurrency(totalAfterDiscount * 0.14)}
+                      </span>
                     </div>
-
                     <div className="border-t pt-2 mt-2">
                       <div className="flex justify-between font-semibold">
                         <span>Total a Pagar</span>
-                        <span className="text-violet-600">{formatCurrency(totalCartWithIVA)}</span>
+                        <span className="text-violet-600">
+                          {formatCurrency(totalCartWithIVA)}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -2568,7 +2741,11 @@ export const Vendas = () => {
               </Card>
 
               <div className="flex justify-end gap-2 pt-4">
-                <Button variant="outline" onClick={() => setIsModalOpen(false)} size="sm">
+                <Button
+                  variant="outline"
+                  onClick={() => setIsModalOpen(false)}
+                  size="sm"
+                >
                   Cancelar
                 </Button>
                 <Button
@@ -2609,6 +2786,7 @@ export const Vendas = () => {
             </DialogDescription>
           </DialogHeader>
           <HistoricoFaturas
+            operadorId={String(getUserId() ?? "")}
             operadorNome={user?.user?.name || "Operador"}
             onSelectFatura={(fatura) => {
               setCurrentFaturaData(fatura);
@@ -2647,50 +2825,24 @@ export const Vendas = () => {
             <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-medium">Atenção!</p>
-              <p>Ao fechar o caixa, não será possível realizar mais vendas neste turno.</p>
+              <p>
+                Ao fechar o caixa, não será possível realizar mais vendas neste
+                turno.
+              </p>
             </div>
           </div>
 
           <div className="space-y-4 py-4">
             <div className="bg-gray-50 rounded-lg p-4 space-y-3">
-              <h4 className="font-medium text-gray-700 text-sm">Resumo do Turno</h4>
-
-              {/* Na seção Resumo do modal */}
-              <div className="space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Subtotal (sem IVA)</span>
-                  <span className="font-medium">{formatCurrency(totalCartValue)}</span>
-                </div>
-                {discountAmount > 0 && (
-                  <div className="flex justify-between">
-                    <span className="text-orange-600 flex items-center gap-1">
-                      <BadgePercent className="w-3 h-3" />
-                      Desconto ({discountType === "PERCENTUAL" ? `${discountValue}%` : formatCurrency(discountValue)})
-                    </span>
-                    <span className="font-medium text-orange-600">
-                      -{formatCurrency(discountAmount)}
-                    </span>
-                  </div>
-                )}
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Subtotal com desconto</span>
-                  <span className="font-medium">{formatCurrency(totalAfterDiscount)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">IVA (14%)</span>
-                  <span className="font-medium">{formatCurrency(totalAfterDiscount * 0.14)}</span>
-                </div>
-                <div className="border-t pt-2 mt-2">
-                  <div className="flex justify-between font-semibold">
-                    <span>Total a Pagar</span>
-                    <span className="text-violet-600">{formatCurrency(totalCartWithIVA)}</span>
-                  </div>
-                </div>
-              </div>
+              <h4 className="font-medium text-gray-700 text-sm">
+                Resumo do Turno
+              </h4>
 
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Valor Inicial</span>
-                <span className="font-medium">{formatCurrency(resumoCaixa.valorInicial)}</span>
+                <span className="font-medium">
+                  {formatCurrency(resumoCaixa.valorInicial)}
+                </span>
               </div>
 
               <div className="flex justify-between text-sm">
@@ -2703,11 +2855,15 @@ export const Vendas = () => {
               <div className="border-t pt-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">Dinheiro</span>
-                  <span className="font-medium">{formatCurrency(resumoCaixa.totalCache)}</span>
+                  <span className="font-medium">
+                    {formatCurrency(resumoCaixa.totalCache)}
+                  </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">TPA</span>
-                  <span className="font-medium">{formatCurrency(resumoCaixa.totalTPA)}</span>
+                  <span className="font-medium">
+                    {formatCurrency(resumoCaixa.totalTPA)}
+                  </span>
                 </div>
               </div>
 
@@ -2719,7 +2875,9 @@ export const Vendas = () => {
               <div className="border-t pt-2">
                 <div className="flex justify-between font-semibold text-base">
                   <span>Saldo Final</span>
-                  <span className="text-violet-700">{formatCurrency(resumoCaixa.saldoFinal)}</span>
+                  <span className="text-violet-700">
+                    {formatCurrency(resumoCaixa.saldoFinal)}
+                  </span>
                 </div>
               </div>
             </div>
@@ -2729,7 +2887,10 @@ export const Vendas = () => {
             <Button variant="outline" onClick={() => setShowFecharCaixaModal(false)}>
               Cancelar
             </Button>
-            <Button onClick={handleFecharCaixa} className="bg-red-600 hover:bg-red-700">
+            <Button
+              onClick={handleFecharCaixa}
+              className="bg-red-600 hover:bg-red-700"
+            >
               <Lock className="w-4 h-4 mr-2" />
               Confirmar
             </Button>

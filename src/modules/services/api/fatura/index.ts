@@ -1,5 +1,67 @@
 import { api } from "../axios";
 
+export interface FaturaBackend {
+  id: string;
+  numero: string;
+  dataEmissao: string;
+  cliente: {
+    nome: string;
+    nif?: string;
+    endereco?: string;
+    telefone?: string;
+    email?: string;
+    codigoCliente?: string;
+  };
+  empresa: {
+    nome: string;
+    nif: string;
+    endereco: string;
+    telefone: string;
+    email?: string;
+  };
+  itens: Array<{
+    codigo?: string;
+    descricao: string;
+    quantidade: number;
+    precoUnitario: number;
+    desconto?: number;
+    valor: number;
+    imposto: number;
+    total: number;
+    taxaIVA?: number;
+  }>;
+  totais: {
+    semImpostos: number;
+    impostos: number;
+    descontos: number;
+    totalPagar: number;
+  };
+  formaPagamento: string;
+  operador: string;
+  operadorId: string;
+  hashFiscal?: string;
+  qrCodeData?: string;
+  status?: "EMITIDA" | "CANCELADA" | "PAGA";
+  statusAGT?: "PENDENTE" | "ENVIADO" | "ERRO";
+}
+
+export const faturaRoutes = {
+  async getAll(): Promise<FaturaBackend[]> {
+    const { data } = await api.get("/faturas");
+    return data;
+  },
+
+  async getByOperador(operadorId: string): Promise<FaturaBackend[]> {
+    const { data } = await api.get(`/faturas/operador/${operadorId}`);
+    return data;
+  },
+
+  async create(payload: any): Promise<FaturaBackend> {
+    const { data } = await api.post("/faturas", payload);
+    return data;
+  },
+};
+
 export interface CreateFaturaData {
   numero: string;
   dataEmissao: string;
@@ -60,20 +122,20 @@ export interface FaturaResponse {
   error?: string;
 }
 
-export async function createFatura(
-  data: CreateFaturaData
-): Promise<FaturaResponse> {
-  try {
-    const response = await api.post("/fatura/create", data);
-    return response.data;
-  } catch (error: any) {
-    console.error("Erro ao guardar fatura:", error?.response?.data || error);
-    return {
-      success: false,
-      message: error?.response?.data?.message || "Erro ao guardar fatura",
-    };
-  }
-}
+// export async function createFatura(
+//   data: CreateFaturaData
+// ): Promise<FaturaResponse> {
+//   try {
+//     const response = await api.post("/fatura/create", data);
+//     return response.data;
+//   } catch (error: any) {
+//     console.error("Erro ao guardar fatura:", error?.response?.data || error);
+//     return {
+//       success: false,
+//       message: error?.response?.data?.message || "Erro ao guardar fatura",
+//     };
+//   }
+// }
 
 
 export async function getAllFaturas(params?: {
@@ -121,6 +183,10 @@ export async function getFaturaByNumero(
       message: "Fatura não encontrada",
     };
   }
+}
+
+export async function createFatura(payload: any) {
+  return faturaRoutes.create(payload);
 }
 
 export async function updateFatura(
