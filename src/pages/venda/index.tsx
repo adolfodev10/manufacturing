@@ -52,8 +52,9 @@ import {
   Archive,
   ArrowRight,
   BadgePercent,
+  Copy,
 } from "lucide-react";
-import { useState, useRef, useEffect} from "react";
+import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import {
@@ -74,6 +75,9 @@ import {
 } from "@/modules/services/api/agt";
 import { createFatura, faturaRoutes } from "@/modules/services/api/fatura";
 
+/* ============================================================
+   TIPOS
+   ============================================================ */
 interface CartItem {
   product: IProduct;
   quantity: number;
@@ -194,6 +198,17 @@ const EMPRESA_INFO = {
 };
 
 /* ============================================================
+   RÓTULOS DAS VIAS (até 5)
+   ============================================================ */
+const ROTULOS_VIAS = [
+  "ORIGINAL",
+  "DUPLICADO",
+  "TRIPLICADO",
+  "QUADRUPLICADO",
+  "QUINTUPLICADO",
+] as const;
+
+/* ============================================================
    MODAL ABERTURA CAIXA
    ============================================================ */
 const ModalAberturaCaixa = ({
@@ -306,7 +321,88 @@ const ModalAberturaCaixa = ({
 };
 
 /* ============================================================
-   VISUALIZAR FATURA (com impressão A6 nítida)
+   MODAL ESCOLHA DE VIAS
+   ============================================================ */
+const ModalEscolhaVias = ({
+  open,
+  onClose,
+  onConfirm,
+  faturaNumero,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: (vias: number) => void;
+  faturaNumero: string;
+}) => {
+  const [vias, setVias] = useState(2);
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-violet-100 mb-4">
+            <Copy className="w-6 h-6 text-violet-600" />
+          </div>
+          <DialogTitle className="text-center text-xl">
+            Quantas vias?
+          </DialogTitle>
+          <DialogDescription className="text-center">
+            Fatura <strong>{faturaNumero}</strong>
+            <br />
+            Escolha quantas cópias deseja imprimir
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid grid-cols-4 gap-2 py-4">
+          {[1, 2, 3, 4].map((n) => (
+            <button
+              key={n}
+              type="button"
+              onClick={() => setVias(n)}
+              className={`flex flex-col items-center justify-center rounded-lg border-2 p-3 transition ${vias === n
+                ? "border-violet-600 bg-violet-50 text-violet-700"
+                : "border-gray-200 hover:border-violet-300 hover:bg-violet-50/50"
+                }`}
+            >
+              <span className="text-2xl font-bold">{n}</span>
+              <span className="text-[10px] uppercase tracking-wider mt-1">
+                {n === 1 ? "via" : "vias"}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div className="bg-gray-50 rounded-lg p-3 text-xs text-gray-600 space-y-1">
+          <div className="font-medium text-gray-700 mb-1">Vais imprimir:</div>
+          {Array.from({ length: vias }, (_, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-violet-100 text-violet-700 text-[10px] font-bold">
+                {i + 1}
+              </span>
+              <span className="font-medium">{ROTULOS_VIAS[i]}</span>
+            </div>
+          ))}
+        </div>
+
+        <div className="flex gap-2 justify-end pt-2">
+          <Button variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button
+            onClick={() => onConfirm(vias)}
+            className="bg-violet-600 hover:bg-violet-700"
+          >
+            <Printer className="w-4 h-4 mr-2" />
+            Imprimir {vias} {vias === 1 ? "via" : "vias"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+/* ============================================================
+   VISUALIZAR FATURA
    ============================================================ */
 const VisualizarFatura = ({
   open,
@@ -323,6 +419,7 @@ const VisualizarFatura = ({
   const [isGeneratingPDF, setIsGeneratingPDF] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
+  const [viasModalOpen, setViasModalOpen] = useState(false);
 
   /* ---------- QR Code ---------- */
   useEffect(() => {
@@ -375,6 +472,7 @@ const VisualizarFatura = ({
     generateQRCode();
   }, [faturaData]);
 
+  /* ---------- PDF ---------- */
   const generatePDF = async () => {
     if (!faturaRef.current) return;
     setIsGeneratingPDF(true);
@@ -387,14 +485,13 @@ const VisualizarFatura = ({
       });
       const imgData = canvas.toDataURL("image/png", 1.0);
 
-      // ✅ Térmica 80mm × altura dinâmica (proporcional ao conteúdo)
-      const imgWidth = 80; // mm
+      const imgWidth = 80;
       const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
-        format: [imgWidth, imgHeight], // ✅ largura × altura exata do conteúdo
+        format: [imgWidth, imgHeight],
       });
 
       pdf.addImage(imgData, "PNG", 0, 0, imgWidth, imgHeight);
@@ -407,9 +504,11 @@ const VisualizarFatura = ({
     }
   };
 
-  /* ---------- IMPRESSÃO A6 (corrigida) ---------- */
-  const handlePrint = async () => {
+  /* ---------- IMPRESSÃO (recebe nº de vias) ---------- */
+  const handlePrint = async (vias: number) => {
     setIsPrinting(true);
+    setViasModalOpen(false);
+
     try {
       if (qrCodeUrl) {
         await new Promise<void>((resolve) => {
@@ -420,7 +519,7 @@ const VisualizarFatura = ({
         });
       }
 
-      const printContent = generateA6PrintContent();
+      const printContent = generateThermalPrintContent(vias);
       const printWindow = window.open("", "_blank", "width=400,height=800");
       if (!printWindow) {
         toast.error("Permita pop-ups para imprimir!");
@@ -446,7 +545,9 @@ const VisualizarFatura = ({
 
       try {
         await (printWindow.document as any).fonts?.ready;
-      } catch { /* ignore */ }
+      } catch {
+        /* ignore */
+      }
 
       await new Promise((r) => setTimeout(r, 250));
 
@@ -457,7 +558,9 @@ const VisualizarFatura = ({
         printWindow.close();
         setIsPrinting(false);
         onPrintComplete?.();
-        toast.success("Fatura enviada para impressão!");
+        toast.success(
+          `${vias} ${vias === 1 ? "via enviada" : "vias enviadas"} para impressão!`,
+        );
       }, 900);
     } catch (err) {
       console.error(err);
@@ -466,18 +569,16 @@ const VisualizarFatura = ({
     }
   };
 
-  const generateA6PrintContent = () => {
+  /* ---------- HTML TÉRMICA (N vias) ---------- */
+  const generateThermalPrintContent = (numVias: number) => {
     /* ============================================================
        Valores calculados
        ============================================================ */
     const subtotal = faturaData.totais.semImpostos;
     const iva = faturaData.totais.impostos;
     const total = faturaData.totais.totalPagar;
-
-    // Base de incidência (subtotal antes do IVA)
     const incidencia = subtotal;
 
-    // Determinar forma de pagamento
     const formaPagamentoLabel =
       faturaData.formaPagamento === "CACHE"
         ? "Dinheiro"
@@ -487,9 +588,8 @@ const VisualizarFatura = ({
             ? "Misto"
             : faturaData.formaPagamento;
 
-    // Valor por extenso (simplificado — só milhares e unidades)
+    // Valor por extenso
     const valorPorExtenso = (v: number): string => {
-      // Implementação básica — podes melhorar com lib "extenso"
       const inteiro = Math.floor(v);
       const centavos = Math.round((v - inteiro) * 100);
       const unidades = [
@@ -505,7 +605,6 @@ const VisualizarFatura = ({
         "", "Cento", "Duzentos", "Trezentos", "Quatrocentos", "Quinhentos",
         "Seiscentos", "Setecentos", "Oitocentos", "Novecentos",
       ];
-
       const escreverGrupo = (n: number): string => {
         if (n === 0) return "";
         if (n < 20) return unidades[n];
@@ -519,20 +618,18 @@ const VisualizarFatura = ({
         const prefix = n === 100 ? "Cem" : centenas[c];
         return resto === 0 ? prefix : `${prefix} e ${escreverGrupo(resto)}`;
       };
-
       if (inteiro === 0) {
         return centavos > 0
           ? `${unidades[centavos]} centavos`
           : "Zero kwanzas";
       }
-
       let resultado = "";
       const milhoes = Math.floor(inteiro / 1_000_000);
       const milhares = Math.floor((inteiro % 1_000_000) / 1000);
       const restoFinal = inteiro % 1000;
-
       if (milhoes > 0) {
-        resultado += milhoes === 1 ? "Um milhão" : `${escreverGrupo(milhoes)} milhões`;
+        resultado +=
+          milhoes === 1 ? "Um milhão" : `${escreverGrupo(milhoes)} milhões`;
       }
       if (milhares > 0) {
         if (resultado) resultado += " ";
@@ -542,30 +639,171 @@ const VisualizarFatura = ({
         if (resultado) resultado += " e ";
         resultado += escreverGrupo(restoFinal);
       }
-
       return `${resultado} kwanzas${centavos > 0 ? ` e ${unidades[centavos]} centavos` : ""}`;
     };
 
     const totalExtenso = valorPorExtenso(total);
 
     /* ============================================================
-       HTML da fatura (80mm térmica, layout da foto)
+       Renderiza UMA via
        ============================================================ */
+    const renderVia = (tipo: string) => `
+      <div class="page">
+        <div class="via-label">${tipo}</div>
+
+        <div class="header">
+          <div class="company-name">${faturaData.empresa.nome}</div>
+          <div class="company-line">
+            <strong>Endereço:</strong> ${faturaData.empresa.endereco}<br>
+            <strong>NIF:</strong> ${faturaData.empresa.nif}<br>
+            <strong>Telefone:</strong> ${faturaData.empresa.telefone}<br>
+            <strong>Email:</strong> ${faturaData.empresa.email ?? "n/d"}
+          </div>
+        </div>
+
+        <div class="doc-header">
+          <span class="doc-num">Nº 0</span>
+          <span class="doc-title">Factura/Recibo ${faturaData.numero}</span>
+        </div>
+        <div class="doc-date">
+          Data de Emissão: ${format(faturaData.dataEmissao, "dd-MM-yyyy HH:mm")}
+        </div>
+
+        <div class="cliente-box">
+          <div><strong>Cliente:</strong> <span class="nome">${faturaData.cliente.nome}</span></div>
+          ${faturaData.cliente.nif ? `<div><strong>NIF:</strong> ${faturaData.cliente.nif}</div>` : ""}
+        </div>
+
+        <table class="items">
+          <thead>
+            <tr class="sub-header">
+              <th colspan="2" style="text-align:left;">Original</th>
+              <th colspan="3" style="text-align:right;">Loja</th>
+            </tr>
+            <tr>
+              <th class="col-qtd">Qtd</th>
+              <th class="col-desc" style="text-align:right;">Descrição</th>
+              <th class="col-preco">Preço Un.</th>
+              <th class="col-iva">IVA%</th>
+              <th class="col-total">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${faturaData.itens
+        .map(
+          (item) => `
+              <tr>
+                <td colspan="5" class="desc">${item.descricao}</td>
+              </tr>
+              <tr>
+                <td class="qtd">${item.quantidade}</td>
+                <td></td>
+                <td class="preco">${formatCurrency(item.precoUnitario)}</td>
+                <td class="iva">${item.taxaIVA ?? 14}</td>
+                <td class="total">${formatCurrency(item.total)}</td>
+              </tr>
+            `,
+        )
+        .join("")}
+          </tbody>
+        </table>
+
+        <div class="tabela-footer">
+          <div>
+            <span class="label">Incidência</span>
+            <span class="valor">${formatCurrency(incidencia)}</span>
+          </div>
+          <div>
+            <span class="label">Imposto</span>
+            <span class="valor">${formatCurrency(iva)}</span>
+          </div>
+          <div>
+            <span class="label">Regime</span>
+            <span class="valor">Regime Geral</span>
+          </div>
+        </div>
+
+        <div class="totais-box">
+          <div class="totais-row">
+            <span>Total líquido:</span>
+            <span>${formatCurrency(subtotal)}</span>
+          </div>
+          <div class="totais-row">
+            <span>Desc. Comercial:</span>
+            <span>${formatCurrency(faturaData.totais.descontos ?? 0)}</span>
+          </div>
+          <div class="totais-row">
+            <span>Desc. Financeiro:</span>
+            <span>0,00</span>
+          </div>
+          <div class="totais-row">
+            <span>IVA:</span>
+            <span>${formatCurrency(iva)}</span>
+          </div>
+          <div class="totais-row total">
+            <span>Total(Kz):</span>
+            <span>${formatCurrency(total)}</span>
+          </div>
+        </div>
+
+        <table class="pgto">
+          <thead>
+            <tr>
+              <th style="width:40%;">Forma Pagamento</th>
+              <th style="width:20%;">Ref.</th>
+              <th style="width:40%;text-align:right;">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>${formaPagamentoLabel}</td>
+              <td></td>
+              <td class="valor">${formatCurrency(total)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="troco-box">
+          <span>Troco:</span>
+          <span>0,00</span>
+        </div>
+
+        <div class="extenso">
+          Recebemos a quantia de: <strong>${totalExtenso}</strong>
+        </div>
+
+        <div class="footer-legal">
+          "Os bens ou serviços foram colocados à disposição do cliente no(a) Loja,
+          aos ${format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss")}.<br>
+          Não aceitamos devolução/Troca"
+        </div>
+      </div>
+    `;
+
+    /* ============================================================
+       Gera as N vias separadas por linha de corte
+       ============================================================ */
+    const viasHtml = Array.from({ length: numVias }, (_, i) => {
+      const rotulo = ROTULOS_VIAS[i] ?? `${i + 1}ª VIA`;
+      const isUltima = i === numVias - 1;
+      return `
+        ${renderVia(rotulo)}
+        ${!isUltima ? `<div class="cut-line">- - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>` : ""}
+      `;
+    }).join("");
+
     return `<!DOCTYPE html>
 <html lang="pt">
 <head>
 <meta charset="UTF-8">
 <title>Fatura ${faturaData.numero}</title>
 <style>
-  /* ===== TÉRMICA 80mm ===== */
   @page {
     size: 80mm auto;
     margin: 0;
   }
 
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
@@ -585,25 +823,39 @@ const VisualizarFatura = ({
   .page {
     width: 80mm;
     padding: 3mm 3mm 4mm;
+    page-break-inside: avoid;
+    break-inside: avoid;
   }
 
-  /* ===== CABEÇALHO ===== */
-  .header {
+  .via-label {
     text-align: center;
-    margin-bottom: 2mm;
-  }
-  .company-name {
-    font-size: 10pt;
     font-weight: 700;
-    margin-bottom: 0.6mm;
+    font-size: 9pt;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border: 1px solid #000;
+    padding: 0.6mm 0;
+    margin-bottom: 1.5mm;
+    background: #f0f0f0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
-  .company-line {
+
+  .cut-line {
+    text-align: center;
     font-size: 7pt;
-    line-height: 1.3;
+    letter-spacing: 3px;
+    margin: 3mm 0;
+    color: #000;
+    page-break-after: always;
+    break-after: page;
   }
+
+  .header { text-align: center; margin-bottom: 2mm; }
+  .company-name { font-size: 10pt; font-weight: 700; margin-bottom: 0.6mm; }
+  .company-line { font-size: 7pt; line-height: 1.3; }
   .company-line strong { font-weight: 700; }
 
-  /* ===== Nº + FACTURA/RECIBO ===== */
   .doc-header {
     display: flex;
     justify-content: space-between;
@@ -614,13 +866,8 @@ const VisualizarFatura = ({
   }
   .doc-num { font-size: 8pt; }
   .doc-title { font-size: 9pt; }
+  .doc-date { font-size: 7.5pt; margin-bottom: 1.5mm; }
 
-  .doc-date {
-    font-size: 7.5pt;
-    margin-bottom: 1.5mm;
-  }
-
-  /* ===== CLIENTE (moldura pontilhada) ===== */
   .cliente-box {
     border: 1.5px dotted #000;
     border-radius: 3mm;
@@ -635,7 +882,6 @@ const VisualizarFatura = ({
     font-weight: 700;
   }
 
-  /* ===== TABELA DE ITENS ===== */
   table.items {
     width: 100%;
     border-collapse: collapse;
@@ -653,15 +899,12 @@ const VisualizarFatura = ({
   table.items thead .col-preco { width: 18%; }
   table.items thead .col-iva { width: 10%; }
   table.items thead .col-total { width: 24%; }
-
-  /* Sub-header Original / Loja */
   table.items thead .sub-header {
     font-size: 6.5pt;
     font-weight: 400;
     font-style: italic;
     padding-bottom: 0.4mm;
   }
-
   table.items tbody td {
     padding: 0.6mm 0.3mm;
     font-size: 7pt;
@@ -678,7 +921,6 @@ const VisualizarFatura = ({
   table.items tbody .iva { text-align: center; }
   table.items tbody .total { text-align: right; font-weight: 700; }
 
-  /* ===== RODAPÉ DA TABELA (Incidência / Imposto / Regime) ===== */
   .tabela-footer {
     display: flex;
     justify-content: space-between;
@@ -693,16 +935,9 @@ const VisualizarFatura = ({
     align-items: center;
     flex: 1;
   }
-  .tabela-footer .label {
-    font-weight: 700;
-    font-size: 6.5pt;
-  }
-  .tabela-footer .valor {
-    font-size: 7pt;
-    margin-top: 0.3mm;
-  }
+  .tabela-footer .label { font-weight: 700; font-size: 6.5pt; }
+  .tabela-footer .valor { font-size: 7pt; margin-top: 0.3mm; }
 
-  /* ===== TOTAIS ===== */
   .totais-box {
     border: 1px solid #000;
     padding: 1.2mm 1.5mm;
@@ -722,7 +957,6 @@ const VisualizarFatura = ({
     border-top: 1px solid #000;
   }
 
-  /* ===== FORMA DE PAGAMENTO ===== */
   table.pgto {
     width: 100%;
     border-collapse: collapse;
@@ -740,12 +974,8 @@ const VisualizarFatura = ({
     padding: 0.8mm 0.3mm;
     text-align: center;
   }
-  table.pgto tbody .valor {
-    text-align: right;
-    font-weight: 700;
-  }
+  table.pgto tbody .valor { text-align: right; font-weight: 700; }
 
-  /* ===== TROCO ===== */
   .troco-box {
     border: 1px solid #000;
     padding: 1mm 2mm;
@@ -756,7 +986,6 @@ const VisualizarFatura = ({
     margin: 1.5mm 0;
   }
 
-  /* ===== EXTENSO ===== */
   .extenso {
     font-style: italic;
     font-size: 7pt;
@@ -765,7 +994,6 @@ const VisualizarFatura = ({
   }
   .extenso strong { font-style: normal; }
 
-  /* ===== RODAPÉ LEGAL ===== */
   .footer-legal {
     font-size: 6.5pt;
     text-align: center;
@@ -776,330 +1004,210 @@ const VisualizarFatura = ({
   @media print {
     html, body { width: 80mm; }
     .page { padding: 2mm 2.5mm 3mm; }
+    .via-label {
+      background: #f0f0f0;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
   }
 </style>
 </head>
 <body>
-  <div class="page">
-
-    <!-- ===== CABEÇALHO ===== -->
-    <div class="header">
-      <div class="company-name">${faturaData.empresa.nome}</div>
-      <div class="company-line">
-        <strong>Endereço:</strong> ${faturaData.empresa.endereco}<br>
-        <strong>NIF:</strong> ${faturaData.empresa.nif}<br>
-        <strong>Telefone:</strong> ${faturaData.empresa.telefone}<br>
-        <strong>Email:</strong> ${faturaData.empresa.email ?? "n/d"}
-      </div>
-    </div>
-
-    <!-- ===== Nº + FACTURA/RECIBO ===== -->
-    <div class="doc-header">
-      <span class="doc-num">Nº 0</span>
-      <span class="doc-title">Factura/Recibo ${faturaData.numero}</span>
-    </div>
-    <div class="doc-date">
-      Data de Emissão: ${format(faturaData.dataEmissao, "dd-MM-yyyy HH:mm")}
-    </div>
-
-    <!-- ===== CLIENTE ===== -->
-    <div class="cliente-box">
-      <div><strong>Cliente:</strong> <span class="nome">${faturaData.cliente.nome}</span></div>
-      ${faturaData.cliente.nif ? `<div><strong>NIF:</strong> ${faturaData.cliente.nif}</div>` : ""}
-    </div>
-
-    <!-- ===== ITENS ===== -->
-    <table class="items">
-      <thead>
-        <tr class="sub-header">
-          <th colspan="2" style="text-align:left;">Original</th>
-          <th colspan="3" style="text-align:right;">Loja</th>
-        </tr>
-        <tr>
-          <th class="col-qtd">Qtd</th>
-          <th class="col-desc" style="text-align:right;">Descrição</th>
-          <th class="col-preco">Preço Un.</th>
-          <th class="col-iva">IVA%</th>
-          <th class="col-total">Total</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${faturaData.itens
-        .map(
-          (item) => `
-          <tr>
-            <td colspan="5" class="desc">${item.descricao}</td>
-          </tr>
-          <tr>
-            <td class="qtd">${item.quantidade}</td>
-            <td></td>
-            <td class="preco">${formatCurrency(item.precoUnitario)}</td>
-            <td class="iva">${item.taxaIVA ?? 14}</td>
-            <td class="total">${formatCurrency(item.total)}</td>
-          </tr>
-        `,
-        )
-        .join("")}
-      </tbody>
-    </table>
-
-    <!-- ===== RODAPÉ DA TABELA ===== -->
-    <div class="tabela-footer">
-      <div>
-        <span class="label">Incidência</span>
-        <span class="valor">${formatCurrency(incidencia)}</span>
-      </div>
-      <div>
-        <span class="label">Imposto</span>
-        <span class="valor">${formatCurrency(iva)}</span>
-      </div>
-      <div>
-        <span class="label">Regime</span>
-        <span class="valor">Regime Geral</span>
-      </div>
-    </div>
-
-    <!-- ===== TOTAIS ===== -->
-    <div class="totais-box">
-      <div class="totais-row">
-        <span>Total líquido:</span>
-        <span>${formatCurrency(subtotal)}</span>
-      </div>
-      <div class="totais-row">
-        <span>Desc. Comercial:</span>
-        <span>${formatCurrency(faturaData.totais.descontos ?? 0)}</span>
-      </div>
-      <div class="totais-row">
-        <span>Desc. Financeiro:</span>
-        <span>0,00</span>
-      </div>
-      <div class="totais-row">
-        <span>IVA:</span>
-        <span>${formatCurrency(iva)}</span>
-      </div>
-      <div class="totais-row total">
-        <span>Total(Kz):</span>
-        <span>${formatCurrency(total)}</span>
-      </div>
-    </div>
-
-    <!-- ===== FORMA DE PAGAMENTO ===== -->
-    <table class="pgto">
-      <thead>
-        <tr>
-          <th style="width:40%;">Forma Pagamento</th>
-          <th style="width:20%;">Ref.</th>
-          <th style="width:40%;text-align:right;">Valor</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>${formaPagamentoLabel}</td>
-          <td></td>
-          <td class="valor">${formatCurrency(total)}</td>
-        </tr>
-      </tbody>
-    </table>
-
-    <!-- ===== TROCO ===== -->
-    <div class="troco-box">
-      <span>Troco:</span>
-      <span>0,00</span>
-    </div>
-
-    <!-- ===== EXTENSO ===== -->
-    <div class="extenso">
-      Recebemos a quantia de: <strong>${totalExtenso}</strong>
-    </div>
-
-    <!-- ===== RODAPÉ LEGAL ===== -->
-    <div class="footer-legal">
-      "Os bens ou serviços foram colocados à disposição do cliente no(a) Loja,
-      aos ${format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss")}.<br>
-      Não aceitamos devolução/Troca"
-    </div>
-
-  </div>
+  ${viasHtml}
 </body>
 </html>`;
   };
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 bg-gray-100">
-        <div className="sticky top-0 z-10 bg-white border-b px-6 py-4 flex justify-between items-center shadow-sm">
-          <DialogHeader className="p-0">
-            <DialogTitle className="flex items-center gap-2 text-xl">
-              <FileText className="w-5 h-5 text-violet-600" />
-              Fatura - {faturaData.numero}
-            </DialogTitle>
-            <DialogDescription>
-              Documento fiscal válido conforme legislação angolana
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex gap-2">
-            <Button
-              onClick={generatePDF}
-              disabled={isGeneratingPDF}
-              className="bg-green-600 hover:bg-green-700"
-            >
-              {isGeneratingPDF ? (
-                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <Download className="w-4 h-4 mr-2" />
-              )}
-              PDF
-            </Button>
-            <Button
-              onClick={handlePrint}
-              disabled={isPrinting}
-              className="bg-violet-600 hover:bg-violet-700"
-            >
-              {isPrinting ? (
-                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <Printer className="w-4 h-4 mr-2" />
-              )}
-              Imprimir
-            </Button>
-            <Button variant="outline" onClick={onClose}>
-              <X className="w-4 h-4 mr-2" />
-              Fechar
-            </Button>
-          </div>
-        </div>
-
-        {/* Preview no ecrã (mantém aparência A6) */}
-        <div
-          ref={faturaRef}
-          className="p-6 bg-white m-6 shadow-lg rounded-lg mx-auto"
-          style={{
-            fontFamily: "Arial, Helvetica, sans-serif",
-            fontSize: "10px",
-            width: "105mm",
-            minHeight: "148mm",
-          }}
-        >
-          <div className="text-center mb-3">
-            <div className="font-bold text-sm">{faturaData.empresa.nome}</div>
-            <div className="text-[10px]">{faturaData.empresa.endereco}</div>
-            <div className="text-[10px]">
-              Contacto: {faturaData.empresa.telefone}
+    <>
+      <Dialog open={open} onOpenChange={onClose}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 bg-gray-100">
+          <div className="sticky top-0 z-10 bg-white border-b px-6 py-4 flex justify-between items-center shadow-sm">
+            <DialogHeader className="p-0">
+              <DialogTitle className="flex items-center gap-2 text-xl">
+                <FileText className="w-5 h-5 text-violet-600" />
+                Fatura - {faturaData.numero}
+              </DialogTitle>
+              <DialogDescription>
+                Documento fiscal válido conforme legislação angolana
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex gap-2">
+              <Button
+                onClick={generatePDF}
+                disabled={isGeneratingPDF}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                {isGeneratingPDF ? (
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4 mr-2" />
+                )}
+                PDF
+              </Button>
+              <Button
+                onClick={() => setViasModalOpen(true)}
+                disabled={isPrinting}
+                className="bg-violet-600 hover:bg-violet-700"
+              >
+                {isPrinting ? (
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Printer className="w-4 h-4 mr-2" />
+                )}
+                Imprimir
+              </Button>
+              <Button variant="outline" onClick={onClose}>
+                <X className="w-4 h-4 mr-2" />
+                Fechar
+              </Button>
             </div>
-            <div className="text-[10px]">NIF: {faturaData.empresa.nif}</div>
           </div>
 
-          <div className="text-center font-bold text-xs my-2">
-            FACTURA / RECIBO
-          </div>
+          {/* Preview */}
+          <div
+            ref={faturaRef}
+            className="p-6 bg-white m-6 shadow-lg rounded-lg mx-auto"
+            style={{
+              fontFamily: "Arial, Helvetica, sans-serif",
+              fontSize: "10px",
+              width: "105mm",
+              minHeight: "148mm",
+            }}
+          >
+            <div className="text-center mb-3">
+              <div className="font-bold text-sm">{faturaData.empresa.nome}</div>
+              <div className="text-[10px]">{faturaData.empresa.endereco}</div>
+              <div className="text-[10px]">
+                Contacto: {faturaData.empresa.telefone}
+              </div>
+              <div className="text-[10px]">NIF: {faturaData.empresa.nif}</div>
+            </div>
 
-          <div className="border-t-2 border-black my-2" />
+            <div className="text-center font-bold text-xs my-2">
+              FACTURA / RECIBO
+            </div>
 
-          <div className="flex justify-between text-[10px]">
-            <span className="font-bold">Fatura nº:</span>
-            <span>{faturaData.numero}</span>
-          </div>
-          <div className="flex justify-between text-[10px]">
-            <span className="font-bold">Data:</span>
-            <span>{formatDate(faturaData.dataEmissao)}</span>
-          </div>
+            <div className="border-t-2 border-black my-2" />
 
-          <div className="border-t border-dashed my-2" />
-
-          <div className="flex justify-between text-[10px]">
-            <span className="font-bold">Cliente:</span>
-            <span>{faturaData.cliente.nome}</span>
-          </div>
-          {faturaData.cliente.nif && (
             <div className="flex justify-between text-[10px]">
-              <span className="font-bold">NIF:</span>
-              <span>{faturaData.cliente.nif}</span>
+              <span className="font-bold">Fatura nº:</span>
+              <span>{faturaData.numero}</span>
             </div>
-          )}
+            <div className="flex justify-between text-[10px]">
+              <span className="font-bold">Data:</span>
+              <span>{formatDate(faturaData.dataEmissao)}</span>
+            </div>
 
-          <div className="border-t-2 border-black my-2" />
+            <div className="border-t border-dashed my-2" />
 
-          <table className="w-full text-[9px] border-collapse">
-            <thead>
-              <tr>
-                <th className="text-left border-b border-black py-1">
-                  Descrição
-                </th>
-                <th className="text-center border-b border-black py-1">Qtd</th>
-                <th className="text-right border-b border-black py-1">Preço</th>
-                <th className="text-right border-b border-black py-1">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {faturaData.itens.map((item, idx) => (
-                <tr key={idx} className="border-b border-dotted border-gray-400">
-                  <td className="py-1">{item.descricao}</td>
-                  <td className="text-center py-1">{item.quantidade}</td>
-                  <td className="text-right py-1">
-                    {formatCurrency(item.precoUnitario)}
-                  </td>
-                  <td className="text-right py-1">
-                    {formatCurrency(item.total)}
-                  </td>
+            <div className="flex justify-between text-[10px]">
+              <span className="font-bold">Cliente:</span>
+              <span>{faturaData.cliente.nome}</span>
+            </div>
+            {faturaData.cliente.nif && (
+              <div className="flex justify-between text-[10px]">
+                <span className="font-bold">NIF:</span>
+                <span>{faturaData.cliente.nif}</span>
+              </div>
+            )}
+
+            <div className="border-t-2 border-black my-2" />
+
+            <table className="w-full text-[9px] border-collapse">
+              <thead>
+                <tr>
+                  <th className="text-left border-b border-black py-1">
+                    Descrição
+                  </th>
+                  <th className="text-center border-b border-black py-1">Qtd</th>
+                  <th className="text-right border-b border-black py-1">Preço</th>
+                  <th className="text-right border-b border-black py-1">Total</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {faturaData.itens.map((item, idx) => (
+                  <tr
+                    key={idx}
+                    className="border-b border-dotted border-gray-400"
+                  >
+                    <td className="py-1">{item.descricao}</td>
+                    <td className="text-center py-1">{item.quantidade}</td>
+                    <td className="text-right py-1">
+                      {formatCurrency(item.precoUnitario)}
+                    </td>
+                    <td className="text-right py-1">
+                      {formatCurrency(item.total)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
 
-          <div className="border-t-2 border-black my-2" />
+            <div className="border-t-2 border-black my-2" />
 
-          <div className="flex justify-between text-[10px]">
-            <span>Subtotal (sem IVA):</span>
-            <span>{formatCurrency(faturaData.totais.semImpostos)}</span>
-          </div>
-          <div className="flex justify-between text-[10px]">
-            <span>IVA (14%):</span>
-            <span>{formatCurrency(faturaData.totais.impostos)}</span>
-          </div>
-          <div className="flex justify-between font-bold text-xs border-t border-black pt-1 mt-1">
-            <span>TOTAL:</span>
-            <span>{formatCurrency(faturaData.totais.totalPagar)}</span>
-          </div>
-
-          <div className="border-t border-dashed my-2" />
-
-          <div className="flex justify-between text-[10px]">
-            <span className="font-bold">Pagamento:</span>
-            <span>{faturaData.formaPagamento}</span>
-          </div>
-          <div className="flex justify-between text-[10px]">
-            <span className="font-bold">Operador:</span>
-            <span>{faturaData.operador}</span>
-          </div>
-
-          {qrCodeUrl && (
-            <div className="flex flex-col items-center mt-4">
-              <p className="text-[9px] text-gray-500 mb-1">
-                QR Code Fiscal - AGT
-              </p>
-              <img
-                src={qrCodeUrl}
-                alt="QR Code Fiscal"
-                className="w-28 h-28"
-                style={{ imageRendering: "pixelated" }}
-              />
+            <div className="flex justify-between text-[10px]">
+              <span>Subtotal (sem IVA):</span>
+              <span>{formatCurrency(faturaData.totais.semImpostos)}</span>
             </div>
-          )}
+            <div className="flex justify-between text-[10px]">
+              <span>IVA (14%):</span>
+              <span>{formatCurrency(faturaData.totais.impostos)}</span>
+            </div>
+            <div className="flex justify-between font-bold text-xs border-t border-black pt-1 mt-1">
+              <span>TOTAL:</span>
+              <span>{formatCurrency(faturaData.totais.totalPagar)}</span>
+            </div>
 
-          <div className="mt-3 pt-2 border-t border-dashed text-center text-[9px] text-gray-600">
-            <div>Obrigado pela preferência! Volte sempre.</div>
-            <div className="mt-1">
-              Documento processado por computador · Válido para efeitos fiscais
+            <div className="border-t border-dashed my-2" />
+
+            <div className="flex justify-between text-[10px]">
+              <span className="font-bold">Pagamento:</span>
+              <span>{faturaData.formaPagamento}</span>
+            </div>
+            <div className="flex justify-between text-[10px]">
+              <span className="font-bold">Operador:</span>
+              <span>{faturaData.operador}</span>
+            </div>
+
+            {qrCodeUrl && (
+              <div className="flex flex-col items-center mt-4">
+                <p className="text-[9px] text-gray-500 mb-1">
+                  QR Code Fiscal - AGT
+                </p>
+                <img
+                  src={qrCodeUrl}
+                  alt="QR Code Fiscal"
+                  className="w-28 h-28"
+                  style={{ imageRendering: "pixelated" }}
+                />
+              </div>
+            )}
+
+            <div className="mt-3 pt-2 border-t border-dashed text-center text-[9px] text-gray-600">
+              <div>Obrigado pela preferência! Volte sempre.</div>
+              <div className="mt-1">
+                Documento processado por computador · Válido para efeitos
+                fiscais
+              </div>
             </div>
           </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+
+      {/* Modal escolha de vias */}
+      <ModalEscolhaVias
+        open={viasModalOpen}
+        onClose={() => setViasModalOpen(false)}
+        onConfirm={(vias) => handlePrint(vias)}
+        faturaNumero={faturaData.numero}
+      />
+    </>
   );
 };
 
 /* ============================================================
-   HISTÓRICO (agora lê do BACKEND)
+   HISTÓRICO
    ============================================================ */
 const HistoricoFaturas = ({
   onSelectFatura,
@@ -1113,7 +1221,6 @@ const HistoricoFaturas = ({
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("todos");
 
-  /* Fonte de verdade: BACKEND (partilhado entre PCs) */
   const { data: faturasBackend = [], isLoading } = useQuery({
     queryKey: ["faturas", operadorId],
     queryFn: async () => {
@@ -1125,7 +1232,7 @@ const HistoricoFaturas = ({
     refetchOnWindowFocus: true,
   });
 
-  const faturas: FaturaData[] = faturasBackend
+  const faturas: FaturaData[] = faturasBackend;
 
   const filteredFaturas = faturas.filter((fatura) => {
     const matchesSearch =
@@ -1627,26 +1734,11 @@ export const Vendas = () => {
     return "Não definido";
   };
 
-  const getNextInvoiceNumber = () => {
-    const today = new Date();
-    const year = today.getFullYear();
-    const month = today.getMonth() + 1;
-    const key = `invoice-counter-${year}-${month}`;
-    const current = parseInt(localStorage.getItem(key) || "0", 10);
-    const next = current + 1;
-    localStorage.setItem(key, next.toString());
-    const monthFormatted = month.toString().padStart(2, "0");
-    return `000AB.${year}/${monthFormatted}${next.toString().padStart(5, "0")}`;
-  };
-
-  /* ============================================================
-     CORREÇÃO DO BUG: totalCartValue agora é passado como parâmetro
-     ============================================================ */
   const generateFaturaData = (
     cliente: IClient,
     totalCartValueParam: number,
+    numeroFatura?: string,
   ): FaturaData => {
-    const invoiceNumber = getNextInvoiceNumber();
     const clienteInfo = cliente || {
       id_client: "999",
       name: "Consumidor Final",
@@ -1694,7 +1786,7 @@ export const Vendas = () => {
 
     return {
       id: Date.now().toString(),
-      numero: `FR ${invoiceNumber}`,
+      numero: `FR ${numeroFatura}`,
       dataEmissao: new Date(),
       cliente: {
         nome: clienteInfo.name,
@@ -1793,6 +1885,21 @@ export const Vendas = () => {
         return;
       }
 
+      let numeroFatura = await faturaRoutes.getProximoNumero();
+
+      if (!numeroFatura) {
+        console.warn("Servidor não respondeu, a usar fallback local");
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = today.getMonth() + 1;
+        const key = `invoice-counter-${year}-${month}`;
+        const current = parseInt(localStorage.getItem(key) || "0", 10);
+        const next = current + 1;
+        localStorage.setItem(key, next.toString());
+        const monthFormatted = month.toString().padStart(2, "0");
+        numeroFatura = `FR 000AB.${year}/${monthFormatted}${next.toString().padStart(5, "0")}`;
+      }
+
       for (const item of cartItems) {
         const newQuantity = Number(item.product.quantity) - item.quantity;
 
@@ -1831,10 +1938,12 @@ export const Vendas = () => {
         } as any);
       }
 
-      /* ✅ CORREÇÃO: passa totalCartValue como parâmetro */
-      const faturaData = generateFaturaData(clientToUse, totalCartValue);
+      const faturaData = generateFaturaData(
+        clientToUse, 
+        totalCartValue,
+        numeroFatura
+      );
 
-      /* AGT */
       try {
         const agtDocumento: AgtDocumento = {
           nifEmitente: faturaData.empresa.nif,
@@ -1872,7 +1981,6 @@ export const Vendas = () => {
         console.error("AGT offline - fatura guardada localmente:", error);
       }
 
-      /* Backend */
       try {
         await createFatura({
           numero: faturaData.numero,
@@ -1904,7 +2012,6 @@ export const Vendas = () => {
 
       setCurrentFaturaData(faturaData);
 
-
       queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
       queryClient.invalidateQueries({ queryKey: ["faturas", String(userId)] });
 
@@ -1927,9 +2034,6 @@ export const Vendas = () => {
     }
   };
 
-  /* ============================================================
-     CÁLCULOS
-     ============================================================ */
   const totalCartValue = cartItems.reduce(
     (sum, item) => sum + parseFloat(item.product.price || "0") * item.quantity,
     0,
@@ -1963,11 +2067,9 @@ export const Vendas = () => {
     );
   }
 
-  /* ============================================================
-     RENDER
-     ============================================================ */
   return (
     <div className="space-y-6 p-4 md:p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+      {/* ===== CAIXA STATUS ===== */}
       {caixaAberto ? (
         <Card className="border-2 border-green-300 bg-green-50 shadow-sm">
           <CardContent className="p-3 md:p-4">
@@ -2027,6 +2129,7 @@ export const Vendas = () => {
         </Card>
       )}
 
+      {/* ===== HEADER ===== */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl md:text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
@@ -2059,8 +2162,10 @@ export const Vendas = () => {
         </div>
       </div>
 
+      {/* ===== GRID PRINCIPAL ===== */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
         <div className="lg:col-span-2 space-y-4">
+          {/* Search */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
             <Input
@@ -2071,6 +2176,7 @@ export const Vendas = () => {
             />
           </div>
 
+          {/* Selecionar produto */}
           <Card className="border-0 shadow-sm">
             <CardContent className="p-3 md:p-4">
               <div className="flex flex-col sm:flex-row gap-3">
@@ -2204,6 +2310,7 @@ export const Vendas = () => {
             </CardContent>
           </Card>
 
+          {/* Lista de produtos */}
           <Card className="border-0 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <Table>
@@ -2294,6 +2401,7 @@ export const Vendas = () => {
           </Card>
         </div>
 
+        {/* ===== CARRINHO ===== */}
         <div className="lg:col-span-1">
           <Card className="border-0 shadow-sm sticky top-6">
             <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white p-3 md:p-4">
@@ -2459,6 +2567,7 @@ export const Vendas = () => {
         </div>
       </div>
 
+      {/* ===== MODAL FINALIZAR VENDA ===== */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -2479,6 +2588,7 @@ export const Vendas = () => {
               </div>
             </CardHeader>
             <CardContent className="p-4 md:p-6 space-y-4 md:space-y-6">
+              {/* Cliente */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Users className="w-4 h-4 text-violet-600" />
@@ -2603,6 +2713,7 @@ export const Vendas = () => {
                 )}
               </div>
 
+              {/* Itens */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Package className="w-4 h-4 text-violet-600" />
@@ -2634,6 +2745,7 @@ export const Vendas = () => {
                 </div>
               </div>
 
+              {/* Desconto */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <BadgePercent className="w-4 h-4 text-orange-600" />
@@ -2781,6 +2893,7 @@ export const Vendas = () => {
                 )}
               </div>
 
+              {/* Pagamento */}
               <div className="space-y-3">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-violet-600" />
@@ -2901,6 +3014,7 @@ export const Vendas = () => {
                 </div>
               </div>
 
+              {/* Resumo */}
               <Card className="bg-gradient-to-r from-gray-50 to-gray-100 border-0">
                 <CardContent className="p-3 md:p-4">
                   <h3 className="font-medium text-sm mb-2 flex items-center gap-2">
@@ -2980,6 +3094,7 @@ export const Vendas = () => {
         </div>
       )}
 
+      {/* ===== MODAIS ===== */}
       <ModalAberturaCaixa
         open={showCaixaModal}
         onClose={() => setShowCaixaModal(false)}
@@ -3022,6 +3137,7 @@ export const Vendas = () => {
         />
       )}
 
+      {/* ===== FECHAR CAIXA ===== */}
       <Dialog open={showFecharCaixaModal} onOpenChange={setShowFecharCaixaModal}>
         <DialogContent className="max-w-md">
           <DialogHeader>

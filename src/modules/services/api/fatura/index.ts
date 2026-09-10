@@ -1,8 +1,5 @@
 import { api } from "../axios";
 
-/* ============================================================
-   TIPO CRU do backend (Prisma/Fastify)
-   ============================================================ */
 export interface FaturaBackendRaw {
   id_fatura: string;
   numero: string;
@@ -46,9 +43,6 @@ export interface FaturaBackendRaw {
   updated_at: string;
 }
 
-/* ============================================================
-   FORMATO usado pelo frontend (FaturaData no Vendas.tsx)
-   ============================================================ */
 export interface FaturaBackend {
   id: string;
   numero: string;
@@ -96,9 +90,6 @@ export interface FaturaBackend {
   observacoes?: string;
 }
 
-/* ============================================================
-   MAPEAMENTO backend → frontend
-   ============================================================ */
 export const mapFaturaBackendToFrontend = (
   raw: FaturaBackendRaw,
 ): FaturaBackend => ({
@@ -148,18 +139,25 @@ export const mapFaturaBackendToFrontend = (
   observacoes: raw.observacoes ?? undefined,
 });
 
-/* ============================================================
-   ROTAS — apontam para os endpoints REAIS do backend
-   ============================================================ */
+
 export const faturaRoutes = {
-  /** FONTE DE VERDADE do histórico */
+
+  async getProximoNumero(): Promise<string> {
+    try {
+      const { data } = await api.get("/fatura/proximo-numero");
+      return data?.numero ?? "";
+    } catch (error) {
+      console.error("Erro ao buscar próximo número:", error);
+      return "";
+    }
+  },
+
   async getByOperador(operadorId: string): Promise<FaturaBackend[]> {
     const { data } = await api.get(`/fatura/operador/${operadorId}`);
     const lista: FaturaBackendRaw[] = data?.data ?? [];
     return lista.map(mapFaturaBackendToFrontend);
   },
 
-  /** Lista todas (paginado) */
   async getAll(params?: {
     page?: number;
     limit?: number;
@@ -172,23 +170,18 @@ export const faturaRoutes = {
     return lista.map(mapFaturaBackendToFrontend);
   },
 
-  /** Busca por ID */
   async getById(id: string): Promise<FaturaBackend | null> {
     const { data } = await api.get(`/fatura/${id}`);
     if (!data?.data) return null;
     return mapFaturaBackendToFrontend(data.data);
   },
 
-  /** Criar fatura */
   async create(payload: any) {
     const { data } = await api.post("/fatura/create", payload);
     return data;
   },
 };
 
-/* ============================================================
-   Tipos auxiliares mantidos para compatibilidade
-   ============================================================ */
 export interface CreateFaturaData {
   numero: string;
   dataEmissao: string;
@@ -243,9 +236,6 @@ export interface FaturaResponse {
   error?: string;
 }
 
-/* ============================================================
-   FUNÇÕES soltas (mantidas para compatibilidade com imports antigos)
-   ============================================================ */
 export async function createFatura(payload: any) {
   return faturaRoutes.create(payload);
 }
