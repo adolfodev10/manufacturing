@@ -74,9 +74,6 @@ import {
 } from "@/modules/services/api/agt";
 import { createFatura, faturaRoutes } from "@/modules/services/api/fatura";
 
-/* ============================================================
-   TIPOS
-   ============================================================ */
 interface CartItem {
   product: IProduct;
   quantity: number;
@@ -1127,8 +1124,6 @@ const HistoricoFaturas = ({
     staleTime: 1000 * 30,
     refetchOnWindowFocus: true,
   });
-
-  console.log("Faturas do backend:", faturasBackend);
 
   const faturas: FaturaData[] = faturasBackend
 
