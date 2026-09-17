@@ -39,6 +39,8 @@ import {
   Calendar,
   CreditCard,
   FileText,
+  Printer,
+  LoaderCircle,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -62,6 +64,7 @@ export const Fornecedores = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get("search") || "";
 
+  const [isPrinting, setIsPrinting] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isViewModalOpen, setIsViewModalOpen] = useState(false);
@@ -88,6 +91,7 @@ export const Fornecedores = () => {
       return response.data.data || [];
     },
   });
+
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
@@ -164,6 +168,98 @@ export const Fornecedores = () => {
     }
   };
 
+  const generatePrintContent = () => {
+    return `<!DOCTYPE html>
+    <html>
+    <head>
+    <meta charset="UTF-8">
+    <title>EKO - Sistema de Manufaturação - ${new Date().toLocaleDateString()}</title>
+     <style>
+  *{
+     margin:0;
+     }
+     body{
+     width:100%;
+     font-family: Arial, sans-serif;
+     }
+     h1{
+     text-align:center;
+     position:relative;
+     top:50px;
+     }
+     table {
+     margin-top:80px;
+     width:100%;
+     border-collapse: collapse;
+     padding:6px;
+     text-align:center;
+     font-size:14px;
+     }
+     th {
+     background:gray;
+     border-collapse: collapse;
+     padding:6px;
+     }
+     
+     </style>
+     </head>
+     <body>
+        <h1>Lista de Fornecedores</h1>
+        <table border="1">
+        <tr>
+        <th>Fornecedor</th>
+        <th>Contacto</th>
+        <th>NIF</th>
+        <th>Endereço</th>
+        </tr>
+        
+        <tr>
+        
+        ${filteredFornecedores.map((f: Fornecedor) => (`
+        <tbody>
+        <td>${f.nome}</td>
+        <td>${f.telefone}</td>
+        <td>${f.nif}</td>
+        <td>${f.endereco}</td>
+        </tbody>
+        `))}
+        </tr>
+
+</table>
+
+
+     </body>
+     </html>
+    `;
+  };
+
+  const handlePrint = async () => {
+    setIsPrinting(true);
+    try {
+      const printContent = generatePrintContent();
+      const iframe = document.createElement("iframe");
+      iframe.style.cssText = "position:absolute;width:0;height:0;border:none;";
+      document.body.appendChild(iframe);
+
+      const iframeDoc = iframe.contentWindow?.document;
+      if (iframeDoc) {
+        iframeDoc.open();
+        iframeDoc.write(printContent);
+        iframeDoc.close();
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+          setIsPrinting(false);
+        }, 1000);
+      }
+    } catch {
+      toast.error("Erro ao imprimir ficheiro!");
+      setIsPrinting(false);
+    }
+
+  }
+
   const handleSaveEdit = async () => {
     if (!selectedFornecedor) return;
 
@@ -196,13 +292,20 @@ export const Fornecedores = () => {
           </p>
         </div>
         {canEdit && (
-          <Button
-            onClick={handleAdd}
-            className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
-          >
-            <PlusCircle className="w-4 h-4 mr-2" />
-            Novo Fornecedor
-          </Button>
+          <div className="flex gap-4 justify-between">
+            <Button
+              onClick={handleAdd}
+              className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
+            >
+              <PlusCircle className="w-4 h-4 mr-2" />
+              Novo Fornecedor
+            </Button>
+
+            <Button onClick={handlePrint}>
+              {isPrinting ? <LoaderCircle className="size-4 mr-2 animate-spin" /> : <Printer />}
+              Imprimir
+            </Button>
+          </div>
         )}
       </div>
 

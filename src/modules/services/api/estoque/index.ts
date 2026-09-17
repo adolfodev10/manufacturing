@@ -1,7 +1,6 @@
 import { api } from "../axios";
 
 class EstoqueRoutes {
-
     async createProduct(e: IEstoque) {
         const response = await api.post<IEstoque>("/stock/create", e);
         return response.data;

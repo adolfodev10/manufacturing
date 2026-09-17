@@ -1,17 +1,9 @@
 import { AxiosError } from "axios";
 import { toast } from "sonner";
 
-type Position =
-  | "top-left"
-  | "top-right"
-  | "bottom-left"
-  | "bottom-right"
-  | "top-center"
-  | "bottom-center";
+type Position = | "top-left" | "top-right" | "bottom-left" | "bottom-right" | "top-center" | "bottom-center";
 
-interface ApiErrorResponseData {
-  message?: string;
-}
+interface ApiErrorResponseData { message?: string }
 
 export const toastErrorConfig = (baseDescription: string, error?: unknown) => {
   let description;
@@ -35,41 +27,18 @@ export const toastErrorConfig = (baseDescription: string, error?: unknown) => {
       description = error;
     }
   }
-
-  toast.error(baseDescription, {
-    description,
-
-    position: "bottom-right",
-  });
+  toast.error(baseDescription, { description, position: "bottom-right" });
 };
 
 export const toastSuccessConfig = (
   baseDescription: string,
   position: Position = "bottom-right"
 ) => {
-  toast.success(baseDescription, {
-    position,
-  });
-};
-
-export const toastPromiseConfig = ({
-  fn,
-  loading,
-  success,
-  position = "bottom-right",
-  finallyFn,
-  duration,
-}: {
-  fn: Promise<any>;
-  loading?: string;
-  success?: string;
-  position?: Position;
-  finallyFn?: () => void | Promise<void>;
-  duration?: number;
-}) => {
+  toast.success(baseDescription, { position });
+}
+export const toastPromiseConfig = ({ fn, loading, success, position = "bottom-right", finallyFn, duration }: { fn: Promise<any>; loading?: string; success?: string; position?: Position; finallyFn?: () => void | Promise<void>; duration?: number }) => {
   toast.promise(fn, {
-    loading,
-    success,
+    loading, success,
     error: (e) => {
       if (e instanceof AxiosError) {
         return handleAxiosError(e);
@@ -81,11 +50,9 @@ export const toastPromiseConfig = ({
     },
     position,
     finally: finallyFn,
-
     closeButton: true,
     duration,
   });
-
   return fn;
 };
 

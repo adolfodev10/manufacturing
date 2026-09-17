@@ -2,19 +2,8 @@ import * as React from "react";
 import { TrendingUp } from "lucide-react";
 import { Cell, Label, Pie, PieChart } from "recharts";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { dividaRoutes } from "@/modules/services/api/dividas";
 
 const chartConfig = {
@@ -32,11 +21,9 @@ export default function CardTotalDividas() {
     },
   });
 
-
   const chartData = React.useMemo(() => {
     if (!Array.isArray(data?.dividas)) return [];
 
-    
     const counts = {
       PAGAS: 0,
       NAO_PAGAS: 0,
@@ -46,7 +33,7 @@ export default function CardTotalDividas() {
       if (d.approval === "PAGAS") counts.PAGAS += 1;
       else counts.NAO_PAGAS += 1;
     });
-    
+
     return [
       {
         divida: "PAGAS",
@@ -123,7 +110,7 @@ export default function CardTotalDividas() {
                           y={viewBox.cy}
                           className="fill-foreground text-3xl font-bold"
                         >
-                          {totalDividas <= 0  ? "0" : totalDividas}
+                          {totalDividas <= 0 ? "0" : totalDividas}
                         </tspan>
                         <tspan
                           x={viewBox.cx}

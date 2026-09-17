@@ -457,6 +457,7 @@ export const Clientes = () => {
   const [selectedDivida, setSelectedDivida] = useState<Divida | null>(null);
   const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(null);
   const [visualizerOpen, setVisualizerOpen] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
@@ -737,6 +738,96 @@ export const Clientes = () => {
       await createMutation.mutateAsync(data);
     }
   };
+  const generatePrintContent = () => {
+    return `<!DOCTYPE html>
+    <html>
+    <head>
+    <meta charset="UTF-8">
+    <title>EKO - Sistema de Manufaturação - ${new Date().toLocaleDateString()}</title>
+     <style>
+  *{
+     margin:0;
+     }
+     body{
+     width:100%;
+     font-family: Arial, sans-serif;
+     }
+     h1{
+     text-align:center;
+     position:relative;
+     top:50px;
+     }
+     table {
+     margin-top:80px;
+     width:100%;
+     border-collapse: collapse;
+     padding:6px;
+     text-align:center;
+     font-size:14px;
+     }
+     th {
+     background:gray;
+     border-collapse: collapse;
+     padding:6px;
+     }
+     
+     </style>
+     </head>
+     <body>
+        <h1>Lista de Clientes</h1>
+        <table border="1">
+        <tr>
+        <th>Cód.</th>
+        <th>Fornecedor</th>
+        <th>Contacto</th>
+        <th>NIF</th>
+        </tr>
+        
+        <tr>
+        
+        ${localClients.map((f: Client) => (`
+        <tbody>
+        <td>${f.id_client}</td>
+        <td>${f.name}</td>
+        <td>${f.telefone}</td>
+        <td>${f.nif}</td>
+        </tbody>
+        `))}
+        </tr>
+
+</table>
+     </body>
+     </html>
+    `;
+  };
+
+  const handlePrint = async () => {
+    setIsPrinting(true);
+    try {
+      const printContent = generatePrintContent();
+      const iframe = document.createElement("iframe");
+      iframe.style.cssText = "position:absolute;width:0;height:0;border:none;";
+      document.body.appendChild(iframe);
+
+      const iframeDoc = iframe.contentWindow?.document;
+      if (iframeDoc) {
+        iframeDoc.open();
+        iframeDoc.write(printContent);
+        iframeDoc.close();
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+          setIsPrinting(false);
+        }, 1000);
+      }
+    } catch {
+      toast.error("Erro ao imprimir ficheiro!");
+      setIsPrinting(false);
+    }
+
+  }
+
 
   const handleDelete = async (id: string) => {
     try {
@@ -893,6 +984,12 @@ export const Clientes = () => {
           </Button>
           <Button onClick={() => setIsModalOpen(true)} className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200">
             <UserPlus className="w-4 h-4 mr-2" />Novo Cliente
+          </Button>
+
+          <Button onClick={handlePrint}>
+            {isPrinting ? <LoaderCircle className="size-4 mr-2 animate-spin" /> : <Printer />}
+            Imprimir
+
           </Button>
         </div>
       </div>

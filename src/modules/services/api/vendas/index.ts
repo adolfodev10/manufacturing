@@ -1,6 +1,5 @@
 import { api } from "../axios";
 
-
 class VendaRoutes {
     async createVenda(p: IVendaToCreate) {
         const { data } = await api.post("/venda/create", p);
@@ -28,5 +27,4 @@ class VendaRoutes {
         return response.data;
     }
 }
-
 export const vendaRoutes = new VendaRoutes();

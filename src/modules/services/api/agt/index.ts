@@ -1,26 +1,17 @@
 const AGT_CONFIG = {
     baseURL: 'https://sifphml.minfin.gov.ao',
-    endpoints: {
-        registarFactura: "/sigt/fe/v1/registarFactura",
-    },
-
+    endpoints: { registarFactura: "/sigt/fe/v1/registarFactura" },
     username: "EKO",
     password: "eko12345",
 };
-
-
 export interface AgtDocumento {
     nifEmitente: string;
     nifAdquirente: string;
     numeroDocumento: string;
     dataEmissao: string;
-    tipoDocumento: "FT" | "NC"| "ND";
+    tipoDocumento: "FT" | "NC" | "ND";
     itens: AgtItem[];
-    totais: {
-        baseTributavel: number;
-        iva: number;
-        total: number;
-    };
+    totais: { baseTributavel: number; iva: number; total: number };
     hashSoftware: string;
     qrCodeData: string;
 }
@@ -42,27 +33,24 @@ export interface AgtResponse {
     dataProcessamento?: string;
 }
 
-
 function getAuthHeader(): string {
-    const {username, password} = AGT_CONFIG;
+    const { username, password } = AGT_CONFIG;
     const credentials = `${username}:${password}`;
     const encoded = btoa(credentials);
     return `Basic ${encoded}`;
 }
 
-
 export async function submitDocumentoToAGT(
     documento: AgtDocumento
 ): Promise<AgtResponse> {
     try {
-        if(!AGT_CONFIG.username || !AGT_CONFIG.password) {
+        if (!AGT_CONFIG.username || !AGT_CONFIG.password) {
             console.error("AGT : Credenciais não configuradas. Verifique AGT_CONFIG.");
             return {
                 success: false,
                 message: "Credenciais não configuradas."
             };
         }
-
         const url = `${AGT_CONFIG.baseURL}${AGT_CONFIG.endpoints.registarFactura}`;
 
         const response = await fetch(url, {
@@ -75,7 +63,7 @@ export async function submitDocumentoToAGT(
             body: JSON.stringify(documento),
         });
 
-        if(!response.ok) {
+        if (!response.ok) {
             const errorData = await response.text();
             console.error("AGT : Erro na resposta da AGT", response.status, errorData);
             return {

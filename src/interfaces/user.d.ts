@@ -17,24 +17,12 @@ interface IUser {
     role: string;
     telefone: string;
     status: string;
-    user?: {
-        id_user: string;
-        name: string;
-        role: string;
-    };
+    user?: { id_user: string; name: string; role: string };
 }
 
 interface UserAuth {
     token: string;
-    user: {
-        id_user: string,
-        name: string,
-        email: string,
-        phone_number: string,
-        avatar: string | null,
-        born: string,
-        role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
-    }
+    user: { id_user: string, name: string, email: string, phone_number: string, avatar: string | null, born: string, role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE" }
 }
 
 interface UserToCreate {

@@ -1,29 +1,11 @@
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  ChartContainer,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChartContainer, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { monthNamesPT } from "@/lib/monthNamePT";
 import { productRoutes } from "@/modules/services/api/product";
 import { useQuery } from "@tanstack/react-query";
 import { TrendingUp } from "lucide-react";
 import { useMemo } from "react";
-import {
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  XAxis,
-  Tooltip as RechartsTooltip,
-  Bar,
-  LabelList,
-} from "recharts";
+import { BarChart, CartesianGrid, ResponsiveContainer, XAxis, Tooltip as RechartsTooltip, Bar, LabelList } from "recharts";
 
 const chartConfig = {
   desktop: {

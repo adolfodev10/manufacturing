@@ -1,13 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../ui/alert-dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../ui/alert-dialog";
 
 interface IAlertProps {
   children?: React.ReactNode | undefined;
@@ -21,11 +13,7 @@ interface IAlertProps {
   message?: string;
 }
 
-export const AlertDialogErrorMessage = ({
-  message,
-  isOpen,
-  onClose,
-}: IAlertProps) => {
+export const AlertDialogErrorMessage = ({ message, isOpen, onClose }: IAlertProps) => {
   const [open, setOpen] = useState(isOpen);
 
   useEffect(() => {
@@ -34,7 +22,7 @@ export const AlertDialogErrorMessage = ({
 
   const handleClose = () => {
     setOpen(false);
-    onClose?.(); 
+    onClose?.();
   };
 
   return (
@@ -45,14 +33,11 @@ export const AlertDialogErrorMessage = ({
           <AlertDialogDescription>{message}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogAction
-            onClick={handleClose}
-            className="bg-red-500 text-white hover:bg-red-600"
-          >
+          <AlertDialogAction onClick={handleClose} className="bg-red-500 text-white hover:bg-red-600" >
             Fechar
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
-    </AlertDialog>
+    </AlertDialog >
   );
 };

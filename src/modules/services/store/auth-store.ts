@@ -12,22 +12,14 @@ export const useAuthStore = create<AuthState>()(
 
             Cookies.set("authManufacturing-token", token, { expires: expirationDate });
             Cookies.set("authManufacturing-user", JSON.stringify(user), { expires: expirationDate },);
-            set({
-                user,
-                token,
-                isAuthenticated: true,
-            });
+            set({ user, token, isAuthenticated: true });
         },
         logout: () => {
             Cookies.remove("manufacturing-role");
             Cookies.remove("manufacturing-token");
             Cookies.remove("authManufacturing-token");
             Cookies.remove("authManufacturing-user");
-            set({
-                user: null,
-                token: null,
-                isAuthenticated: false,
-            });
+            set({ user: null, token: null, isAuthenticated: false });
         },
     })
 );

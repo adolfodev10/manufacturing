@@ -2,12 +2,9 @@ import type { schema } from "@/lib/schema";
 
 interface IProduct {
     // eslint-disabled-next-line @typescript-eslint/no-explicity-any
-    id?:any;
+    id?: any;
     id_product: string;
-    user?:{
-        id_user:string;
-        name:string;
-    };
+    user?: { id_user: string; name: string };
     name_product?: string;
     category?: string;
     logo?: string | null;
@@ -23,7 +20,6 @@ interface IProduct {
     users?: IUser
 }
 
-
 interface Product {
     id_estoque?: string;
     id_product: string;
@@ -37,18 +33,7 @@ interface Product {
     created_at?: string;
     updated_at?: string;
     logo?: string | null;
-    vendas?: {
-        id_venda: string;
-        name_venda: string;
-        quantity: string;
-        date_validate: string;
-        price: string;
-        category: string;
-        user_id: string;
-        product_id: string;
-        created_at: string;
-        updated_at: string;
-    }[];
+    vendas?: { id_venda: string; name_venda: string; quantity: string; date_validate: string; price: string; category: string; user_id: string; product_id: string; created_at: string; updated_at: string }[];
 }
 
 interface IProducts {
@@ -84,7 +69,6 @@ interface IProductToCreate {
     date_venda?: Date;
 }
 
-
 interface ModalCreateProductProps {
     open: boolean;
     onClose: () => void;
@@ -95,7 +79,4 @@ interface ModalCreateEstoqueProps {
     onClose: () => void;
 }
 
-
 type CreateProductFormValues = z.infer<typeof schema>;
-
-

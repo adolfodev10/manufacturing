@@ -1,14 +1,8 @@
 import { api } from "../api/axios";
-
-interface WelcomeEmailData {
-    to: string;
-    name: string;
-    password: string;
-}
+interface WelcomeEmailData { to: string; name: string; password: string }
 
 export async function sendWelcomeEmail(data: WelcomeEmailData): Promise<boolean> {
     try {
-
         const response = await api.post("/email/welcome", {
             to: data.to,
             name: data.name,

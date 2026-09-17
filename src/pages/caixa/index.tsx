@@ -51,7 +51,6 @@ import { pt } from "date-fns/locale";
 interface CaixaData {
   id?: string;
   aberto: boolean;
-  valorInicial: number;
   dataAbertura: string;
   dataFechamento?: string;
   operador: string;
@@ -98,7 +97,6 @@ const CaixaOperador = ({
   const [caixaAberto, setCaixaAberto] = useState(false);
   const [showAbrirModal, setShowAbrirModal] = useState(false);
   const [showFecharModal, setShowFecharModal] = useState(false);
-  const [valorInicial, setValorInicial] = useState("");
   const [resumoCaixa, setResumoCaixa] = useState({
     valorInicial: 0,
     totalVendas: 0,
@@ -129,12 +127,12 @@ const CaixaOperador = ({
   };
 
   const handleAbrirCaixa = () => {
-    const valor = parseFloat(valorInicial);
     setIsLoading(true);
+
+    
     setTimeout(() => {
       const caixaData: CaixaData = {
         aberto: true,
-        valorInicial: valor,
         dataAbertura: new Date().toISOString(),
         operador: operadorNome,
       };
@@ -142,7 +140,6 @@ const CaixaOperador = ({
       localStorage.setItem(getCaixaKey(), JSON.stringify(caixaData));
       setCaixaAberto(true);
       setShowAbrirModal(false);
-      setValorInicial("");
       setIsLoading(false);
       toast.success("Caixa aberto com sucesso!");
     }, 800);
@@ -417,27 +414,7 @@ const CaixaOperador = ({
               <label className="text-sm font-medium">Operador</label>
               <Input value={operadorNome} disabled className="bg-gray-50" />
             </div>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">
-                Valor Inicial (Troco) *
-              </label>
-              <div className="relative">
-                <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="Ex: 50.000,00"
-                  value={valorInicial}
-                  onChange={(e) => setValorInicial(e.target.value)}
-                  className="pl-10"
-                  autoFocus
-                  disabled
-                />
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
-                  AOA
-                </span>
-              </div>
-            </div>
+
           </div>
           <div className="flex gap-2 justify-end">
             <Button variant="outline" onClick={() => setShowAbrirModal(false)}>
@@ -445,7 +422,7 @@ const CaixaOperador = ({
             </Button>
             <Button
               onClick={handleAbrirCaixa}
-              disabled={isLoading || !valorInicial}
+              disabled={isLoading}
               className="bg-yellow-600 hover:bg-yellow-700"
             >
               {isLoading ? (
@@ -722,15 +699,12 @@ const CaixaAdmin = () => {
                         ? formatDate(caixa.dataFechamento)
                         : "—"}
                     </TableCell>
-                    <TableCell className="text-sm">
-                      {formatCurrency(caixa.valorInicial)}
-                    </TableCell>
                     <TableCell className="text-sm text-right font-medium text-green-600">
                       {formatCurrency(caixa.resumoFinal?.totalVendas || 0)}
                     </TableCell>
                     <TableCell className="text-sm text-right font-semibold text-violet-600">
                       {formatCurrency(
-                        caixa.resumoFinal?.saldoFinal || caixa.valorInicial,
+                        caixa.resumoFinal?.saldoFinal ?? 0
                       )}
                     </TableCell>
                     <TableCell>
@@ -812,12 +786,6 @@ const CaixaAdmin = () => {
                 )}
                 <div className="border-t pt-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-gray-500">Valor Inicial</span>
-                    <span className="font-medium">
-                      {formatCurrency(selectedCaixa.valorInicial)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Total Vendas</span>
                     <span className="font-medium text-green-600">
                       {formatCurrency(
@@ -858,8 +826,7 @@ const CaixaAdmin = () => {
                     <span className="text-violet-700">
                       {formatCurrency(
                         selectedCaixa.resumoFinal?.saldoFinal ||
-                        selectedCaixa.valorInicial,
-                      )}
+                        0)}
                     </span>
                   </div>
                 </div>

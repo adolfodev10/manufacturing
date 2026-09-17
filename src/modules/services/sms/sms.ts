@@ -9,14 +9,7 @@ interface SmsWelcomeData {
 
 export async function sendWelcomeSms(data: SmsWelcomeData): Promise<boolean> {
   try {
-
-    const response = await api.post("/sms/welcome", {
-      telefone: data.telefone,
-      name: data.name,
-      email: data.email,
-      password: data.password,
-    });
-
+    const response = await api.post("/sms/welcome", { telefone: data.telefone, name: data.name, email: data.email, password: data.password });
     if (response.data.success) {
       return true;
     }

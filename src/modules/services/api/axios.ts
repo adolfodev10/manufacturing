@@ -1,10 +1,8 @@
 import axios from "axios";
 // import Cookies from "js-cookie";
 
-
-const apiUrl = "https://manufaturing-backend.onrender.com";
-// const localUrl = import.meta.env.VITE_API_URL;
-
+// const apiUrl = "https://manufaturing-backend.onrender.com";
+const localUrl = import.meta.env.VITE_API_URL;
 
 const getToken = (): string | null => {
     let token = localStorage.getItem("manufacturing-token");
@@ -22,7 +20,6 @@ const getToken = (): string | null => {
         }
     }
 
-
     if (token) {
         if (token.split(".").length === 3) {
             return token;
@@ -34,10 +31,9 @@ const getToken = (): string | null => {
     return null;
 };
 
-
 export const api = axios.create({
-    baseURL: apiUrl,
-    // baseURL: localUrl,
+    // baseURL: apiUrl,
+    baseURL: localUrl,
     withCredentials: true,
     timeout: 60000,
     headers: {
@@ -101,7 +97,6 @@ api.interceptors.response.use(
             localStorage.removeItem("token");
             localStorage.removeItem("manufacturing-token");
             localStorage.removeItem("manufacturing-role");
-            // window.location.href = "/auth/login";
         }
         return Promise.reject(error);
     }

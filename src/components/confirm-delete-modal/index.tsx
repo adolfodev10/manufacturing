@@ -1,20 +1,7 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertTriangle,
-  Trash2,
-  X,
-  Calendar,
-  Package,
-  ShieldAlert,
-} from "lucide-react";
+import { AlertTriangle, Trash2, X, Calendar, Package, ShieldAlert } from "lucide-react";
 import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
 
@@ -28,25 +15,10 @@ interface ProductToDelete {
   isExpired: boolean;
 }
 
-interface ConfirmDeleteModalProps {
-  open: boolean;
-  onClose: () => void;
-  onConfirm: () => Promise<void>;
-  product: ProductToDelete;
-  userRole: string;
-  userName: string;
-}
+interface ConfirmDeleteModalProps { open: boolean; onClose: () => void; onConfirm: () => Promise<void>; product: ProductToDelete; userRole: string; userName: string }
 
-export const ConfirmDeleteModal = ({
-  open,
-  onClose,
-  onConfirm,
-  product,
-  userRole,
-  userName,
-}: ConfirmDeleteModalProps) => {
+export const ConfirmDeleteModal = ({ open, onClose, onConfirm, product, userRole, userName, }: ConfirmDeleteModalProps) => {
   const [isLoading, setIsLoading] = useState(false);
-
   const rolesPermitidas = ["ADMINISTRADOR", "GERENTE"];
   const temPermissao = rolesPermitidas.includes(userRole);
 
@@ -63,7 +35,6 @@ export const ConfirmDeleteModal = ({
       setIsLoading(false);
     }
   };
-
   const isExpired = product.isExpired || new Date(product.date_validate) < new Date();
 
   return (
@@ -71,9 +42,8 @@ export const ConfirmDeleteModal = ({
       <DialogContent className="max-w-md">
         <DialogHeader>
           <div
-            className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full mb-4 ${
-              temPermissao ? "bg-red-100" : "bg-gray-100"
-            }`}
+            className={`mx-auto flex h-12 w-12 items-center justify-center rounded-full mb-4 ${temPermissao ? "bg-red-100" : "bg-gray-100"
+              }`}
           >
             {temPermissao ? (
               <Trash2 className="w-6 h-6 text-red-600" />
@@ -96,7 +66,7 @@ export const ConfirmDeleteModal = ({
             <Package className="w-4 h-4 text-gray-600" />
             <span className="font-medium">{product.name_product}</span>
           </div>
-          
+
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div>
               <span className="text-gray-500">Preço:</span>

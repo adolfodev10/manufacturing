@@ -1,95 +1,23 @@
-import {
-  Banknote,
-  BarChart3,
-  Building2,
-  CreditCard,
-  Database,
-  FileText,
-  Home,
-  LayoutDashboard,
-  Package,
-  Receipt,
-  Settings,
-  ShoppingCart,
-  Store,
-  Truck,
-  UserCog,
-  Users,
-  Warehouse,
-} from "lucide-react";
+import { Banknote, BarChart3, Building2, CreditCard, Database, FileText, Home, LayoutDashboard, Package, Receipt, Settings, ShoppingCart, Store, Truck, UserCog, Users, Warehouse } from "lucide-react";
 
 export const elementGerente = [
-  {
-    icon: <LayoutDashboard className="size-4" />,
-    name: "Dashboard",
-    path: "/dashboard",
-  },
-  {
-    icon: <Users className="size-4" />,
-    name: "Usuários",
-    path: "/home/usuarios",
-  },
-  {
-    icon: <Building2 className="size-4" />,
-    name: "Clientes",
-    path: "/home/clientes",
-  },
-  {
-    icon: <Truck className="size-4" />,
-    name: "Fornecedores",
-    path: "/home/fornecedores",
-  },
-  {
-    icon: <ShoppingCart className="size-4" />,
-    name: "Produtos",
-    path: "/home/produtos",
-  },
-  {
-    icon: <Warehouse className="size-4" />,
-    name: "Estoque",
-    path: "/home/estoque",
-  },
-  {
-    icon: <CreditCard className="size-4" />,
-    name: "Vendas a Crédito",
-    path: "/home/vendas-credito",
-  },
-  {
-    icon: <BarChart3 className="size-4" />,
-    name: "Relatórios",
-    path: "/home/relatorios",
-  },
-
-  {
-    icon: <FileText className="size-4" />,
-    name: "Caixa",
-    path: "/home/caixa",
-  },
+  { icon: <LayoutDashboard className="size-4" />, name: "Dashboard", path: "/dashboard", },
+  { icon: <Users className="size-4" />, name: "Usuários", path: "/home/usuarios" },
+  { icon: <Building2 className="size-4" />, name: "Clientes", path: "/home/clientes" },
+  { icon: <Truck className="size-4" />, name: "Fornecedores", path: "/home/fornecedores" },
+  { icon: <ShoppingCart className="size-4" />, name: "Produtos", path: "/home/produtos" },
+  { icon: <Warehouse className="size-4" />, name: "Estoque", path: "/home/estoque" },
+  { icon: <CreditCard className="size-4" />, name: "Vendas a Crédito", path: "/home/vendas-credito" },
+  { icon: <BarChart3 className="size-4" />, name: "Relatórios", path: "/home/relatorios" },
+  { icon: <FileText className="size-4" />, name: "Caixa", path: "/home/caixa" },
 ];
 
 export const elementOperador = [
-  {
-    icon: <LayoutDashboard className="size-4" />,
-    name: "Dashboard",
-    path: "/dashboard",
-  },
-  {
-    icon: <Store className="size-4" />,
-    name: "Vender",
-    path: "/home/venda",
-  },
-    {
-    icon: <Receipt className="size-4" />,
-    name: "Faturas",
-    path: "/home/faturas",
-  },
-{
-  icon: <Banknote className="size-4" />,  
-  name: "Caixa",
-  path: "/home/caixa",
-},
+  { icon: <LayoutDashboard className="size-4" />, name: "Dashboard", path: "/dashboard" },
+  { icon: <Store className="size-4" />, name: "Vender", path: "/home/venda" },
+  { icon: <Receipt className="size-4" />, name: "Faturas", path: "/home/faturas" },
+  { icon: <Banknote className="size-4" />, name: "Caixa", path: "/home/caixa" },
 ];
-
 
 export const elementAdmin = [
   { icon: <Home className="size-4" />, name: "Dashboard", path: "/dashboard" },

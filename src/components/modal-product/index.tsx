@@ -1,11 +1,4 @@
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "../ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { useForm } from "react-hook-form";
@@ -16,19 +9,9 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { productRoutes } from "@/modules/services/api/product";
 import type { FC } from "react";
-import type {
-  CreateProductFormValues,
-  ModalCreateProductProps,
-} from "@/interfaces/routes/product";
+import type { CreateProductFormValues, ModalCreateProductProps } from "@/interfaces/routes/product";
 
-const schema = z.object({
-  user_id: z.string().uuid().optional(),
-  name_product: z.string().min(3),
-  category: z.string().min(4),
-  price: z.coerce.string(),
-  quantity: z.coerce.string(),
-  date_validade: z.coerce.date(),
-});
+const schema = z.object({ user_id: z.string().uuid().optional(), name_product: z.string().min(3), category: z.string().min(4), price: z.coerce.string(), quantity: z.coerce.string(), date_validade: z.coerce.date() });
 
 interface Product {
   user_id?: string;
@@ -40,23 +23,13 @@ interface Product {
 }
 type CreateProductFormValue = z.infer<typeof schema>;
 
-export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({
-  open,
-  onClose,
-}) => {
-  const {
-    register,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<CreateProductFormValue>({
+export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({ open, onClose }) => {
+  const { register, handleSubmit, reset, formState: { errors } } = useForm<CreateProductFormValue>({
     resolver: zodResolver(schema as any),
   });
 
   const queryClient = useQueryClient();
-
   const user = useAuthStore();
-
   const createProductMutation = useMutation({
     mutationFn: async (data: CreateProductFormValue) => {
       // @ts-ignore

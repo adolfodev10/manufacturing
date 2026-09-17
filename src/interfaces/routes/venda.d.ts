@@ -26,13 +26,8 @@ interface IVendaToCreate {
     created_at: string;
     updated_at: string;
     date_venda?: Date;
-
-    client_name?:string;
-        client_nif: string
-        payment_details: {
-          cache: number,
-          tpa:number,
-          total:number,
-        }
+    client_name?: string;
+    client_nif: string
+    payment_details: { cache: number, tpa: number, total: number }
 }
 

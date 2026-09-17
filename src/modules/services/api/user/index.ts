@@ -1,15 +1,7 @@
 import { api } from "../axios";
 
 class UserRoutes {
-    async createUser(userData: {
-        name: string;
-        email: string;
-        senha: string;
-        phone_number?: string;
-        born: Date;
-        role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
-        user_status: "ACTIVO" | "INACTIVO";
-    }) {
+    async createUser(userData: { name: string; email: string; senha: string; phone_number?: string; born: Date; role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE"; user_status: "ACTIVO" | "INACTIVO" }) {
         const payload = {
             name: userData.name,
             email: userData.email,
@@ -28,7 +20,6 @@ class UserRoutes {
         const { data } = await api.get("/user/getAll");
         return data
     }
-
     async getUserById(id: string) {
         const { data } = await api.get<User>(`/user/${id}`);
         return data;

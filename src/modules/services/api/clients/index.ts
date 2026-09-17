@@ -16,7 +16,7 @@ class ClientRoutes {
         return data;
     }
 
-    async updateClient(id: string, client: { name: string; telefone?: string; nif?:string }) {
+    async updateClient(id: string, client: { name: string; telefone?: string; nif?: string }) {
         const { data } = await api.put(`/client/update/${id}`, client);
         return data;
     }
@@ -26,5 +26,4 @@ class ClientRoutes {
         return data;
     }
 }
-
 export const clientRoutes = new ClientRoutes();

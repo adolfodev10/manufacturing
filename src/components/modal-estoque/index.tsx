@@ -1,11 +1,4 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
@@ -17,22 +10,12 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import type { FC } from "react";
 import { estoqueRoutes } from "@/modules/services/api/estoque";
-import type {
-  ModalCreateEstoqueProps,
-} from "@/interfaces/routes/product";
+import type { ModalCreateEstoqueProps } from "@/interfaces/routes/product";
 import { Package, DollarSign, Calendar, X, LoaderCircle } from "lucide-react";
 
-const schemas = z.object({
-  user_id: z.string().uuid().optional(),
-  name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
-  category: z.string().min(4, "Categoria deve ter pelo menos 4 caracteres"),
-  price: z.coerce.number().positive("Preço deve ser um valor positivo"),
-  quantity: z.coerce.number().int().positive("Quantidade deve ser um número positivo"),
-  date_validade: z.coerce.date(),
-});
+const schemas = z.object({ user_id: z.string().uuid().optional(), name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"), category: z.string().min(4, "Categoria deve ter pelo menos 4 caracteres"), price: z.coerce.number().positive("Preço deve ser um valor positivo"), quantity: z.coerce.number().int().positive("Quantidade deve ser um número positivo"), date_validade: z.coerce.date() });
 
 type CreateEstoqueFormValue = z.infer<typeof schemas>;
-
 interface Estoque {
   user_id?: string;
   name: string;
@@ -42,29 +25,18 @@ interface Estoque {
   date_validate: Date;
 }
 
-export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
-  open,
-  onClose,
-}) => {
+export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({ open, onClose }) => {
   const {
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
-  } = useForm<CreateEstoqueFormValue>({
-    resolver: zodResolver(schemas) as any,
-    defaultValues: {
-      name: "",
-      category: "",
-      price: 0,
-      quantity: 0,
-      date_validade: new Date(),
-    },
-  });
+    formState: { errors, isSubmitting }, } = useForm<CreateEstoqueFormValue>({
+      resolver: zodResolver(schemas) as any,
+      defaultValues: { name: "", category: "", price: 0, quantity: 0, date_validade: new Date() },
+    });
 
   const queryClient = useQueryClient();
   const user = useAuthStore();
-
   const createProductMutation = useMutation({
     mutationFn: async (data: CreateEstoqueFormValue) => {
       const productPayload: Estoque = {
@@ -80,23 +52,17 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
     },
 
     onSuccess: async (_data, variables) => {
-      toast.success("Produto criado com sucesso!", {
-        description: `${variables.name} foi adicionado ao estoque.`,
-      });
+      toast.success("Produto criado com sucesso!", { description: `${variables.name} foi adicionado ao estoque.` });
       await queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
       reset();
       onClose();
     },
     onError: (error: any) => {
       if (error?.response?.data?.error === "Product name already exists" || error?.response?.status === 400) {
-        toast.error("Produto já cadastrado", {
-          description: "Um produto com este nome já existe no sistema.",
-        });
+        toast.error("Produto já cadastrado", { description: "Um produto com este nome já existe no sistema." });
       } else {
         console.error(error?.response);
-        toast.error("Erro ao criar produto no estoque", {
-          description: "Tente novamente mais tarde.",
-        });
+        toast.error("Erro ao criar produto no estoque", { description: "Tente novamente mais tarde." });
       }
     },
   });
@@ -104,7 +70,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
   const onSubmit = (data: CreateEstoqueFormValue) => {
     createProductMutation.mutate(data);
   };
-
   const isPending = createProductMutation.isPending || isSubmitting;
 
   return (
@@ -221,7 +186,7 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
                 id="date_validade"
                 type="date"
                 className={`h-11 ${errors.date_validade ? "border-red-500 focus-visible:ring-red-500" : ""}`}
-                {...register("date_validade", { 
+                {...register("date_validade", {
                   valueAsDate: true,
                   setValueAs: (v) => v ? new Date(v) : new Date()
                 })}

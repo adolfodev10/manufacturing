@@ -75,9 +75,6 @@ import {
 } from "@/modules/services/api/agt";
 import { createFatura, faturaRoutes } from "@/modules/services/api/fatura";
 
-/* ============================================================
-   TIPOS
-   ============================================================ */
 interface CartItem {
   product: IProduct;
   quantity: number;
@@ -157,9 +154,6 @@ interface IClient {
   endereco?: string;
 }
 
-/* ============================================================
-   HELPERS
-   ============================================================ */
 const formatCurrency = (value: number): string =>
   value?.toLocaleString("pt-PT", {
     style: "currency",
@@ -171,7 +165,6 @@ const formatCurrency = (value: number): string =>
 const formatDate = (date: Date): string =>
   format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
 
-/** Converte FaturaBackend (string ISO) -> FaturaData (Date) */
 const normalizeFatura = (raw: any): FaturaData => ({
   ...raw,
   dataEmissao: new Date(raw.dataEmissao),
@@ -197,9 +190,6 @@ const EMPRESA_INFO = {
   codigoEstabelecimento: "001",
 };
 
-/* ============================================================
-   RÓTULOS DAS VIAS (até 5)
-   ============================================================ */
 const ROTULOS_VIAS = [
   "ORIGINAL",
   "DUPLICADO",
@@ -208,13 +198,9 @@ const ROTULOS_VIAS = [
   "QUINTUPLICADO",
 ] as const;
 
-/* ============================================================
-   MODAL ABERTURA CAIXA
-   ============================================================ */
 const ModalAberturaCaixa = ({
   open,
   onClose,
-  onConfirm,
   operador,
 }: {
   open: boolean;
@@ -222,15 +208,11 @@ const ModalAberturaCaixa = ({
   onConfirm: (valorInicial: number) => void;
   operador: string;
 }) => {
-  const [valorInicial, setValorInicial] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
   const handleConfirm = () => {
-    const valor = parseFloat(valorInicial);
     setIsLoading(true);
     setTimeout(() => {
-      onConfirm(valor);
-      setValorInicial("");
       setIsLoading(false);
     }, 800);
   };
@@ -243,9 +225,6 @@ const ModalAberturaCaixa = ({
             <Banknote className="w-6 h-6 text-yellow-600" />
           </div>
           <DialogTitle className="text-center text-xl">Abrir Caixa</DialogTitle>
-          <DialogDescription className="text-center">
-            Informe o valor inicial do troco para iniciar o turno de vendas
-          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
@@ -263,38 +242,6 @@ const ModalAberturaCaixa = ({
           <div className="space-y-2">
             <label className="text-sm font-medium text-gray-700">Operador</label>
             <Input value={operador} disabled className="bg-gray-50" />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">
-              Valor Inicial (Troco) <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <Input
-                type="text"
-                inputMode="decimal"
-                placeholder="Ex: 50.000,00"
-                value={valorInicial}
-                onChange={(e) => {
-                  const rawValue = e.target.value.replace(/[^\d.,]/g, "");
-                  const normalizedValue = rawValue.replace(/,/g, ".");
-                  const parts = normalizedValue.split(".");
-                  if (parts.length > 2) return;
-                  if (parts[1] && parts[1].length > 2) {
-                    parts[1] = parts[1].substring(0, 2);
-                  }
-                  setValorInicial(parts.join("."));
-                }}
-                className="pl-10"
-                autoFocus
-              />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-gray-500">
-                AOA
-              </span>
-            </div>
-            <p className="text-xs text-gray-500">
-              Este valor será usado como troco inicial do caixa
-            </p>
           </div>
         </div>
 
@@ -320,9 +267,6 @@ const ModalAberturaCaixa = ({
   );
 };
 
-/* ============================================================
-   MODAL ESCOLHA DE VIAS
-   ============================================================ */
 const ModalEscolhaVias = ({
   open,
   onClose,
@@ -401,9 +345,6 @@ const ModalEscolhaVias = ({
   );
 };
 
-/* ============================================================
-   VISUALIZAR FATURA
-   ============================================================ */
 const VisualizarFatura = ({
   open,
   onClose,
@@ -421,7 +362,6 @@ const VisualizarFatura = ({
   const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
   const [viasModalOpen, setViasModalOpen] = useState(false);
 
-  /* ---------- QR Code ---------- */
   useEffect(() => {
     const generateQRCode = async () => {
       if (!faturaData) return;
@@ -472,7 +412,6 @@ const VisualizarFatura = ({
     generateQRCode();
   }, [faturaData]);
 
-  /* ---------- PDF ---------- */
   const generatePDF = async () => {
     if (!faturaRef.current) return;
     setIsGeneratingPDF(true);
@@ -504,7 +443,6 @@ const VisualizarFatura = ({
     }
   };
 
-  /* ---------- IMPRESSÃO (recebe nº de vias) ---------- */
   const handlePrint = async (vias: number) => {
     setIsPrinting(true);
     setViasModalOpen(false);
@@ -546,7 +484,6 @@ const VisualizarFatura = ({
       try {
         await (printWindow.document as any).fonts?.ready;
       } catch {
-        /* ignore */
       }
 
       await new Promise((r) => setTimeout(r, 250));
@@ -569,11 +506,7 @@ const VisualizarFatura = ({
     }
   };
 
-  /* ---------- HTML TÉRMICA (N vias) ---------- */
   const generateThermalPrintContent = (numVias: number) => {
-    /* ============================================================
-       Valores calculados
-       ============================================================ */
     const subtotal = faturaData.totais.semImpostos;
     const iva = faturaData.totais.impostos;
     const total = faturaData.totais.totalPagar;
@@ -588,7 +521,6 @@ const VisualizarFatura = ({
             ? "Misto"
             : faturaData.formaPagamento;
 
-    // Valor por extenso
     const valorPorExtenso = (v: number): string => {
       const inteiro = Math.floor(v);
       const centavos = Math.round((v - inteiro) * 100);
@@ -644,9 +576,6 @@ const VisualizarFatura = ({
 
     const totalExtenso = valorPorExtenso(total);
 
-    /* ============================================================
-       Renderiza UMA via
-       ============================================================ */
     const renderVia = (tipo: string) => `
       <div class="page">
         <div class="via-label">${tipo}</div>
@@ -780,9 +709,6 @@ const VisualizarFatura = ({
       </div>
     `;
 
-    /* ============================================================
-       Gera as N vias separadas por linha de corte
-       ============================================================ */
     const viasHtml = Array.from({ length: numVias }, (_, i) => {
       const rotulo = ROTULOS_VIAS[i] ?? `${i + 1}ª VIA`;
       const isUltima = i === numVias - 1;
@@ -1064,7 +990,6 @@ const VisualizarFatura = ({
             </div>
           </div>
 
-          {/* Preview */}
           <div
             ref={faturaRef}
             className="p-6 bg-white m-6 shadow-lg rounded-lg mx-auto"
@@ -1195,7 +1120,6 @@ const VisualizarFatura = ({
         </DialogContent>
       </Dialog>
 
-      {/* Modal escolha de vias */}
       <ModalEscolhaVias
         open={viasModalOpen}
         onClose={() => setViasModalOpen(false)}
@@ -1206,9 +1130,6 @@ const VisualizarFatura = ({
   );
 };
 
-/* ============================================================
-   HISTÓRICO
-   ============================================================ */
 const HistoricoFaturas = ({
   onSelectFatura,
   operadorId,
@@ -1371,9 +1292,6 @@ const HistoricoFaturas = ({
   );
 };
 
-/* ============================================================
-   COMPONENTE PRINCIPAL VENDAS
-   ============================================================ */
 export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
@@ -1476,7 +1394,6 @@ export const Vendas = () => {
             parsed?.id;
           if (id) return id;
         } catch {
-          /* ignore */
         }
       }
     }
@@ -1511,7 +1428,6 @@ export const Vendas = () => {
       toast.error("Justificativa obrigatória para descontos acima de 5%");
       return false;
     }
-
     return true;
   };
 
@@ -1888,7 +1804,6 @@ export const Vendas = () => {
       let numeroFatura = await faturaRoutes.getProximoNumero();
 
       if (!numeroFatura) {
-        console.warn("Servidor não respondeu, a usar fallback local");
         const today = new Date();
         const year = today.getFullYear();
         const month = today.getMonth() + 1;
@@ -1939,7 +1854,7 @@ export const Vendas = () => {
       }
 
       const faturaData = generateFaturaData(
-        clientToUse, 
+        clientToUse,
         totalCartValue,
         numeroFatura
       );
@@ -2069,7 +1984,6 @@ export const Vendas = () => {
 
   return (
     <div className="space-y-6 p-4 md:p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
-      {/* ===== CAIXA STATUS ===== */}
       {caixaAberto ? (
         <Card className="border-2 border-green-300 bg-green-50 shadow-sm">
           <CardContent className="p-3 md:p-4">
@@ -2129,7 +2043,6 @@ export const Vendas = () => {
         </Card>
       )}
 
-      {/* ===== HEADER ===== */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl md:text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
@@ -2162,10 +2075,8 @@ export const Vendas = () => {
         </div>
       </div>
 
-      {/* ===== GRID PRINCIPAL ===== */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-6">
         <div className="lg:col-span-2 space-y-4">
-          {/* Search */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
             <Input
@@ -2176,7 +2087,6 @@ export const Vendas = () => {
             />
           </div>
 
-          {/* Selecionar produto */}
           <Card className="border-0 shadow-sm">
             <CardContent className="p-3 md:p-4">
               <div className="flex flex-col sm:flex-row gap-3">
@@ -2310,7 +2220,6 @@ export const Vendas = () => {
             </CardContent>
           </Card>
 
-          {/* Lista de produtos */}
           <Card className="border-0 shadow-sm overflow-hidden">
             <div className="overflow-x-auto">
               <Table>
@@ -2401,7 +2310,6 @@ export const Vendas = () => {
           </Card>
         </div>
 
-        {/* ===== CARRINHO ===== */}
         <div className="lg:col-span-1">
           <Card className="border-0 shadow-sm sticky top-6">
             <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white p-3 md:p-4">
@@ -2567,7 +2475,6 @@ export const Vendas = () => {
         </div>
       </div>
 
-      {/* ===== MODAL FINALIZAR VENDA ===== */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -2588,7 +2495,6 @@ export const Vendas = () => {
               </div>
             </CardHeader>
             <CardContent className="p-4 md:p-6 space-y-4 md:space-y-6">
-              {/* Cliente */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Users className="w-4 h-4 text-violet-600" />
@@ -2713,7 +2619,6 @@ export const Vendas = () => {
                 )}
               </div>
 
-              {/* Itens */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Package className="w-4 h-4 text-violet-600" />
@@ -2745,7 +2650,6 @@ export const Vendas = () => {
                 </div>
               </div>
 
-              {/* Desconto */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <BadgePercent className="w-4 h-4 text-orange-600" />
@@ -2893,7 +2797,6 @@ export const Vendas = () => {
                 )}
               </div>
 
-              {/* Pagamento */}
               <div className="space-y-3">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-violet-600" />
@@ -3014,7 +2917,6 @@ export const Vendas = () => {
                 </div>
               </div>
 
-              {/* Resumo */}
               <Card className="bg-gradient-to-r from-gray-50 to-gray-100 border-0">
                 <CardContent className="p-3 md:p-4">
                   <h3 className="font-medium text-sm mb-2 flex items-center gap-2">
@@ -3094,7 +2996,6 @@ export const Vendas = () => {
         </div>
       )}
 
-      {/* ===== MODAIS ===== */}
       <ModalAberturaCaixa
         open={showCaixaModal}
         onClose={() => setShowCaixaModal(false)}
@@ -3137,7 +3038,6 @@ export const Vendas = () => {
         />
       )}
 
-      {/* ===== FECHAR CAIXA ===== */}
       <Dialog open={showFecharCaixaModal} onOpenChange={setShowFecharCaixaModal}>
         <DialogContent className="max-w-md">
           <DialogHeader>

@@ -6,7 +6,6 @@ class ProductRoutes {
         const response = await api.post<IProduct>("/product/create", p);
         return response.data;
     }
-
     async getAll() {
         const { data } = await api.get("/product/getAll");
         return data;

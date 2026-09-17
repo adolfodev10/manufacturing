@@ -1,31 +1,13 @@
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Label,
-  PolarGrid,
-  PolarRadiusAxis,
-  RadialBar,
-  RadialBarChart,
-} from "recharts";
-
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label, PolarGrid, PolarRadiusAxis, RadialBar, RadialBarChart } from "recharts";
 import { productRoutes } from "@/modules/services/api/product";
 import { useQuery } from "@tanstack/react-query";
 import { TrendingUp } from "lucide-react";
 import { ChartContainer } from "@/components/ui/chart";
 
 const chartConfig = {
-  vendas: {
-    label: "Vendas",
-  },
-  venda: {
-    label: "Venda",
-    color: "#0f766e",
-  },
+  vendas: { label: "Vendas" },
+  venda: { label: "Venda", color: "#0f766e" },
 };
 
 export default function CardTotalVendas() {
@@ -34,7 +16,6 @@ export default function CardTotalVendas() {
     queryFn: async () => {
       const response = await productRoutes.getAllProductTheVenda();
       const today = new Date();
-
       const filtered = response.filter((product: any) => {
         const validade = new Date(product.date_validate);
         return validade >= today;
@@ -44,13 +25,8 @@ export default function CardTotalVendas() {
   });
 
   const vendaCount = data?.length || 0;
-
   const chartData = [
-    {
-      vendas: "venda",
-      venda: vendaCount,
-      fill: "#6d28d9",
-    },
+    { vendas: "venda", venda: vendaCount, fill: "#6d28d9" },
   ];
 
   return (
@@ -124,7 +100,6 @@ export default function CardTotalVendas() {
           </ChartContainer>
         )}
       </CardContent>
-
       <CardFooter className="flex flex-col gap-2 text-sm px-4 py-3">
         <div className="flex items-center gap-2 text-center md:text-left leading-none">
           Gráfico estatístico do total de produtos dentro da farmácia sem

@@ -24,5 +24,4 @@ class DividaRoutes {
         return data;
     }
 }
-
 export const dividaRoutes = new DividaRoutes();

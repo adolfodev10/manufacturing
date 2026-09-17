@@ -1,29 +1,16 @@
 interface Funcao {
-    funcao: {
-        id_funcao: string;
-        name_funcao:string;
-        category?:string; funcoes
-    }[]
+    funcao: { id_funcao: string; name_funcao: string; category?: string; funcoes }[]
 }
 
-
 interface FuncaoById {
-    funcao: {
-        id_funcao: string;
-        name_funcao:string;
-        category?: string; funcoes
-    }
+    funcao: { id_funcao: string; name_funcao: string; category?: string; funcoes }
 }
 
 interface FuncaoToGetAll {
-    funcoes: {
-        id_funcao:string;
-        name_funcao:string;
-        category?: string; funcoes
-    }
+    funcoes: { id_funcao: string; name_funcao: string; category?: string; funcoes }
 }
 
 interface FuncaoToCreate {
-    name_funcao:string;
-    category?:string;
+    name_funcao: string;
+    category?: string;
 }

@@ -14,7 +14,7 @@ class FuncaoRoutes {
         const { data } = await api.get<FuncaoToGetAll>("/funcao/getAllNotAdmin");
         return data.funcoes;
     }
-    
+
     async getById(id: string) {
         const { data } = await api.get<FuncaoById>(`/funcao/${id}`);
         return data.funcao
@@ -25,5 +25,4 @@ class FuncaoRoutes {
         return data
     }
 }
-
 export const funcaoRoutes = new FuncaoRoutes();

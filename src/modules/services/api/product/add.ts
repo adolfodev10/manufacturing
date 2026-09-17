@@ -19,7 +19,6 @@ class AddProductRoutes {
 
     async findByName(name: string) {
         try {
-
             const products = await this.getAll();
             const productList = Array.isArray(products) ? products : products?.data ? products.data : products?.products || [];
 

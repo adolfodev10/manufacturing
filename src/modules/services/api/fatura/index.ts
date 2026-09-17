@@ -28,17 +28,7 @@ export interface FaturaBackendRaw {
   statusAGT?: string | null;
   hashFiscal?: string | null;
   qrCodeData?: string | null;
-  itens: Array<{
-    id: string;
-    codigo?: string | null;
-    descricao: string;
-    quantidade: number;
-    precoUnitario: number;
-    desconto?: number | null;
-    impostos: number;
-    total: number;
-    taxaIVA?: number | null;
-  }>;
+  itens: Array<{ id: string; codigo?: string | null; descricao: string; quantidade: number; precoUnitario: number; desconto?: number | null; impostos: number; total: number; taxaIVA?: number | null }>;
   created_at: string;
   updated_at: string;
 }
@@ -48,38 +38,10 @@ export interface FaturaBackend {
   numero: string;
   dataEmissao: Date;
   dataVencimento?: Date;
-  cliente: {
-    nome: string;
-    nif?: string;
-    endereco?: string;
-    telefone?: string;
-    email?: string;
-    codigoCliente?: string;
-  };
-  empresa: {
-    nome: string;
-    nif: string;
-    endereco: string;
-    telefone: string;
-    email?: string;
-  };
-  itens: Array<{
-    codigo?: string;
-    descricao: string;
-    quantidade: number;
-    precoUnitario: number;
-    desconto?: number;
-    valor: number;
-    imposto: number;
-    total: number;
-    taxaIVA?: number;
-  }>;
-  totais: {
-    semImpostos: number;
-    impostos: number;
-    descontos: number;
-    totalPagar: number;
-  };
+  cliente: { nome: string; nif?: string; endereco?: string; telefone?: string; email?: string; codigoCliente?: string };
+  empresa: { nome: string; nif: string; endereco: string; telefone: string; email?: string };
+  itens: Array<{ codigo?: string; descricao: string; quantidade: number; precoUnitario: number; desconto?: number; valor: number; imposto: number; total: number; taxaIVA?: number }>;
+  totais: { semImpostos: number; impostos: number; descontos: number; totalPagar: number };
   formaPagamento: string;
   operador: string;
   operadorId?: string;
@@ -97,44 +59,16 @@ export const mapFaturaBackendToFrontend = (
   numero: raw.numero,
   dataEmissao: new Date(raw.dataEmissao),
   dataVencimento: raw.dataVencimento ? new Date(raw.dataVencimento) : undefined,
-  cliente: {
-    nome: raw.clienteNome,
-    nif: raw.clienteNIF ?? undefined,
-    endereco: raw.clienteEndereco ?? undefined,
-    telefone: raw.clienteTelefone ?? undefined,
-    email: raw.clienteEmail ?? undefined,
-    codigoCliente: raw.clienteCodigo ?? undefined,
-  },
-  empresa: {
-    nome: raw.empresaNome ?? "",
-    nif: raw.empresaNIF ?? "",
-    endereco: raw.empresaEndereco ?? "",
-    telefone: raw.empresaTelefone ?? "",
-    email: raw.empresaEmail ?? undefined,
-  },
-  itens: (raw.itens ?? []).map((i) => ({
-    codigo: i.codigo ?? undefined,
-    descricao: i.descricao,
-    quantidade: i.quantidade,
-    precoUnitario: i.precoUnitario,
-    desconto: i.desconto ?? 0,
-    valor: i.precoUnitario * i.quantidade - (i.desconto ?? 0),
-    imposto: i.impostos,
-    total: i.total,
-    taxaIVA: i.taxaIVA ?? 14,
-  })),
-  totais: {
-    semImpostos: raw.subtotal,
-    impostos: raw.impostos,
-    descontos: raw.descontos ?? 0,
-    totalPagar: raw.totalPagar,
-  },
+  cliente: { nome: raw.clienteNome, nif: raw.clienteNIF ?? undefined, endereco: raw.clienteEndereco ?? undefined, telefone: raw.clienteTelefone ?? undefined, email: raw.clienteEmail ?? undefined, codigoCliente: raw.clienteCodigo ?? undefined },
+  empresa: { nome: raw.empresaNome ?? "", nif: raw.empresaNIF ?? "", endereco: raw.empresaEndereco ?? "", telefone: raw.empresaTelefone ?? "", email: raw.empresaEmail ?? undefined },
+  itens: (raw.itens ?? []).map((i) => ({ codigo: i.codigo ?? undefined, descricao: i.descricao, quantidade: i.quantidade, precoUnitario: i.precoUnitario, desconto: i.desconto ?? 0, valor: i.precoUnitario * i.quantidade - (i.desconto ?? 0), imposto: i.impostos, total: i.total, taxaIVA: i.taxaIVA ?? 14 })),
+  totais: { semImpostos: raw.subtotal, impostos: raw.impostos, descontos: raw.descontos ?? 0, totalPagar: raw.totalPagar },
   formaPagamento: raw.formaPagamento ?? "—",
   operador: raw.operador,
   operadorId: raw.operadorId ?? undefined,
   hashFiscal: raw.hashFiscal ?? undefined,
   qrCodeData: raw.qrCodeData ?? undefined,
-  status: raw.status as "EMITIDA" | "PAGA" | "CANCELADA",
+  status: raw.status as "PAGA" | "EMITIDA" | "CANCELADA",
   statusAGT: (raw.statusAGT ?? "PENDENTE") as "PENDENTE" | "ENVIADO" | "ERRO",
   observacoes: raw.observacoes ?? undefined,
 });
@@ -158,13 +92,7 @@ export const faturaRoutes = {
     return lista.map(mapFaturaBackendToFrontend);
   },
 
-  async getAll(params?: {
-    page?: number;
-    limit?: number;
-    status?: string;
-    operador?: string;
-    search?: string;
-  }): Promise<FaturaBackend[]> {
+  async getAll(params?: { page?: number; limit?: number; status?: string; operador?: string; search?: string }): Promise<FaturaBackend[]> {
     const { data } = await api.get("/fatura/getAll", { params });
     const lista: FaturaBackendRaw[] = data?.data ?? [];
     return lista.map(mapFaturaBackendToFrontend);
@@ -186,38 +114,10 @@ export interface CreateFaturaData {
   numero: string;
   dataEmissao: string;
   dataVencimento?: string;
-  cliente: {
-    nome: string;
-    nif?: string;
-    endereco?: string;
-    telefone?: string;
-    email?: string;
-    codigoCliente?: string;
-  };
-  empresa: {
-    nome: string;
-    nif: string;
-    endereco: string;
-    telefone: string;
-    email?: string;
-  };
-  itens: {
-    codigo?: string;
-    descricao: string;
-    quantidade: number;
-    precoUnitario: number;
-    desconto?: number;
-    valor: number;
-    imposto: number;
-    total: number;
-    taxaIVA?: number;
-  }[];
-  totais: {
-    semImpostos: number;
-    impostos: number;
-    descontos?: number;
-    totalPagar: number;
-  };
+  cliente: { nome: string; nif?: string; endereco?: string; telefone?: string; email?: string; codigoCliente?: string };
+  empresa: { nome: string; nif: string; endereco: string; telefone: string; email?: string };
+  itens: { codigo?: string; descricao: string; quantidade: number; precoUnitario: number; desconto?: number; valor: number; imposto: number; total: number; taxaIVA?: number }[];
+  totais: { semImpostos: number; impostos: number; descontos?: number; totalPagar: number };
   formaPagamento: string;
   operador: string;
   operadorId?: string;
@@ -240,13 +140,7 @@ export async function createFatura(payload: any) {
   return faturaRoutes.create(payload);
 }
 
-export async function getAllFaturas(params?: {
-  page?: number;
-  limit?: number;
-  status?: string;
-  operador?: string;
-  search?: string;
-}): Promise<FaturaResponse> {
+export async function getAllFaturas(params?: { page?: number; limit?: number; status?: string; operador?: string; search?: string }): Promise<FaturaResponse> {
   try {
     const response = await api.get("/fatura/getAll", { params });
     return response.data;
@@ -266,13 +160,9 @@ export async function getFaturaById(id: string): Promise<FaturaResponse> {
   }
 }
 
-export async function getFaturaByNumero(
-  numero: string,
-): Promise<FaturaResponse> {
+export async function getFaturaByNumero(numero: string): Promise<FaturaResponse> {
   try {
-    const response = await api.get(
-      `/fatura/numero/${encodeURIComponent(numero)}`,
-    );
+    const response = await api.get(`/fatura/numero/${encodeURIComponent(numero)}`,);
     return response.data;
   } catch (error: any) {
     console.error("Erro ao buscar fatura:", error?.response?.data || error);
@@ -280,16 +170,7 @@ export async function getFaturaByNumero(
   }
 }
 
-export async function updateFatura(
-  id: string,
-  data: {
-    status?: "EMITIDA" | "PAGA" | "CANCELADA";
-    statusAGT?: "PENDENTE" | "ENVIADO" | "ERRO";
-    hashFiscal?: string;
-    qrCodeData?: string;
-    codigoValidacao?: string;
-  },
-): Promise<FaturaResponse> {
+export async function updateFatura(id: string, data: { status?: "EMITIDA" | "PAGA" | "CANCELADA"; statusAGT?: "PENDENTE" | "ENVIADO" | "ERRO"; hashFiscal?: string; qrCodeData?: string; codigoValidacao?: string }): Promise<FaturaResponse> {
   try {
     const response = await api.put(`/fatura/${id}`, data);
     return response.data;

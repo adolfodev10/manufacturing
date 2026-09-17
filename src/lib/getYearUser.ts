@@ -1,7 +1,6 @@
 export function getAgeText(data_nascimento: string): string {
     const nascimento = new Date(data_nascimento);
     const hoje = new Date();
-
     const idadeAnos = hoje.getFullYear() - nascimento.getFullYear();
     const idadeMeses = hoje.getMonth() - nascimento.getMonth();
     const idadeDias = hoje.getDate() - nascimento.getDate();

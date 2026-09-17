@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { format, parseISO, subDays, startOfWeek, eachDayOfInterval, isWithinInterval, addDays, startOfDay } from "date-fns";
+import { format, parseISO, subDays, startOfWeek, eachDayOfInterval, isWithinInterval, addDays, startOfDay, eachMonthOfInterval, addMonths } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
 
@@ -43,6 +43,7 @@ import {
   MapPin,
 } from "lucide-react";
 import { vendaRoutes } from "@/modules/services/api/vendas";
+import { useAuthStore } from "@/modules/services/store/auth-store";
 
 interface ProductTotal {
   id?: string;
@@ -116,6 +117,18 @@ interface SaftPeriod {
   operador: string;
 }
 
+interface RelatorioMensalData {
+  week: string;
+  date: string;
+  calls: number;
+  targetCalls: number;
+  sales: number;
+  targetSales: number;
+  salesRate: number;
+  revenue: number;
+  targetRevenue: number;
+}
+
 interface RelatorioSemanalData {
   day: string;
   date: string;
@@ -138,7 +151,8 @@ const EMPRESA = {
 };
 
 export const Relatorios = () => {
-  const [activeMainTab, setActiveMainTab] = useState<"relatorios" | "saft" | "semanal">("semanal");
+  const user = useAuthStore();
+  const [activeMainTab, setActiveMainTab] = useState<"relatorios" | "saft" | "semanal" | "balancete">("semanal");
   const [selectedPeriod, setSelectedPeriod] = useState<"today" | "week" | "month" | "year" | "custom">("today");
   const [customStartDate, setCustomStartDate] = useState<Date | undefined>();
   const [customEndDate, setCustomEndDate] = useState<Date | undefined>();
@@ -297,6 +311,39 @@ export const Relatorios = () => {
     return format(d, "dd/MM/yyyy HH:mm");
   };
 
+  const getMensalData = (): RelatorioMensalData[] => {
+    const monthWeeks = eachMonthOfInterval({
+      start: selectedMonth,
+      end: addMonths(selectedMonth, 11),
+    });
+
+    const filtered = products ? filterByPeriod(products) : [];
+
+    return monthWeeks.map((week) => {
+      const dayStr = format(week, "yyyy-MM-dd");
+      const daySales = filtered.filter((p) => {
+        const saleDate = p.created_at ? format(parseISO(p.created_at), "yyyy-MM-dd") : null;
+        return saleDate === dayStr;
+      });
+
+      const dayRevenue = daySales.reduce((acc, p) => {
+        return acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0);
+      }, 0);
+
+      return {
+        week: format(week, "EEEE", { locale: ptBR }),
+        date: format(week, "dd/MM/yyyy"),
+        calls: daySales.length,
+        targetCalls: 0,
+        sales: daySales.length,
+        targetSales: 0,
+        salesRate: daySales.length > 0 ? 100 : 0,
+        revenue: dayRevenue,
+        targetRevenue: 0,
+      };
+    });
+  }
+
   const getSemanalData = (): RelatorioSemanalData[] => {
     const weekDays = eachDayOfInterval({
       start: selectedWeekStart,
@@ -335,6 +382,7 @@ export const Relatorios = () => {
   const faturasParaSaft = getFaturasFiltradas();
   const saftHistory = getSaftHistory();
   const semanalData = getSemanalData();
+  const mensalData = getMensalData();
 
   const totalVendas = filteredProducts?.length || 0;
   const totalReceita = filteredProducts?.reduce((acc, p) => {
@@ -351,6 +399,7 @@ export const Relatorios = () => {
 
   const totalSales = semanalData.reduce((acc, d) => acc + d.sales, 0);
   const totalRevenue = semanalData.reduce((acc, d) => acc + d.revenue, 0);
+  const totalBalance = mensalData.reduce((acc, b) => acc + b.sales, 0)
   const averageDaily = totalSales / 7;
 
   const handleRefresh = () => {
@@ -402,473 +451,1242 @@ export const Relatorios = () => {
     setSelectedWeekStart(startOfWeek(new Date(), { weekStartsOn: 1 }));
   };
 
-  const generatePDF = () => {
-  if (semanalData.length === 0) {
-    toast.error("Sem dados para gerar relatório");
-    return;
+
+  const handlePrintVendas = () => {
+    if (filteredProducts.length === 0) {
+      toast.error("Sem vendas para imprimir neste período");
+      return;
+    }
+
+    try {
+      const getPeriodoLabel = () => {
+        switch (selectedPeriod) {
+          case "today":
+            return `Hoje — ${format(new Date(), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}`;
+          case "week":
+            return `Últimos 7 dias — até ${format(new Date(), "dd/MM/yyyy")}`;
+          case "month": {
+            const [y, m] = selectedMonth.split("-").map(Number);
+            return `Mês de ${months[m - 1]} de ${y}`;
+          }
+          case "year":
+            return `Ano ${selectedYear}`;
+          case "custom":
+            if (customStartDate && customEndDate) {
+              return `${format(customStartDate, "dd/MM/yyyy")} a ${format(customEndDate, "dd/MM/yyyy")}`;
+            }
+            return "Período personalizado";
+          default:
+            return "Período";
+        }
+      };
+
+      const periodoLabel = getPeriodoLabel();
+      const emittedAt = format(new Date(), "dd/MM/yyyy 'às' HH:mm");
+      const refId = format(new Date(), "yyyyMMddHHmm");
+
+      const fmt = (v: number) =>
+        v.toLocaleString("pt-PT", {
+          style: "currency",
+          currency: "AOA",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+
+      const fmtShort = (v: number) =>
+        v.toLocaleString("pt-PT", { maximumFractionDigits: 0 });
+
+      const safeTotalReceita = Number(totalReceita) || 0;
+      const safeTotalItens = Number(totalItens) || 0;
+      const safeTicketMedio =
+        totalVendas > 0 ? safeTotalReceita / totalVendas : 0;
+
+      const tableRows = Object.entries(grouped)
+        .sort(([a], [b]) => (a < b ? 1 : -1))
+        .map(([date, group]) => {
+          const groupTotal = group.reduce(
+            (acc, p) =>
+              acc + (parseFloat(p.price) || 0) * (parseFloat(p.quantity) || 0),
+            0,
+          );
+
+          const groupHeader = `
+          <tr class="group-header">
+            <td colspan="7">
+              <span class="group-date">${format(parseISO(date), "dd/MM/yyyy")}</span>
+              <span class="group-info">
+                ${group.length} ${group.length === 1 ? "venda" : "vendas"}
+                &nbsp;·&nbsp;
+                ${fmt(groupTotal)}
+              </span>
+            </td>
+          </tr>
+        `;
+
+          const groupRows = group
+            .map(
+              (p) => `
+          <tr>
+            <td class="cell-op">${getOperadorNome(p)}</td>
+            <td class="cell-prod">${p.name_product || "—"}</td>
+            <td class="cell-cat">${p.category || "—"}</td>
+            <td class="cell-money">${fmt(parseFloat(p.price) || 0)}</td>
+            <td class="cell-num">${p.quantity}</td>
+            <td class="cell-date">${p.date_validate ? getFormattedDate(p.date_validate) : "—"}</td>
+            <td class="cell-date">${p.created_at ? getDateTime(p.created_at) : "—"}</td>
+          </tr>
+        `,
+            )
+            .join("");
+
+          return groupHeader + groupRows;
+        })
+        .join("");
+
+      const productCount: Record<string, { name: string; qty: number; revenue: number }> = {};
+      filteredProducts.forEach((p) => {
+        const key = p.name_product || "—";
+        const price = parseFloat(p.price) || 0;
+        const qty = parseFloat(p.quantity) || 0;
+        if (!productCount[key]) {
+          productCount[key] = { name: key, qty: 0, revenue: 0 };
+        }
+        productCount[key].qty += qty;
+        productCount[key].revenue += price * qty;
+      });
+
+      const topProducts = Object.values(productCount)
+        .sort((a, b) => b.revenue - a.revenue)
+        .slice(0, 5);
+
+      const topRows = topProducts
+        .map(
+          (p, i) => `
+      <tr>
+        <td class="cell-rank">${i + 1}</td>
+        <td class="cell-prod">${p.name}</td>
+        <td class="cell-num">${p.qty}</td>
+        <td class="cell-money">${fmt(p.revenue)}</td>
+      </tr>
+    `,
+        )
+        .join("");
+
+      const htmlContent = `<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Relatório de Vendas ${refId}</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm 14mm 12mm;
   }
 
-  setIsGeneratingPDF(true);
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
 
-  try {
-    // Gerar linhas da tabela
-    const tableRows = semanalData.map((day) => {
-      const safeRevenue = Number(day.revenue) || 0;
-      const isToday = day.date === format(new Date(), "dd/MM/yyyy");
-      
-      return `
-        <tr class="${isToday ? 'today-row' : ''}">
-          <td>${day.day} ${isToday ? '<span class="today-badge">HOJE</span>' : ''}</td>
-          <td>${day.date}</td>
-          <td class="text-center">${day.calls}</td>
-          <td class="text-center text-gray">${day.targetCalls}</td>
-          <td class="text-center">${day.salesRate}%</td>
-          <td class="text-right">${safeRevenue.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}</td>
-          <td class="text-right text-gray">${day.targetRevenue.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}</td>
-        </tr>
-      `;
-    }).join("");
+  html, body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 9.5pt;
+    line-height: 1.4;
+    color: #1a1a1a;
+    background: #ffffff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 
-    // Cards de métricas
-    const safeTotalSales = Number(totalSales) || 0;
-    const safeTotalRevenue = Number(totalRevenue) || 0;
-    const safeAverageDaily = safeTotalSales / 7;
+  .doc {
+    width: 100%;
+    max-width: 186mm;
+    margin: 0 auto;
+  }
 
-    const metricCards = `
-      <div class="metrics">
-        <div class="metric-card violet">
-          <span class="metric-label">Vendas</span>
-          <span class="metric-value">${safeTotalSales}</span>
-        </div>
-        <div class="metric-card emerald">
-          <span class="metric-label">Média Dia</span>
-          <span class="metric-value">${safeAverageDaily.toFixed(1)}</span>
-        </div>
-        <div class="metric-card blue">
-          <span class="metric-label">Receita</span>
-          <span class="metric-value">${safeTotalRevenue.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}</span>
-        </div>
-        <div class="metric-card orange">
-          <span class="metric-label">Ticket Médio</span>
-          <span class="metric-value">${(safeTotalSales > 0 ? safeTotalRevenue / safeTotalSales : 0).toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}</span>
-        </div>
-        <div class="metric-card rose">
-          <span class="metric-label">Taxa</span>
-          <span class="metric-value">${safeTotalSales > 0 ? "100%" : "0%"}</span>
-        </div>
-      </div>
-    `;
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 5mm;
+    border-bottom: 2px solid #1f2937;
+    margin-bottom: 6mm;
+  }
 
-    const htmlContent = `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="UTF-8">
-  <title>Relatório Semanal</title>
-  <style>
-    @page {
-      size: A4 portrait;
-      margin: 15mm 10mm;
-    }
-    
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-    
-    body {
-      font-family: Arial, Helvetica, sans-serif;
-      font-size: 11px;
-      color: #1a1a2e;
-      background: white;
-      padding: 10px;
-    }
-    
-    .header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      border-bottom: 4px solid #7c3aed;
-      padding-bottom: 10px;
-      margin-bottom: 15px;
-    }
-    
-    .header-left h1 {
-      font-size: 18px;
-      font-weight: bold;
-      color: #7c3aed;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
-    
-    .header-left p {
-      font-size: 10px;
-      color: #4b5563;
-      margin-top: 3px;
-    }
-    
-    .header-left .contact {
-      display: flex;
-      gap: 15px;
-      margin-top: 3px;
-      font-size: 10px;
-      color: #4b5563;
-    }
-    
-    .header-right {
-      background: #ede9fe;
-      padding: 8px 14px;
-      border-radius: 8px;
-      text-align: right;
-    }
-    
-    .header-right .label {
-      font-size: 9px;
-      color: #7c3aed;
-      font-weight: 600;
-    }
-    
-    .header-right .number {
-      font-size: 16px;
-      font-weight: bold;
-      color: #7c3aed;
-    }
-    
-    .title-box {
-      background: #f5f3ff;
-      border: 1px solid #ddd6fe;
-      border-radius: 8px;
-      padding: 12px;
-      text-align: center;
-      margin-bottom: 15px;
-    }
-    
-    .title-box h2 {
-      font-size: 16px;
-      font-weight: bold;
-      color: #1f2937;
-    }
-    
-    .title-box p {
-      color: #4b5563;
-      font-size: 11px;
-      margin-top: 3px;
-    }
-    
-    .title-box .date {
-      color: #9ca3af;
-      font-size: 9px;
-      margin-top: 3px;
-    }
-    
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      margin-bottom: 15px;
-    }
-    
-    .metric-card {
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      padding: 8px 10px;
-      text-align: center;
-    }
-    
-    .metric-card.violet { border-color: #ddd6fe; background: #f5f3ff; }
-    .metric-card.emerald { border-color: #a7f3d0; background: #ecfdf5; }
-    .metric-card.blue { border-color: #bfdbfe; background: #eff6ff; }
-    .metric-card.orange { border-color: #fed7aa; background: #fff7ed; }
-    .metric-card.rose { border-color: #fecdd3; background: #fff1f2; }
-    
-    .metric-card .metric-label {
-      font-size: 8px;
-      text-transform: uppercase;
-      font-weight: 600;
-      color: #6b7280;
-      display: block;
-    }
-    
-    .metric-card .metric-value {
-      font-size: 16px;
-      font-weight: bold;
-      display: block;
-      margin-top: 2px;
-    }
-    
-    .metric-card.violet .metric-value { color: #7c3aed; }
-    .metric-card.emerald .metric-value { color: #059669; }
-    .metric-card.blue .metric-value { color: #2563eb; }
-    .metric-card.orange .metric-value { color: #ea580c; }
-    .metric-card.rose .metric-value { color: #e11d48; }
-    
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 10px;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      overflow: hidden;
-      margin-bottom: 15px;
-    }
-    
-    thead th {
-      background: #7c3aed;
-      color: white;
-      padding: 8px 10px;
-      text-align: left;
-      font-weight: 600;
-    }
-    
-    thead th.text-center { text-align: center; }
-    thead th.text-right { text-align: right; }
-    
-    tbody td {
-      padding: 6px 10px;
-      border-bottom: 1px solid #f3f4f6;
-    }
-    
-    tbody tr:nth-child(even) { background: #f9fafb; }
-    tbody tr.today-row { background: #f5f3ff; border-left: 4px solid #7c3aed; }
-    
-    .today-badge {
-      background: #7c3aed;
-      color: white;
-      font-size: 7px;
-      padding: 1px 6px;
-      border-radius: 10px;
-      margin-left: 4px;
-    }
-    
-    .text-center { text-align: center; }
-    .text-right { text-align: right; }
-    .text-gray { color: #9ca3af; }
-    
-    tfoot td {
-      background: #f3f4f6;
-      font-weight: bold;
-      padding: 8px 10px;
-      border-top: 2px solid #7c3aed;
-    }
-    
-    .performance-grid {
-      display: grid;
-      grid-template-columns: repeat(7, 1fr);
-      gap: 4px;
-      margin-bottom: 15px;
-    }
-    
-    .perf-item {
-      text-align: center;
-      padding: 6px 4px;
-      border-radius: 6px;
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-    }
-    
-    .perf-item.today { background: #f5f3ff; border-color: #7c3aed; }
-    .perf-item .day-label { font-size: 8px; font-weight: 600; color: #4b5563; }
-    .perf-item .sales-count { font-size: 14px; font-weight: bold; color: #7c3aed; }
-    .perf-item .revenue { font-size: 7px; color: #9ca3af; }
-    
-    .footer-details {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 15px;
-    }
-    
-    .footer-details .box {
-      background: #f9fafb;
-      border: 1px solid #e5e7eb;
-      border-radius: 8px;
-      padding: 10px 12px;
-    }
-    
-    .footer-details .box .title {
-      font-size: 8px;
-      text-transform: uppercase;
-      font-weight: 600;
-      color: #6b7280;
-    }
-    
-    .footer-details .box .content {
-      font-size: 10px;
-      margin-top: 4px;
-    }
-    
-    .footer-details .box .content span { color: #6b7280; }
-    .footer-details .box .content strong { color: #059669; }
-    
-    .footer {
-      border-top: 2px solid #e5e7eb;
-      padding-top: 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-    }
-    
-    .footer .left { font-size: 8px; color: #9ca3af; }
-    .footer .signature { text-align: center; }
-    .footer .signature .line { width: 150px; border-bottom: 2px solid #9ca3af; margin: 0 auto; }
-    .footer .signature .label { font-size: 8px; color: #6b7280; margin-top: 3px; }
-    
-    .footer-bottom {
-      text-align: center;
-      font-size: 7px;
-      color: #d1d5db;
-      margin-top: 10px;
-    }
-    
-    @media print {
-      body { padding: 0; }
-      .no-print { display: none; }
-    }
-  </style>
+  .header-left {
+    flex: 1;
+  }
+
+  .company-name {
+    font-size: 13pt;
+    font-weight: 700;
+    color: #111827;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    line-height: 1.2;
+  }
+
+  .company-meta {
+    font-size: 8pt;
+    color: #4b5563;
+    margin-top: 2mm;
+    line-height: 1.6;
+  }
+
+  .company-meta .label {
+    color: #6b7280;
+  }
+
+  .company-meta strong {
+    color: #374151;
+    font-weight: 600;
+  }
+
+  .header-right {
+    text-align: right;
+    padding-left: 6mm;
+    border-left: 1px solid #e5e7eb;
+    min-width: 50mm;
+  }
+
+  .header-right .doc-type {
+    font-size: 7pt;
+    font-weight: 700;
+    color: #4b5563;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+  }
+
+  .header-right .doc-ref {
+    font-size: 15pt;
+    font-weight: 700;
+    color: #111827;
+    margin: 1.5mm 0;
+    font-family: "Courier New", monospace;
+    letter-spacing: 0.5px;
+  }
+
+  .header-right .doc-date {
+    font-size: 7.5pt;
+    color: #6b7280;
+  }
+
+  .title {
+    text-align: center;
+    margin-bottom: 6mm;
+  }
+
+  .title h1 {
+    font-size: 13pt;
+    font-weight: 700;
+    color: #111827;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .title .subtitle {
+    font-size: 10pt;
+    color: #4b5563;
+    margin-top: 1.5mm;
+  }
+
+  .title .scope {
+    font-size: 8pt;
+    color: #9ca3af;
+    margin-top: 1mm;
+    font-style: italic;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2mm;
+    margin-bottom: 6mm;
+  }
+
+  .metric {
+    border: 1px solid #e5e7eb;
+    background: #fafafa;
+    padding: 3mm 2mm;
+    text-align: center;
+  }
+
+  .metric .label {
+    font-size: 6.5pt;
+    font-weight: 700;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    display: block;
+  }
+
+  .metric .value {
+    font-size: 13pt;
+    font-weight: 700;
+    color: #111827;
+    display: block;
+    margin-top: 1.5mm;
+    font-family: "Courier New", monospace;
+  }
+
+  .section-label {
+    font-size: 7pt;
+    font-weight: 700;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    padding-bottom: 1mm;
+    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 3mm;
+    margin-top: 5mm;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+    margin-bottom: 4mm;
+  }
+
+  thead th {
+    background: #1f2937;
+    color: #ffffff;
+    font-size: 7pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 2.5mm 2mm;
+    text-align: left;
+    border-right: 1px solid #374151;
+  }
+
+  thead th:last-child {
+    border-right: none;
+  }
+
+  thead th.center {
+    text-align: center;
+  }
+
+  thead th.right {
+    text-align: right;
+  }
+
+  tbody td {
+    padding: 2mm;
+    border-bottom: 1px solid #e5e7eb;
+    vertical-align: middle;
+  }
+
+  tr.group-header td {
+    background: #f3f4f6;
+    padding: 2mm;
+    border-top: 1.5px solid #d1d5db;
+    border-bottom: 1px solid #e5e7eb;
+    font-size: 8pt;
+  }
+
+  .group-date {
+    font-weight: 700;
+    color: #111827;
+    font-family: "Courier New", monospace;
+    letter-spacing: 0.3px;
+  }
+
+  .group-info {
+    float: right;
+    color: #6b7280;
+    font-size: 7.5pt;
+  }
+
+  .cell-op {
+    font-size: 8pt;
+    color: #374151;
+  }
+
+  .cell-prod {
+    font-weight: 500;
+    color: #111827;
+  }
+
+  .cell-cat {
+    color: #6b7280;
+    font-size: 8pt;
+  }
+
+  .cell-num {
+    text-align: center;
+    font-family: "Courier New", monospace;
+    font-size: 8.5pt;
+  }
+
+  .cell-money {
+    text-align: right;
+    font-family: "Courier New", monospace;
+    font-weight: 600;
+    font-size: 8.5pt;
+  }
+
+  .cell-date {
+    color: #6b7280;
+    font-family: "Courier New", monospace;
+    font-size: 7.5pt;
+  }
+
+  .cell-rank {
+    text-align: center;
+    font-weight: 700;
+    font-family: "Courier New", monospace;
+    color: #111827;
+    width: 8%;
+  }
+
+  table.top-table thead th {
+    background: #374151;
+  }
+
+  table.top-table tbody tr:nth-child(1) .cell-rank {
+    color: #b45309;
+  }
+
+  table.top-table tbody tr:nth-child(2) .cell-rank {
+    color: #6b7280;
+  }
+
+  table.top-table tbody tr:nth-child(3) .cell-rank {
+    color: #92400e;
+  }
+
+  .footer {
+    margin-top: 8mm;
+    padding-top: 4mm;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .footer-left {
+    font-size: 7pt;
+    color: #9ca3af;
+    line-height: 1.6;
+  }
+
+  .footer-right {
+    text-align: center;
+  }
+
+  .signature-line {
+    width: 55mm;
+    border-bottom: 1px solid #6b7280;
+    margin-bottom: 1.5mm;
+  }
+
+  .signature-label {
+    font-size: 7pt;
+    color: #6b7280;
+    letter-spacing: 0.3px;
+  }
+
+  .footer-legal {
+    text-align: center;
+    font-size: 6.5pt;
+    color: #9ca3af;
+    margin-top: 5mm;
+    padding-top: 2mm;
+    border-top: 1px dashed #e5e7eb;
+    letter-spacing: 0.3px;
+  }
+
+  @media print {
+    .no-print { display: none; }
+    table, tr, td, th { page-break-inside: avoid; }
+    tr.group-header { page-break-after: avoid; }
+  }
+</style>
 </head>
 <body>
-  <!-- CABEÇALHO -->
-  <div class="header">
-    <div class="header-left">
-      <h1>${EMPRESA.nome}</h1>
-      <p>${EMPRESA.endereco1}, ${EMPRESA.endereco2}</p>
-      <div class="contact">
-        <span>📞 ${EMPRESA.telefone}</span>
-        <span>✉ ${EMPRESA.email}</span>
-        <span>NIF: ${EMPRESA.nif}</span>
-      </div>
-    </div>
-    <div class="header-right">
-      <div class="label">RELATÓRIO SEMANAL</div>
-      <div class="number">#${format(selectedWeekStart, "yyyyMMdd")}</div>
-    </div>
-  </div>
+  <div class="doc">
 
-  <!-- TÍTULO -->
-  <div class="title-box">
-    <h2>RELATÓRIO DE VENDAS - SEMANA ${format(selectedWeekStart, "w", { locale: ptBR })}</h2>
-    <p>${format(selectedWeekStart, "dd 'de' MMMM 'de' yyyy", { locale: ptBR })} a ${format(addDays(selectedWeekStart, 6), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}</p>
-    <div class="date">Emitido em: ${format(new Date(), "dd/MM/yyyy")} às ${format(new Date(), "HH:mm")}</div>
-  </div>
-
-  <!-- MÉTRICAS -->
-  ${metricCards}
-
-  <!-- TABELA -->
-  <table>
-    <thead>
-      <tr>
-        <th>Dia</th>
-        <th>Data</th>
-        <th class="text-center">Vendas</th>
-        <th class="text-center">Meta</th>
-        <th class="text-center">Taxa</th>
-        <th class="text-right">Receita</th>
-        <th class="text-right">Meta Receita</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${tableRows}
-    </tbody>
-    <tfoot>
-      <tr>
-        <td colspan="2" class="text-right">TOTAL</td>
-        <td class="text-center">${safeTotalSales}</td>
-        <td class="text-center text-gray">-</td>
-        <td class="text-center text-gray">-</td>
-        <td class="text-right">${safeTotalRevenue.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}</td>
-        <td class="text-right text-gray">-</td>
-      </tr>
-    </tfoot>
-  </table>
-
-  <!-- DESEMPENHO DIÁRIO -->
-  <div style="margin-bottom:15px;">
-    <div style="font-size:9px;font-weight:600;color:#6b7280;text-transform:uppercase;margin-bottom:6px;">📊 Desempenho Diário</div>
-    <div class="performance-grid">
-      ${semanalData.map((day) => {
-        const safeRevenue = Number(day.revenue) || 0;
-        const dayShort = day.day ? day.day.substring(0, 3) : '---';
-        const isToday = day.date === format(new Date(), "dd/MM/yyyy");
-        return `
-          <div class="perf-item ${isToday ? 'today' : ''}">
-            <div class="day-label">${dayShort}</div>
-            <div class="sales-count">${day.calls}</div>
-            <div class="revenue">${safeRevenue.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}</div>
+    <!-- CABEÇALHO -->
+    <div class="header">
+      <div class="header-left">
+        <div class="company-name">${EMPRESA.nome}</div>
+        <div class="company-meta">
+          <div>${EMPRESA.endereco1}</div>
+          <div>${EMPRESA.endereco2}</div>
+          <div style="margin-top:1.5mm;">
+            <span class="label">Telefone:</span> <strong>${EMPRESA.telefone}</strong>
+            &nbsp;&nbsp;·&nbsp;&nbsp;
+            <span class="label">Email:</span> <strong>${EMPRESA.email}</strong>
+            &nbsp;&nbsp;·&nbsp;&nbsp;
+            <span class="label">NIF:</span> <strong>${EMPRESA.nif}</strong>
           </div>
-        `;
-      }).join("")}
-    </div>
-  </div>
-
-  <!-- DETALHES -->
-  <div class="footer-details">
-    <div class="box">
-      <div class="title">📌 Resumo do Período</div>
-      <div class="content">
-        <div>Dias com vendas: <strong>${semanalData.filter(d => d.calls > 0).length} / 7</strong></div>
-        <div>Melhor dia: <strong>${semanalData.reduce((best, day) => (day.revenue || 0) > (best.revenue || 0) ? day : best, semanalData[0]).day}</strong></div>
-        <div>Total de produtos: <strong>${totalItens}</strong></div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="doc-type">Relatório de Vendas</div>
+        <div class="doc-ref">${refId}</div>
+        <div class="doc-date">Emitido em ${emittedAt}</div>
       </div>
     </div>
-    <div class="box">
-      <div class="title">👤 Responsável</div>
-      <div class="content">
-        <div>Gerente: <strong>Adolfo Monteiro</strong></div>
-        <div>Sistema: <strong>EKO v1.0.0</strong></div>
-        <div>Status: <strong style="color:#059669;">✓ Válido</strong></div>
+
+    <!-- TÍTULO -->
+    <div class="title">
+      <h1>Relatório de Vendas</h1>
+      <div class="subtitle">${periodoLabel}</div>
+      <div class="scope">Moeda: AOA (Kwanza) &nbsp;·&nbsp; Operador: ${user?.user?.name || "Sistema"}</div>
+    </div>
+
+    <!-- MÉTRICAS -->
+    <div class="metrics">
+      <div class="metric">
+        <span class="label">Total de Vendas</span>
+        <span class="value">${totalVendas}</span>
+      </div>
+      <div class="metric">
+        <span class="label">Receita Total</span>
+        <span class="value">${fmtShort(safeTotalReceita)} Kz</span>
+      </div>
+      <div class="metric">
+        <span class="label">Itens Vendidos</span>
+        <span class="value">${safeTotalItens}</span>
+      </div>
+      <div class="metric">
+        <span class="label">Ticket Médio</span>
+        <span class="value">${fmtShort(safeTicketMedio)} Kz</span>
       </div>
     </div>
-  </div>
 
-  <!-- RODAPÉ -->
-  <div class="footer">
-    <div class="left">
-      Relatório gerado automaticamente pelo sistema EKO<br>
-      Versão 1.0.0 • Data: ${format(new Date(), "dd/MM/yyyy HH:mm")}
+    <!-- TOP PRODUTOS -->
+    ${topProducts.length > 0
+          ? `
+      <div class="section-label">Top 5 Produtos Mais Vendidos</div>
+      <table class="top-table">
+        <thead>
+          <tr>
+            <th class="center" style="width:8%;">#</th>
+            <th>Produto</th>
+            <th class="center" style="width:15%;">Quantidade</th>
+            <th class="right" style="width:25%;">Receita</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${topRows}
+        </tbody>
+      </table>
+    `
+          : ""
+        }
+
+    <!-- DETALHE DE VENDAS -->
+    <div class="section-label">Detalhe de Vendas</div>
+    <table>
+      <thead>
+        <tr>
+          <th style="width:14%;">Operador</th>
+          <th style="width:26%;">Produto</th>
+          <th style="width:13%;">Categoria</th>
+          <th class="right" style="width:14%;">Preço</th>
+          <th class="center" style="width:8%;">Qtd</th>
+          <th style="width:12%;">Validade</th>
+          <th style="width:13%;">Vendido em</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${tableRows}
+      </tbody>
+    </table>
+
+    <!-- RODAPÉ -->
+    <div class="footer">
+      <div class="footer-left">
+        Relatório gerado automaticamente pelo sistema EKO<br>
+        Versão 1.0.0 &nbsp;·&nbsp; ${emittedAt}
+      </div>
+      <div class="footer-right">
+        <div class="signature-line"></div>
+        <div class="signature-label">Assinatura do Responsável</div>
+      </div>
     </div>
-    <div class="signature">
-      <div class="line"></div>
-      <div class="label">Assinatura do Responsável</div>
+
+    <div class="footer-legal">
+      Documento emitido por ${EMPRESA.nome} &nbsp;·&nbsp; NIF: ${EMPRESA.nif} &nbsp;·&nbsp; Página 1 de 1
     </div>
-  </div>
-  <div class="footer-bottom">
-    Documento emitido por ${EMPRESA.nome} - NIF: ${EMPRESA.nif}
+
   </div>
 </body>
 </html>`;
 
-    // Criar uma nova janela/iframe para imprimir
-    const printWindow = window.open('', '_blank', 'width=800,height=600');
-    if (printWindow) {
+      const printWindow = window.open("", "_blank", "width=900,height=1000");
+      if (!printWindow) {
+        toast.error("Permita pop-ups para imprimir o relatório");
+        return;
+      }
+
+      printWindow.document.open();
       printWindow.document.write(htmlContent);
       printWindow.document.close();
-      
-      // Aguardar carregamento e imprimir
+
       setTimeout(() => {
+        printWindow.focus();
+        printWindow.print();
+        toast.success("Relatório de vendas enviado para impressão!");
+      }, 600);
+    } catch (error) {
+      console.error("Erro ao imprimir relatório de vendas:", error);
+      toast.error("Erro ao gerar relatório");
+    }
+  };
+
+  const generatePDF = () => {
+    if (semanalData.length === 0) {
+      toast.error("Sem dados para gerar relatório");
+      return;
+    }
+
+    setIsGeneratingPDF(true);
+
+    try {
+      const safeTotalSales = Number(totalSales) || 0;
+      const safeTotalRevenue = Number(totalRevenue) || 0;
+      const safeAverageDaily = safeTotalSales / 7;
+      const safeTicketMedio =
+        safeTotalSales > 0 ? safeTotalRevenue / safeTotalSales : 0;
+
+      const fmt = (v: number) =>
+        v.toLocaleString("pt-PT", {
+          style: "currency",
+          currency: "AOA",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+
+      const fmtShort = (v: number) =>
+        v.toLocaleString("pt-PT", { maximumFractionDigits: 0 });
+
+      const today = format(new Date(), "dd/MM/yyyy");
+      const weekNumber = format(selectedWeekStart, "w");
+      const weekStartStr = format(selectedWeekStart, "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
+      const weekEndStr = format(addDays(selectedWeekStart, 6), "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
+      const emittedAt = format(new Date(), "dd/MM/yyyy 'às' HH:mm");
+      const refId = format(selectedWeekStart, "yyyyMMdd");
+
+      const tableRows = semanalData
+        .map((day) => {
+          const safeRevenue = Number(day.revenue) || 0;
+          const isToday = day.date === today;
+
+          return `
+          <tr class="${isToday ? "row-today" : ""}">
+            <td class="cell-day">${day.day}</td>
+            <td class="cell-date">${day.date}</td>
+            <td class="cell-num">${day.calls}</td>
+            <td class="cell-num cell-muted">${day.targetCalls}</td>
+            <td class="cell-num">${day.salesRate}%</td>
+            <td class="cell-money">${fmt(safeRevenue)}</td>
+            <td class="cell-money cell-muted">${fmt(day.targetRevenue)}</td>
+          </tr>
+        `;
+        })
+        .join("");
+
+      const perfGrid = semanalData
+        .map((day) => {
+          const safeRevenue = Number(day.revenue) || 0;
+          const dayShort = day.day ? day.day.substring(0, 3).toUpperCase() : "—";
+          const isToday = day.date === today;
+
+          return `
+          <div class="perf-item ${isToday ? "perf-today" : ""}">
+            <div class="perf-day">${dayShort}</div>
+            <div class="perf-count">${day.calls}</div>
+            <div class="perf-rev">${fmtShort(safeRevenue)} Kz</div>
+          </div>
+        `;
+        })
+        .join("");
+
+      const bestDay = semanalData.reduce(
+        (best, day) => ((day.revenue || 0) > (best.revenue || 0) ? day : best),
+        semanalData[0],
+      );
+      const daysWithSales = semanalData.filter((d) => d.calls > 0).length;
+
+      const htmlContent = `<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Relatório Semanal ${refId}</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 14mm 12mm 14mm 12mm;
+  }
+
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  html, body {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.4;
+    color: #1a1a1a;
+    background: #ffffff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .doc {
+    width: 100%;
+    max-width: 186mm;
+    margin: 0 auto;
+  }
+
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding-bottom: 5mm;
+    border-bottom: 2px solid #1f2937;
+    margin-bottom: 6mm;
+  }
+
+  .header-left {
+    flex: 1;
+  }
+
+  .company-name {
+    font-size: 13pt;
+    font-weight: 700;
+    color: #111827;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    line-height: 1.2;
+  }
+
+  .company-meta {
+    font-size: 8pt;
+    color: #4b5563;
+    margin-top: 2mm;
+    line-height: 1.6;
+  }
+
+  .company-meta .label {
+    color: #6b7280;
+  }
+
+  .company-meta strong {
+    color: #374151;
+    font-weight: 600;
+  }
+
+  .header-right {
+    text-align: right;
+    padding-left: 6mm;
+    border-left: 1px solid #e5e7eb;
+    min-width: 50mm;
+  }
+
+  .header-right .doc-type {
+    font-size: 7pt;
+    font-weight: 700;
+    color: #4b5563;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+  }
+
+  .header-right .doc-ref {
+    font-size: 15pt;
+    font-weight: 700;
+    color: #111827;
+    margin: 1.5mm 0;
+    font-family: "Courier New", monospace;
+    letter-spacing: 0.5px;
+  }
+
+  .header-right .doc-date {
+    font-size: 7.5pt;
+    color: #6b7280;
+  }
+
+  .title {
+    text-align: center;
+    margin-bottom: 6mm;
+  }
+
+  .title h1 {
+    font-size: 13pt;
+    font-weight: 700;
+    color: #111827;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .title .subtitle {
+    font-size: 10pt;
+    color: #4b5563;
+    margin-top: 1.5mm;
+  }
+
+  .title .scope {
+    font-size: 8pt;
+    color: #9ca3af;
+    margin-top: 1mm;
+    font-style: italic;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 2mm;
+    margin-bottom: 6mm;
+  }
+
+  .metric {
+    border: 1px solid #e5e7eb;
+    background: #fafafa;
+    padding: 3mm 2mm;
+    text-align: center;
+  }
+
+  .metric .label {
+    font-size: 6.5pt;
+    font-weight: 700;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    display: block;
+  }
+
+  .metric .value {
+    font-size: 13pt;
+    font-weight: 700;
+    color: #111827;
+    display: block;
+    margin-top: 1.5mm;
+    font-family: "Courier New", monospace;
+  }
+
+  .section-label {
+    font-size: 7pt;
+    font-weight: 700;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    padding-bottom: 1mm;
+    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 3mm;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+    margin-bottom: 6mm;
+  }
+
+  thead th {
+    background: #1f2937;
+    color: #ffffff;
+    font-size: 7pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    padding: 2.5mm 2mm;
+    text-align: left;
+    border-right: 1px solid #374151;
+  }
+
+  thead th:last-child {
+    border-right: none;
+  }
+
+  thead th.center {
+    text-align: center;
+  }
+
+  thead th.right {
+    text-align: right;
+  }
+
+  tbody td {
+    padding: 2mm;
+    border-bottom: 1px solid #e5e7eb;
+    vertical-align: middle;
+  }
+
+  tbody tr:nth-child(even) {
+    background: #fafafa;
+  }
+
+  tbody tr.row-today {
+    background: #f3f4f6;
+    border-left: 3px solid #111827;
+  }
+
+  tbody tr.row-today td {
+    font-weight: 600;
+  }
+
+  .cell-day {
+    text-transform: capitalize;
+    font-weight: 500;
+  }
+
+  .cell-date {
+    color: #6b7280;
+    font-family: "Courier New", monospace;
+    font-size: 8pt;
+  }
+
+  .cell-num {
+    text-align: center;
+    font-family: "Courier New", monospace;
+  }
+
+  .cell-money {
+    text-align: right;
+    font-family: "Courier New", monospace;
+    font-weight: 600;
+  }
+
+  .cell-muted {
+    color: #9ca3af;
+  }
+
+  tfoot td {
+    background: #f3f4f6;
+    font-weight: 700;
+    padding: 2.5mm 2mm;
+    border-top: 2px solid #1f2937;
+    border-bottom: none;
+    font-family: "Courier New", monospace;
+    font-size: 9pt;
+  }
+
+  tfoot td.right {
+    text-align: right;
+  }
+
+  tfoot td.center {
+    text-align: center;
+  }
+
+  .perf-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 1.5mm;
+    margin-bottom: 6mm;
+  }
+
+  .perf-item {
+    border: 1px solid #e5e7eb;
+    background: #fafafa;
+    padding: 2mm 1mm;
+    text-align: center;
+  }
+
+  .perf-item.perf-today {
+    background: #f3f4f6;
+    border-color: #111827;
+    border-width: 1.5px;
+  }
+
+  .perf-day {
+    font-size: 6.5pt;
+    font-weight: 700;
+    color: #6b7280;
+    letter-spacing: 0.6px;
+  }
+
+  .perf-count {
+    font-size: 12pt;
+    font-weight: 700;
+    color: #111827;
+    margin: 1mm 0;
+    font-family: "Courier New", monospace;
+  }
+
+  .perf-rev {
+    font-size: 6pt;
+    color: #9ca3af;
+    font-family: "Courier New", monospace;
+  }
+
+  .details-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4mm;
+    margin-bottom: 6mm;
+  }
+
+  .detail-box {
+    border: 1px solid #e5e7eb;
+    background: #fafafa;
+    padding: 3.5mm 4mm;
+  }
+
+  .detail-box .title {
+    font-size: 7pt;
+    font-weight: 700;
+    color: #374151;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding-bottom: 1.5mm;
+    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 2.5mm;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.5pt;
+    padding: 1mm 0;
+  }
+
+  .detail-row .label {
+    color: #6b7280;
+  }
+
+  .detail-row .value {
+    font-weight: 600;
+    color: #111827;
+    font-family: "Courier New", monospace;
+    font-size: 8.5pt;
+  }
+
+  .footer {
+    margin-top: 8mm;
+    padding-top: 4mm;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .footer-left {
+    font-size: 7pt;
+    color: #9ca3af;
+    line-height: 1.6;
+  }
+
+  .footer-right {
+    text-align: center;
+  }
+
+  .signature-line {
+    width: 55mm;
+    border-bottom: 1px solid #6b7280;
+    margin-bottom: 1.5mm;
+  }
+
+  .signature-label {
+    font-size: 7pt;
+    color: #6b7280;
+    letter-spacing: 0.3px;
+  }
+
+  .footer-legal {
+    text-align: center;
+    font-size: 6.5pt;
+    color: #9ca3af;
+    margin-top: 5mm;
+    padding-top: 2mm;
+    border-top: 1px dashed #e5e7eb;
+    letter-spacing: 0.3px;
+  }
+
+  @media print {
+    .no-print { display: none; }
+    table, tr, td, th { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+  <div class="doc">
+
+    <!-- CABEÇALHO -->
+    <div class="header">
+      <div class="header-left">
+        <div class="company-name">${EMPRESA.nome}</div>
+        <div class="company-meta">
+          <div>${EMPRESA.endereco1}</div>
+          <div>${EMPRESA.endereco2}</div>
+          <div style="margin-top:1.5mm;">
+            <span class="label">Telefone:</span> <strong>${EMPRESA.telefone}</strong>
+            &nbsp;&nbsp;·&nbsp;&nbsp;
+            <span class="label">Email:</span> <strong>${EMPRESA.email}</strong>
+            &nbsp;&nbsp;·&nbsp;&nbsp;
+            <span class="label">NIF:</span> <strong>${EMPRESA.nif}</strong>
+          </div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="doc-type">Relatório Semanal</div>
+        <div class="doc-ref">${refId}</div>
+        <div class="doc-date">Emitido em ${emittedAt}</div>
+      </div>
+    </div>
+
+    <!-- TÍTULO -->
+    <div class="title">
+      <h1>Relatório de Vendas — Semana ${weekNumber}</h1>
+      <div class="subtitle">${weekStartStr} a ${weekEndStr}</div>
+      <div class="scope">Período de análise: 7 dias &nbsp;·&nbsp; Moeda: AOA (Kwanza)</div>
+    </div>
+
+    <!-- MÉTRICAS -->
+    <div class="metrics">
+      <div class="metric">
+        <span class="label">Vendas</span>
+        <span class="value">${safeTotalSales}</span>
+      </div>
+      <div class="metric">
+        <span class="label">Média / Dia</span>
+        <span class="value">${safeAverageDaily.toFixed(1)}</span>
+      </div>
+      <div class="metric">
+        <span class="label">Receita Total</span>
+        <span class="value">${fmtShort(safeTotalRevenue)} Kz</span>
+      </div>
+      <div class="metric">
+        <span class="label">Ticket Médio</span>
+        <span class="value">${fmtShort(safeTicketMedio)} Kz</span>
+      </div>
+      <div class="metric">
+        <span class="label">Taxa</span>
+        <span class="value">${safeTotalSales > 0 ? "100%" : "0%"}</span>
+      </div>
+    </div>
+
+    <!-- TABELA -->
+    <div class="section-label">Detalhe Diário</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Dia</th>
+          <th>Data</th>
+          <th class="center">Vendas</th>
+          <th class="center">Meta</th>
+          <th class="center">Taxa</th>
+          <th class="right">Receita</th>
+          <th class="right">Meta Receita</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${tableRows}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="2" class="right">TOTAL DO PERÍODO</td>
+          <td class="center">${safeTotalSales}</td>
+          <td class="center cell-muted">—</td>
+          <td class="center cell-muted">—</td>
+          <td class="right">${fmt(safeTotalRevenue)}</td>
+          <td class="right cell-muted">—</td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <!-- PERFORMANCE DIÁRIA -->
+    <div class="section-label">Desempenho Diário</div>
+    <div class="perf-grid">
+      ${perfGrid}
+    </div>
+
+    <!-- DETALHES -->
+    <div class="details-grid">
+      <div class="detail-box">
+        <div class="title">Resumo do Período</div>
+        <div class="detail-row">
+          <span class="label">Dias com vendas</span>
+          <span class="value">${daysWithSales} / 7</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Melhor dia</span>
+          <span class="value">${bestDay?.day ?? "—"}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Total de produtos</span>
+          <span class="value">${totalItens}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Vendas totais</span>
+          <span class="value">${safeTotalSales}</span>
+        </div>
+      </div>
+      <div class="detail-box">
+        <div class="title">Responsável</div>
+        <div class="detail-row">
+          <span class="label">Gerente</span>
+          <span class="value">Adolfo Monteiro</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Sistema</span>
+          <span class="value">EKO v1.0.0</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Emitido por</span>
+          <span class="value">${EMPRESA.nome}</span>
+        </div>
+        <div class="detail-row">
+          <span class="label">Status</span>
+          <span class="value">Válido</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RODAPÉ -->
+    <div class="footer">
+      <div class="footer-left">
+        Relatório gerado automaticamente pelo sistema EKO<br>
+        Versão 1.0.0 &nbsp;·&nbsp; ${emittedAt}
+      </div>
+      <div class="footer-right">
+        <div class="signature-line"></div>
+        <div class="signature-label">Assinatura do Responsável</div>
+      </div>
+    </div>
+
+    <div class="footer-legal">
+      Documento emitido por ${EMPRESA.nome} &nbsp;·&nbsp; NIF: ${EMPRESA.nif} &nbsp;·&nbsp; Página 1 de 1
+    </div>
+
+  </div>
+</body>
+</html>`;
+
+      const printWindow = window.open("", "_blank", "width=900,height=1000");
+      if (!printWindow) {
+        toast.error("Permita pop-ups para imprimir o relatório");
+        setIsGeneratingPDF(false);
+        return;
+      }
+
+      printWindow.document.open();
+      printWindow.document.write(htmlContent);
+      printWindow.document.close();
+
+      setTimeout(() => {
+        printWindow.focus();
         printWindow.print();
         toast.success("Relatório enviado para impressão!");
         setIsGeneratingPDF(false);
-      }, 1000);
-    } else {
-      toast.error("Erro ao abrir janela de impressão");
+      }, 600);
+    } catch (error) {
+      console.error("Erro ao gerar PDF:", error);
+      toast.error("Erro ao gerar relatório");
       setIsGeneratingPDF(false);
     }
+  };
 
-  } catch (error) {
-    console.error('Erro ao gerar PDF:', error);
-    toast.error("Erro ao gerar PDF");
-    setIsGeneratingPDF(false);
-  }
-};
-
-  // ============================================================
-  // COMPONENTE DO PDF - SEM GRÁFICO DE BARRAS PROBLEMÁTICO
-  // ============================================================
   const PDFContent = () => {
-    // Calcular valores seguros
     const safeTotalSales = Number(totalSales) || 0;
     const safeTotalRevenue = Number(totalRevenue) || 0;
     const safeAverageDaily = safeTotalSales / 7;
@@ -877,7 +1695,6 @@ export const Relatorios = () => {
       <div ref={pdfContentRef} className="bg-white p-8 max-w-full mx-auto font-sans" style={{
       }}>
 
-        {/* Cabeçalho */}
         <div className="flex justify-between items-start border-b-4 border-violet-600 pb-4 mb-6">
           <div>
             <h1 className="text-2xl font-bold text-violet-700 uppercase tracking-wider">{EMPRESA.nome}</h1>
@@ -899,7 +1716,6 @@ export const Relatorios = () => {
           </div>
         </div>
 
-        {/* Título */}
         <div className="bg-violet-50 rounded-lg p-4 mb-6 text-center border border-violet-200">
           <h2 className="text-xl font-bold text-gray-800">RELATÓRIO DE VENDAS - SEMANA {format(selectedWeekStart, "w", { locale: ptBR })}</h2>
           <p className="text-gray-600">
@@ -910,7 +1726,6 @@ export const Relatorios = () => {
           </p>
         </div>
 
-        {/* Cards de Métricas */}
         <div className="grid grid-cols-5 gap-2 mb-6">
           <div className="bg-violet-50 rounded-lg p-3 text-center border border-violet-100">
             <p className="text-xs text-violet-600 font-medium uppercase">Vendas</p>
@@ -938,7 +1753,6 @@ export const Relatorios = () => {
           </div>
         </div>
 
-        {/* Tabela */}
         <div className="overflow-hidden rounded-lg border border-gray-200 mb-6">
           <table className="w-full border-collapse text-sm">
             <thead>
@@ -1004,7 +1818,6 @@ export const Relatorios = () => {
           </table>
         </div>
 
-        {/* TABELA DE DESEMPENHO DIÁRIO (em vez de gráfico) */}
         <div className="mb-6">
           <p className="text-xs font-semibold text-gray-500 uppercase mb-2">📊 Desempenho Diário</p>
           <div className="grid grid-cols-7 gap-1">
@@ -1026,7 +1839,6 @@ export const Relatorios = () => {
           </div>
         </div>
 
-        {/* Detalhes */}
         <div className="grid grid-cols-2 gap-4 mb-6">
           <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
             <p className="text-xs font-semibold text-gray-500 uppercase">📌 Resumo do Período</p>
@@ -1048,7 +1860,6 @@ export const Relatorios = () => {
           </div>
         </div>
 
-        {/* Rodapé */}
         <div className="border-t-2 border-gray-300 pt-4">
           <div className="flex justify-between items-start">
             <div>
@@ -1088,7 +1899,6 @@ export const Relatorios = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 p-4 md:p-6 space-y-6">
-      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent flex items-center gap-2">
@@ -1123,13 +1933,12 @@ export const Relatorios = () => {
               )}
               {isGeneratingPDF ? "Gerando..." : "Baixar Relatório"}
             </Button>
+
+
           )}
           {activeMainTab === "relatorios" && filteredProducts.length > 0 && (
             <Button
-              onClick={() => {
-                window.print();
-                toast.success("Relatório enviado para impressão!");
-              }}
+              onClick={handlePrintVendas}
               className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
             >
               <Printer className="w-4 h-4 mr-2" />
@@ -1153,7 +1962,6 @@ export const Relatorios = () => {
         </div>
       </div>
 
-      {/* Tabs principais */}
       <Tabs
         value={activeMainTab}
         onValueChange={(v) => setActiveMainTab(v as "relatorios" | "saft" | "semanal")}
@@ -1163,6 +1971,10 @@ export const Relatorios = () => {
           <TabsTrigger value="semanal" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
             <Calendar className="w-4 h-4 mr-2" />
             Relatório Semanal
+          </TabsTrigger>
+          <TabsTrigger value="balancete" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
+            <FileText className="w-4 h-4 mr-2" />
+            Balancete Mensal
           </TabsTrigger>
           <TabsTrigger value="relatorios" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
             <BarChart3 className="w-4 h-4 mr-2" />
@@ -1175,14 +1987,10 @@ export const Relatorios = () => {
         </TabsList>
       </Tabs>
 
-      {/* Conteúdo do PDF (escondido) */}
       <div className="hidden">
         <PDFContent />
       </div>
 
-      {/* ============================================================ */}
-      {/* TAB 1: RELATÓRIO SEMANAL */}
-      {/* ============================================================ */}
       {activeMainTab === "semanal" && (
         <>
           <Card className="border-0 shadow-lg">
@@ -1229,7 +2037,6 @@ export const Relatorios = () => {
             </CardContent>
           </Card>
 
-          {/* Cards de Resumo */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-violet-50/50">
               <CardContent className="p-5">
@@ -1292,7 +2099,6 @@ export const Relatorios = () => {
             </Card>
           </div>
 
-          {/* Tabela Semanal */}
           <Card className="border-0 shadow-lg overflow-hidden">
             <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
               <CardTitle className="flex items-center gap-2 text-lg">
@@ -1376,9 +2182,180 @@ export const Relatorios = () => {
         </>
       )}
 
-      {/* ============================================================ */}
-      {/* TAB 2: RELATÓRIOS DE VENDAS */}
-      {/* ============================================================ */}
+
+      {activeMainTab === "balancete" && (
+        <>
+          <Card className="border-0 shadow-lg">
+            <CardContent className="p-4 md:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-2">
+                  <Select>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione um mês" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {months.map((m: any, index) => (
+                        <>
+                          <SelectItem key={index} value={m}>
+                            {m}
+                          </SelectItem>
+                        </>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Badge className="bg-violet-100 text-violet-700 border-0 text-sm px-4 py-2">
+                  {totalBalance} balancetes neste mês
+                </Badge>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-violet-50/50">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-gray-500 uppercase">Total de Balancetes</p>
+                    <p className="text-2xl font-bold text-violet-700">{totalSales}</p>
+                  </div>
+                  <div className="p-3 bg-violet-100 rounded-xl">
+                    <ShoppingBag className="w-6 h-6 text-violet-600" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-emerald-50/50">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-gray-500 uppercase">Média Diária</p>
+                    <p className="text-2xl font-bold text-emerald-700">{averageDaily.toFixed(1)}</p>
+                  </div>
+                  <div className="p-3 bg-emerald-100 rounded-xl">
+                    <TrendingUp className="w-6 h-6 text-emerald-600" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-blue-50/50">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-gray-500 uppercase">Receita Total</p>
+                    <p className="text-2xl font-bold text-blue-700">
+                      {totalRevenue.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-blue-100 rounded-xl">
+                    <DollarSign className="w-6 h-6 text-blue-600" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-orange-50/50">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-xs font-medium text-gray-500 uppercase">Ticket Médio</p>
+                    <p className="text-2xl font-bold text-orange-700">
+                      {(totalSales > 0 ? totalRevenue / totalSales : 0).toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}
+                    </p>
+                  </div>
+                  <div className="p-3 bg-orange-100 rounded-xl">
+                    <Package className="w-6 h-6 text-orange-600" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card className="border-0 shadow-lg overflow-hidden">
+            <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <Calendar className="w-5 h-5 text-violet-600" />
+                Acompanhamento Mensal
+                <Badge className="ml-2 bg-violet-100 text-violet-700 border-0">
+                  {semanalData.filter(d => d.calls > 0).length} dias com vendas
+                </Badge>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader className="bg-gray-50/80">
+                    <TableRow>
+                      <TableHead className="text-xs font-semibold text-gray-600">Dia</TableHead>
+                      <TableHead className="text-xs font-semibold text-gray-600">Data</TableHead>
+                      <TableHead className="text-xs font-semibold text-gray-600 text-center">Nº Vendas</TableHead>
+                      <TableHead className="text-xs font-semibold text-gray-600 text-center">Meta</TableHead>
+                      <TableHead className="text-xs font-semibold text-gray-600 text-center">Taxa</TableHead>
+                      <TableHead className="text-xs font-semibold text-gray-600 text-right">Receita</TableHead>
+                      <TableHead className="text-xs font-semibold text-gray-600 text-right">Meta Receita</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {semanalData.map((day) => {
+                      const isToday = day.date === format(new Date(), "dd/MM/yyyy");
+                      const hasSales = day.calls > 0;
+                      const safeRevenue = Number(day.revenue) || 0;
+
+                      return (
+                        <TableRow
+                          key={day.date}
+                          className={`hover:bg-violet-50/50 transition-colors ${isToday ? "bg-violet-50/30" : ""}`}
+                        >
+                          <TableCell className="font-medium capitalize flex items-center gap-2">
+                            {isToday && <Sparkles className="w-3 h-3 text-violet-500" />}
+                            {day.day}
+                            {isToday && (
+                              <Badge className="bg-violet-500 text-white border-0 text-[10px] px-1.5 py-0">
+                                Hoje
+                              </Badge>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-sm text-gray-500">{day.date}</TableCell>
+                          <TableCell className="text-center">
+                            <Badge className={hasSales ? "bg-emerald-100 text-emerald-700 border-0" : "bg-gray-100 text-gray-400 border-0"}>
+                              {day.calls}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-center text-sm text-gray-400">{day.targetCalls}</TableCell>
+                          <TableCell className="text-center">
+                            <span className={day.salesRate >= 100 ? "text-emerald-600 font-bold" : "text-orange-500"}>
+                              {day.salesRate}%
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-right font-medium">
+                            {safeRevenue.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}
+                          </TableCell>
+                          <TableCell className="text-right text-sm text-gray-400">
+                            {day.targetRevenue.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                    <TableRow className="bg-gray-50 font-bold border-t-2">
+                      <TableCell colSpan={2} className="text-right">TOTAL</TableCell>
+                      <TableCell className="text-center text-violet-700">{totalSales}</TableCell>
+                      <TableCell className="text-center text-gray-400">-</TableCell>
+                      <TableCell className="text-center">-</TableCell>
+                      <TableCell className="text-right text-violet-700">
+                        {totalRevenue.toLocaleString("pt-PT", { style: "currency", currency: "AOA", maximumFractionDigits: 0 })}
+                      </TableCell>
+                      <TableCell className="text-right text-gray-400">-</TableCell>
+                    </TableRow>
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </>
+      )}
+
       {activeMainTab === "relatorios" && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1688,9 +2665,6 @@ export const Relatorios = () => {
         </>
       )}
 
-      {/* ============================================================ */}
-      {/* TAB 3: SAF-T FISCAL */}
-      {/* ============================================================ */}
       {activeMainTab === "saft" && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1927,7 +2901,6 @@ export const Relatorios = () => {
         </div>
       )}
 
-      {/* Dialog Detalhes SAF-T */}
       <Dialog open={showSaftDetails} onOpenChange={setShowSaftDetails}>
         <DialogContent className="max-w-md">
           <DialogHeader>

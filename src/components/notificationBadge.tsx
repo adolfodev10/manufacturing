@@ -2,11 +2,7 @@ import { Bell, Package, AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { useEstoqueAlerts } from "@/hooks/useEstoqueAlerts";
 import { useAuthStore } from "@/modules/services/store/auth-store";
-import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useNavigate } from "react-router-dom";

@@ -1,7 +1,6 @@
 import { Input } from "../ui/input";
 
-interface InputWithIconProps
-  extends React.InputHTMLAttributes<HTMLInputElement> {
+interface InputWithIconProps extends React.InputHTMLAttributes<HTMLInputElement> {
   icon?: React.ReactNode;
 }
 

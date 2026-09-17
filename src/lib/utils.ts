@@ -4,16 +4,13 @@ import { twMerge } from "tailwind-merge"
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
-
 export const convertToMinutes = (time: string): number => {
   const [hour, minute] = time.split(":").map(Number);
   return hour * 60 + minute;
 };
 
 const hexToRGB = (hex: string) => {
-  let r = 0,
-    g = 0,
-    b = 0;
+  let r = 0, g = 0, b = 0;
 
   if (hex.length == 4) {
     r = parseInt(hex[1] + hex[1], 16);
@@ -29,12 +26,9 @@ const hexToRGB = (hex: string) => {
 
 export const getContrastYIQ = (hex: string) => {
   const { r, g, b } = hexToRGB(hex);
-
   const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-
   return yiq >= 128 ? "#000000" : "#FFFFFF";
 };
-
 
 export const getAge = (dateString: string): number => {
   const [year, month, day] = dateString.split("-").map(Number);
