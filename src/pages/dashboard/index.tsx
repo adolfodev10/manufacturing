@@ -657,7 +657,7 @@ const LowStockCard = ({ products, loading }: { products: any[]; loading?: boolea
           {lowStockProducts.length > 0 && (
             <div>
               <p className="text-xs md:text-sm font-medium text-orange-600 mb-2">
-                 Estoque Baixo (≤ 5)
+                Estoque Baixo (≤ 5)
               </p>
               {lowStockProducts.slice(0, 3).map((product) => (
                 <div
@@ -675,7 +675,7 @@ const LowStockCard = ({ products, loading }: { products: any[]; loading?: boolea
           {outOfStockProducts.length > 0 && (
             <div>
               <p className="text-xs md:text-sm font-medium text-red-600 mb-2">
-                 Produtos Esgotados
+                Produtos Esgotados
               </p>
               {outOfStockProducts.slice(0, 3).map((product) => (
                 <div
@@ -868,7 +868,7 @@ const RawMaterialsCard = ({ materias, loading }: { materias: any[]; loading?: bo
         </div>
         {lowStockMaterias.length > 0 && (
           <CardDescription className="text-xs text-orange-600">
-             {lowStockMaterias.length} matérias-primas com estoque baixo
+            {lowStockMaterias.length} matérias-primas com estoque baixo
           </CardDescription>
         )}
       </CardHeader>
@@ -1169,17 +1169,30 @@ export const Dashboard = () => {
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6 mb-6">
         {userRole !== "OPERADOR" && (
-          <StatCard
-            title="Dívidas"
-            value={stats.totalDividas}
-            icon={<DollarSign className="w-3 h-3 md:w-4 md:h-4" />}
-            color="orange"
-            loading={isLoading}
-          />
+          <>
+            <StatCard
+              title="Dívidas"
+              value={stats.totalDividas}
+              icon={<DollarSign className="w-3 h-3 md:w-4 md:h-4" />}
+              color="orange"
+              loading={isLoading}
+            />
+            <StatCard
+              title="Valor Vendido"
+              value={new Intl.NumberFormat("pt-AO", {
+                style: "currency",
+                currency: "AOA",
+                maximumFractionDigits: 0,
+              }).format(stats.totalSalesValue)}
+              icon={<Wallet className="w-3 h-3 md:w-4 md:h-4" />}
+              color="blue"
+              loading={isLoading}
+            />
+          </>
         )}
 
         <StatCard
-          title={userRole=== "OPERADOR" ? "Minhas Vendas" : "Vendas"}
+          title={userRole === "OPERADOR" ? "Minhas Vendas" : "Vendas"}
           value={stats.totalSales}
           icon={<ShoppingCart className="w-3 h-3 md:w-4 md:h-4" />}
           trend="up"
@@ -1188,17 +1201,6 @@ export const Dashboard = () => {
           loading={isLoading}
         />
 
-        <StatCard
-          title="Valor Vendido"
-          value={new Intl.NumberFormat("pt-AO", {
-            style: "currency",
-            currency: "AOA",
-            maximumFractionDigits: 0,
-          }).format(stats.totalSalesValue)}
-          icon={<Wallet className="w-3 h-3 md:w-4 md:h-4" />}
-          color="blue"
-          loading={isLoading}
-        />
 
         {userRole === "ADMINISTRADOR" && (
           <StatCard
