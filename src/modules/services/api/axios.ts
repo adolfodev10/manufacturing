@@ -1,11 +1,11 @@
 import axios from "axios";
-// import Cookies from "js-cookie";
+import Cookies from "js-cookie";
 
 const apiUrl = "https://manufaturing-backend.onrender.com";
 // const localUrl = import.meta.env.VITE_API_URL;
 
 const getToken = (): string | null => {
-    let token = localStorage.getItem("manufacturing-token");
+    let token = Cookies.get("authManufacturing-token") || localStorage.getItem("manufacturing-token");
     if (!token) return null;
     if (token.split(".").length !== 3) return null;
     return token;
@@ -41,6 +41,10 @@ api.interceptors.response.use(
             // localStorage.removeItem("token");
             localStorage.removeItem("manufacturing-token");
             localStorage.removeItem("manufacturing-role");
+
+            Cookies.remove("authManufacturing-token");
+            Cookies.remove("authManufacturing-user");
+
         }
         return Promise.reject(error);
     }
