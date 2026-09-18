@@ -1705,29 +1705,6 @@ export const Vendas = () => {
       }
 
       try {
-        await createFatura({
-          dataEmissao: faturaData.dataEmissao.toISOString(),
-          cliente: { ...faturaData.cliente },
-          empresa: { ...faturaData.empresa },
-          itens: faturaData.itens.map((item) => ({
-            codigo: item.codigo,
-            descricao: item.descricao,
-            quantidade: item.quantidade,
-            precoUnitario: item.precoUnitario,
-            desconto: item.desconto || 0,
-            valor: item.valor,
-            imposto: item.imposto,
-            total: item.total,
-            taxaIVA: item.taxaIVA || 14,
-          })),
-          totais: { ...faturaData.totais },
-          formaPagamento: faturaData.formaPagamento,
-          operador: faturaData.operador,
-          operadorId: String(userId),
-          hashFiscal: faturaData.hashFiscal,
-          qrCodeData: faturaData.qrCodeData,
-          statusAGT: faturaData.statusAGT || "PENDENTE",
-        });
         const faturaCriada = await createFatura({
           dataEmissao: faturaData.dataEmissao.toISOString(),
           cliente: { ...faturaData.cliente },
@@ -1751,9 +1728,13 @@ export const Vendas = () => {
           qrCodeData: faturaData.qrCodeData,
           statusAGT: faturaData.statusAGT || "PENDENTE",
         });
-        faturaData.numero = faturaCriada.data.numero;
+        if(faturaCriada?.data?.numero) {
+          faturaData.numero = faturaCriada.data.numero;
+        }
       } catch (error) {
         console.error("Erro ao criar fatura no backend", error);
+        toast.error("Erro ao criar fatura no backend. Fatura guardada localmente.");
+        return;
       }
 
       setCurrentFaturaData(faturaData);
