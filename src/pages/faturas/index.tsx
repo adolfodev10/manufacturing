@@ -103,6 +103,7 @@ export interface FaturaData {
   };
   formaPagamento: "MISTO" | "TPA" | "CACHE";
   operador: string;
+  operadorId?: string;
   hashFiscal?: string;
   qrCodeData?: string;
   status: "EMITIDA" | "CANCELADA" | "PAGA";
@@ -1049,11 +1050,11 @@ export const Faturas = () => {
   };
 
   const getFaturasVisiveis = (): FaturaData[] => {
-    if (isAdmin) {
-      return faturas;
-    }
-    const operadorNome = user?.name || user?.email || "Operador";
-    return faturas.filter((f) => f.operador === operadorNome);
+    if (isAdmin) return faturas;
+    const userId = user?.id_user;
+    if(!userId) return [];
+  
+    return faturas.filter((f) => f.operadorId === userId);
   };
 
   const handleCancelarFatura = (fatura: FaturaData) => {
