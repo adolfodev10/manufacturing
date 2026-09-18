@@ -850,15 +850,14 @@ const DetalhesFaturaModal = ({
             <div>
               <p className="text-xs text-gray-500">Status</p>
               <Badge
-                className={`mt-1 ${
-                  isNotaCredito
-                    ? "bg-orange-100 text-orange-700"
-                    : fatura.status === "EMITIDA"
-                      ? "bg-blue-100 text-blue-700"
-                      : fatura.status === "PAGA"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-red-100 text-red-700"
-                } border-0`}
+                className={`mt-1 ${isNotaCredito
+                  ? "bg-orange-100 text-orange-700"
+                  : fatura.status === "EMITIDA"
+                    ? "bg-blue-100 text-blue-700"
+                    : fatura.status === "PAGA"
+                      ? "bg-green-100 text-green-700"
+                      : "bg-red-100 text-red-700"
+                  } border-0`}
               >
                 {isNotaCredito
                   ? "Nota de Crédito"
@@ -1024,26 +1023,18 @@ export const Faturas = () => {
   const loadFaturas = async () => {
     setIsLoading(true);
     try {
-      try {
-        const response = await api.get("/fatura/getAll");
-        if (response.data && Array.isArray(response.data)) {
-          setFaturas(response.data);
-          setIsLoading(false);
-          return;
-        }
-      } catch (error) {
+      const response = await api.get("/fatura/getAll");
+      if (response.data?.data && Array.isArray(response.data?.data)) {
+        setFaturas(response.data?.data);
+      } else if (Array.isArray(response.data)) {
+        setFaturas(response.data);
       }
-
-      const savedInvoices = JSON.parse(
-        localStorage.getItem("invoices") || "[]",
-      );
-      const sortedInvoices = savedInvoices.sort(
-        (a: FaturaData, b: FaturaData) =>
-          new Date(b.dataEmissao).getTime() - new Date(a.dataEmissao).getTime(),
-      );
-      setFaturas(sortedInvoices);
+      else {
+        setFaturas([]);
+      }
     } catch (error) {
-      toast.error("Erro ao carregar faturas!");
+      toast.error("Erro ao carregar faturas do servidor! Carregando localmente...");
+      setFaturas([]);
     } finally {
       setIsLoading(false);
     }
@@ -1052,9 +1043,10 @@ export const Faturas = () => {
   const getFaturasVisiveis = (): FaturaData[] => {
     if (isAdmin) return faturas;
     const userId = user?.id_user;
-    if(!userId) return [];
-  
-    return faturas.filter((f) => f.operadorId === userId);
+    if (!userId) return [];
+
+    return faturas.filter((f) => (f.operadorId && f.operadorId === userId)
+      || (!f.operadorId && f.operador === user?.name));
   };
 
   const handleCancelarFatura = (fatura: FaturaData) => {
@@ -1116,7 +1108,7 @@ export const Faturas = () => {
 
     setFaturas(todasFaturas);
     localStorage.setItem("invoices", JSON.stringify(todasFaturas));
-    
+
     toast.success(
       `Fatura ${faturaParaCancelar.numero} cancelada! Nota de Crédito ${notaCredito.numero} emitida.`,
     );
@@ -1476,11 +1468,10 @@ export const Faturas = () => {
                           {fatura.cliente.nif || "---"}
                         </TableCell>
                         <TableCell
-                          className={`text-right font-semibold ${
-                            isNotaCredito && fatura.totais.totalPagar < 0
-                              ? "text-red-600"
-                              : "text-violet-600"
-                          }`}
+                          className={`text-right font-semibold ${isNotaCredito && fatura.totais.totalPagar < 0
+                            ? "text-red-600"
+                            : "text-violet-600"
+                            }`}
                         >
                           {formatCurrency(fatura.totais.totalPagar)}
                         </TableCell>
