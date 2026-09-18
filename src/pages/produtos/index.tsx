@@ -922,7 +922,7 @@ export const Produtos = () => {
             Gerencie o estoque e produtos do sistema
           </p>
         </div>
-        {role === "ADMIN" && (
+        {role === "ADMINISTRADOR" && (
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -1046,7 +1046,7 @@ export const Produtos = () => {
                 <TableHead className="text-xs font-semibold text-gray-600">
                   Criação
                 </TableHead>
-                {role === "ADMIN" && (
+                {role === "ADMINISTRADOR" && (
                   <TableHead className="text-xs font-semibold text-gray-600 text-right">
                     Ações
                   </TableHead>
@@ -1057,7 +1057,7 @@ export const Produtos = () => {
               {!filteredProducts || filteredProducts.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={role === "ADMIN" ? 8 : 7}
+                    colSpan={role === "ADMINISTRADOR" ? 8 : 7}
                     className="text-center py-12"
                   >
                     <div className="flex flex-col items-center text-gray-500">
@@ -1116,7 +1116,7 @@ export const Produtos = () => {
                           {formatDateBR(p.created_at)}
                         </div>
                       </TableCell>
-                      {role === "ADMIN" && (
+                      {role === "ADMINISTRADOR" && (
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
                             <Button
