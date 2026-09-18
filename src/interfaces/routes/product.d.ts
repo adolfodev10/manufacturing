@@ -6,7 +6,11 @@ interface IProduct {
     id_product: string;
     user?: { id_user: string; name: string };
     name_product?: string;
+
     category?: string;
+    categoriaId?:string;
+    preco_compra?:string;
+
     logo?: string | null;
     created_at?: string;
     updated_at?: string;
@@ -24,7 +28,11 @@ interface Product {
     id_estoque?: string;
     id_product: string;
     name_product: string;
+
     category: string;
+    categoriaId?:string;
+    preco_compra?:string;
+    
     user_id: string;
     price: string;
     quantity: string;

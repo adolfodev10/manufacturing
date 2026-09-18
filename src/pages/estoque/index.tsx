@@ -73,6 +73,7 @@ type CreateEstoqueFormValues = {
   name: string;
   category?: string;
   price: string;
+  preco_compra?: string;
   quantity: string;
   date_validate?: string;
   user_id?: string;
@@ -82,7 +83,9 @@ type EstoqueType = {
   id_estoque: string;
   name: string;
   category?: string;
+  categoriaId?: string;
   price: string;
+  preco_compra?: string;
   quantity: string;
   date_validate: string;
   created_at: string;
@@ -117,6 +120,7 @@ export const Estoque = () => {
     id_estoque: z.string().uuid().optional(),
     name: z.string().min(3),
     category: z.string().min(4),
+    preco_compra: z.string().optional(),
     price: z.string(),
     quantity: z.string(),
     date_validate: z.string().min(1, "Data de validade é obrigatória"),
@@ -155,6 +159,8 @@ export const Estoque = () => {
       id_product: estoque.id_estoque,
       name_product: estoque.name,
       category: estoque.category ?? "",
+      categoriaId: estoque.categoriaId,
+      preco_compra: estoque.preco_compra ?? undefined,
       price: String(estoque.price),
       quantity: quantity || estoque.quantity,
       user_id: estoque.user_id ?? "",
@@ -350,6 +356,7 @@ export const Estoque = () => {
       id_estoque: data.id_estoque,
       name: data.name as string,
       category: data.category,
+      preco_compra: data.preco_compra ?? "",
       price: data.price,
       quantity: data.quantity,
       date_validate: data.date_validate || new Date().toISOString() as any,
@@ -365,6 +372,7 @@ export const Estoque = () => {
     setValue("id_estoque", e.id_estoque);
     setValue("name", e.name);
     setValue("category", e.category ?? "Sem categoria");
+    setValue("preco_compra", e.preco_compra ?? "");
     setValue("price", e.price);
     setValue("quantity", e.quantity);
     setValue(
@@ -627,7 +635,10 @@ export const Estoque = () => {
                     Categoria
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-gray-600">
-                    Preço
+                    Compra
+                  </TableHead>
+                  <TableHead className="text-xs font-semibold text-gray-600">
+                    Venda
                   </TableHead>
                   <TableHead className="text-xs font-semibold text-gray-600">
                     Qtd
@@ -658,7 +669,7 @@ export const Estoque = () => {
                 {!paginatedEstoque || paginatedEstoque.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={role === "ADMINISTRADOR" ? 10 : 9}
+                      colSpan={role === "ADMINISTRADOR" ? 11 : 10}
                       className="text-center py-12"
                     >
                       <div className="flex flex-col items-center text-gray-500">
@@ -694,12 +705,20 @@ export const Estoque = () => {
                             {e.category}
                           </Badge>
                         </TableCell>
-                        <TableCell className="font-medium">
+                        <TableCell className="font-medium text-orange-600">
+                          {e.preco_compra ? parseFloat(e.preco_compra).toLocaleString("pt-PT", {
+                            style: "currency",
+                            currency: "AOA",
+                          }) : "-"}
+                        </TableCell>
+
+                        <TableCell className="font-medium text-green-700">
                           {parseFloat(e.price).toLocaleString("pt-PT", {
                             style: "currency",
                             currency: "AOA",
                           })}
                         </TableCell>
+
                         <TableCell>
                           <span className="font-medium">{e.quantity}</span>
                         </TableCell>
@@ -982,106 +1001,128 @@ export const Estoque = () => {
       )}
 
       {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="w-full max-w-md">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <PencilIcon className="w-5 h-5 text-yellow-600" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
+          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <CardHeader className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white sticky top-0 z-10">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <PencilIcon className="w-5 h-5" />
                 Editar Produto
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <CardContent className="p-4 md:p-6">
+              <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
                 <input type="hidden" {...register("id_estoque")} />
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Nome</label>
-                  <Input
-                    {...register("name")}
-                    className="focus-visible:ring-violet-500"
-                  />
-                  {errors.name && (
-                    <p className="text-xs text-red-500">
-                      {errors.name.message}
+                {/* Grid 1 coluna em mobile, 2 em >= sm */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Nome */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Nome do Produto</label>
+                    <Input
+                      {...register("name")}
+                      className={`h-11 ${errors.name ? "border-red-500" : ""}`}
+                    />
+                    {errors.name && (
+                      <p className="text-xs text-red-500">{errors.name.message}</p>
+                    )}
+                  </div>
+
+                  {/* Categoria */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Categoria</label>
+                    <Input
+                      {...register("category")}
+                      className={`h-11 ${errors.category ? "border-red-500" : ""}`}
+                    />
+                    {errors.category && (
+                      <p className="text-xs text-red-500">{errors.category.message}</p>
+                    )}
+                  </div>
+
+                  {/* Preço de Compra */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Preço de Compra (Kz)</label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      {...register("preco_compra")}
+                      className={`h-11 ${errors.preco_compra ? "border-red-500" : ""}`}
+                    />
+                    {errors.preco_compra && (
+                      <p className="text-xs text-red-500">{errors.preco_compra.message}</p>
+                    )}
+                  </div>
+
+                  {/* Preço de Venda */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Preço de Venda (Kz)</label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      {...register("price")}
+                      className={`h-11 ${errors.price ? "border-red-500" : ""}`}
+                    />
+                    {errors.price && (
+                      <p className="text-xs text-red-500">{errors.price.message}</p>
+                    )}
+                  </div>
+
+                  {/* Quantidade */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Quantidade</label>
+                    <Input
+                      type="number"
+                      {...register("quantity")}
+                      className={`h-11 ${errors.quantity ? "border-red-500" : ""}`}
+                    />
+                    {errors.quantity && (
+                      <p className="text-xs text-red-500">{errors.quantity.message}</p>
+                    )}
+                  </div>
+
+                  {/* Data de Validade */}
+                  <div className="space-y-2">
+                    <label className="text-sm font-medium">Data de Validade</label>
+                    <Input
+                      type="date"
+                      {...register("date_validate")}
+                      className={`h-11 ${errors.date_validate ? "border-red-500" : ""}`}
+                    />
+                    {errors.date_validate && (
+                      <p className="text-xs text-red-500">{errors.date_validate.message}</p>
+                    )}
+                  </div>
+
+                  {/* Aviso — ocupa largura toda */}
+                  <div className="sm:col-span-2">
+                    <p className="text-xs text-gray-500">
+                      * Coloque a data correcta de validade do produto
                     </p>
-                  )}
+                  </div>
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Categoria</label>
-                  <Input
-                    {...register("category")}
-                    className="focus-visible:ring-violet-500"
-                  />
-                  {errors.category && (
-                    <p className="text-xs text-red-500">
-                      {errors.category.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Preço</label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    {...register("price")}
-                    className="focus-visible:ring-violet-500"
-                  />
-                  {errors.price && (
-                    <p className="text-xs text-red-500">
-                      {errors.price.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Quantidade</label>
-                  <Input
-                    type="number"
-                    {...register("quantity")}
-                    className="focus-visible:ring-violet-500"
-                  />
-                  {errors.quantity && (
-                    <p className="text-xs text-red-500">
-                      {errors.quantity.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">
-                    Data de Validade
-                  </label>
-                  <p className="text-xs text-gray-500 mb-1">
-                    * Coloque a data correta!
-                  </p>
-                  <Input
-                    type="date"
-                    {...register("date_validate")}
-                    className="focus-visible:ring-violet-500"
-                  />
-                  {errors.date_validate && (
-                    <p className="text-xs text-red-500">
-                      {errors.date_validate.message}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex justify-end gap-2 pt-4">
+                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-4 border-t">
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() => setIsEditModalOpen(false)}
+                    className="w-full sm:w-auto"
                   >
                     Cancelar
                   </Button>
                   <Button
                     type="submit"
-                    className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
+                    className="w-full sm:w-auto bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
                     disabled={handleSaveEdit.isPending}
                   >
-                    {handleSaveEdit.isPending ? "Salvando..." : "Salvar"}
+                    {handleSaveEdit.isPending ? (
+                      <>
+                        <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                        Salvando...
+                      </>
+                    ) : (
+                      "Salvar Alterações"
+                    )}
                   </Button>
                 </div>
               </form>

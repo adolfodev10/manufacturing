@@ -3,6 +3,8 @@ interface Estoque {
     id_product?: string;
     name: string;
     category?: string;
+    categoriaId?:string;
+    preco_compra?:string;
     quantity: string;
     price: string;
     date_validate: Date;
@@ -11,6 +13,18 @@ interface Estoque {
     created_at: string;
     updated_at: string;
     user_id: string;
+}
+
+// No payload do createProduct, garante que envia preco_compra e categoriaId
+export interface CreateEstoquePayload {
+  user_id?: string;
+  name: string;
+  categoriaId?: string;
+  category?: string;
+  preco_compra?: string;
+  price: string;
+  quantity: string;
+  date_validate: Date | string;
 }
 
 interface EstoqueToCreate {

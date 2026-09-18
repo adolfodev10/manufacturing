@@ -1,5 +1,11 @@
 import { api } from "../axios";
 
+export interface IEstoque {
+    [key: string]: any;
+}
+
+export type IEstoques = IEstoque;
+
 class EstoqueRoutes {
     async createProduct(e: IEstoque) {
         const response = await api.post<IEstoque>("/stock/create", e);
