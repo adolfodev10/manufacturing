@@ -1624,20 +1624,6 @@ export const Vendas = () => {
         return;
       }
 
-      let numeroFatura = await faturaRoutes.getProximoNumero();
-
-      if (!numeroFatura) {
-        const today = new Date();
-        const year = today.getFullYear();
-        const month = today.getMonth() + 1;
-        const key = `invoice-counter-${year}-${month}`;
-        const current = parseInt(localStorage.getItem(key) || "0", 10);
-        const next = current + 1;
-        localStorage.setItem(key, next.toString());
-        const monthFormatted = month.toString().padStart(2, "0");
-        numeroFatura = `FR 000AB.${year}/${monthFormatted}${next.toString().padStart(5, "0")}`;
-      }
-
       for (const item of cartItems) {
         const newQuantity = Number(item.product.quantity) - item.quantity;
 
@@ -1679,7 +1665,6 @@ export const Vendas = () => {
       const faturaData = generateFaturaData(
         clientToUse,
         totalCartValue,
-        numeroFatura
       );
 
       try {
@@ -1721,7 +1706,6 @@ export const Vendas = () => {
 
       try {
         await createFatura({
-          numero: faturaData.numero,
           dataEmissao: faturaData.dataEmissao.toISOString(),
           cliente: { ...faturaData.cliente },
           empresa: { ...faturaData.empresa },
@@ -1744,6 +1728,30 @@ export const Vendas = () => {
           qrCodeData: faturaData.qrCodeData,
           statusAGT: faturaData.statusAGT || "PENDENTE",
         });
+        const faturaCriada = await createFatura({
+          dataEmissao: faturaData.dataEmissao.toISOString(),
+          cliente: { ...faturaData.cliente },
+          empresa: { ...faturaData.empresa },
+          itens: faturaData.itens.map((item) => ({
+            codigo: item.codigo,
+            descricao: item.descricao,
+            quantidade: item.quantidade,
+            precoUnitario: item.precoUnitario,
+            desconto: item.desconto || 0,
+            valor: item.valor,
+            imposto: item.imposto,
+            total: item.total,
+            taxaIVA: item.taxaIVA || 14,
+          })),
+          totais: { ...faturaData.totais },
+          formaPagamento: faturaData.formaPagamento,
+          operador: faturaData.operador,
+          operadorId: String(userId),
+          hashFiscal: faturaData.hashFiscal,
+          qrCodeData: faturaData.qrCodeData,
+          statusAGT: faturaData.statusAGT || "PENDENTE",
+        });
+        faturaData.numero = faturaCriada.data.numero;
       } catch (error) {
         console.error("Erro ao criar fatura no backend", error);
       }
