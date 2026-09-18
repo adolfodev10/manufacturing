@@ -1,3 +1,4 @@
+import { queryClient } from "@/query-provider";
 import Cookies from "js-cookie";
 import { create } from "zustand";
 
@@ -20,6 +21,7 @@ export const useAuthStore = create<AuthState>()(
             Cookies.remove("authManufacturing-token");
             Cookies.remove("authManufacturing-user");
             set({ user: null, token: null, isAuthenticated: false });
+            queryClient.clear();
         },
     })
 );
