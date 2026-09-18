@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -12,14 +12,20 @@ import type { FC } from "react";
 import { estoqueRoutes } from "@/modules/services/api/estoque";
 import type { ModalCreateEstoqueProps } from "@/interfaces/routes/product";
 import { Package, DollarSign, Calendar, X, LoaderCircle } from "lucide-react";
+import { CategoriaSelect } from "../categoria-select";
 
-const schemas = z.object({ user_id: z.string().uuid().optional(), name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"), category: z.string().min(4, "Categoria deve ter pelo menos 4 caracteres"), price: z.coerce.number().positive("Preço deve ser um valor positivo"), quantity: z.coerce.number().int().positive("Quantidade deve ser um número positivo"), date_validade: z.coerce.date() });
+const schemas = z.object({ user_id: z.string().uuid().optional(), name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"), 
+  categoria_id: z.string().uuid("Selecione uma categoria"), 
+  category:z.string().optional(),
+  price: z.coerce.number().positive("Preço deve ser um valor positivo"), 
+  quantity: z.coerce.number().int().positive("Quantidade deve ser um número positivo"), date_validade: z.coerce.date() });
 
 type CreateEstoqueFormValue = z.infer<typeof schemas>;
 interface Estoque {
   user_id?: string;
   name: string;
-  category: string;
+  categoria_id:string;
+  category?: string;
   price: string;
   quantity: string;
   date_validate: Date;
@@ -30,9 +36,14 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({ open
     register,
     handleSubmit,
     reset,
+    control,
+    setValue,
     formState: { errors, isSubmitting }, } = useForm<CreateEstoqueFormValue>({
       resolver: zodResolver(schemas) as any,
-      defaultValues: { name: "", category: "", price: 0, quantity: 0, date_validade: new Date() },
+      defaultValues: { 
+        name: "", 
+        categoria_id: "",
+        category: "", price: 0, quantity: 0, date_validade: new Date() },
     });
 
   const queryClient = useQueryClient();
@@ -42,6 +53,7 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({ open
       const productPayload: Estoque = {
         user_id: user.user?.id_user,
         name: data.name,
+        categoria_id: data.categoria_id,
         category: data.category,
         price: String(data.price),
         quantity: String(data.quantity),
@@ -115,18 +127,26 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({ open
                 <Package className="w-4 h-4 text-violet-500" />
                 Categoria
               </Label>
-              <Input
-                id="category"
-                type="text"
-                placeholder="Ex: Alimentos, Bebidas, Limpeza..."
-                className={`h-11 ${errors.category ? "border-red-500 focus-visible:ring-red-500" : ""}`}
-                {...register("category")}
+              <Controller
+              control={control}
+              name="categoria_id"
+              render={({field}) =>  (
+                <CategoriaSelect
+                value={field.value}
+                onChange={(id, nome)=> {
+                  field.onChange(id);
+                  setValue("category", nome);
+                }}
+                className={`h-11 ${errors.categoria_id ? "border-red-500": ""}`}
                 disabled={isPending}
+                placeholder="Selecione a categoria"
+                />
+              )}
               />
-              {errors.category && (
+              {errors.categoria_id && (
                 <p className="text-red-500 text-xs flex items-center gap-1">
                   <X className="w-3 h-3" />
-                  {errors.category.message}
+                  {errors.categoria_id.message}
                 </p>
               )}
             </div>
