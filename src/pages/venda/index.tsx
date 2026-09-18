@@ -1253,6 +1253,7 @@ export const Vendas = () => {
   const [historicoOpen, setHistoricoOpen] = useState(false);
 
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [selectedProduct, setSelectedProduct] = useState<IProduct | null>(null);
   const [productQuantity, setProductQuantity] = useState<number>(1);
@@ -1728,7 +1729,7 @@ export const Vendas = () => {
           qrCodeData: faturaData.qrCodeData,
           statusAGT: faturaData.statusAGT || "PENDENTE",
         });
-        if(faturaCriada?.data?.numero) {
+        if (faturaCriada?.data?.numero) {
           faturaData.numero = faturaCriada.data.numero;
         }
       } catch (error) {
@@ -2766,15 +2767,29 @@ export const Vendas = () => {
                 </Button>
                 <Button
                   className="bg-gradient-to-r from-green-600 to-emerald-600"
-                  onClick={handleFinalizeSale}
+                  onClick={async () => {
+                    if (isSubmitting) return;
+                    setIsSubmitting(true);
+                    try {
+                      await handleFinalizeSale();
+                    }
+                    finally {
+                      setIsSubmitting(false);
+                    }
+                  }}
                   disabled={
+                    isSubmitting ||
                     cartItems.length === 0 ||
                     (paymentSplits.CACHE === 0 && paymentSplits.TPA === 0) ||
                     totalPaid < totalCartWithIVA
                   }
                   size="sm"
                 >
-                  <Check className="w-4 h-4 mr-2" />
+                  {isSubmitting ? (
+                    <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Check className="w-4 h-4 mr-2" />
+                  )}
                   Emitir Fatura
                 </Button>
               </div>
