@@ -43,49 +43,42 @@ import {
   Clock,
   Coins,
 } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { pt } from "date-fns/locale";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  caixaRoutes,
+  type CaixaResponse,
+  type ResumoCaixa,
+} from "@/modules/services/api/caixa";
 
-interface CaixaData {
-  id?: string;
-  aberto: boolean;
-  dataAbertura: string;
-  dataFechamento?: string;
-  operador: string;
-  resumoFinal?: {
-    valorInicial: number;
-    totalVendas: number;
-    totalCache: number;
-    totalTPA: number;
-    totalFaturas: number;
-    saldoFinal: number;
-  };
-}
+// ============================================================
+// HELPERS
+// ============================================================
 
-interface FaturaData {
-  numero: string;
-  dataEmissao: string;
-  cliente: { nome: string };
-  totais: { totalPagar: number };
-  formaPagamento: string;
-  operador: string;
-  status: string;
-}
-
-const formatCurrency = (value: number): string => {
-  return value?.toLocaleString("pt-PT", {
+const formatCurrency = (value: number): string =>
+  (value ?? 0).toLocaleString("pt-PT", {
     style: "currency",
     currency: "AOA",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+
+const formatDate = (date: string | Date): string =>
+  format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
+
+const parseMoney = (raw: string): number => {
+  if (!raw) return 0;
+  const normalized = raw.replace(/\./g, "").replace(",", ".");
+  const n = parseFloat(normalized);
+  return isNaN(n) ? 0 : n;
 };
 
-const formatDate = (date: string): string => {
-  return format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
-};
+// ============================================================
+// CAIXA OPERADOR
+// ============================================================
 
 const CaixaOperador = ({
   operadorNome,
@@ -94,129 +87,128 @@ const CaixaOperador = ({
   operadorNome: string;
   operadorId: string;
 }) => {
-  const [caixaAberto, setCaixaAberto] = useState(false);
+  const queryClient = useQueryClient();
   const [showAbrirModal, setShowAbrirModal] = useState(false);
   const [showFecharModal, setShowFecharModal] = useState(false);
-  const [resumoCaixa, setResumoCaixa] = useState({
-    valorInicial: 0,
-    totalVendas: 0,
-    totalCache: 0,
-    totalTPA: 0,
-    totalFaturas: 0,
-    saldoFinal: 0,
+  const [valorInicialInput, setValorInicialInput] = useState("");
+
+  // ---------- QUERIES ----------
+  const {
+    data: caixa,
+    isLoading: loadingCaixa,
+    isError,
+  } = useQuery({
+    queryKey: ["caixa-aberto", operadorId],
+    queryFn: () => caixaRoutes.getAberto(operadorId),
+    enabled: !!operadorId,
+    refetchOnWindowFocus: true,
+    staleTime: 1000 * 15,
   });
-  const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    verificarStatusCaixa();
-  }, []);
+  const caixaAberto = !!caixa && caixa.status === "ABERTA";
 
-  const getCaixaKey = () => {
-    const dataHoje = new Date().toLocaleDateString("pt-PT");
-    return `caixa-${operadorId}-${dataHoje}`;
-  };
+  const { data: resumo } = useQuery<ResumoCaixa>({
+    queryKey: ["caixa-resumo", caixa?.id],
+    queryFn: () => caixaRoutes.getResumo(caixa!.id),
+    enabled: !!caixa?.id && caixaAberto,
+    refetchOnWindowFocus: true,
+  });
 
-  const verificarStatusCaixa = () => {
-    const caixaData = localStorage.getItem(getCaixaKey());
-    if (caixaData) {
-      const caixa = JSON.parse(caixaData);
-      setCaixaAberto(caixa.aberto === true);
-    } else {
-      setCaixaAberto(false);
-    }
-  };
-
-  const handleAbrirCaixa = () => {
-    setIsLoading(true);
-
-    
-    setTimeout(() => {
-      const caixaData: CaixaData = {
-        aberto: true,
-        dataAbertura: new Date().toISOString(),
+  // ---------- MUTATIONS ----------
+  const abrirMutation = useMutation({
+    mutationFn: () =>
+      caixaRoutes.abrir({
         operador: operadorNome,
-      };
-
-      localStorage.setItem(getCaixaKey(), JSON.stringify(caixaData));
-      setCaixaAberto(true);
-      setShowAbrirModal(false);
-      setIsLoading(false);
+        operador_id: operadorId,
+        valorInicial: parseMoney(valorInicialInput),
+      }),
+    onSuccess: () => {
       toast.success("Caixa aberto com sucesso!");
-    }, 800);
-  };
+      setShowAbrirModal(false);
+      setValorInicialInput("");
+      queryClient.invalidateQueries({ queryKey: ["caixa-aberto", operadorId] });
+    },
+    onError: (e: any) => {
+      toast.error(
+        e?.response?.data?.error ?? e?.message ?? "Erro ao abrir caixa",
+      );
+    },
+  });
 
-  const prepararFechamento = () => {
-    const caixaData = JSON.parse(localStorage.getItem(getCaixaKey()) || "{}");
-    const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
-    const minhasFaturas = savedInvoices.filter(
-      (f: FaturaData) => f.operador === operadorNome,
-    );
+  const fecharMutation = useMutation({
+    mutationFn: () => caixaRoutes.fechar({ caixaId: caixa!.id }),
+    onSuccess: () => {
+      toast.success("Caixa fechado com sucesso!");
+      setShowFecharModal(false);
+      queryClient.invalidateQueries({ queryKey: ["caixa-aberto", operadorId] });
+      queryClient.invalidateQueries({ queryKey: ["caixas"] });
+    },
+    onError: (e: any) => {
+      toast.error(
+        e?.response?.data?.error ?? e?.message ?? "Erro ao fechar caixa",
+      );
+    },
+  });
 
-    const totalVendas = minhasFaturas.reduce(
-      (sum: number, f: FaturaData) => sum + f.totais.totalPagar,
-      0,
-    );
-
-    let totalCache = 0;
-    let totalTPA = 0;
-
-    minhasFaturas.forEach((f: FaturaData) => {
-      if (f.formaPagamento === "Numerário") {
-        totalCache += f.totais.totalPagar;
-      } else if (f.formaPagamento === "TPA") {
-        totalTPA += f.totais.totalPagar;
-      } else if (f.formaPagamento.includes("+")) {
-        const matchCache = f.formaPagamento.match(/Numerário:\s*([\d.,]+)/);
-        const matchTPA = f.formaPagamento.match(/TPA:\s*([\d.,]+)/);
-        if (matchCache)
-          totalCache += parseFloat(
-            matchCache[1].replace(/\./g, "").replace(/,/g, "."),
-          );
-        if (matchTPA)
-          totalTPA += parseFloat(
-            matchTPA[1].replace(/\./g, "").replace(/,/g, "."),
-          );
-      }
-    });
-
-    setResumoCaixa({
-      valorInicial: caixaData.valorInicial || 0,
-      totalVendas,
-      totalCache,
-      totalTPA,
-      totalFaturas: minhasFaturas.length,
-      saldoFinal: (caixaData.valorInicial || 0) + totalVendas,
+  // ---------- PREPARAR FECHAMENTO ----------
+  const prepararFechamento = async () => {
+    if (!caixa) return;
+    // refrescar resumo antes de mostrar modal
+    await queryClient.invalidateQueries({
+      queryKey: ["caixa-resumo", caixa.id],
     });
     setShowFecharModal(true);
   };
 
-  const handleFecharCaixa = () => {
-    const caixaData = JSON.parse(localStorage.getItem(getCaixaKey()) || "{}");
-    caixaData.aberto = false;
-    caixaData.dataFechamento = new Date().toISOString();
-    caixaData.resumoFinal = resumoCaixa;
-    localStorage.setItem(getCaixaKey(), JSON.stringify(caixaData));
-
-    setCaixaAberto(false);
-    setShowFecharModal(false);
-    toast.success("Caixa fechado com sucesso!");
+  const handleConfirmarFechamento = () => {
+    fecharMutation.mutate();
   };
 
-  const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
-  const faturasHoje = savedInvoices.filter(
-    (f: FaturaData) => f.operador === operadorNome,
-  );
+  // ---------- RENDER ----------
+  if (loadingCaixa) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <LoaderCircle className="w-8 h-8 animate-spin text-violet-600" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Card className="border-red-300 bg-red-50">
+        <CardContent className="p-6 text-center text-red-700">
+          Erro ao carregar o estado do caixa. Tenta novamente.
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const faturasTurno = caixa?.faturas ?? [];
+
+  const resumoView: ResumoCaixa = resumo ?? {
+    valorInicial: caixa?.valorInicial ?? 0,
+    totalVendas: 0,
+    totalDinheiro: 0,
+    totalTPA: 0,
+    totalFaturas: 0,
+    saldoFinal: caixa?.valorInicial ?? 0,
+  };
 
   return (
     <div className="space-y-6">
+      {/* ---------- STATUS ---------- */}
       <Card
-        className={`border-2 ${caixaAberto ? "border-green-300 bg-green-50" : "border-yellow-300 bg-yellow-50"}`}
+        className={`border-2 ${caixaAberto
+            ? "border-green-300 bg-green-50"
+            : "border-yellow-300 bg-yellow-50"
+          }`}
       >
         <CardContent className="p-6">
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div className="flex items-center gap-4">
               <div
-                className={`p-3 rounded-full ${caixaAberto ? "bg-green-200" : "bg-yellow-200"}`}
+                className={`p-3 rounded-full ${caixaAberto ? "bg-green-200" : "bg-yellow-200"
+                  }`}
               >
                 {caixaAberto ? (
                   <Unlock className="w-8 h-8 text-green-700" />
@@ -226,13 +218,14 @@ const CaixaOperador = ({
               </div>
               <div>
                 <h3
-                  className={`text-xl font-bold ${caixaAberto ? "text-green-800" : "text-yellow-800"}`}
+                  className={`text-xl font-bold ${caixaAberto ? "text-green-800" : "text-yellow-800"
+                    }`}
                 >
                   {caixaAberto ? "Caixa Aberto" : "Caixa Fechado"}
                 </h3>
                 <p className="text-sm text-gray-600 mt-1">
                   {caixaAberto
-                    ? "Pronto para realizar vendas"
+                    ? `Aberto em ${formatDate(caixa!.data_abertura)}`
                     : "Abra o caixa para iniciar o turno"}
                 </p>
               </div>
@@ -251,6 +244,7 @@ const CaixaOperador = ({
                   onClick={prepararFechamento}
                   variant="outline"
                   className="border-red-300 text-red-600 hover:bg-red-50"
+                  disabled={fecharMutation.isPending}
                 >
                   <Lock className="w-4 h-4 mr-2" />
                   Fechar Caixa
@@ -261,6 +255,7 @@ const CaixaOperador = ({
         </CardContent>
       </Card>
 
+      {/* ---------- CARDS DE TOTAIS ---------- */}
       {caixaAberto && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="border-0 shadow-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white">
@@ -269,13 +264,7 @@ const CaixaOperador = ({
                 <div>
                   <p className="text-sm text-white/80">Total em Vendas</p>
                   <p className="text-2xl font-bold">
-                    {formatCurrency(
-                      faturasHoje.reduce(
-                        (sum: number, f: FaturaData) =>
-                          sum + f.totais.totalPagar,
-                        0,
-                      ),
-                    )}
+                    {formatCurrency(resumoView.totalVendas)}
                   </p>
                 </div>
                 <TrendingUp className="w-8 h-8 text-white/60" />
@@ -286,21 +275,9 @@ const CaixaOperador = ({
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-white/80"> Dinheiro</p>
+                  <p className="text-sm text-white/80">Dinheiro</p>
                   <p className="text-2xl font-bold">
-                    {formatCurrency(
-                      faturasHoje
-                        .filter(
-                          (f: FaturaData) =>
-                            f.formaPagamento.includes("Numerário") &&
-                            !f.formaPagamento.includes("+"),
-                        )
-                        .reduce(
-                          (sum: number, f: FaturaData) =>
-                            sum + f.totais.totalPagar,
-                          0,
-                        ),
-                    )}
+                    {formatCurrency(resumoView.totalDinheiro)}
                   </p>
                 </div>
                 <Banknote className="w-8 h-8 text-white/60" />
@@ -313,15 +290,7 @@ const CaixaOperador = ({
                 <div>
                   <p className="text-sm text-white/80">TPA</p>
                   <p className="text-2xl font-bold">
-                    {formatCurrency(
-                      faturasHoje
-                        .filter((f: FaturaData) => f.formaPagamento === "TPA")
-                        .reduce(
-                          (sum: number, f: FaturaData) =>
-                            sum + f.totais.totalPagar,
-                          0,
-                        ),
-                    )}
+                    {formatCurrency(resumoView.totalTPA)}
                   </p>
                 </div>
                 <CreditCard className="w-8 h-8 text-white/60" />
@@ -331,6 +300,7 @@ const CaixaOperador = ({
         </div>
       )}
 
+      {/* ---------- ÚLTIMAS FATURAS ---------- */}
       <Card className="border-0 shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -349,45 +319,43 @@ const CaixaOperador = ({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {faturasHoje.length === 0 ? (
+              {faturasTurno.length === 0 ? (
                 <TableRow>
                   <TableCell
                     colSpan={4}
                     className="text-center py-8 text-gray-500"
                   >
-                    Nenhuma venda realizada hoje
+                    Nenhuma venda realizada neste turno
                   </TableCell>
                 </TableRow>
               ) : (
-                faturasHoje
-                  .slice(-5)
-                  .reverse()
-                  .map((fatura: FaturaData, idx: number) => (
-                    <TableRow key={idx}>
-                      <TableCell className="font-mono text-sm">
-                        {fatura.numero}
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {fatura.cliente.nome}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-xs">
-                          {fatura.formaPagamento.length > 20
-                            ? "Misto"
-                            : fatura.formaPagamento}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right font-medium">
-                        {formatCurrency(fatura.totais.totalPagar)}
-                      </TableCell>
-                    </TableRow>
-                  ))
+                faturasTurno.slice(0, 5).map((f: any) => (
+                  <TableRow key={f.id_fatura}>
+                    <TableCell className="font-mono text-sm">
+                      {f.numero}
+                    </TableCell>
+                    <TableCell className="text-sm">
+                      {f.clienteNome}
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="text-xs">
+                        {f.formaPagamento?.length > 20
+                          ? "Misto"
+                          : f.formaPagamento}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right font-medium">
+                      {formatCurrency(f.totalPagar)}
+                    </TableCell>
+                  </TableRow>
+                ))
               )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
 
+      {/* ---------- MODAL ABRIR ---------- */}
       <Dialog open={showAbrirModal} onOpenChange={setShowAbrirModal}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -414,18 +382,36 @@ const CaixaOperador = ({
               <label className="text-sm font-medium">Operador</label>
               <Input value={operadorNome} disabled className="bg-gray-50" />
             </div>
-
+            <div className="space-y-2">
+              <label className="text-sm font-medium">
+                Valor Inicial (Troco) *
+              </label>
+              <Input
+                inputMode="decimal"
+                placeholder="0,00"
+                value={valorInicialInput}
+                onChange={(e) =>
+                  setValorInicialInput(
+                    e.target.value.replace(/[^\d.,]/g, ""),
+                  )
+                }
+              />
+            </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <Button variant="outline" onClick={() => setShowAbrirModal(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setShowAbrirModal(false)}
+              disabled={abrirMutation.isPending}
+            >
               Cancelar
             </Button>
             <Button
-              onClick={handleAbrirCaixa}
-              disabled={isLoading}
+              onClick={() => abrirMutation.mutate()}
+              disabled={abrirMutation.isPending}
               className="bg-yellow-600 hover:bg-yellow-700"
             >
-              {isLoading ? (
+              {abrirMutation.isPending ? (
                 <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
               ) : (
                 <Check className="w-4 h-4 mr-2" />
@@ -436,6 +422,7 @@ const CaixaOperador = ({
         </DialogContent>
       </Dialog>
 
+      {/* ---------- MODAL FECHAR ---------- */}
       <Dialog open={showFecharModal} onOpenChange={setShowFecharModal}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -457,38 +444,38 @@ const CaixaOperador = ({
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Valor Inicial</span>
                 <span className="font-medium">
-                  {formatCurrency(resumoCaixa.valorInicial)}
+                  {formatCurrency(resumoView.valorInicial)}
                 </span>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Total em Vendas</span>
                 <span className="font-medium text-green-600">
-                  {formatCurrency(resumoCaixa.totalVendas)}
+                  {formatCurrency(resumoView.totalVendas)}
                 </span>
               </div>
               <div className="border-t pt-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">Dinheiro</span>
                   <span className="font-medium">
-                    {formatCurrency(resumoCaixa.totalCache)}
+                    {formatCurrency(resumoView.totalDinheiro)}
                   </span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">TPA</span>
                   <span className="font-medium">
-                    {formatCurrency(resumoCaixa.totalTPA)}
+                    {formatCurrency(resumoView.totalTPA)}
                   </span>
                 </div>
               </div>
               <div className="flex justify-between text-sm">
                 <span className="text-gray-500">Faturas</span>
-                <Badge variant="outline">{resumoCaixa.totalFaturas}</Badge>
+                <Badge variant="outline">{resumoView.totalFaturas}</Badge>
               </div>
               <div className="border-t pt-2">
                 <div className="flex justify-between font-semibold text-base">
                   <span>Saldo Final</span>
                   <span className="text-violet-700">
-                    {formatCurrency(resumoCaixa.saldoFinal)}
+                    {formatCurrency(resumoView.saldoFinal)}
                   </span>
                 </div>
               </div>
@@ -505,14 +492,23 @@ const CaixaOperador = ({
             </div>
           </div>
           <div className="flex gap-2 justify-end">
-            <Button variant="outline" onClick={() => setShowFecharModal(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setShowFecharModal(false)}
+              disabled={fecharMutation.isPending}
+            >
               Cancelar
             </Button>
             <Button
-              onClick={handleFecharCaixa}
+              onClick={handleConfirmarFechamento}
               className="bg-red-600 hover:bg-red-700"
+              disabled={fecharMutation.isPending}
             >
-              <Lock className="w-4 h-4 mr-2" />
+              {fecharMutation.isPending ? (
+                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Lock className="w-4 h-4 mr-2" />
+              )}
               Confirmar Fechamento
             </Button>
           </div>
@@ -522,38 +518,24 @@ const CaixaOperador = ({
   );
 };
 
+// ============================================================
+// CAIXA ADMIN
+// ============================================================
+
 const CaixaAdmin = () => {
-  const [caixas, setCaixas] = useState<CaixaData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("todos");
-  const [selectedCaixa, setSelectedCaixa] = useState<CaixaData | null>(null);
+  const [selectedCaixa, setSelectedCaixa] = useState<CaixaResponse | null>(null);
   const [detalhesOpen, setDetalhesOpen] = useState(false);
 
-  useEffect(() => {
-    carregarCaixas();
-  }, []);
-
-  const carregarCaixas = () => {
-    const allCaixas: CaixaData[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith("caixa-")) {
-        try {
-          const caixaData = JSON.parse(localStorage.getItem(key) || "{}");
-          allCaixas.push({
-            id: key,
-            ...caixaData,
-          });
-        } catch {
-        }
-      }
-    }
-    allCaixas.sort(
-      (a, b) =>
-        new Date(b.dataAbertura).getTime() - new Date(a.dataAbertura).getTime(),
-    );
-    setCaixas(allCaixas);
-  };
+  const { data: caixas = [], isLoading } = useQuery({
+    queryKey: ["caixas"],
+    queryFn: async () => {
+      const result = await caixaRoutes.getAll();
+      return Array.isArray(result) ? result : [];
+    },
+    refetchOnWindowFocus: true,
+  });
 
   const filteredCaixas = caixas.filter((caixa) => {
     const matchesSearch =
@@ -561,20 +543,29 @@ const CaixaAdmin = () => {
       caixa.id?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesStatus =
       filterStatus === "todos" ||
-      (filterStatus === "aberto" && caixa.aberto) ||
-      (filterStatus === "fechado" && !caixa.aberto);
+      (filterStatus === "aberto" && caixa.status === "ABERTA") ||
+      (filterStatus === "fechado" && caixa.status === "FECHADA");
     return matchesSearch && matchesStatus;
   });
 
-  const totalAberto = caixas.filter((c) => c.aberto).length;
-  const totalFechado = caixas.filter((c) => !c.aberto).length;
+  const totalAberto = caixas.filter((c) => c.status === "ABERTA").length;
+  const totalFechado = caixas.filter((c) => c.status === "FECHADA").length;
   const totalMovimentado = caixas.reduce(
-    (sum, c) => sum + (c.resumoFinal?.totalVendas || 0),
+    (sum, c) => sum + (c.totalVendas || 0),
     0,
   );
 
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <LoaderCircle className="w-8 h-8 animate-spin text-violet-600" />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
+      {/* CARDS */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="border-0 shadow-lg bg-gradient-to-r from-violet-600 to-purple-600 text-white">
           <CardContent className="p-4">
@@ -624,6 +615,7 @@ const CaixaAdmin = () => {
         </Card>
       </div>
 
+      {/* FILTROS */}
       <Card className="border-0 shadow-lg">
         <CardContent className="p-4">
           <div className="flex gap-4">
@@ -650,15 +642,18 @@ const CaixaAdmin = () => {
         </CardContent>
       </Card>
 
+      {/* TABELA */}
       <Card className="border-0 shadow-lg overflow-hidden">
         <CardContent className="p-0">
           <Table>
             <TableHeader className="bg-gray-50">
               <TableRow>
                 <TableHead className="text-xs">Operador</TableHead>
-                <TableHead className="text-xs">Data Abertura</TableHead>
-                <TableHead className="text-xs">Data Fechamento</TableHead>
-                <TableHead className="text-xs">Valor Inicial</TableHead>
+                <TableHead className="text-xs">Abertura</TableHead>
+                <TableHead className="text-xs">Fechamento</TableHead>
+                <TableHead className="text-xs text-right">
+                  Valor Inicial
+                </TableHead>
                 <TableHead className="text-xs text-right">
                   Total Vendas
                 </TableHead>
@@ -691,31 +686,31 @@ const CaixaAdmin = () => {
                       </div>
                     </TableCell>
                     <TableCell className="text-sm">
-                      {formatDate(caixa.dataAbertura)}
+                      {formatDate(caixa.data_abertura)}
                     </TableCell>
-
                     <TableCell className="text-sm">
-                      {caixa.dataFechamento
-                        ? formatDate(caixa.dataFechamento)
+                      {caixa.data_fechadura
+                        ? formatDate(caixa.data_fechadura)
                         : "—"}
                     </TableCell>
+                    <TableCell className="text-sm text-right font-medium">
+                      {formatCurrency(caixa.valorInicial)}
+                    </TableCell>
                     <TableCell className="text-sm text-right font-medium text-green-600">
-                      {formatCurrency(caixa.resumoFinal?.totalVendas || 0)}
+                      {formatCurrency(caixa.totalVendas)}
                     </TableCell>
                     <TableCell className="text-sm text-right font-semibold text-violet-600">
-                      {formatCurrency(
-                        caixa.resumoFinal?.saldoFinal ?? 0
-                      )}
+                      {formatCurrency(caixa.valorFinal ?? caixa.valorInicial)}
                     </TableCell>
                     <TableCell>
                       <Badge
                         className={
-                          caixa.aberto
+                          caixa.status === "ABERTA"
                             ? "bg-green-100 text-green-700"
                             : "bg-red-100 text-red-700"
                         }
                       >
-                        {caixa.aberto ? "Aberto" : "Fechado"}
+                        {caixa.status === "ABERTA" ? "Aberto" : "Fechado"}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
@@ -740,6 +735,7 @@ const CaixaAdmin = () => {
         </CardContent>
       </Card>
 
+      {/* DETALHES */}
       <Dialog open={detalhesOpen} onOpenChange={setDetalhesOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -762,35 +758,39 @@ const CaixaAdmin = () => {
                   <span className="text-gray-500">Status</span>
                   <Badge
                     className={
-                      selectedCaixa.aberto
+                      selectedCaixa.status === "ABERTA"
                         ? "bg-green-100 text-green-700"
                         : "bg-red-100 text-red-700"
                     }
                   >
-                    {selectedCaixa.aberto ? "Aberto" : "Fechado"}
+                    {selectedCaixa.status === "ABERTA" ? "Aberto" : "Fechado"}
                   </Badge>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-500">Abertura</span>
                   <span className="font-medium">
-                    {formatDate(selectedCaixa.dataAbertura)}
+                    {formatDate(selectedCaixa.data_abertura)}
                   </span>
                 </div>
-                {selectedCaixa.dataFechamento && (
+                {selectedCaixa.data_fechadura && (
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Fechamento</span>
                     <span className="font-medium">
-                      {formatDate(selectedCaixa.dataFechamento)}
+                      {formatDate(selectedCaixa.data_fechadura)}
                     </span>
                   </div>
                 )}
                 <div className="border-t pt-2">
                   <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">Valor Inicial</span>
+                    <span className="font-medium">
+                      {formatCurrency(selectedCaixa.valorInicial)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Total Vendas</span>
                     <span className="font-medium text-green-600">
-                      {formatCurrency(
-                        selectedCaixa.resumoFinal?.totalVendas || 0,
-                      )}
+                      {formatCurrency(selectedCaixa.totalVendas)}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
@@ -799,9 +799,7 @@ const CaixaAdmin = () => {
                       Dinheiro
                     </span>
                     <span className="font-medium">
-                      {formatCurrency(
-                        selectedCaixa.resumoFinal?.totalCache || 0,
-                      )}
+                      {formatCurrency(selectedCaixa.totalDinheiro)}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
@@ -810,13 +808,13 @@ const CaixaAdmin = () => {
                       TPA
                     </span>
                     <span className="font-medium">
-                      {formatCurrency(selectedCaixa.resumoFinal?.totalTPA || 0)}
+                      {formatCurrency(selectedCaixa.totalTPA)}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">Faturas</span>
                     <Badge variant="outline">
-                      {selectedCaixa.resumoFinal?.totalFaturas || 0}
+                      {selectedCaixa.totalFaturas}
                     </Badge>
                   </div>
                 </div>
@@ -825,8 +823,8 @@ const CaixaAdmin = () => {
                     <span>Saldo Final</span>
                     <span className="text-violet-700">
                       {formatCurrency(
-                        selectedCaixa.resumoFinal?.saldoFinal ||
-                        0)}
+                        selectedCaixa.valorFinal ?? selectedCaixa.valorInicial,
+                      )}
                     </span>
                   </div>
                 </div>
@@ -843,6 +841,10 @@ const CaixaAdmin = () => {
     </div>
   );
 };
+
+// ============================================================
+// PÁGINA CAIXA
+// ============================================================
 
 export const Caixa = () => {
   const { user } = useAuthStore();
@@ -893,7 +895,7 @@ export const Caixa = () => {
       {isOperator ? (
         <CaixaOperador
           operadorNome={user?.name || "Operador"}
-          operadorId={user?.id_user || user?.email || "operador"}
+          operadorId={user?.id_user || ""}
         />
       ) : (
         <CaixaAdmin />

@@ -47,8 +47,6 @@ import {
   History,
   Eye,
   Lock,
-  Unlock,
-  AlertTriangle,
   Archive,
   ArrowRight,
   BadgePercent,
@@ -57,6 +55,7 @@ import {
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { useNavigate } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -74,6 +73,7 @@ import {
   type AgtDocumento,
 } from "@/modules/services/api/agt";
 import { createFatura, faturaRoutes } from "@/modules/services/api/fatura";
+import { caixaRoutes } from "@/modules/services/api/caixa";
 
 interface CartItem {
   product: IProduct;
@@ -198,74 +198,6 @@ const ROTULOS_VIAS = [
   "QUINTUPLICADO",
 ] as const;
 
-const ModalAberturaCaixa = ({
-  open,
-  onClose,
-  operador,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onConfirm: (valorInicial: number) => void;
-  operador: string;
-}) => {
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleConfirm = () => {
-    setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
-    }, 800);
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-yellow-100 mb-4">
-            <Banknote className="w-6 h-6 text-yellow-600" />
-          </div>
-          <DialogTitle className="text-center text-xl">Abrir Caixa</DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">
-              Data de Abertura
-            </label>
-            <Input
-              value={format(new Date(), "dd/MM/yyyy - HH:mm", { locale: pt })}
-              disabled
-              className="bg-gray-50"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Operador</label>
-            <Input value={operador} disabled className="bg-gray-50" />
-          </div>
-        </div>
-
-        <div className="flex gap-2 justify-end">
-          <Button variant="outline" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={handleConfirm}
-            disabled={isLoading}
-            className="bg-yellow-600 hover:bg-yellow-700"
-          >
-            {isLoading ? (
-              <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <Check className="w-4 h-4 mr-2" />
-            )}
-            Confirmar Abertura
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-};
 
 const ModalEscolhaVias = ({
   open,
@@ -1295,6 +1227,7 @@ const HistoricoFaturas = ({
 export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
 
   const [discountReason, setDiscountReason] = useState("");
 
@@ -1312,18 +1245,6 @@ export const Vendas = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<IProduct | null>(null);
 
-  const [caixaAberto, setCaixaAberto] = useState(false);
-  const [showCaixaModal, setShowCaixaModal] = useState(false);
-  const [showFecharCaixaModal, setShowFecharCaixaModal] = useState(false);
-  const [resumoCaixa, setResumoCaixa] = useState({
-    valorInicial: 0,
-    totalVendas: 0,
-    totalCache: 0,
-    totalTPA: 0,
-    totalMisto: 0,
-    totalFaturas: 0,
-    saldoFinal: 0,
-  });
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -1352,11 +1273,6 @@ export const Vendas = () => {
     queryKey: ["produtos-vendidos"],
     queryFn: async () => productRoutes.getAll(),
   });
-
-  useEffect(() => {
-    verificarStatusCaixa();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const getUserId = () => {
     const authUserId = user?.user?.id_user;
@@ -1399,6 +1315,16 @@ export const Vendas = () => {
     }
     return null;
   };
+  const userId = getUserId();
+
+  const { data: caixaAberto } = useQuery({
+    queryKey: ["caixa-aberto", userId],
+    queryFn: async () => caixaRoutes.getAberto(String(userId)),
+    enabled: !!userId,
+    refetchOnWindowFocus: true,
+    staleTime: 1000 * 10, // 10 seconds
+  });
+
 
   const checkDiscountLimits = () => {
     const userRole = user?.user?.role || "OPERADOR";
@@ -1431,68 +1357,6 @@ export const Vendas = () => {
     return true;
   };
 
-  const prepararFechamentoCaixa = () => {
-    const userId = user?.user?.id_user || user?.user?.email;
-    const dataHoje = new Date()?.toLocaleDateString("pt-PT");
-    const caixaKey = `caixa-${userId}-${dataHoje}`;
-    const caixaData = localStorage.getItem(caixaKey || "{}");
-
-    const savedInvoices = JSON.parse(localStorage.getItem("invoices") || "[]");
-    const minhasFaturas = savedInvoices.filter(
-      (f: FaturaData) => f.operador === (user?.user?.name || "Operador"),
-    );
-
-    const totalVendas = minhasFaturas.reduce(
-      (sum: number, f: FaturaData) => sum + f.totais.totalPagar,
-      0,
-    );
-    let totalNumerario = minhasFaturas
-      .filter(
-        (f: FaturaData) =>
-          f.formaPagamento.includes("Numerário") &&
-          !f.formaPagamento.includes("TPA"),
-      )
-      .reduce((sum: number, f: FaturaData) => sum + f.totais.totalPagar, 0);
-    let totalTPA = minhasFaturas
-      .filter((f: FaturaData) => f.formaPagamento.includes("TPA"))
-      .reduce((sum: number, f: FaturaData) => sum + f.totais.totalPagar, 0);
-
-    const faturasMistas = minhasFaturas.filter((f: FaturaData) =>
-      f.formaPagamento.includes("+"),
-    );
-    faturasMistas.forEach((f: FaturaData) => {
-      const matchNumerario = f.formaPagamento.match(
-        /Numerário:\s*([\d.,]+)\s*AOA/,
-      );
-      const matchTPA = f.formaPagamento.match(/TPA:\s*([\d.,]+)\s*AOA/);
-
-      if (matchNumerario) {
-        const valorNumerario = parseFloat(
-          matchNumerario[1].replace(/\./g, "").replace(/,/g, "."),
-        );
-        totalNumerario += valorNumerario;
-      }
-      if (matchTPA) {
-        const valorTPA = parseFloat(
-          matchTPA[1].replace(/\./g, "").replace(/,/g, "."),
-        );
-        totalTPA += valorTPA;
-      }
-    });
-
-    setResumoCaixa({
-      valorInicial: caixaData ? JSON.parse(caixaData).valorInicial : 0,
-      totalVendas,
-      totalCache: totalNumerario,
-      totalTPA,
-      totalMisto: faturasMistas.length,
-      totalFaturas: minhasFaturas.length,
-      saldoFinal:
-        (caixaData ? JSON.parse(caixaData).valorInicial : 0) + totalVendas,
-    });
-    setShowFecharCaixaModal(true);
-  };
-
   const handleDeleteClick = (product: IProduct) => {
     const isExpired = new Date(product.date_validate as any) < new Date();
     setProductToDelete({
@@ -1517,55 +1381,6 @@ export const Vendas = () => {
       toast.error("Erro ao eliminar produto!");
       throw error;
     }
-  };
-
-  const handleFecharCaixa = () => {
-    const userId = user?.user?.id_user || user?.user?.email;
-    const dataHoje = new Date()?.toLocaleDateString("pt-PT");
-    const caixaKey = `caixa-${userId}-${dataHoje}`;
-
-    const caixaData = JSON.parse(localStorage.getItem(caixaKey) || "{}");
-    caixaData.aberto = false;
-    caixaData.dataFechamento = new Date().toISOString();
-    caixaData.resumoFinal = resumoCaixa;
-    localStorage.setItem(caixaKey, JSON.stringify(caixaData));
-
-    setCaixaAberto(false);
-    setShowFecharCaixaModal(false);
-    toast.success("Caixa fechado com sucesso! Até a próxima.");
-  };
-
-  const verificarStatusCaixa = () => {
-    const userId = user?.user?.id_user || user?.user?.email;
-    const dataHoje = new Date()?.toLocaleDateString("pt-PT");
-    const caixaKey = `caixa-${userId}-${dataHoje}`;
-    const caixaData = localStorage.getItem(caixaKey);
-
-    if (caixaData) {
-      const caixa = JSON.parse(caixaData);
-      setCaixaAberto(caixa.aberto === true);
-    } else {
-      setCaixaAberto(false);
-    }
-  };
-
-  const handleAbrirCaixa = (valorInicial: number) => {
-    const userId = user?.user?.id_user || user?.user?.email;
-    const dataHoje = new Date()?.toLocaleDateString("pt-PT");
-    const caixaKey = `caixa-${userId}-${dataHoje}`;
-
-    const caixaData = {
-      aberto: true,
-      valorInicial,
-      dataAbertura: new Date().toISOString(),
-      operador: user?.user?.name || user?.user?.email || "Desconhecido",
-      vendas: [],
-    };
-
-    localStorage.setItem(caixaKey, JSON.stringify(caixaData));
-    setCaixaAberto(true);
-    setShowCaixaModal(false);
-    toast.success("Caixa aberto com sucesso! Pode começar a vender.");
   };
 
   const addToCart = (product?: IProduct) => {
@@ -1736,6 +1551,16 @@ export const Vendas = () => {
   };
 
   const handleFinalizeSale = async () => {
+    if (!caixaAberto) {
+      toast.error("Não é possível finalizar a venda. O caixa não está aberto.");
+      navigate("/home/caixa");
+      return;
+    }
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!userId || !uuidRegex.test(String(userId))) {
+      toast.error("Sessão expirada. Faça login novamente.");
+      return;
+    }
     const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
     const totalWithoutDiscount = totalCartValue - discountAmount;
     const totalWithIVA = totalWithoutDiscount * 1.14;
@@ -1794,8 +1619,6 @@ export const Vendas = () => {
 
     try {
       const methodPayment = getFormaPagamento();
-      const userId = getUserId();
-
       if (!userId) {
         toast.error("Erro: Usuário não identificado. Faça login novamente.");
         return;
@@ -1929,6 +1752,12 @@ export const Vendas = () => {
 
       queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
       queryClient.invalidateQueries({ queryKey: ["faturas", String(userId)] });
+      queryClient.invalidateQueries({ queryKey: ["caixa-aberto", userId] });
+
+      if (caixaAberto) {
+        queryClient.invalidateQueries({ queryKey: ["caixa-resumo", caixaAberto.id] });
+      }
+      queryClient.invalidateQueries({ queryKey: ["caixas"] });
 
       setIsModalOpen(false);
       setVisualizerOpen(true);
@@ -1984,61 +1813,23 @@ export const Vendas = () => {
 
   return (
     <div className="space-y-6 p-4 md:p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
-      {caixaAberto ? (
-        <Card className="border-2 border-green-300 bg-green-50 shadow-sm">
-          <CardContent className="p-3 md:p-4">
-            <div className="flex items-center justify-between flex-wrap gap-3">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-green-200 rounded-full">
-                  <Unlock className="w-4 h-4 md:w-5 md:h-5 text-green-600" />
-                </div>
-                <div>
-                  <span className="font-medium text-green-800 text-sm md:text-base">
-                    Caixa Aberto
-                  </span>
-                  <span className="text-xs md:text-sm text-green-600 ml-2 hidden sm:inline">
-                    — Pronto para vender
-                  </span>
-                </div>
+      {!caixaAberto && (
+        <Card className="border-2 border-yellow-300 bg-yellow-50">
+          <CardContent className="p-4 flex items-center justify-between flex-wrap gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2 bg-yellow-200 rounded-full">
+                <Lock className="w-5 h-5 text-yellow-700" />
               </div>
-              <Button
-                onClick={prepararFechamentoCaixa}
-                variant="outline"
-                size="sm"
-                className="border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700"
-              >
-                <Lock className="w-4 h-4 mr-2" />
-                Fechar
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="border-2 border-yellow-300 bg-yellow-50 shadow-sm">
-          <CardContent className="p-4 md:p-6">
-            <div className="flex items-center justify-between flex-wrap gap-4">
-              <div className="flex items-center gap-3">
-                <div className="p-2 md:p-3 bg-yellow-200 rounded-full">
-                  <Lock className="w-5 h-5 md:w-6 md:h-6 text-yellow-700" />
-                </div>
-                <div>
-                  <h3 className="font-semibold text-yellow-800 text-sm md:text-base">
-                    Caixa Fechado
-                  </h3>
-                  <p className="text-xs md:text-sm text-yellow-700">
-                    Abra o caixa para começar a vender
-                  </p>
-                </div>
+              <div>
+                <h3 className="font-semibold text-yellow-800">Caixa Fechado</h3>
+                <p className="text-xs text-yellow-700">
+                  Abra o caixa para começar a vender
+                </p>
               </div>
-              <Button
-                onClick={() => setShowCaixaModal(true)}
-                className="bg-yellow-600 hover:bg-yellow-700"
-                size="sm"
-              >
-                <Banknote className="w-4 h-4 mr-2" />
-                Abrir Caixa
-              </Button>
             </div>
+            <Button onClick={() => navigate("/home/caixa")} className="bg-yellow-600 hover:bg-yellow-700" size="sm">
+              Ir para o Caixa
+            </Button>
           </CardContent>
         </Card>
       )}
@@ -2458,15 +2249,22 @@ export const Vendas = () => {
                       <X className="w-3 h-3 md:w-4 md:h-4 mr-1" />
                       Limpar
                     </Button>
-                    <Button
-                      onClick={() => setIsModalOpen(true)}
-                      disabled={cartItems.length === 0 || !caixaAberto}
-                      className="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-xs md:text-sm"
-                      size="sm"
-                    >
-                      <ArrowRight className="w-3 h-3 md:w-4 md:h-4 mr-1" />
-                      Finalizar
-                    </Button>
+                    {!caixaAberto ? (
+                      <div className="flex-1 flex items-center justify-center text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2 py-2 text-center">
+                        <Lock className="w-3 h-3 mr-1" />
+                        Abra o caixa para vender
+                      </div>
+                    ) : (
+                      <Button
+                        onClick={() => setIsModalOpen(true)}
+                        disabled={cartItems.length === 0}
+                        className="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-xs md:text-sm"
+                        size="sm"
+                      >
+                        <ArrowRight className="w-3 h-3 md:w-4 md:h-4 mr-1" />
+                        Finalizar
+                      </Button>
+                    )}
                   </div>
                 </div>
               )}
@@ -2996,13 +2794,6 @@ export const Vendas = () => {
         </div>
       )}
 
-      <ModalAberturaCaixa
-        open={showCaixaModal}
-        onClose={() => setShowCaixaModal(false)}
-        onConfirm={handleAbrirCaixa}
-        operador={user?.user?.name || "Operador"}
-      />
-
       <Dialog open={historicoOpen} onOpenChange={setHistoricoOpen}>
         <DialogContent className="max-w-5xl min-h-[80vh] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -3038,94 +2829,6 @@ export const Vendas = () => {
         />
       )}
 
-      <Dialog open={showFecharCaixaModal} onOpenChange={setShowFecharCaixaModal}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-red-100 mb-4">
-              <Lock className="w-4 h-4 text-red-600" />
-            </div>
-            <DialogTitle className="text-center text-xl">Fechar Caixa</DialogTitle>
-            <DialogDescription className="text-center">
-              Confirme o fechamento do caixa.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="flex items-start gap-2 p-3 bg-red-50 rounded-lg text-sm text-red-700">
-            <AlertTriangle className="w-5 h-5 text-red-500 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="font-medium">Atenção!</p>
-              <p>
-                Ao fechar o caixa, não será possível realizar mais vendas neste
-                turno.
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-4 py-4">
-            <div className="bg-gray-50 rounded-lg p-4 space-y-3">
-              <h4 className="font-medium text-gray-700 text-sm">
-                Resumo do Turno
-              </h4>
-
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Valor Inicial</span>
-                <span className="font-medium">
-                  {formatCurrency(resumoCaixa.valorInicial)}
-                </span>
-              </div>
-
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Total em Vendas</span>
-                <span className="font-medium text-green-600">
-                  {formatCurrency(resumoCaixa.totalVendas)}
-                </span>
-              </div>
-
-              <div className="border-t pt-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Dinheiro</span>
-                  <span className="font-medium">
-                    {formatCurrency(resumoCaixa.totalCache)}
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">TPA</span>
-                  <span className="font-medium">
-                    {formatCurrency(resumoCaixa.totalTPA)}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-500">Faturas Emitidas</span>
-                <Badge variant="outline">{resumoCaixa.totalFaturas}</Badge>
-              </div>
-
-              <div className="border-t pt-2">
-                <div className="flex justify-between font-semibold text-base">
-                  <span>Saldo Final</span>
-                  <span className="text-violet-700">
-                    {formatCurrency(resumoCaixa.saldoFinal)}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex gap-2 justify-end">
-            <Button variant="outline" onClick={() => setShowFecharCaixaModal(false)}>
-              Cancelar
-            </Button>
-            <Button
-              onClick={handleFecharCaixa}
-              className="bg-red-600 hover:bg-red-700"
-            >
-              <Lock className="w-4 h-4 mr-2" />
-              Confirmar
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       {productToDelete && (
         <ConfirmDeleteModal
