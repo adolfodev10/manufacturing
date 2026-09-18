@@ -1,4 +1,4 @@
-import { Banknote, BarChart3, Building2, CreditCard, Database, FileText, Home, LayoutDashboard, Package, Receipt, Settings, ShoppingCart, Store, Truck, UserCog, Users, Warehouse } from "lucide-react";
+import { Banknote, BarChart3, Building2, CreditCard, Database, FileText, Home, Layers, LayoutDashboard, Package, Receipt, Settings, ShoppingCart, Store, Truck, UserCog, Users, Warehouse } from "lucide-react";
 
 export const elementGerente = [
   { icon: <LayoutDashboard className="size-4" />, name: "Dashboard", path: "/dashboard", },
@@ -10,6 +10,8 @@ export const elementGerente = [
   { icon: <CreditCard className="size-4" />, name: "Vendas a Crédito", path: "/home/vendas-credito" },
   { icon: <BarChart3 className="size-4" />, name: "Relatórios", path: "/home/relatorios" },
   { icon: <FileText className="size-4" />, name: "Caixa", path: "/home/caixa" },
+  { icon: <Layers className="size-4" />, name: "Categorias", path: "/home/categorias" },
+
 ];
 
 export const elementOperador = [
@@ -32,4 +34,5 @@ export const elementAdmin = [
   { icon: <FileText className="size-4" />, name: "Logs do Sistema", path: "/home/logs" },
   { icon: <Settings className="size-4" />, name: "Configurações", path: "/home/configuracoes" },
   { icon: <Database className="size-4" />, name: "Backups", path: "/home/backups" },
+  { icon: <Layers className="size-4" />, name: "Categorias", path: "/home/categorias" },
 ];

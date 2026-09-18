@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import {  useLocation, useNavigate } from "react-router-dom";
 import { elementAdmin, elementGerente, elementOperador } from "./element";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 
@@ -10,9 +10,8 @@ export const ElementSideBar: React.FC<ElementSideBarProps> = ({ isHovered }) => 
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
-  const role = user?.role;
+  const role = (user?.role || "").toUpperCase();
   const menu = role === "ADMINISTRADOR" ? elementAdmin : role === "OPERADOR" ? elementOperador : elementGerente;
-
   return (
     <div className="flex flex-col gap-20 w-full max-h-max justify-between">
       <div className="flex flex-col gap-[2px] text-sm  w-full font-normal mt-8">
@@ -25,6 +24,7 @@ export const ElementSideBar: React.FC<ElementSideBarProps> = ({ isHovered }) => 
             </div>
           );
         })}
+    
       </div>
     </div>
   );
