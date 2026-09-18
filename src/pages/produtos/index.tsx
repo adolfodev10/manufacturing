@@ -27,6 +27,15 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import type {
   CreateProductFormValues,
   Product,
@@ -191,9 +200,7 @@ const DetalhesProdutoModal = ({
         </DialogHeader>
 
         <div className="space-y-5 py-4">
-          <div
-            className={`${status.bg} rounded-lg p-4 flex items-center gap-3`}
-          >
+          <div className={`${status.bg} rounded-lg p-4 flex items-center gap-3`}>
             <div className={`${status.color}`}>{status.icon}</div>
             <div>
               <p className={`text-sm font-semibold ${status.color}`}>
@@ -759,6 +766,11 @@ export const Produtos = () => {
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const { user } = useAuthStore();
 
+  // ✅ NOVO — estado para modal de confirmação de eliminação
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const {
     register,
     handleSubmit,
@@ -786,13 +798,31 @@ export const Produtos = () => {
     setIsDetailsModalOpen(true);
   };
 
-  const handleDelete = async (pId: string) => {
+  // ✅ ALTERADO — só abre o modal, NÃO elimina
+  const handleDeleteClick = (product: Product) => {
+    setProductToDelete(product);
+    setIsDeleteModalOpen(true);
+  };
+
+  // ✅ NOVO — executa a eliminação depois da confirmação
+  const handleConfirmDelete = async () => {
+    if (!productToDelete) return;
+
+    setIsDeleting(true);
     try {
-      await productRoutes.deleteProduct(pId);
-      toast.success("Produto eliminado com sucesso!");
+      await productRoutes.deleteProduct(productToDelete.id_product);
+      toast.success(`Produto "${productToDelete.name_product}" eliminado com sucesso!`);
       queryClient.invalidateQueries({ queryKey: ["getAllProducts"] });
-    } catch {
-      toast.error("Erro ao eliminar produtos!");
+      setIsDeleteModalOpen(false);
+      setProductToDelete(null);
+    } catch (error: any) {
+      const message =
+        error?.response?.data?.error ||
+        error?.response?.data?.message ||
+        "Erro ao eliminar produto!";
+      toast.error(message);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -1133,8 +1163,9 @@ export const Produtos = () => {
                             >
                               <PencilIcon className="w-4 h-4 text-yellow-600" />
                             </Button>
+                            {/* ✅ ALTERADO — abre modal em vez de eliminar */}
                             <Button
-                              onClick={() => handleDelete(p.id_product)}
+                              onClick={() => handleDeleteClick(p)}
                               title={`Eliminar ${p.name_product}`}
                               className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
                             >
@@ -1185,6 +1216,56 @@ export const Produtos = () => {
         }}
         produto={selectedProduct}
       />
+
+      {/* ✅ NOVO — Modal de confirmação de eliminação */}
+      <AlertDialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <div className="flex items-center justify-center mb-4">
+              <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-red-600" />
+              </div>
+            </div>
+            <AlertDialogTitle className="text-xl text-center">
+              Eliminar Produto
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-center">
+              Tem certeza que deseja eliminar o produto{" "}
+              <strong className="text-red-600">
+                {productToDelete?.name_product}
+              </strong>
+              ?
+              <br />
+              <span className="text-xs text-gray-500 mt-2 block">
+                Esta ação não pode ser desfeita e o produto será removido
+                permanentemente da loja.
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex flex-col sm:flex-row gap-2 mt-4">
+            <AlertDialogCancel className="flex-1" disabled={isDeleting}>
+              Cancelar
+            </AlertDialogCancel>
+            <Button
+              onClick={handleConfirmDelete}
+              disabled={isDeleting}
+              className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+            >
+              {isDeleting ? (
+                <>
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                  A eliminar...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Sim, eliminar
+                </>
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
