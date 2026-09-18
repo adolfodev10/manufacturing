@@ -1024,14 +1024,67 @@ export const Faturas = () => {
     setIsLoading(true);
     try {
       const response = await api.get("/fatura/getAll");
-      if (response.data?.data && Array.isArray(response.data?.data)) {
-        setFaturas(response.data?.data);
-      } else if (Array.isArray(response.data)) {
-        setFaturas(response.data);
-      }
-      else {
-        setFaturas([]);
-      }
+      const rawFaturas: any[] = Array.isArray(response.data?.data) ? response.data?.data : Array.isArray(response.data)
+        ? response.data : [];
+
+      const faturasNormalizadas: FaturaData[] = rawFaturas.map((f) => ({
+        id: f.id_fatura ?? f.id,
+        numero: f.numero,
+        dataEmissao: new Date(f.dataEmissao),
+        dataVencimento: f.dataVencimento ? new Date(f.dataVencimento) : undefined,
+
+        cliente: {
+          nome: f.clienteNome ?? f.cliente?.nome ?? "Consumidor Final",
+          nif: f.clienteNIF ?? f.cliente?.nif,
+          endereco: f.clienteEndereco ?? f.cliente?.endereco,
+          telefone: f.clienteTelefone ?? f.cliente?.telefone,
+          email: f.clienteEmail ?? f.cliente?.email,
+          codigoCliente: f.clienteCodigo ?? f.cliente?.codigoCliente,
+        },
+
+
+        empresa: {
+          nome: f.empresaNome ?? "EKO - COMÉRCIO GERAL (SU), LDA",
+          nif: f.empresaNIF ?? "5003862524",
+          endereco: f.empresaEndereco ?? "",
+          telefone: f.empresaTelefone ?? "",
+          email: f.empresaEmail,
+        },
+
+        itens: (f.itens ?? []).map((item: any) => ({
+          codigo: item.codigo,
+          descricao: item.descricao,
+          quantidade: item.quantidade,
+          precoUnitario: item.precoUnitario,
+          desconto: item.desconto ?? 0,
+          valor: item.total - (item.impostos ?? 0),
+          imposto: item.impostos ?? 0,
+          total: item.total,
+          taxaIVA: item.taxaIVA ?? 14,
+        })),
+
+        totais: {
+          semImpostos: f.subtotal ?? 0,
+          impostos: f.impostos ?? 0,
+          descontos: f.descontos ?? 0,
+          totalPagar: f.totalPagar ?? 0,
+        },
+
+        formaPagamento: (f.formaPagamento ?? "CACHE") as
+          | "MISTO"
+          | "TPA"
+          | "CACHE",
+        operador: f.operador,
+        operadorId: f.operadorId,
+        hashFiscal: f.hashFiscal,
+        qrCodeData: f.qrCodeData,
+        status: (f.status ?? "EMITIDA") as
+          | "EMITIDA"
+          | "CANCELADA"
+          | "PAGA",
+        observacoes: f.observacoes,
+      }))
+      setFaturas(faturasNormalizadas);
     } catch (error) {
       toast.error("Erro ao carregar faturas do servidor! Carregando localmente...");
       setFaturas([]);
