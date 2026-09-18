@@ -234,29 +234,11 @@ export const Estoque = () => {
 
       } catch (error: any) {
         if (error?.response?.status === 409 || error?.status === 409) {
-
-          const existingProduct = await addProductRoutes.findByName(productToAdd.name);
-
-          if (existingProduct && existingProduct.id_product) {
-            const currentQty = parseInt(existingProduct.quantity) || 0;
-            const newQty = currentQty + qty;
-
-            await addProductRoutes.updateProduct(existingProduct.id_product, {
-              quantity: String(newQty),
-            });
-
-            toast.success(
-              `${qty} unidade(s) adicionada(s) a "${productToAdd.name}" na loja! ` +
-              `(Total: ${newQty} unidade(s))`
-            );
-          } else {
-            throw new Error(
-              `Não foi possível encontrar "${productToAdd.name}" na loja para atualizar.`
-            );
-          }
-        } else {
-          throw error;
+          toast.error(`Já existe um produto com o nome "${productToAdd.name}" na loja. Por favor, atualize a quantidade na loja.`, { duration: 6000 });
+          setIsAddingToStore(false);
+          return;
         }
+        throw error;
       }
 
       if (qty === maxQty) {
