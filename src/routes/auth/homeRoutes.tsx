@@ -12,6 +12,7 @@ import { HomeLayout } from "@/pages/layout/homeLayout";
 import { Logs } from "@/pages/logs";
 import MateriasPrimas from "@/pages/materias-primas";
 import { NotFound } from "@/pages/not-found";
+import Perfil from "@/pages/perfil";
 import { Permissoes } from "@/pages/permissoes";
 import Producao from "@/pages/producao";
 import { Produtos } from "@/pages/produtos";
@@ -119,6 +120,11 @@ export const HomesRoutes: IRouteProps = {
       path: "/home/formulas",
       element: Formulas,
       visibility: "private"
+    },
+    {
+      path: "/home/perfil",
+      element: Perfil,
+      visibility:"private"
     },
     {
       path: "*",

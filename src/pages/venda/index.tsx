@@ -22,7 +22,7 @@ import { clientRoutes } from "@/modules/services/api/clients";
 import { productRoutes } from "@/modules/services/api/product";
 import { vendaRoutes } from "@/modules/services/api/vendas";
 import { useAuthStore } from "@/modules/services/store/auth-store";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Trash2Icon,
   ShoppingCart,
@@ -51,11 +51,14 @@ import {
   ArrowRight,
   BadgePercent,
   Copy,
+  Unlock,
+  AlertCircle,
+  Calculator,
+  Wallet,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { useNavigate } from "react-router-dom";
 import {
   Dialog,
   DialogContent,
@@ -74,6 +77,8 @@ import {
 } from "@/modules/services/api/agt";
 import { createFatura, faturaRoutes } from "@/modules/services/api/fatura";
 import { caixaRoutes } from "@/modules/services/api/caixa";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
 
 interface CartItem {
   product: IProduct;
@@ -1227,7 +1232,6 @@ const HistoricoFaturas = ({
 export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
 
   const [discountReason, setDiscountReason] = useState("");
 
@@ -1264,6 +1268,53 @@ export const Vendas = () => {
   const [customerSearch, setCustomerSearch] = useState("");
   const [currentFaturaData, setCurrentFaturaData] =
     useState<FaturaData | null>(null);
+
+  const [abrirCaixaOpen, setAbrirCaixaOpen] = useState(false);
+  const [valorInicial, setValorInicial] = useState<string>("");
+  const [observacaoCaixa, setObservacaoCaixa] = useState<string>("");
+
+  const handleAbrirCaixa = () => {
+    if (!userId) {
+      toast.error("Sessão expirada. Faça login novamente.");
+      return;
+    }
+    const valor = parseFloat(valorInicial.replace(",", "."));
+    if (!Number.isFinite(valor) || valor < 0) {
+      toast.error("Informe um valor inicial válido (≥ 0).");
+      return;
+    }
+    abrirCaixaMutation.mutate({
+      id_user: String(userId),
+      valor_inicial: valor,
+      observacao: observacaoCaixa.trim() || undefined,
+    });
+  };
+
+
+  const abrirCaixaMutation = useMutation({
+    mutationFn: async (payload: {
+      id_user: string;
+      valor_inicial: number;
+      observacao?: string;
+    }) => {
+      const res = await caixaRoutes.abrir(payload as any);
+      return res;
+    },
+    onSuccess: () => {
+      toast.success("Caixa aberto com sucesso!");
+      setAbrirCaixaOpen(false);
+      setValorInicial("");
+      setObservacaoCaixa("");
+      queryClient.invalidateQueries({ queryKey: ["caixa-aberto", userId] });
+      queryClient.invalidateQueries({ queryKey: ["caixas"] });
+    },
+    onError: (err: any) => {
+      console.error(err);
+      toast.error(
+        err?.response?.data?.message || "Não foi possível abrir o caixa.",
+      );
+    },
+  });
 
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
@@ -1553,8 +1604,8 @@ export const Vendas = () => {
 
   const handleFinalizeSale = async () => {
     if (!caixaAberto) {
-      toast.error("Não é possível finalizar a venda. O caixa não está aberto.");
-      navigate("/home/caixa");
+      toast.error("Abra o caixa antes de finalizar a venda.");
+      setAbrirCaixaOpen(true);
       return;
     }
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -1817,8 +1868,8 @@ export const Vendas = () => {
                 </p>
               </div>
             </div>
-            <Button onClick={() => navigate("/home/caixa")} className="bg-yellow-600 hover:bg-yellow-700" size="sm">
-              Ir para o Caixa
+            <Button onClick={() => setAbrirCaixaOpen(true)} className="bg-yellow-600 hover:bg-yellow-700" size="sm">
+              Abrir Caixa Agora
             </Button>
           </CardContent>
         </Card>
@@ -2847,6 +2898,134 @@ export const Vendas = () => {
           userName={user?.user?.name || "Operador"}
         />
       )}
+
+      {/* ======================= Modal: Abrir Caixa ======================= */}
+      <Dialog
+        open={abrirCaixaOpen}
+        onOpenChange={(o) => !abrirCaixaMutation.isPending && setAbrirCaixaOpen(o)}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 mb-4">
+              <Wallet className="w-6 h-6 text-amber-600" />
+            </div>
+            <DialogTitle className="text-center text-xl">
+              Abrir Caixa
+            </DialogTitle>
+            <DialogDescription className="text-center">
+              Informe o valor inicial em caixa para iniciar o turno.
+              <br />
+              Operador: <strong>{user?.user?.name || "Sistema"}</strong>
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            {/* Valor inicial */}
+            <div>
+              <Label className="text-xs font-medium text-gray-600 flex items-center gap-1.5">
+                <Calculator className="w-3.5 h-3.5" />
+                Valor Inicial (AOA) *
+              </Label>
+              <div className="relative mt-1">
+                <Banknote className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                <Input
+                  type="text"
+                  inputMode="decimal"
+                  value={valorInicial}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/[^\d.,]/g, "");
+                    if (raw === "" || raw === "." || raw === ",") {
+                      setValorInicial(raw);
+                      return;
+                    }
+                    const normalized = raw.replace(/,/g, ".");
+                    const parts = normalized.split(".");
+                    if (parts.length > 2) return;
+                    if (parts[1] && parts[1].length > 2) {
+                      parts[1] = parts[1].substring(0, 2);
+                    }
+                    setValorInicial(parts.join("."));
+                  }}
+                  placeholder="0,00"
+                  className="pl-10 font-mono text-right"
+                  disabled={abrirCaixaMutation.isPending}
+                  autoFocus
+                />
+              </div>
+              <p className="text-xs text-gray-500 mt-1">
+                Dinheiro físico existente no caixa neste momento.
+              </p>
+            </div>
+
+            {/* Observação */}
+            <div>
+              <Label className="text-xs font-medium text-gray-600">
+                Observação (opcional)
+              </Label>
+              <Textarea
+                value={observacaoCaixa}
+                onChange={(e) => setObservacaoCaixa(e.target.value)}
+                placeholder="Ex: Turno da manhã, troco inicial..."
+                rows={2}
+                className="mt-1 resize-none"
+                disabled={abrirCaixaMutation.isPending}
+              />
+            </div>
+
+            {/* Aviso */}
+            <div className="rounded-lg bg-amber-50 border border-amber-100 p-3 text-xs text-amber-800 flex gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+              <div>
+                O caixa ficará aberto até que seja fechado manualmente. Todas as
+                vendas seguintes serão associadas a este turno.
+              </div>
+            </div>
+
+            {/* Resumo */}
+            <div className="rounded-lg bg-gray-50 border border-gray-100 p-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-gray-500">Operador</span>
+                <span className="font-medium">
+                  {user?.user?.name || "Sistema"}
+                </span>
+              </div>
+              <div className="flex justify-between mt-1">
+                <span className="text-gray-500">Data/Hora</span>
+                <span className="font-medium">
+                  {new Date().toLocaleString("pt-PT")}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              variant="outline"
+              onClick={() => setAbrirCaixaOpen(false)}
+              disabled={abrirCaixaMutation.isPending}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={handleAbrirCaixa}
+              disabled={abrirCaixaMutation.isPending || !valorInicial}
+              className="bg-gradient-to-r from-amber-600 to-yellow-600 hover:from-amber-700 hover:to-yellow-700 text-white"
+            >
+              {abrirCaixaMutation.isPending ? (
+                <>
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                  A abrir...
+                </>
+              ) : (
+                <>
+                  <Unlock className="w-4 h-4 mr-2" />
+                  Abrir Caixa
+                </>
+              )}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

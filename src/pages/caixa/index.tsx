@@ -527,6 +527,7 @@ const CaixaAdmin = () => {
   const [filterStatus, setFilterStatus] = useState<string>("todos");
   const [selectedCaixa, setSelectedCaixa] = useState<CaixaResponse | null>(null);
   const [detalhesOpen, setDetalhesOpen] = useState(false);
+  
 
   const { data: caixas = [], isLoading } = useQuery({
     queryKey: ["caixas"],
