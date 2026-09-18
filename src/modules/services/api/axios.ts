@@ -6,29 +6,9 @@ const apiUrl = "https://manufaturing-backend.onrender.com";
 
 const getToken = (): string | null => {
     let token = localStorage.getItem("manufacturing-token");
-    if (!token) {
-        token = localStorage.getItem("manufacturing-token");
-    }
-    if (!token) {
-        const cookies = document.cookie.split(";");
-        for (const cookie of cookies) {
-            const [name, value] = cookie.trim().split("=");
-            if (name === "manufacturing-token") {
-                token = decodeURIComponent(value);
-                break;
-            }
-        }
-    }
-
-    if (token) {
-        if (token.split(".").length === 3) {
-            return token;
-        }
-        else {
-            return null;
-        }
-    }
-    return null;
+    if (!token) return null;
+    if (token.split(".").length !== 3) return null;
+    return token;
 };
 
 export const api = axios.create({
@@ -46,55 +26,19 @@ api.interceptors.request.use((config) => {
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }
-    else {
-        const isProtectedRoute = config.url?.startsWith("/produtos") &&
-            ["POST", "PUT", "DELETE", "PATCH"].includes(config.method?.toUpperCase() || "");
-
-        if (isProtectedRoute) {
-            console.error("Tentando acessar rota protegida sem token válido!");
-        }
-    }
 
     if (config.data instanceof FormData) {
         delete config.headers["Content-Type"];
     }
     return config;
-}, (error) => {
-    console.error("Erro no interceptor de requisição:", error);
-    return Promise.reject(error);
-});
-
-
-export const verifyToken = () => {
-    const token = getToken();
-    if (!token) {
-        return null;
-    }
-
-    try {
-        const parts = token.split(".");
-        if (parts.length !== 3) {
-            return null;
-        }
-        const payload = JSON.parse(atob(parts[1]));
-        const isExpired = Date.now() >= payload.exp * 1000;
-
-        return {
-            token,
-            payload,
-            isExpired,
-        };
-    }
-    catch (error) {
-        return null;
-    }
-};
+}, (error) => Promise.reject(error),
+);
 
 api.interceptors.response.use(
     (response) => response,
     (error) => {
         if (error.response?.status === 401) {
-            localStorage.removeItem("token");
+            // localStorage.removeItem("token");
             localStorage.removeItem("manufacturing-token");
             localStorage.removeItem("manufacturing-role");
         }
