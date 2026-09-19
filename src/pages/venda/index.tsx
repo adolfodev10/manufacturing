@@ -1278,24 +1278,31 @@ export const Vendas = () => {
       toast.error("Sessão expirada. Faça login novamente.");
       return;
     }
-    const valor = parseFloat(valorInicial.replace(",", "."));
+
+    const valor =
+      valorInicial.trim() === ""
+        ? 0
+        : parseFloat(valorInicial.replace(",", "."));
+
     if (!Number.isFinite(valor) || valor < 0) {
       toast.error("Informe um valor inicial válido (≥ 0).");
       return;
     }
+
     abrirCaixaMutation.mutate({
-      id_user: String(userId),
-      valor_inicial: valor,
-      observacao: observacaoCaixa.trim() || undefined,
+      operador: user?.user?.name || "Sistema",
+      operador_id: String(userId),
+      valorInicial: valor,
+      observacoes: observacaoCaixa.trim() || undefined,
     });
   };
 
-
   const abrirCaixaMutation = useMutation({
     mutationFn: async (payload: {
-      id_user: string;
-      valor_inicial: number;
-      observacao?: string;
+      operador: string;
+      operador_id: string;
+      valorInicial: number;
+      observacoes?: string;
     }) => {
       const res = await caixaRoutes.abrir(payload as any);
       return res;
