@@ -13,7 +13,7 @@ export const ElementSideBar: React.FC<ElementSideBarProps> = ({ isHovered }) => 
   const role = (user?.role || "").toUpperCase();
   const menu = role === "ADMINISTRADOR" ? elementAdmin : role === "OPERADOR" ? elementOperador : elementGerente;
   return (
-    <div className="flex flex-col gap-20 w-full max-h-max justify-between">
+    <div className="flex flex-col gap-20 w-full max-h-max justify-between overflow-auto">
       <div className="flex flex-col gap-[2px] text-sm  w-full font-normal mt-8">
         {menu.map((e) => {
           const isActive = location.pathname === e.path;

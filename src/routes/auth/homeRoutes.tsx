@@ -8,6 +8,7 @@ import Faturas from "@/pages/faturas";
 import Formulas from "@/pages/formulas";
 import { Fornecedores } from "@/pages/fornecedores";
 import { Home } from "@/pages/home";
+import InventarioPage from "@/pages/inventario";
 import { HomeLayout } from "@/pages/layout/homeLayout";
 import { Logs } from "@/pages/logs";
 import MateriasPrimas from "@/pages/materias-primas";
@@ -124,7 +125,12 @@ export const HomesRoutes: IRouteProps = {
     {
       path: "/home/perfil",
       element: Perfil,
-      visibility:"private"
+      visibility: "private"
+    },
+    {
+      path: "/home/inventario",
+      element: InventarioPage,
+      visibility: "private"
     },
     {
       path: "*",
