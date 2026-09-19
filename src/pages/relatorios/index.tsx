@@ -1,18 +1,9 @@
 import { useCallback, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  format,
-  parseISO,
-  subDays,
-  startOfWeek,
-  eachDayOfInterval,
-  addDays,
-  startOfDay,
-  endOfDay,
-  startOfMonth,
-  endOfMonth,
-  addMonths,
-  subMonths,
+  format, parseISO, subDays, startOfWeek, eachDayOfInterval,
+  addDays, startOfDay, endOfDay, startOfMonth, endOfMonth,
+  addMonths, subMonths,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { toast } from "sonner";
@@ -23,55 +14,31 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
+  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
 } from "@/components/ui/dialog";
 import { DatePicker } from "@/components/ui/date-picker";
 
 import {
-  BarChart3,
-  Calendar,
-  CalendarDays,
-  DollarSign,
-  FileText,
-  LoaderCircle,
-  Package,
-  Printer,
-  RefreshCw,
-  ShoppingBag,
-  TrendingUp,
-  User,
-  Clock,
-  CheckCircle,
-  Download,
-  Eye,
-  FileCheck,
-  FileX,
-  Sparkles,
-  Search,
-  ChevronLeft,
-  ChevronRight,
+  BarChart3, Calendar, CalendarDays, DollarSign, FileText,
+  LoaderCircle, Package, Printer, RefreshCw, ShoppingBag,
+  TrendingUp, User, Clock, CheckCircle, Download, Eye,
+  FileCheck, FileX, Sparkles, Search, ChevronLeft, ChevronRight,
 } from "lucide-react";
+
 import { vendaRoutes } from "@/modules/services/api/vendas";
 import { useAuthStore } from "@/modules/services/store/auth-store";
+
+import { openPrintWindow } from "@/lib/print/print-window";
+import {
+  buildVendasHtml,
+  buildSemanalHtml,
+} from "@/lib/print/report-builder";
 
 /* -------------------------------------------------------------------------- */
 /*                                   Types                                    */
@@ -147,11 +114,10 @@ interface SaftPeriod {
   operador: string;
 }
 
-/** Linha do relatório (diário ou mensal). O nome "day" ou "week" foi unificado. */
 interface RelatorioRow {
-  label: string;   // dia da semana (semanal) ou "Semana N" (mensal)
-  date: string;    // dd/MM/yyyy
-  isoDate: string; // yyyy-MM-dd (chave)
+  label: string;
+  date: string;
+  isoDate: string;
   calls: number;
   targetCalls: number;
   sales: number;
@@ -171,7 +137,7 @@ type MainTab = "semanal" | "balancete" | "relatorios" | "saft";
 const EMPRESA = {
   nome: "EKO - COMÉRCIO GERAL (SU), LDA",
   endereco1: "Rua Bairro Tala Hady, Nº A",
-  endereco2: "Município do Cazenga - LUANDA, ANGOLA",
+  endereco2: "Município do Cazenga — LUANDA, ANGOLA",
   telefone: "+244 923 456 789",
   email: "eko.comercial@eko.ao",
   nif: "5003862524",
@@ -182,38 +148,18 @@ const MONTHS = [
   "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
 ];
 
-const CURRENCY_FMT = new Intl.NumberFormat("pt-PT", {
-  style: "currency",
-  currency: "AOA",
-  maximumFractionDigits: 0,
-});
+const money = (v: number) =>
+  Number(v || 0).toLocaleString("pt-PT", {
+    style: "currency", currency: "AOA", maximumFractionDigits: 0,
+  });
 
-const CURRENCY_FMT_FULL = new Intl.NumberFormat("pt-PT", {
-  style: "currency",
-  currency: "AOA",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+const parseMoney = (v: any) => parseFloat(String(v ?? 0)) || 0;
 
-/* -------------------------------------------------------------------------- */
-/*                                  Helpers                                   */
-/* -------------------------------------------------------------------------- */
+const fmtDate = (d: string | Date) =>
+  format(typeof d === "string" ? parseISO(d) : d, "dd/MM/yyyy");
 
-const money = (v: number) => CURRENCY_FMT.format(Number(v) || 0);
-const moneyFull = (v: number) => CURRENCY_FMT_FULL.format(Number(v) || 0);
-
-const fmtDate = (date: string | Date) => {
-  const d = typeof date === "string" ? parseISO(date) : date;
-  return format(d, "dd/MM/yyyy");
-};
-
-const fmtDateTime = (date: string | Date) => {
-  const d = typeof date === "string" ? parseISO(date) : date;
-  return format(d, "dd/MM/yyyy HH:mm");
-};
-
-const parseMoney = (v: string | number | undefined) =>
-  parseFloat(String(v ?? 0)) || 0;
+const fmtDateTime = (d: string | Date) =>
+  format(typeof d === "string" ? parseISO(d) : d, "dd/MM/yyyy HH:mm");
 
 const getOperadorNome = (venda: ProductTotal): string => {
   if (venda?.user?.name) return venda.user.name;
@@ -227,15 +173,12 @@ const getOperadorNome = (venda: ProductTotal): string => {
         const parsed = JSON.parse(raw);
         return parsed?.name || id;
       }
-    } catch {
-      /* ignore */
-    }
+    } catch { }
     return id;
   }
   return "Sistema";
 };
 
-/** Retorna um intervalo [start, end] com base no período seleccionado. */
 function getPeriodRange(
   period: PeriodKey,
   opts: {
@@ -269,6 +212,119 @@ function getPeriodRange(
       }
       return { start: new Date(1970, 0, 1), end: endOfDay(now) };
   }
+}
+
+function describePeriod(period: PeriodKey, selectedMonth: string, selectedYear: string) {
+  switch (period) {
+    case "today":
+      return `Hoje — ${format(new Date(), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}`;
+    case "week":
+      return `Últimos 7 dias — até ${format(new Date(), "dd/MM/yyyy")}`;
+    case "month": {
+      const [y, m] = selectedMonth.split("-").map(Number);
+      return `Mês de ${MONTHS[m - 1]} de ${y}`;
+    }
+    case "year":
+      return `Ano ${selectedYear}`;
+    case "custom":
+      return "Período personalizado";
+  }
+}
+
+function escapeXml(s: unknown): string {
+  return String(s ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function buildSaftXml(faturas: FaturaLocal[], start: Date, end: Date): string {
+  const totalCredit = faturas.reduce((acc, f) => acc + (f.totais?.totalPagar || 0), 0);
+  const numEntries = faturas.length;
+
+  const invoicesXml = faturas
+    .map((f) => {
+      const lines = (f.itens || [])
+        .map(
+          (it, i) => `
+              <Line>
+                <LineNumber>${i + 1}</LineNumber>
+                <ProductCode>${escapeXml(it.codigo ?? `P${i + 1}`)}</ProductCode>
+                <ProductDescription>${escapeXml(it.descricao)}</ProductDescription>
+                <Quantity>${it.quantidade}</Quantity>
+                <UnitPrice>${it.precoUnitario}</UnitPrice>
+                <CreditAmount>${it.total}</CreditAmount>
+                <Tax>
+                  <TaxType>IVA</TaxType>
+                  <TaxCountryRegion>AO</TaxCountryRegion>
+                  <TaxCode>NOR</TaxCode>
+                  <TaxPercentage>${it.taxaIVA ?? 14}</TaxPercentage>
+                </Tax>
+              </Line>`,
+        )
+        .join("");
+
+      return `
+        <Invoice No="${escapeXml(f.numero)}" Hash="${escapeXml(f.hashFiscal ?? "")}">
+          <InvoiceNo>${escapeXml(f.numero)}</InvoiceNo>
+          <DocumentStatus>
+            <InvoiceStatus>N</InvoiceStatus>
+            <InvoiceStatusDate>${new Date(f.dataEmissao).toISOString()}</InvoiceStatusDate>
+          </DocumentStatus>
+          <Hash>${escapeXml(f.hashFiscal ?? "")}</Hash>
+          <CustomerID>${escapeXml(f.cliente?.codigoCliente ?? f.cliente?.nif ?? "")}</CustomerID>
+          <CustomerName>${escapeXml(f.cliente?.nome ?? "")}</CustomerName>
+          <InvoiceDate>${new Date(f.dataEmissao).toISOString().slice(0, 10)}</InvoiceDate>
+          <InvoiceType>FT</InvoiceType>
+          <Lines>${lines}</Lines>
+          <DocumentTotals>
+            <TaxPayable>${f.totais?.impostos ?? 0}</TaxPayable>
+            <NetTotal>${f.totais?.semImpostos ?? 0}</NetTotal>
+            <GrossTotal>${f.totais?.totalPagar ?? 0}</GrossTotal>
+          </DocumentTotals>
+        </Invoice>`;
+    })
+    .join("");
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<AuditFile xmlns="urn:OECD:StandardAuditFile-Tax:AO_1.01_01">
+  <Header>
+    <AuditFileVersion>1.01_01</AuditFileVersion>
+    <CompanyID>${escapeXml(EMPRESA.nif)}</CompanyID>
+    <TaxRegistrationNumber>${escapeXml(EMPRESA.nif)}</TaxRegistrationNumber>
+    <CompanyName>${escapeXml(EMPRESA.nome)}</CompanyName>
+    <CompanyAddress>
+      <AddressDetail>${escapeXml(EMPRESA.endereco1)}</AddressDetail>
+      <City>${escapeXml(EMPRESA.endereco2)}</City>
+      <Country>AO</Country>
+    </CompanyAddress>
+    <FiscalYear>${start.getFullYear()}</FiscalYear>
+    <StartDate>${format(start, "yyyy-MM-dd")}</StartDate>
+    <EndDate>${format(end, "yyyy-MM-dd")}</EndDate>
+    <CurrencyCode>AOA</CurrencyCode>
+    <DateCreated>${new Date().toISOString().slice(0, 10)}</DateCreated>
+    <ProductID>EKO</ProductID>
+    <ProductVersion>1.0.0</ProductVersion>
+  </Header>
+  <MasterFiles>
+    <Customer>
+      <CustomerID>*</CustomerID>
+      <AccountID>Desconhecido</AccountID>
+      <CustomerTaxID>999999999</CustomerTaxID>
+      <CompanyName>Consumidor Final</CompanyName>
+    </Customer>
+  </MasterFiles>
+  <SourceDocuments>
+    <SalesInvoices>
+      <NumberOfEntries>${numEntries}</NumberOfEntries>
+      <TotalDebit>0.00</TotalDebit>
+      <TotalCredit>${totalCredit.toFixed(2)}</TotalCredit>
+      ${invoicesXml}
+    </SalesInvoices>
+  </SourceDocuments>
+</AuditFile>`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -305,8 +361,6 @@ export const Relatorios = () => {
     queryFn: () => vendaRoutes.getAll(),
   });
 
-  /* --------------------------- Period range memo -------------------------- */
-
   const periodRange = useMemo(
     () =>
       getPeriodRange(selectedPeriod, {
@@ -317,8 +371,6 @@ export const Relatorios = () => {
       }),
     [selectedPeriod, selectedMonth, selectedYear, customStartDate, customEndDate],
   );
-
-  /* ----------------------- Filtered products (memo) ----------------------- */
 
   const filterByRange = useCallback(
     (items: ProductTotal[] | undefined, start: Date, end: Date) => {
@@ -347,8 +399,6 @@ export const Relatorios = () => {
     }, {});
   }, [filteredProducts]);
 
-  /* ------------------------------ Invoices ------------------------------- */
-
   const faturasParaSaft = useMemo<FaturaLocal[]>(() => {
     let faturas: FaturaLocal[] = [];
     try {
@@ -371,9 +421,7 @@ export const Relatorios = () => {
       try {
         const parsed = JSON.parse(localStorage.getItem(key) || "{}");
         if (parsed?.id) list.push(parsed);
-      } catch {
-        /* ignore malformed */
-      }
+      } catch { }
     }
     return list.sort(
       (a, b) =>
@@ -381,8 +429,6 @@ export const Relatorios = () => {
         new Date(a.dataExportacao).getTime(),
     );
   }, []);
-
-  /* ------------------------------ Aggregates ------------------------------ */
 
   const totals = useMemo(() => {
     let receita = 0;
@@ -401,8 +447,6 @@ export const Relatorios = () => {
       ticketMedio: vendas > 0 ? receita / vendas : 0,
     };
   }, [filteredProducts]);
-
-  /* --------------------------- Weekly report data ------------------------- */
 
   const semanalData = useMemo<RelatorioRow[]>(() => {
     const days = eachDayOfInterval({
@@ -438,9 +482,6 @@ export const Relatorios = () => {
       };
     });
   }, [products, selectedWeekStart]);
-
-  /* -------------------------- Monthly report data ------------------------- */
-  /*  FIX: agora itera DIAS do mês seleccionado (antes iterava meses).        */
 
   const balanceteData = useMemo<RelatorioRow[]>(() => {
     const start = startOfMonth(selectedBalanceMonth);
@@ -486,7 +527,6 @@ export const Relatorios = () => {
       sales += row.sales;
       revenue += row.revenue;
     }
-    // Itens vendidos no mês:
     const start = startOfMonth(selectedBalanceMonth);
     const end = endOfMonth(selectedBalanceMonth);
     const inMonth = filterByRange(products, start, end);
@@ -527,8 +567,6 @@ export const Relatorios = () => {
     [faturasParaSaft],
   );
 
-  /* -------------------------------- Actions ------------------------------- */
-
   const handleRefresh = () => {
     refetch();
     toast.success("Dados atualizados");
@@ -544,7 +582,6 @@ export const Relatorios = () => {
     try {
       const xml = buildSaftXml(faturasParaSaft, periodRange.start, periodRange.end);
 
-      // Download real do arquivo
       const blob = new Blob([xml], { type: "application/xml" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -589,18 +626,25 @@ export const Relatorios = () => {
       toast.error("Sem vendas para imprimir neste período");
       return;
     }
+
     try {
-      const html = buildVendasPrintHtml({
-        filteredProducts,
+      const html = buildVendasHtml({
         grouped,
         totals,
         periodLabel: describePeriod(selectedPeriod, selectedMonth, selectedYear),
         operator: user?.user?.name || "Sistema",
+        getOperadorNome,
       });
-      openPrintWindow(html, "Relatório de vendas enviado para impressão!");
-    } catch (err) {
-      console.error(err);
-      toast.error("Erro ao gerar relatório");
+
+      openPrintWindow(html);
+      toast.success("Relatório de vendas enviado para impressão!");
+    } catch (err: any) {
+      if (err?.message === "POPUP_BLOCKED") {
+        toast.error("Permita pop-ups para imprimir o relatório");
+      } else {
+        console.error(err);
+        toast.error("Erro ao gerar relatório");
+      }
     }
   };
 
@@ -609,32 +653,36 @@ export const Relatorios = () => {
       toast.error("Sem dados para gerar relatório");
       return;
     }
+
     setIsGeneratingPDF(true);
+
     try {
-      const html = buildSemanalPrintHtml({
-        semanalData,
+      const html = buildSemanalHtml({
+        rows: semanalData,
         totals: semanalTotals,
         totalItens: totals.itens,
-        selectedWeekStart,
+        weekStart: selectedWeekStart,
       });
-      openPrintWindow(html, "Relatório enviado para impressão!");
-    } catch (err) {
-      console.error(err);
-      toast.error("Erro ao gerar relatório");
+
+      openPrintWindow(html);
+      toast.success("Relatório enviado para impressão!");
+    } catch (err: any) {
+      if (err?.message === "POPUP_BLOCKED") {
+        toast.error("Permita pop-ups para imprimir o relatório");
+      } else {
+        console.error(err);
+        toast.error("Erro ao gerar relatório");
+      }
     } finally {
       setIsGeneratingPDF(false);
     }
   };
-
-  /* ------------------------------- Derived ------------------------------- */
 
   const currentYear = new Date().getFullYear();
   const years = useMemo(
     () => Array.from({ length: 5 }, (_, i) => (currentYear - i).toString()),
     [currentYear],
   );
-
-  /* ------------------------------- Renders ------------------------------- */
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 p-4 md:p-6 space-y-6">
@@ -960,7 +1008,12 @@ export const Relatorios = () => {
           </Card>
 
           {filteredProducts.length === 0 ? (
-            <EmptyState period={selectedPeriod} selectedMonth={selectedMonth} selectedYear={selectedYear} onReset={() => setSelectedPeriod("today")} />
+            <EmptyState
+              period={selectedPeriod}
+              selectedMonth={selectedMonth}
+              selectedYear={selectedYear}
+              onReset={() => setSelectedPeriod("today")}
+            />
           ) : (
             <div className="space-y-4">
               {Object.entries(grouped)
@@ -1099,11 +1152,13 @@ export const Relatorios = () => {
                 <Table>
                   <TableHeader className="bg-gray-50/80">
                     <TableRow>
-                      {["Período", "Data Exportação", "Operador", "Nº Faturas", "Total", "Status", "Ações"].map((h, i) => (
-                        <TableHead key={h} className={`text-xs font-semibold text-gray-600 ${i > 2 && i < 5 ? "text-right" : ""} ${i === 6 ? "text-right" : ""}`}>
-                          {h}
-                        </TableHead>
-                      ))}
+                      <TableHead className="text-xs font-semibold text-gray-600">Período</TableHead>
+                      <TableHead className="text-xs font-semibold text-gray-600">Data Exportação</TableHead>
+                      <TableHead className="text-xs font-semibold text-gray-600">Operador</TableHead>
+                      <TableHead className="text-xs font-semibold text-gray-600 text-right">Nº Faturas</TableHead>
+                      <TableHead className="text-xs font-semibold text-gray-600 text-right">Total</TableHead>
+                      <TableHead className="text-xs font-semibold text-gray-600">Status</TableHead>
+                      <TableHead className="text-xs font-semibold text-gray-600 text-right">Ações</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -1140,7 +1195,7 @@ export const Relatorios = () => {
                                     : "bg-red-100 text-red-700 border-0"
                               }
                             >
-                              {saft.status === "valido" ? "✅ Válido" : saft.status === "pendente" ? "⏳ Pendente" : "❌ Erro"}
+                              {saft.status === "valido" ? "Válido" : saft.status === "pendente" ? "Pendente" : "Erro"}
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right">
@@ -1225,7 +1280,7 @@ export const Relatorios = () => {
                 <div className="flex justify-between text-sm pt-2 border-t">
                   <span className="text-gray-500">Status</span>
                   <Badge className={selectedSaft.status === "valido" ? "bg-emerald-100 text-emerald-700 border-0" : "bg-red-100 text-red-700 border-0"}>
-                    {selectedSaft.status === "valido" ? "✅ Válido" : "❌ Erro"}
+                    {selectedSaft.status === "valido" ? "Válido" : "Erro"}
                   </Badge>
                 </div>
               </div>
@@ -1391,7 +1446,7 @@ function SalesDayCard({
               <Calendar className="w-4 h-4 text-violet-700" />
             </div>
             <CardTitle className="text-base">
-              {isToday ? "📅 Hoje" : fmtDate(parseISO(date))}
+              {isToday ? "Hoje" : fmtDate(parseISO(date))}
             </CardTitle>
             {isToday && (
               <Badge className="bg-violet-500 text-white border-0 text-xs">
@@ -1409,14 +1464,13 @@ function SalesDayCard({
           <Table>
             <TableHeader className="bg-gray-50/80">
               <TableRow>
-                {["Operador", "Produto", "Categoria", "Preço", "Qtd", "Expiração", "Vendido em"].map((h, i) => (
-                  <TableHead
-                    key={h}
-                    className={`text-xs font-semibold text-gray-600 ${i === 3 ? "text-right" : ""} ${i === 4 ? "text-center" : ""}`}
-                  >
-                    {h}
-                  </TableHead>
-                ))}
+                <TableHead className="text-xs font-semibold text-gray-600">Operador</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Produto</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Categoria</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600 text-right">Preço</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600 text-center">Qtd</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Expiração</TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">Vendido em</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -1497,7 +1551,7 @@ function EmptyState({
   selectedYear: string;
   onReset: () => void;
 }) {
-  const [_, m] = selectedMonth.split("-").map(Number);
+  const [, m] = selectedMonth.split("-").map(Number);
   const msg =
     period === "today"
       ? "Nenhuma venda registrada hoje."
@@ -1526,503 +1580,5 @@ function EmptyState({
     </Card>
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/*                              Report generators                             */
-/* -------------------------------------------------------------------------- */
-
-function describePeriod(period: PeriodKey, selectedMonth: string, selectedYear: string) {
-  switch (period) {
-    case "today":
-      return `Hoje — ${format(new Date(), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}`;
-    case "week":
-      return `Últimos 7 dias — até ${format(new Date(), "dd/MM/yyyy")}`;
-    case "month": {
-      const [y, m] = selectedMonth.split("-").map(Number);
-      return `Mês de ${MONTHS[m - 1]} de ${y}`;
-    }
-    case "year":
-      return `Ano ${selectedYear}`;
-    case "custom":
-      return "Período personalizado";
-  }
-}
-
-function buildVendasPrintHtml(args: {
-  filteredProducts: ProductTotal[];
-  grouped: Record<string, ProductTotal[]>;
-  totals: { vendas: number; receita: number; itens: number; ticketMedio: number };
-  periodLabel: string;
-  operator: string;
-}) {
-  const { filteredProducts, grouped, totals, periodLabel, operator } = args;
-  const emittedAt = format(new Date(), "dd/MM/yyyy 'às' HH:mm");
-  const refId = format(new Date(), "yyyyMMddHHmm");
-
-  const tableRows = Object.entries(grouped)
-    .sort(([a], [b]) => (a < b ? 1 : -1))
-    .map(([date, group]) => {
-      const groupTotal = group.reduce(
-        (acc, p) => acc + parseMoney(p.price) * parseMoney(p.quantity),
-        0,
-      );
-      const header = `
-        <tr class="group-header">
-          <td colspan="7">
-            <span class="group-date">${format(parseISO(date), "dd/MM/yyyy")}</span>
-            <span class="group-info">${group.length} ${group.length === 1 ? "venda" : "vendas"} &nbsp;·&nbsp; ${moneyFull(groupTotal)}</span>
-          </td>
-        </tr>`;
-      const rows = group
-        .map(
-          (p) => `
-          <tr>
-            <td class="cell-op">${getOperadorNome(p)}</td>
-            <td class="cell-prod">${p.name_product || "—"}</td>
-            <td class="cell-cat">${p.category || "—"}</td>
-            <td class="cell-money">${moneyFull(parseMoney(p.price))}</td>
-            <td class="cell-num">${p.quantity}</td>
-            <td class="cell-date">${p.date_validate ? fmtDate(p.date_validate) : "—"}</td>
-            <td class="cell-date">${p.created_at ? fmtDateTime(p.created_at) : "—"}</td>
-          </tr>`,
-        )
-        .join("");
-      return header + rows;
-    })
-    .join("");
-
-  const productCount: Record<string, { name: string; qty: number; revenue: number }> = {};
-  for (const p of filteredProducts) {
-    const key = p.name_product || "—";
-    if (!productCount[key]) productCount[key] = { name: key, qty: 0, revenue: 0 };
-    productCount[key].qty += parseMoney(p.quantity);
-    productCount[key].revenue += parseMoney(p.price) * parseMoney(p.quantity);
-  }
-  const topProducts = Object.values(productCount)
-    .sort((a, b) => b.revenue - a.revenue)
-    .slice(0, 5);
-  const topRows = topProducts
-    .map(
-      (p, i) => `
-      <tr>
-        <td class="cell-rank">${i + 1}</td>
-        <td class="cell-prod">${p.name}</td>
-        <td class="cell-num">${p.qty}</td>
-        <td class="cell-money">${moneyFull(p.revenue)}</td>
-      </tr>`,
-    )
-    .join("");
-
-  return `<!DOCTYPE html>
-<html lang="pt"><head><meta charset="UTF-8"><title>Relatório de Vendas ${refId}</title>
-<style>${BASE_PRINT_CSS}
-  .metrics { grid-template-columns: repeat(4, 1fr); }
-</style></head><body>
-<div class="doc">
-  ${printHeader("Relatório de Vendas", refId, emittedAt)}
-  <div class="title">
-    <h1>Relatório de Vendas</h1>
-    <div class="subtitle">${periodLabel}</div>
-    <div class="scope">Moeda: AOA (Kwanza) &nbsp;·&nbsp; Operador: ${operator}</div>
-  </div>
-  <div class="metrics">
-    <div class="metric"><span class="label">Total de Vendas</span><span class="value">${totals.vendas}</span></div>
-    <div class="metric"><span class="label">Receita Total</span><span class="value">${moneyFull(totals.receita)}</span></div>
-    <div class="metric"><span class="label">Itens Vendidos</span><span class="value">${totals.itens}</span></div>
-    <div class="metric"><span class="label">Ticket Médio</span><span class="value">${moneyFull(totals.ticketMedio)}</span></div>
-  </div>
-  ${topProducts.length > 0 ? `
-  <div class="section-label">Top 5 Produtos Mais Vendidos</div>
-  <table class="top-table">
-    <thead><tr>
-      <th class="center" style="width:8%">#</th>
-      <th>Produto</th>
-      <th class="center" style="width:15%">Quantidade</th>
-      <th class="right" style="width:25%">Receita</th>
-    </tr></thead>
-    <tbody>${topRows}</tbody>
-  </table>` : ""}
-  <div class="section-label">Detalhe de Vendas</div>
-  <table>
-    <thead><tr>
-      <th style="width:14%">Operador</th>
-      <th style="width:26%">Produto</th>
-      <th style="width:13%">Categoria</th>
-      <th class="right" style="width:14%">Preço</th>
-      <th class="center" style="width:8%">Qtd</th>
-      <th style="width:12%">Validade</th>
-      <th style="width:13%">Vendido em</th>
-    </tr></thead>
-    <tbody>${tableRows}</tbody>
-  </table>
-  ${printFooter(emittedAt)}
-</div></body></html>`;
-}
-
-function buildSemanalPrintHtml(args: {
-  semanalData: RelatorioRow[];
-  totals: { sales: number; revenue: number; averageDaily: number; ticketMedio: number; daysWithSales: number };
-  totalItens: number;
-  selectedWeekStart: Date;
-}) {
-  const { semanalData, totals, totalItens, selectedWeekStart } = args;
-  const today = format(new Date(), "dd/MM/yyyy");
-  const emittedAt = format(new Date(), "dd/MM/yyyy 'às' HH:mm");
-  const refId = format(selectedWeekStart, "yyyyMMdd");
-  const weekNumber = format(selectedWeekStart, "w");
-  const weekStartStr = format(selectedWeekStart, "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
-  const weekEndStr = format(addDays(selectedWeekStart, 6), "dd 'de' MMMM 'de' yyyy", { locale: ptBR });
-
-  const tableRows = semanalData
-    .map((day) => {
-      const isToday = day.date === today;
-      return `
-      <tr class="${isToday ? "row-today" : ""}">
-        <td class="cell-day">${day.label}</td>
-        <td class="cell-date">${day.date}</td>
-        <td class="cell-num">${day.calls}</td>
-        <td class="cell-num cell-muted">${day.targetCalls}</td>
-        <td class="cell-num">${day.salesRate}%</td>
-        <td class="cell-money">${moneyFull(day.revenue)}</td>
-        <td class="cell-money cell-muted">${moneyFull(day.targetRevenue)}</td>
-      </tr>`;
-    })
-    .join("");
-
-  const perfGrid = semanalData
-    .map((day) => {
-      const isToday = day.date === today;
-      const short = day.label ? day.label.substring(0, 3).toUpperCase() : "—";
-      return `
-      <div class="perf-item ${isToday ? "perf-today" : ""}">
-        <div class="perf-day">${short}</div>
-        <div class="perf-count">${day.calls}</div>
-        <div class="perf-rev">${money(day.revenue)}</div>
-      </div>`;
-    })
-    .join("");
-
-  const bestDay = semanalData.reduce(
-    (best, day) => (day.revenue > best.revenue ? day : best),
-    semanalData[0],
-  );
-
-  return `<!DOCTYPE html>
-<html lang="pt"><head><meta charset="UTF-8"><title>Relatório Semanal ${refId}</title>
-<style>${BASE_PRINT_CSS}
-  .metrics { grid-template-columns: repeat(5, 1fr); }
-</style></head><body>
-<div class="doc">
-  ${printHeader("Relatório Semanal", refId, emittedAt)}
-  <div class="title">
-    <h1>Relatório de Vendas — Semana ${weekNumber}</h1>
-    <div class="subtitle">${weekStartStr} a ${weekEndStr}</div>
-    <div class="scope">Período de análise: 7 dias &nbsp;·&nbsp; Moeda: AOA (Kwanza)</div>
-  </div>
-  <div class="metrics">
-    <div class="metric"><span class="label">Vendas</span><span class="value">${totals.sales}</span></div>
-    <div class="metric"><span class="label">Média / Dia</span><span class="value">${totals.averageDaily.toFixed(1)}</span></div>
-    <div class="metric"><span class="label">Receita Total</span><span class="value">${money(totals.revenue)}</span></div>
-    <div class="metric"><span class="label">Ticket Médio</span><span class="value">${money(totals.ticketMedio)}</span></div>
-    <div class="metric"><span class="label">Taxa</span><span class="value">${totals.sales > 0 ? "100%" : "0%"}</span></div>
-  </div>
-  <div class="section-label">Detalhe Diário</div>
-  <table>
-    <thead><tr>
-      <th>Dia</th><th>Data</th>
-      <th class="center">Vendas</th><th class="center">Meta</th><th class="center">Taxa</th>
-      <th class="right">Receita</th><th class="right">Meta Receita</th>
-    </tr></thead>
-    <tbody>${tableRows}</tbody>
-    <tfoot><tr>
-      <td colspan="2" class="right">TOTAL DO PERÍODO</td>
-      <td class="center">${totals.sales}</td>
-      <td class="center cell-muted">—</td>
-      <td class="center cell-muted">—</td>
-      <td class="right">${moneyFull(totals.revenue)}</td>
-      <td class="right cell-muted">—</td>
-    </tr></tfoot>
-  </table>
-  <div class="section-label">Desempenho Diário</div>
-  <div class="perf-grid">${perfGrid}</div>
-  <div class="details-grid">
-    <div class="detail-box">
-      <div class="title">Resumo do Período</div>
-      <div class="detail-row"><span class="label">Dias com vendas</span><span class="value">${totals.daysWithSales} / 7</span></div>
-      <div class="detail-row"><span class="label">Melhor dia</span><span class="value">${bestDay?.label ?? "—"}</span></div>
-      <div class="detail-row"><span class="label">Total de produtos</span><span class="value">${totalItens}</span></div>
-      <div class="detail-row"><span class="label">Vendas totais</span><span class="value">${totals.sales}</span></div>
-    </div>
-    <div class="detail-box">
-      <div class="title">Responsável</div>
-      <div class="detail-row"><span class="label">Sistema</span><span class="value">EKO v1.0.0</span></div>
-      <div class="detail-row"><span class="label">Emitido por</span><span class="value">${EMPRESA.nome}</span></div>
-      <div class="detail-row"><span class="label">Status</span><span class="value">Válido</span></div>
-    </div>
-  </div>
-  ${printFooter(emittedAt)}
-</div></body></html>`;
-}
-
-function printHeader(docType: string, refId: string, emittedAt: string) {
-  return `
-    <div class="header">
-      <div class="header-left">
-        <div class="company-name">${EMPRESA.nome}</div>
-        <div class="company-meta">
-          <div>${EMPRESA.endereco1}</div>
-          <div>${EMPRESA.endereco2}</div>
-          <div style="margin-top:1.5mm">
-            <span class="label">Telefone:</span> <strong>${EMPRESA.telefone}</strong>
-            &nbsp;·&nbsp;
-            <span class="label">Email:</span> <strong>${EMPRESA.email}</strong>
-            &nbsp;·&nbsp;
-            <span class="label">NIF:</span> <strong>${EMPRESA.nif}</strong>
-          </div>
-        </div>
-      </div>
-      <div class="header-right">
-        <div class="doc-type">${docType}</div>
-        <div class="doc-ref">${refId}</div>
-        <div class="doc-date">Emitido em ${emittedAt}</div>
-      </div>
-    </div>`;
-}
-
-function printFooter(emittedAt: string) {
-  return `
-    <div class="footer">
-      <div class="footer-left">
-        Relatório gerado automaticamente pelo sistema EKO<br>
-        Versão 1.0.0 &nbsp;·&nbsp; ${emittedAt}
-      </div>
-      <div class="footer-right">
-        <div class="signature-line"></div>
-        <div class="signature-label">Assinatura do Responsável</div>
-      </div>
-    </div>
-    <div class="footer-legal">
-      Documento emitido por ${EMPRESA.nome} &nbsp;·&nbsp; NIF: ${EMPRESA.nif} &nbsp;·&nbsp; Página 1 de 1
-    </div>`;
-}
-
-function openPrintWindow(html: string, successMsg: string) {
-  const w = window.open("", "_blank", "width=900,height=1000");
-  if (!w) {
-    toast.error("Permita pop-ups para imprimir o relatório");
-    return;
-  }
-  w.document.open();
-  w.document.write(html);
-  w.document.close();
-  setTimeout(() => {
-    w.focus();
-    w.print();
-    toast.success(successMsg);
-  }, 600);
-}
-
-/* -------------------------------------------------------------------------- */
-/*                                SAF-T builder                               */
-/* -------------------------------------------------------------------------- */
-
-function escapeXml(s: unknown): string {
-  return String(s ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
-
-
-function buildSaftXml(faturas: FaturaLocal[], start: Date, end: Date): string {
-  const totalCredit = faturas.reduce((acc, f) => acc + (f.totais?.totalPagar || 0), 0);
-  const numEntries = faturas.length;
-
-  const invoicesXml = faturas
-    .map((f) => {
-      const lines = (f.itens || [])
-        .map(
-          (it, i) => `
-              <Line>
-                <LineNumber>${i + 1}</LineNumber>
-                <ProductCode>${escapeXml(it.codigo ?? `P${i + 1}`)}</ProductCode>
-                <ProductDescription>${escapeXml(it.descricao)}</ProductDescription>
-                <Quantity>${it.quantidade}</Quantity>
-                <UnitPrice>${it.precoUnitario}</UnitPrice>
-                <CreditAmount>${it.total}</CreditAmount>
-                <Tax>
-                  <TaxType>IVA</TaxType>
-                  <TaxCountryRegion>AO</TaxCountryRegion>
-                  <TaxCode>NOR</TaxCode>
-                  <TaxPercentage>${it.taxaIVA ?? 14}</TaxPercentage>
-                </Tax>
-              </Line>`,
-        )
-        .join("");
-
-      return `
-        <Invoice No="${escapeXml(f.numero)}" Hash="${escapeXml(f.hashFiscal ?? "")}">
-          <InvoiceNo>${escapeXml(f.numero)}</InvoiceNo>
-          <DocumentStatus>
-            <InvoiceStatus>N</InvoiceStatus>
-            <InvoiceStatusDate>${new Date(f.dataEmissao).toISOString()}</InvoiceStatusDate>
-          </DocumentStatus>
-          <Hash>${escapeXml(f.hashFiscal ?? "")}</Hash>
-          <CustomerID>${escapeXml(f.cliente?.codigoCliente ?? f.cliente?.nif ?? "")}</CustomerID>
-          <CustomerName>${escapeXml(f.cliente?.nome ?? "")}</CustomerName>
-          <InvoiceDate>${new Date(f.dataEmissao).toISOString().slice(0, 10)}</InvoiceDate>
-          <InvoiceType>FT</InvoiceType>
-          <Lines>${lines}</Lines>
-          <DocumentTotals>
-            <TaxPayable>${f.totais?.impostos ?? 0}</TaxPayable>
-            <NetTotal>${f.totais?.semImpostos ?? 0}</NetTotal>
-            <GrossTotal>${f.totais?.totalPagar ?? 0}</GrossTotal>
-          </DocumentTotals>
-        </Invoice>`;
-    })
-    .join("");
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<AuditFile xmlns="urn:OECD:StandardAuditFile-Tax:AO_1.01_01">
-  <Header>
-    <AuditFileVersion>1.01_01</AuditFileVersion>
-    <CompanyID>${escapeXml(EMPRESA.nif)}</CompanyID>
-    <TaxRegistrationNumber>${escapeXml(EMPRESA.nif)}</TaxRegistrationNumber>
-    <CompanyName>${escapeXml(EMPRESA.nome)}</CompanyName>
-    <CompanyAddress>
-      <AddressDetail>${escapeXml(EMPRESA.endereco1)}</AddressDetail>
-      <City>${escapeXml(EMPRESA.endereco2)}</City>
-      <Country>AO</Country>
-    </CompanyAddress>
-    <FiscalYear>${start.getFullYear()}</FiscalYear>
-    <StartDate>${format(start, "yyyy-MM-dd")}</StartDate>
-    <EndDate>${format(end, "yyyy-MM-dd")}</EndDate>
-    <CurrencyCode>AOA</CurrencyCode>
-    <DateCreated>${new Date().toISOString().slice(0, 10)}</DateCreated>
-    <ProductID>EKO</ProductID>
-    <ProductVersion>1.0.0</ProductVersion>
-  </Header>
-  <MasterFiles>
-    <Customer>
-      <CustomerID>*</CustomerID>
-      <AccountID>Desconhecido</AccountID>
-      <CustomerTaxID>999999999</CustomerTaxID>
-      <CompanyName>Consumidor Final</CompanyName>
-    </Customer>
-  </MasterFiles>
-  <SourceDocuments>
-    <SalesInvoices>
-      <NumberOfEntries>${numEntries}</NumberOfEntries>
-      <TotalDebit>0.00</TotalDebit>
-      <TotalCredit>${totalCredit.toFixed(2)}</TotalCredit>
-      ${invoicesXml}
-    </SalesInvoices>
-  </SourceDocuments>
-</AuditFile>`;
-}
-
-/* -------------------------------------------------------------------------- */
-/*                             Shared print styles                            */
-/* -------------------------------------------------------------------------- */
-
-const BASE_PRINT_CSS = `
-  @page { size: A4 portrait; margin: 14mm 12mm; }
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body {
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-    font-size: 9.5pt; line-height: 1.4; color: #1a1a1a; background: #fff;
-    -webkit-print-color-adjust: exact; print-color-adjust: exact;
-  }
-  .doc { width: 100%; max-width: 186mm; margin: 0 auto; }
-  .header { display: flex; justify-content: space-between; align-items: flex-start;
-    padding-bottom: 5mm; border-bottom: 2px solid #1f2937; margin-bottom: 6mm; }
-  .header-left { flex: 1; }
-  .company-name { font-size: 13pt; font-weight: 700; color: #111827;
-    text-transform: uppercase; letter-spacing: .3px; line-height: 1.2; }
-  .company-meta { font-size: 8pt; color: #4b5563; margin-top: 2mm; line-height: 1.6; }
-  .company-meta .label { color: #6b7280; }
-  .company-meta strong { color: #374151; font-weight: 600; }
-  .header-right { text-align: right; padding-left: 6mm;
-    border-left: 1px solid #e5e7eb; min-width: 50mm; }
-  .header-right .doc-type { font-size: 7pt; font-weight: 700; color: #4b5563;
-    text-transform: uppercase; letter-spacing: 1.2px; }
-  .header-right .doc-ref { font-size: 15pt; font-weight: 700; color: #111827;
-    margin: 1.5mm 0; font-family: "Courier New", monospace; letter-spacing: .5px; }
-  .header-right .doc-date { font-size: 7.5pt; color: #6b7280; }
-  .title { text-align: center; margin-bottom: 6mm; }
-  .title h1 { font-size: 13pt; font-weight: 700; color: #111827;
-    text-transform: uppercase; letter-spacing: 1px; }
-  .title .subtitle { font-size: 10pt; color: #4b5563; margin-top: 1.5mm; }
-  .title .scope { font-size: 8pt; color: #9ca3af; margin-top: 1mm; font-style: italic; }
-  .metrics { display: grid; gap: 2mm; margin-bottom: 6mm; }
-  .metric { border: 1px solid #e5e7eb; background: #fafafa; padding: 3mm 2mm; text-align: center; }
-  .metric .label { font-size: 6.5pt; font-weight: 700; color: #6b7280;
-    text-transform: uppercase; letter-spacing: .6px; display: block; }
-  .metric .value { font-size: 13pt; font-weight: 700; color: #111827;
-    display: block; margin-top: 1.5mm; font-family: "Courier New", monospace; }
-  .section-label { font-size: 7pt; font-weight: 700; color: #6b7280;
-    text-transform: uppercase; letter-spacing: 1.2px; padding-bottom: 1mm;
-    border-bottom: 1px solid #e5e7eb; margin: 5mm 0 3mm; }
-  table { width: 100%; border-collapse: collapse; font-size: 8.5pt; margin-bottom: 4mm; }
-  thead th { background: #1f2937; color: #fff; font-size: 7pt; font-weight: 700;
-    text-transform: uppercase; letter-spacing: .6px; padding: 2.5mm 2mm; text-align: left;
-    border-right: 1px solid #374151; }
-  thead th:last-child { border-right: none; }
-  thead th.center { text-align: center; }
-  thead th.right { text-align: right; }
-  tbody td { padding: 2mm; border-bottom: 1px solid #e5e7eb; vertical-align: middle; }
-  tbody tr:nth-child(even) { background: #fafafa; }
-  tbody tr.row-today { background: #f3f4f6; border-left: 3px solid #111827; }
-  tbody tr.row-today td { font-weight: 600; }
-  tr.group-header td { background: #f3f4f6; padding: 2mm;
-    border-top: 1.5px solid #d1d5db; border-bottom: 1px solid #e5e7eb; font-size: 8pt; }
-  .group-date { font-weight: 700; color: #111827;
-    font-family: "Courier New", monospace; letter-spacing: .3px; }
-  .group-info { float: right; color: #6b7280; font-size: 7.5pt; }
-  .cell-op { font-size: 8pt; color: #374151; }
-  .cell-prod { font-weight: 500; color: #111827; }
-  .cell-cat { color: #6b7280; font-size: 8pt; }
-  .cell-num { text-align: center; font-family: "Courier New", monospace; font-size: 8.5pt; }
-  .cell-money { text-align: right; font-family: "Courier New", monospace;
-    font-weight: 600; font-size: 8.5pt; }
-  .cell-date { color: #6b7280; font-family: "Courier New", monospace; font-size: 7.5pt; }
-  .cell-rank { text-align: center; font-weight: 700; font-family: "Courier New", monospace;
-    color: #111827; width: 8%; }
-  .cell-day { text-transform: capitalize; font-weight: 500; }
-  .cell-muted { color: #9ca3af; }
-  table.top-table thead th { background: #374151; }
-  tfoot td { background: #f3f4f6; font-weight: 700; padding: 2.5mm 2mm;
-    border-top: 2px solid #1f2937; border-bottom: none;
-    font-family: "Courier New", monospace; font-size: 9pt; }
-  tfoot td.right { text-align: right; }
-  tfoot td.center { text-align: center; }
-  .perf-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1.5mm; margin-bottom: 6mm; }
-  .perf-item { border: 1px solid #e5e7eb; background: #fafafa; padding: 2mm 1mm; text-align: center; }
-  .perf-item.perf-today { background: #f3f4f6; border-color: #111827; border-width: 1.5px; }
-  .perf-day { font-size: 6.5pt; font-weight: 700; color: #6b7280; letter-spacing: .6px; }
-  .perf-count { font-size: 12pt; font-weight: 700; color: #111827; margin: 1mm 0;
-    font-family: "Courier New", monospace; }
-  .perf-rev { font-size: 6pt; color: #9ca3af; font-family: "Courier New", monospace; }
-  .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin-bottom: 6mm; }
-  .detail-box { border: 1px solid #e5e7eb; background: #fafafa; padding: 3.5mm 4mm; }
-  .detail-box .title { font-size: 7pt; font-weight: 700; color: #374151;
-    text-transform: uppercase; letter-spacing: 1px; padding-bottom: 1.5mm;
-    border-bottom: 1px solid #e5e7eb; margin-bottom: 2.5mm; text-align: left; }
-  .detail-row { display: flex; justify-content: space-between; font-size: 8.5pt; padding: 1mm 0; }
-  .detail-row .label { color: #6b7280; }
-  .detail-row .value { font-weight: 600; color: #111827;
-    font-family: "Courier New", monospace; font-size: 8.5pt; }
-  .footer { margin-top: 8mm; padding-top: 4mm; border-top: 1px solid #e5e7eb;
-    display: flex; justify-content: space-between; align-items: flex-end; }
-  .footer-left { font-size: 7pt; color: #9ca3af; line-height: 1.6; }
-  .footer-right { text-align: center; }
-  .signature-line { width: 55mm; border-bottom: 1px solid #6b7280; margin-bottom: 1.5mm; }
-  .signature-label { font-size: 7pt; color: #6b7280; letter-spacing: .3px; }
-  .footer-legal { text-align: center; font-size: 6.5pt; color: #9ca3af;
-    margin-top: 5mm; padding-top: 2mm; border-top: 1px dashed #e5e7eb; letter-spacing: .3px; }
-  @media print { table, tr, td, th { page-break-inside: avoid; } }
-`;
 
 export default Relatorios;
