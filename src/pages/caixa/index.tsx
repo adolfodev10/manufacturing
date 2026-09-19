@@ -54,10 +54,6 @@ import {
   type ResumoCaixa,
 } from "@/modules/services/api/caixa";
 
-// ============================================================
-// HELPERS
-// ============================================================
-
 const formatCurrency = (value: number): string =>
   (value ?? 0).toLocaleString("pt-PT", {
     style: "currency",
@@ -76,10 +72,6 @@ const parseMoney = (raw: string): number => {
   return isNaN(n) ? 0 : n;
 };
 
-// ============================================================
-// CAIXA OPERADOR
-// ============================================================
-
 const CaixaOperador = ({
   operadorNome,
   operadorId,
@@ -92,7 +84,6 @@ const CaixaOperador = ({
   const [showFecharModal, setShowFecharModal] = useState(false);
   const [valorInicialInput, setValorInicialInput] = useState("");
 
-  // ---------- QUERIES ----------
   const {
     data: caixa,
     isLoading: loadingCaixa,
@@ -114,7 +105,6 @@ const CaixaOperador = ({
     refetchOnWindowFocus: true,
   });
 
-  // ---------- MUTATIONS ----------
   const abrirMutation = useMutation({
     mutationFn: () =>
       caixaRoutes.abrir({
@@ -150,10 +140,8 @@ const CaixaOperador = ({
     },
   });
 
-  // ---------- PREPARAR FECHAMENTO ----------
   const prepararFechamento = async () => {
     if (!caixa) return;
-    // refrescar resumo antes de mostrar modal
     await queryClient.invalidateQueries({
       queryKey: ["caixa-resumo", caixa.id],
     });
@@ -164,7 +152,6 @@ const CaixaOperador = ({
     fecharMutation.mutate();
   };
 
-  // ---------- RENDER ----------
   if (loadingCaixa) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -196,11 +183,10 @@ const CaixaOperador = ({
 
   return (
     <div className="space-y-6">
-      {/* ---------- STATUS ---------- */}
       <Card
         className={`border-2 ${caixaAberto
-            ? "border-green-300 bg-green-50"
-            : "border-yellow-300 bg-yellow-50"
+          ? "border-green-300 bg-green-50"
+          : "border-yellow-300 bg-yellow-50"
           }`}
       >
         <CardContent className="p-6">
@@ -255,7 +241,6 @@ const CaixaOperador = ({
         </CardContent>
       </Card>
 
-      {/* ---------- CARDS DE TOTAIS ---------- */}
       {caixaAberto && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card className="border-0 shadow-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white">
@@ -300,7 +285,6 @@ const CaixaOperador = ({
         </div>
       )}
 
-      {/* ---------- ÚLTIMAS FATURAS ---------- */}
       <Card className="border-0 shadow-lg">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -355,7 +339,6 @@ const CaixaOperador = ({
         </CardContent>
       </Card>
 
-      {/* ---------- MODAL ABRIR ---------- */}
       <Dialog open={showAbrirModal} onOpenChange={setShowAbrirModal}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -422,7 +405,6 @@ const CaixaOperador = ({
         </DialogContent>
       </Dialog>
 
-      {/* ---------- MODAL FECHAR ---------- */}
       <Dialog open={showFecharModal} onOpenChange={setShowFecharModal}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -518,16 +500,13 @@ const CaixaOperador = ({
   );
 };
 
-// ============================================================
-// CAIXA ADMIN
-// ============================================================
 
 const CaixaAdmin = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("todos");
   const [selectedCaixa, setSelectedCaixa] = useState<CaixaResponse | null>(null);
   const [detalhesOpen, setDetalhesOpen] = useState(false);
-  
+
 
   const { data: caixas = [], isLoading } = useQuery({
     queryKey: ["caixas"],
@@ -566,7 +545,6 @@ const CaixaAdmin = () => {
 
   return (
     <div className="space-y-6">
-      {/* CARDS */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card className="border-0 shadow-lg bg-gradient-to-r from-violet-600 to-purple-600 text-white">
           <CardContent className="p-4">
@@ -616,7 +594,6 @@ const CaixaAdmin = () => {
         </Card>
       </div>
 
-      {/* FILTROS */}
       <Card className="border-0 shadow-lg">
         <CardContent className="p-4">
           <div className="flex gap-4">
@@ -643,7 +620,6 @@ const CaixaAdmin = () => {
         </CardContent>
       </Card>
 
-      {/* TABELA */}
       <Card className="border-0 shadow-lg overflow-hidden">
         <CardContent className="p-0">
           <Table>
@@ -736,7 +712,6 @@ const CaixaAdmin = () => {
         </CardContent>
       </Card>
 
-      {/* DETALHES */}
       <Dialog open={detalhesOpen} onOpenChange={setDetalhesOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -843,9 +818,6 @@ const CaixaAdmin = () => {
   );
 };
 
-// ============================================================
-// PÁGINA CAIXA
-// ============================================================
 
 export const Caixa = () => {
   const { user } = useAuthStore();
