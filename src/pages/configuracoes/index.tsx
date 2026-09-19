@@ -56,8 +56,10 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { api } from "@/modules/services/api/axios";
+import { configuracoesRoutes } from "@/modules/services/api/configuracoes";
+import { useMutation } from "@tanstack/react-query";
 import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/modules/services/api/axios";
 
 interface ConfiguracaoGeral {
   nome_empresa: string;
@@ -375,7 +377,6 @@ const Hash = (props: any) => (
 export const Configuracoes = () => {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("geral");
-  const [isSaving, setIsSaving] = useState(false);
   const [showPassword, setShowPassword] = useState<Record<string, boolean>>({});
   const [isTestEmailOpen, setIsTestEmailOpen] = useState(false);
   const [isManualBackupOpen, setIsManualBackupOpen] = useState(false);
@@ -502,105 +503,64 @@ export const Configuracoes = () => {
 
   const { data: configData, isLoading } = useQuery({
     queryKey: ["configuracoes"],
-    queryFn: async () => {
-      try {
-        const { data } = await api.get("/configuracoes");
-        return data;
-      } catch (error) {
-        console.error("Erro ao buscar configurações:", error);
-        return;
-      }
-    },
+    queryFn: () => configuracoesRoutes.getAll(),
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   useEffect(() => {
-    if (configData) {
-      if (configData.geral) setGeral(configData.geral);
-      if (configData.fiscal) setFiscal(configData.fiscal);
-      if (configData.notificacao) setNotificacao(configData.notificacao);
-      if (configData.seguranca) setSeguranca(configData.seguranca);
-      if (configData.backup) setBackup(configData.backup);
-      if (configData.personalizacao) setPersonalizacao(configData.personalizacao);
-      if (configData.sistema) setSistema(configData.sistema);
-    }
+    if (!configData) return;
+
+    if (configData.geral) setGeral(configData.geral as ConfiguracaoGeral);
+    if (configData.fiscal) setFiscal(configData.fiscal as ConfiguracaoFiscal);
+    if (configData.notificacao) setNotificacao(configData.notificacao as ConfiguracaoNotificacao);
+    if (configData.seguranca) setSeguranca(configData.seguranca as ConfiguracaoSeguranca);
+    if (configData.backup) setBackup(configData.backup as ConfiguracaoBackup);
+    if (configData.personalizacao) setPersonalizacao(configData.personalizacao as ConfiguracaoPersonalizacao);
+    if (configData.sistema) setSistema(configData.sistema as ConfiguracaoSistema);
   }, [configData]);
 
-
-  const handleSave = async () => {
-    setIsSaving(true);
-    try {
-
-      const payload = {
-        geral,
-        fiscal,
-        notificacao,
-        seguranca,
-        backup,
-        personalizacao,
-        sistema,
-      };
-
-      await api.put("/configuracoes", payload);
+  const saveMutation = useMutation({
+    mutationFn: (payload: any) => configuracoesRoutes.save(payload),
+    onSuccess: () => {
       toast.success("Configurações salvas com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["configuracoes"] });
-    } catch (error) {
-      console.error("Erro ao salvar configurações:", error);
-      toast.error("Erro ao salvar configurações!");
-    } finally {
-      setIsSaving(false);
-    }
+    },
+    onError: (err: any) => {
+      console.error(err);
+      toast.error(err?.response?.data?.message || "Erro ao salvar configurações");
+    },
+  });
+
+  const handleSave = () => {
+    saveMutation.mutate({
+      geral,
+      fiscal,
+      notificacao,
+      seguranca,
+      backup,
+      personalizacao,
+      sistema,
+    });
   };
 
-  const handleTestEmail = async (email: string) => {
-    try {
-      toast.loading("Enviando email de teste...");
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      toast.success(`Email de teste enviado para ${email}!`);
-      setIsTestEmailOpen(false);
-    } catch (error) {
-      console.error("Erro ao enviar email:", error);
-      toast.error("Erro ao enviar email de teste!");
-    }
-  };
 
-  const handleManualBackup = async () => {
-    try {
-      toast.loading("Iniciando backup manual...");
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      toast.success("Backup manual criado com sucesso!");
-      setIsManualBackupOpen(false);
-    } catch (error) {
-      console.error("Erro ao criar backup:", error);
-      toast.error("Erro ao criar backup manual!");
-    }
-  };
-
-  const handleResetToDefault = async () => {
-    try {
-      toast.loading("Restaurando configurações padrão...");
-      await new Promise(resolve => setTimeout(resolve, 2000));
+  const resetMutation = useMutation({
+    mutationFn: () => configuracoesRoutes.reset(),
+    onSuccess: () => {
       toast.success("Configurações restauradas com sucesso!");
+      queryClient.invalidateQueries({ queryKey: ["configuracoes"] });
       setIsResetDialogOpen(false);
-    } catch (error) {
-      console.error("Erro ao restaurar configurações:", error);
-      toast.error("Erro ao restaurar configurações!");
-    }
+    },
+    onError: () => toast.error("Erro ao restaurar configurações"),
+  });
+
+  const handleResetToDefault = () => {
+    resetMutation.mutate();
   };
 
   const togglePasswordVisibility = (field: string) => {
     setShowPassword(prev => ({ ...prev, [field]: !prev[field] }));
-  };
-
-  const handleGenerateRSA = () => {
-    const mockPublic = "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA...\n-----END PUBLIC KEY-----";
-    const mockPrivate = "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQ...\n-----END PRIVATE KEY-----";
-    setFiscal({
-      ...fiscal,
-      rsa_public_key: mockPublic,
-      rsa_private_key: mockPrivate,
-    });
-    toast.success("Par de chaves RSA gerado com sucesso!");
-    setShowRsaKeys(true);
   };
 
   const addTaxRate = () => {
@@ -632,6 +592,53 @@ export const Configuracoes = () => {
     });
   };
 
+  const testEmailMutation = useMutation({
+    mutationFn: async (email: string) => {
+      const { data } = await api.post("/configuracoes/testar-email", { email });
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Email enviado!");
+      setIsTestEmailOpen(false);
+    },
+    onError: () => toast.error("Erro ao enviar email"),
+  });
+
+  const handleTestEmail = (email: string) => testEmailMutation.mutate(email);
+
+  const backupMutation = useMutation({
+    mutationFn: async (opts: any) => {
+      const { data } = await api.post("/configuracoes/backup", opts);
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Backup iniciado!");
+      setIsManualBackupOpen(false);
+    },
+    onError: () => toast.error("Erro ao criar backup"),
+  });
+
+  const handleManualBackup = (opts: any) => backupMutation.mutate(opts);
+
+  const rsaMutation = useMutation({
+    mutationFn: async () => {
+      const { data } = await api.post("/configuracoes/gerar-rsa");
+      return data;
+    },
+    onSuccess: (res) => {
+      setFiscal({
+        ...fiscal,
+        rsa_public_key: res.data.publicKey,
+        rsa_private_key: res.data.privateKey,
+      });
+      setShowRsaKeys(true);
+      toast.success("Par de chaves RSA gerado!");
+    },
+    onError: () => toast.error("Erro ao gerar RSA"),
+  });
+
+  const handleGenerateRSA = () => rsaMutation.mutate();
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -653,16 +660,22 @@ export const Configuracoes = () => {
           <Button
             variant="outline"
             onClick={() => setIsResetDialogOpen(true)}
+            disabled={resetMutation.isPending}
           >
-            <RefreshCw className="h-4 w-4 mr-2" />
+            {resetMutation.isPending ? (
+              <LoaderCircle className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+
+              <RefreshCw className="h-4 w-4 mr-2" />
+            )}
             Restaurar Padrão
           </Button>
           <Button
             onClick={handleSave}
-            disabled={isSaving}
+            disabled={saveMutation.isPending}
             className="bg-blue-600 hover:bg-blue-700 min-w-[100px]"
           >
-            {isSaving ? (
+            {saveMutation.isPending ? (
               <>
                 <LoaderCircle className="h-4 w-4 mr-2 animate-spin" />
                 Salvando...
@@ -944,9 +957,15 @@ export const Configuracoes = () => {
                   <Label className="text-base">Par de Chaves RSA</Label>
                   <p className="text-xs text-gray-500">Chaves pública e privada para assinatura digital</p>
                 </div>
-                <Button onClick={handleGenerateRSA} variant="outline" size="sm">
-                  <Key className="h-4 w-4 mr-2" />
-                  Gerar Novo Par
+                <Button onClick={handleGenerateRSA} variant="outline" size="sm"
+                  disabled={rsaMutation.isPending}
+                >
+                  {rsaMutation.isPending ? (
+                    <LoaderCircle className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Key className="h-4 w-4 mr-2" />
+                  )}
+                  {rsaMutation.isPending ? "Gerando..." : "Gerar Novo Par"}
                 </Button>
               </div>
 
@@ -962,10 +981,10 @@ export const Configuracoes = () => {
                   </div>
                   <div className="space-y-1">
                     <Label>Chave Privada</Label>
-                    <Textarea
+                    <Input
                       value={fiscal.rsa_private_key}
-                      readOnly={!showRsaKeys}
-                      itemType={showRsaKeys ? "text" : "password"}
+                      type={showRsaKeys ? "text" : "password"}
+                      readOnly
                       className="font-mono text-xs h-20 bg-gray-50"
                     />
                     <Button variant="link" size="sm" onClick={() => setShowRsaKeys(!showRsaKeys)}>
@@ -1313,8 +1332,13 @@ export const Configuracoes = () => {
                     <Button
                       variant="outline"
                       onClick={() => setIsTestEmailOpen(true)}
+                      disabled={testEmailMutation.isPending}
                     >
-                      <Mail className="h-4 w-4 mr-2" />
+                      {testEmailMutation.isPending ? (
+                        <LoaderCircle className="h-4 w-4 mr-2 animate-spin" />
+                      ) : (
+                        <Mail className="h-4 w-4 mr-2" />
+                      )}
                       Testar Email
                     </Button>
                   </div>
@@ -1618,8 +1642,13 @@ export const Configuracoes = () => {
                 <Button
                   variant="outline"
                   onClick={() => setIsManualBackupOpen(true)}
+                  disabled={backupMutation.isPending}
                 >
-                  <Download className="h-4 w-4 mr-2" />
+                  {backupMutation.isPending ? (
+                    <LoaderCircle className="h-4 w-4 mr-2 animate-spin" />
+                  ) : (
+                    <Download className="h-4 w-4 mr-2" />
+                  )}
                   Criar Backup
                 </Button>
               </div>
@@ -1838,8 +1867,12 @@ export const Configuracoes = () => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={handleResetToDefault} className="bg-red-600 hover:bg-red-700">
-              Restaurar
+            <AlertDialogAction
+              onClick={handleResetToDefault}
+              disabled={resetMutation.isPending}
+              className="bg-red-600 hover:bg-red-700"
+            >
+              {resetMutation.isPending ? "Restaurando..." : "Restaurar"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/modules/services/store/auth-store";
-import { CircleUser, Settings, LogOut, Info } from "lucide-react";
+import { CircleUser, Settings, LogOut, Info, Database } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -85,6 +85,10 @@ export const Navbar = () => {
               <DropdownMenuItem onClick={() => navigate("/home/configuracoes")}>
                 <Settings className="mr-2 h-4 w-4" />
                 <span>Configurações</span>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => navigate("/home/backups")}>
+                <Database className="mr-2 h-4 w-4" />
+                <span>Backups</span>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
