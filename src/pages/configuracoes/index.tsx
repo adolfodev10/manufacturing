@@ -525,6 +525,9 @@ export const Configuracoes = () => {
     onSuccess: () => {
       toast.success("Configurações salvas com sucesso!");
       queryClient.invalidateQueries({ queryKey: ["configuracoes"] });
+      queryClient.invalidateQueries({
+        queryKey: ["configuracoes", "personalizacao"],
+      });
     },
     onError: (err: any) => {
       console.error(err);
