@@ -201,7 +201,7 @@ export const InventarioPage = () => {
     finalizeMutation.mutate({
       id: selectedInventario,
       usuario_id: userId,
-      observacoes: detalheData?.data?.observacoes,
+      observacoes: detalheData?.data?.observacoes || undefined,
     });
   };
 
