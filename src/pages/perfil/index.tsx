@@ -424,6 +424,11 @@ export default function Perfil() {
         await new Promise((r) => setTimeout(r, 600));
         setProfile(draft);
         persistProfile(draft);
+
+        window.dispatchEvent(
+            new CustomEvent("eko:avatar-updated", { detail: { id: userId } })
+        );
+
         setIsSaving(false);
         setIsEditing(false);
         toast.success("Perfil actualizado com sucesso");
@@ -495,6 +500,9 @@ export default function Perfil() {
             const next = { ...profile, avatarUrl: url };
             setProfile(next);
             persistProfile(next);
+
+            window.dispatchEvent(new CustomEvent("eko:avatar-updated", { detail: { id: userId } })
+            );
             toast.success("Avatar actualizado");
         };
         reader.readAsDataURL(file);

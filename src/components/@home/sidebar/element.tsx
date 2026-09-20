@@ -19,6 +19,8 @@ export const elementOperador = [
   { icon: <Store className="size-4" />, name: "Vender", path: "/home/venda" },
   { icon: <Receipt className="size-4" />, name: "Faturas", path: "/home/faturas" },
   { icon: <Banknote className="size-4" />, name: "Caixa", path: "/home/caixa" },
+  { icon: <Building2 className="size-4" />, name: "Clientes", path: "/home/clientes" },
+
 ];
 
 export const elementAdmin = [

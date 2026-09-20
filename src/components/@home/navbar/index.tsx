@@ -2,17 +2,19 @@ import { Button } from "@/components/ui/button";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { CircleUser, Settings, LogOut, Info, Database } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useState } from "react";
 import { NotificationBadge } from "@/components/notificationBadge";
+import { useUserAvatar } from "@/modules/services/hooks/use-user-avatar";
 
 export const Navbar = () => {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   const [logoutOpenModal, setLogoutModalOpen] = useState(false);
+  const { avatarUrl } = useUserAvatar();
 
   const getUserInitials = () => {
     if (!user?.name) return "U";
@@ -60,6 +62,9 @@ export const Navbar = () => {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-8 w-8 rounded-full p-0">
                 <Avatar className="h-8 w-8">
+                  {avatarUrl ? (
+                    <AvatarImage src={avatarUrl} alt={user?.name || "Avatar"} />
+                  ) : null}
                   <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
                     {getUserInitials()}
                   </AvatarFallback>

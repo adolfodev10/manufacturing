@@ -74,7 +74,7 @@ import { pt } from "date-fns/locale";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
-
+import { useAuthStore } from "@/modules/services/store/auth-store";
 
 interface Client {
   id_client: string;
@@ -177,7 +177,6 @@ interface FaturaData {
   statusAGT?: "PENDENTE" | "ENVIADO" | "ERRO";
 }
 
-
 const formatCurrency = (value: number): string => {
   return value.toLocaleString("pt-PT", {
     style: "currency",
@@ -200,7 +199,6 @@ const EMPRESA_INFO = {
   regimeIVA: "Regime Normal",
   codigoEstabelecimento: "001",
 };
-
 
 const VisualizarFaturaDivida = ({
   open,
@@ -443,6 +441,24 @@ const VisualizarFaturaDivida = ({
 
 export const Clientes = () => {
   const queryClient = useQueryClient();
+  const { user } = useAuthStore();
+
+  /* ─────────── Permissões baseadas no role ─────────── */
+  const role = user?.role?.toUpperCase();
+  const isAdmin = role === "ADMINISTRADOR";
+  const isManager = role === "GERENTE";
+  const isOperator = role === "OPERADOR";
+
+  // Pode editar/eliminar clientes e dívidas (admin + gerente)
+  const canManageClients = isAdmin || isManager;
+  // Pode criar clientes e dívidas (todos)
+  const canCreate = isAdmin || isManager || isOperator;
+  // Pode ver a lista completa (todos)
+  const canView = isAdmin || isManager || isOperator;
+  // Pode imprimir lista completa (só admin/gerente)
+  const canPrint = isAdmin || isManager;
+
+  /* ─────────── Estados ─────────── */
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isAddDividaModal, setIsAddDividaModal] = useState(false);
   const [isModalDividaOpen, setIsModalDividaOpen] = useState(false);
@@ -462,7 +478,7 @@ export const Clientes = () => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [selectedProduct, setSelectedProduct] = useState<any>(null);
   const [productQuantity, setProductQuantity] = useState<number>(1);
-  const [searchProductTerm,] = useState("");
+  const [searchProductTerm] = useState("");
   const [clientForDivida, setClientForDivida] = useState<Client | null>(null);
 
   const {
@@ -473,6 +489,7 @@ export const Clientes = () => {
     setValue,
   } = useForm<ClientForm>();
 
+  /* ─────────── Queries ─────────── */
   const { data: localClients = [], isLoading } = useQuery<Client[]>({
     queryKey: ["localClients"],
     queryFn: async () => {
@@ -510,18 +527,16 @@ export const Clientes = () => {
     localDividas?.some((d: Divida) => d.client_id === c.id_client && d.approval === "NAO_PAGAS"),
   );
 
-
+  /* ─────────── Carrinho ─────────── */
   const addToCart = () => {
     if (!selectedProduct) {
       toast.error("Selecione um produto!");
       return;
     }
-
     if (productQuantity < 1) {
       toast.error("A quantidade deve ser pelo menos 1!");
       return;
     }
-
     if (productQuantity > Number(selectedProduct.quantity)) {
       toast.error(`Estoque insuficiente! Disponível: ${selectedProduct.quantity}`);
       return;
@@ -565,7 +580,6 @@ export const Clientes = () => {
       removeFromCart(productId);
       return;
     }
-
     if (newQuantity > Number(item.product.quantity)) {
       toast.error(`Estoque insuficiente! Disponível: ${item.product.quantity}`);
       return;
@@ -586,7 +600,7 @@ export const Clientes = () => {
     setProductQuantity(1);
   };
 
-
+  /* ─────────── Fatura ─────────── */
   const getNextInvoiceNumber = () => {
     const today = new Date();
     const year = today.getFullYear();
@@ -641,7 +655,7 @@ export const Clientes = () => {
         totalPagar: semImpostos + impostos,
       },
       formaPagamento: "DÍVIDA",
-      operador: "Sistema",
+      operador: user?.name || "Sistema",
       status: "EMITIDA",
     };
   };
@@ -651,7 +665,6 @@ export const Clientes = () => {
       toast.error("Selecione um cliente!");
       return;
     }
-
     if (cartItems.length === 0) {
       toast.error("Adicione pelo menos um produto ao carrinho!");
       return;
@@ -672,7 +685,6 @@ export const Clientes = () => {
           product_name: item.product.name_product,
           quantity: item.quantity,
         };
-
         await dividaRoutes.createDivida(dividaPayload as any);
       }
 
@@ -681,17 +693,15 @@ export const Clientes = () => {
       queryClient.invalidateQueries({ queryKey: ["localClients"] });
 
       setVisualizerOpen(true);
-
       clearCart();
       setClientForDivida(null);
       setIsAddDividaModal(false);
-
     } catch (error: any) {
       toast.error(error?.response?.data?.error || "Erro ao cadastrar dívida");
     }
   };
 
-
+  /* ─────────── Mutations ─────────── */
   const createMutation = useMutation({
     mutationFn: async (data: ClientForm) => {
       const clientPayload = {
@@ -738,6 +748,8 @@ export const Clientes = () => {
       await createMutation.mutateAsync(data);
     }
   };
+
+  /* ─────────── Impressão da lista completa ─────────── */
   const generatePrintContent = () => {
     return `<!DOCTYPE html>
     <html>
@@ -745,32 +757,11 @@ export const Clientes = () => {
     <meta charset="UTF-8">
     <title>EKO - Sistema de Manufaturação - ${new Date().toLocaleDateString()}</title>
      <style>
-  *{
-     margin:0;
-     }
-     body{
-     width:100%;
-     font-family: Courier, monospace;
-     }
-     h1{
-     text-align:center;
-     position:relative;
-     top:50px;
-     }
-     table {
-     margin-top:80px;
-     width:100%;
-     border-collapse: collapse;
-     padding:6px;
-     text-align:center;
-     font-size:14px;
-     }
-     th {
-     background:gray;
-     border-collapse: collapse;
-     padding:6px;
-     }
-     
+  *{ margin:0; }
+     body{ width:100%; font-family: Courier, monospace; }
+     h1{ text-align:center; position:relative; top:50px; }
+     table { margin-top:80px; width:100%; border-collapse: collapse; padding:6px; text-align:center; font-size:14px; }
+     th { background:gray; border-collapse: collapse; padding:6px; }
      </style>
      </head>
      <body>
@@ -782,9 +773,7 @@ export const Clientes = () => {
         <th>Contacto</th>
         <th>NIF</th>
         </tr>
-        
         <tr>
-        
         ${localClients.map((f: Client) => (`
         <tbody>
         <td>${f.id_client}</td>
@@ -794,7 +783,6 @@ export const Clientes = () => {
         </tbody>
         `))}
         </tr>
-
 </table>
      </body>
      </html>
@@ -802,6 +790,10 @@ export const Clientes = () => {
   };
 
   const handlePrint = async () => {
+    if (!canPrint) {
+      toast.error("Apenas administradores e gerentes podem imprimir a lista completa.");
+      return;
+    }
     setIsPrinting(true);
     try {
       const printContent = generatePrintContent();
@@ -825,11 +817,14 @@ export const Clientes = () => {
       toast.error("Erro ao imprimir ficheiro!");
       setIsPrinting(false);
     }
+  };
 
-  }
-
-
+  /* ─────────── Ações com verificação de permissão ─────────── */
   const handleDelete = async (id: string) => {
+    if (!canManageClients) {
+      toast.error("Apenas administradores e gerentes podem eliminar clientes.");
+      return;
+    }
     try {
       await clientRoutes.deleteClient(id);
       toast.success("Cliente eliminado com sucesso!");
@@ -841,6 +836,10 @@ export const Clientes = () => {
   };
 
   const handleDeleteDivida = async (id: string) => {
+    if (!canManageClients) {
+      toast.error("Apenas administradores e gerentes podem eliminar dívidas.");
+      return;
+    }
     try {
       await dividaRoutes.delete(id);
       toast.success("Dívida eliminada com sucesso!");
@@ -853,6 +852,7 @@ export const Clientes = () => {
   };
 
   const handleToggleApproval = async (divida: Divida) => {
+    // Operador pode marcar como pago (é o trabalho dele)
     try {
       const newApproval = divida.approval === "PAGAS" ? "NAO_PAGAS" : "PAGAS";
       const updatedDivida = await dividaRoutes.update(divida.id_divida, {
@@ -871,13 +871,19 @@ export const Clientes = () => {
   };
 
   const handleEdit = (client: Client) => {
+    if (!canManageClients) {
+      toast.error("Apenas administradores e gerentes podem editar clientes.");
+      return;
+    }
     setClientToEdit(client);
     setValue("name", client.name);
     setValue("telefone", client.telefone || "");
     setValue("nif", client.nif || "");
     setIsEditModalOpen(true);
   };
+
   const handleViewDividaDetails = (divida: Divida) => setSelectedDivida(divida);
+
   const handlePrintDivida = (divida: Divida) => {
     const printWindow = window.open("", "_blank");
     if (printWindow) {
@@ -918,7 +924,6 @@ export const Clientes = () => {
     setIsModalDividaOpen(true);
   };
 
-
   const totalCartValue = cartItems.reduce((sum, item) => {
     return sum + parseFloat(item.product.price || "0") * item.quantity;
   }, 0);
@@ -932,7 +937,6 @@ export const Clientes = () => {
       p?.name_product?.toLowerCase().includes(searchProductTerm?.toLowerCase())
     );
 
-
   const getStatusBadge = (approval: string) => {
     if (approval === "PAGAS") {
       return <Badge className="bg-green-100 text-green-700 border-0"><CheckCircle2 className="w-3 h-3 mr-1" />Pago</Badge>;
@@ -942,6 +946,26 @@ export const Clientes = () => {
 
   const getInitials = (name: string) =>
     name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
+
+  /* ─────────── Guarda de acesso à página ─────────── */
+  if (!canView) {
+    return (
+      <div className="flex items-center justify-center h-[calc(100vh-200px)]">
+        <Card className="max-w-md w-full">
+          <CardContent className="p-8 text-center">
+            <div className="inline-flex p-4 bg-red-100 rounded-full mb-4">
+              <XCircle className="w-12 h-12 text-red-600" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">Acesso Restrito</h3>
+            <p className="text-sm text-gray-500 mb-4">
+              Você não tem permissão para acessar esta página.
+            </p>
+            <Button variant="outline" onClick={() => window.history.back()}>Voltar</Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -958,7 +982,14 @@ export const Clientes = () => {
           <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
             Clientes
           </h1>
-          <p className="text-sm text-gray-600 mt-1">Gerencie seus clientes e suas dívidas</p>
+          <p className="text-sm text-gray-600 mt-1">
+            Gerencie seus clientes e suas dívidas
+            {isOperator && (
+              <span className="ml-2 text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
+                Modo Operador — apenas criar e ver
+              </span>
+            )}
+          </p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center bg-white rounded-lg border border-gray-200 p-1 shadow-sm">
@@ -979,18 +1010,31 @@ export const Clientes = () => {
               <List className="w-4 h-4 mr-1" />Tabela
             </Button>
           </div>
-          <Button onClick={() => { setCartItems([]); setClientForDivida(null); setIsAddDividaModal(true); }} className="bg-gradient-to-r from-black to-gray-800 hover:from-black hover:to-gray-700 text-white shadow-lg">
-            <PanelTopInactiveIcon className="w-4 h-4 mr-2" />Dívida
-          </Button>
-          <Button onClick={() => setIsModalOpen(true)} className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200">
-            <UserPlus className="w-4 h-4 mr-2" />Novo Cliente
-          </Button>
 
-          <Button onClick={handlePrint}>
-            {isPrinting ? <LoaderCircle className="size-4 mr-2 animate-spin" /> : <Printer />}
-            Imprimir
+          {canCreate && (
+            <Button
+              onClick={() => { setCartItems([]); setClientForDivida(null); setIsAddDividaModal(true); }}
+              className="bg-gradient-to-r from-black to-gray-800 hover:from-black hover:to-gray-700 text-white shadow-lg"
+            >
+              <PanelTopInactiveIcon className="w-4 h-4 mr-2" />Dívida
+            </Button>
+          )}
 
-          </Button>
+          {canCreate && (
+            <Button
+              onClick={() => setIsModalOpen(true)}
+              className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200"
+            >
+              <UserPlus className="w-4 h-4 mr-2" />Novo Cliente
+            </Button>
+          )}
+
+          {canPrint && (
+            <Button onClick={handlePrint}>
+              {isPrinting ? <LoaderCircle className="size-4 mr-2 animate-spin" /> : <Printer />}
+              Imprimir
+            </Button>
+          )}
         </div>
       </div>
 
@@ -1076,12 +1120,16 @@ export const Clientes = () => {
                         </div>
                       </div>
                       <div className="flex items-center justify-center gap-1 mt-3 pt-3 border-t border-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                        <Button onClick={() => handleEdit(client)} className="h-7 w-7 bg-transparent hover:bg-yellow-100 shadow-none p-0" title="Editar">
-                          <PencilIcon className="w-3.5 h-3.5 text-yellow-600" />
-                        </Button>
-                        <Button onClick={() => setClientToDelete(client.id_client)} className="h-7 w-7 bg-transparent hover:bg-red-100 shadow-none p-0" title="Eliminar">
-                          <Trash2Icon className="w-3.5 h-3.5 text-red-600" />
-                        </Button>
+                        {canManageClients && (
+                          <Button onClick={() => handleEdit(client)} className="h-7 w-7 bg-transparent hover:bg-yellow-100 shadow-none p-0" title="Editar">
+                            <PencilIcon className="w-3.5 h-3.5 text-yellow-600" />
+                          </Button>
+                        )}
+                        {canManageClients && (
+                          <Button onClick={() => setClientToDelete(client.id_client)} className="h-7 w-7 bg-transparent hover:bg-red-100 shadow-none p-0" title="Eliminar">
+                            <Trash2Icon className="w-3.5 h-3.5 text-red-600" />
+                          </Button>
+                        )}
                         <Button onClick={() => handleViewDividas(client)} className="h-7 w-7 bg-transparent hover:bg-blue-100 shadow-none p-0" title="Ver Dívidas">
                           <EyeIcon className="w-3.5 h-3.5 text-blue-600" />
                         </Button>
@@ -1131,8 +1179,12 @@ export const Clientes = () => {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
-                          <Button className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0" onClick={() => handleEdit(client)} title="Editar"><PencilIcon className="w-4 h-4 text-yellow-600" /></Button>
-                          <Button className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0" onClick={() => setClientToDelete(client.id_client)} title="Eliminar"><Trash2Icon className="w-4 h-4 text-red-600" /></Button>
+                          {canManageClients && (
+                            <Button className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0" onClick={() => handleEdit(client)} title="Editar"><PencilIcon className="w-4 h-4 text-yellow-600" /></Button>
+                          )}
+                          {canManageClients && (
+                            <Button className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0" onClick={() => setClientToDelete(client.id_client)} title="Eliminar"><Trash2Icon className="w-4 h-4 text-red-600" /></Button>
+                          )}
                           <Button className="h-8 w-8 bg-transparent hover:bg-blue-100 shadow-none p-0" onClick={() => handleViewDividas(client)} title="Ver Dívidas"><EyeIcon className="w-4 h-4 text-blue-600" /></Button>
                         </div>
                       </TableCell>
@@ -1145,7 +1197,7 @@ export const Clientes = () => {
         </Card>
       )}
 
-      {isAddDividaModal && (
+      {isAddDividaModal && canCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
           <Card className="w-full max-w-4xl max-h-[90vh] overflow-y-auto">
             <CardHeader className="bg-gradient-to-r from-black to-gray-600 text-white sticky top-0 z-10 rounded-t-xl">
@@ -1390,7 +1442,7 @@ export const Clientes = () => {
         />
       )}
 
-      {isModalOpen && (
+      {isModalOpen && canCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-md">
             <CardHeader className="bg-gradient-to-r from-violet-600 to-purple-600 text-white rounded-t-xl">
@@ -1410,7 +1462,6 @@ export const Clientes = () => {
                   {errors.name && <p className="text-xs text-red-500">{errors.name.message}</p>}
                 </div>
 
-
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                     <IdCard className="w-4 h-4 text-violet-600" />
@@ -1423,7 +1474,6 @@ export const Clientes = () => {
                   <label className="text-sm font-medium text-gray-700 flex items-center gap-2"><Phone className="w-4 h-4 text-violet-600" />Telefone (Opcional)</label>
                   <Input {...register("telefone")} placeholder="Digite o telefone" className="focus-visible:ring-violet-500" />
                 </div>
-
 
                 <div className="flex justify-end gap-2 pt-4">
                   <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>Cancelar</Button>
@@ -1498,7 +1548,9 @@ export const Clientes = () => {
                           <div className="flex items-center gap-2">
                             <Button type="button" variant="outline" size="sm" onClick={() => handleViewDividaDetails(divida)} className="text-blue-600 border-blue-200 hover:bg-blue-50"><Eye className="w-4 h-4 mr-1" />Detalhes</Button>
                             <Button type="button" variant="outline" size="sm" onClick={() => handlePrintDivida(divida)} className="text-gray-600"><Printer className="w-4 h-4 mr-1" />Imprimir</Button>
-                            <Button type="button" variant="ghost" size="sm" onClick={() => handleDeleteDivida(divida.id_divida)} className="text-red-600 hover:bg-red-50"><Trash2Icon className="w-4 h-4" /></Button>
+                            {canManageClients && (
+                              <Button type="button" variant="ghost" size="sm" onClick={() => handleDeleteDivida(divida.id_divida)} className="text-red-600 hover:bg-red-50"><Trash2Icon className="w-4 h-4" /></Button>
+                            )}
                           </div>
                         </div>
                       </CardContent>
@@ -1536,7 +1588,7 @@ export const Clientes = () => {
         </div>
       )}
 
-      {isEditModalOpen && (
+      {isEditModalOpen && canManageClients && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
           <Card className="w-full max-w-md">
             <CardHeader className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white rounded-t-xl">
@@ -1585,3 +1637,5 @@ export const Clientes = () => {
     </div>
   );
 };
+
+export default Clientes;
