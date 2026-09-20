@@ -284,29 +284,17 @@ const VisualizarFaturaModal = ({
         logging: false,
       });
 
-      const imgData = canvas.toDataURL("image/png");
+      const imgData = canvas.toDataURL("image/png", 1.0);
+      const pdfWidthMm = 80;
+      const pdfHeightMm = (canvas.height * pdfWidthMm) / canvas.width;
+
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
-        format: [80, 200],
+        format: [pdfWidthMm, pdfHeightMm],
       });
 
-      const imgWidth = 190;
-      const pageHeight = 277;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-      let heightLeft = imgHeight;
-      let position = 0;
-
-      pdf.addImage(imgData, "PNG", 10, position, imgWidth, imgHeight);
-      heightLeft -= pageHeight;
-
-      while (heightLeft > 0) {
-        position = heightLeft - imgHeight;
-        pdf.addPage();
-        pdf.addImage(imgData, "PNG", 10, position, imgWidth, imgHeight);
-        heightLeft -= pageHeight;
-      }
-
+      pdf.addImage(imgData, "PNG", 0, 0, pdfWidthMm, pdfHeightMm);
       pdf.save(`Fatura_${fatura.numero}.pdf`);
       toast.success("PDF gerado com sucesso!");
     } catch (error) {
@@ -629,169 +617,256 @@ const VisualizarFaturaModal = ({
     }
   };
 
-  return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 bg-gray-100">
-        <div className="sticky top-0 z-10 bg-white border-b px-6 py-4 flex justify-between items-center shadow-sm">
-          <DialogHeader className="p-0">
-            <DialogTitle className="flex items-center gap-2 text-xl">
-              <FileText className="w-5 h-5 text-violet-600" />
-              Fatura - {fatura.numero}
-            </DialogTitle>
-            <DialogDescription>
-              Documento fiscal válido conforme legislação angolana
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex gap-2">
-            <Button
-              onClick={generatePDF}
-              disabled={isGeneratingPDF}
-              className="bg-green-600 hover:bg-green-700"
-            >
-              {isGeneratingPDF ? (
-                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <Download className="w-4 h-4 mr-2" />
-              )}
-              PDF
-            </Button>
-            <Button
-              onClick={handlePrint}
-              disabled={isPrinting}
-              className="bg-violet-600 hover:bg-violet-700"
-            >
-              {isPrinting ? (
-                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
-              ) : (
-                <Printer className="w-4 h-4 mr-2" />
-              )}
-              Imprimir
-            </Button>
-            <Button variant="outline" onClick={onClose}>
-              <X className="w-4 h-4 mr-2" />
-              Fechar
-            </Button>
+  const renderFaturaBody = () => {
+    const subtotal = fatura.totais.semImpostos;
+    const iva = fatura.totais.impostos;
+    const total = fatura.totais.totalPagar;
+
+    const formaPagamentoLabel =
+      fatura.formaPagamento === "CACHE"
+        ? "Dinheiro"
+        : fatura.formaPagamento === "TPA"
+          ? "Cartão"
+          : fatura.formaPagamento === "MISTO"
+            ? "Misto"
+            : fatura.formaPagamento;
+
+    return (
+      <>
+        <div className="header-preview">
+          <div className="company-name-preview">{fatura.empresa.nome}</div>
+          <div className="company-line-preview">
+            {fatura.empresa.endereco}
+            <br />
+            <strong>NIF:</strong> {fatura.empresa.nif} &nbsp;
+            <strong>Tel:</strong> {fatura.empresa.telefone}
           </div>
         </div>
 
-        <div
-          ref={faturaRef}
-          className="p-8 bg-white m-6 shadow-lg rounded-lg"
-          style={{ fontFamily: "'Courier New', monospace", fontSize: "11px" }}
-        >
-          <div className="text-center mb-5">
-            <div className="font-bold text-base">{fatura.empresa.nome}</div>
-            <div className="text-xs">{fatura.empresa.endereco}</div>
-            <div className="text-xs">Contacto: {fatura.empresa.telefone}</div>
-            <div className="text-xs">NIF: {fatura.empresa.nif}</div>
-          </div>
+        <div className="doc-header-preview">
+          <span className="doc-title-preview">FACTURA / RECIBO</span>
+          <span className="doc-num-preview">{fatura.numero}</span>
+        </div>
+        <div className="doc-date-preview">
+          {format(fatura.dataEmissao, "dd/MM/yyyy HH:mm")} &nbsp;|&nbsp; Op:{" "}
+          {fatura.operador}
+        </div>
 
-          <div className="flex gap-3 mb-4">
-            <div className="border border-black p-2 flex-1">
-              <span className="font-bold">Factura nº</span> {fatura.numero}
-            </div>
-            <div className="border border-black p-2 flex-1">
-              <span className="font-bold">Data de emissão:</span>{" "}
-              {formatDate(fatura.dataEmissao)}
-            </div>
+        <div className="cliente-box-preview">
+          <div>
+            <strong>Cliente:</strong> {fatura.cliente.nome}
           </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse border border-black text-xs">
-              <thead>
-                <tr className="bg-gray-100">
-                  <th className="border border-black p-1 text-left">Código</th>
-                  <th className="border border-black p-1 text-left">
-                    Descrição
-                  </th>
-                  <th className="border border-black p-1 text-center">Qt</th>
-                  <th className="border border-black p-1 text-right">
-                    Preço Unit
-                  </th>
-                  <th className="border border-black p-1 text-right">Valor</th>
-                  <th className="border border-black p-1 text-right">IVA</th>
-                  <th className="border border-black p-1 text-right">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {fatura.itens.map((item, idx) => (
-                  <tr key={idx}>
-                    <td className="border border-black p-1">
-                      {item.codigo || "-"}
-                    </td>
-                    <td className="border border-black p-1">
-                      {item.descricao}
-                    </td>
-                    <td className="border border-black p-1 text-center">
-                      {item.quantidade}
-                    </td>
-                    <td className="border border-black p-1 text-right">
-                      {formatCurrency(item.precoUnitario)}
-                    </td>
-                    <td className="border border-black p-1 text-right">
-                      {formatCurrency(item.valor)}
-                    </td>
-                    <td className="border border-black p-1 text-right">
-                      {formatCurrency(item.imposto)}
-                    </td>
-                    <td className="border border-black p-1 text-right font-medium">
-                      {formatCurrency(item.total)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="mt-5">
-            <div className="font-bold text-xs mb-1">
-              Totais do documento (valores em kwanzas)
-            </div>
-            <div className="border border-black p-3">
-              <div className="flex justify-between text-xs">
-                <span>Totais sem impostos</span>
-                <span>{formatCurrency(fatura.totais.semImpostos)}</span>
-              </div>
-              <div className="flex justify-between text-xs mt-1">
-                <span>Valor de impostos</span>
-                <span>{formatCurrency(fatura.totais.impostos)}</span>
-              </div>
-              <div className="flex justify-between font-bold text-sm mt-2 pt-2 border-t border-black">
-                <span>Valor total a pagar</span>
-                <span className="text-violet-700">
-                  {formatCurrency(fatura.totais.totalPagar)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-3 text-xs">
-            <div>Forma de Pagamento: {fatura.formaPagamento}</div>
-            <div>Operador: {fatura.operador}</div>
-          </div>
-
-          {qrCodeUrl && (
-            <div className="flex flex-col items-center mt-6 border rounded-lg p-4 bg-gray-50">
-              <p className="text-xs text-gray-500 mb-2 font-medium">
-                QR Code Fiscal - AGT
-              </p>
-              <img src={qrCodeUrl} alt="QR Code Fiscal" className="w-36 h-36" />
-              <p className="text-[10px] text-gray-400 mt-2 text-center">
-                Digitalize para validar a autenticidade da fatura
-              </p>
+          {fatura.cliente.nif && (
+            <div>
+              <strong>NIF:</strong> {fatura.cliente.nif}
             </div>
           )}
+        </div>
 
-          <div className="mt-5 pt-3 border-t border-dashed text-center text-xs text-gray-600">
-            <div>Obrigado pela preferência! Volte sempre.</div>
-            <div className="mt-1">
-              Documento processado por computador - Fatura válida para efeitos
-              fiscais
-            </div>
+        <table className="items-preview">
+          <thead>
+            <tr>
+              <th className="col-desc-preview">Descrição</th>
+              <th className="col-qtd-preview">Qtd</th>
+              <th className="col-preco-preview">Preço</th>
+              <th className="col-iva-preview">IVA</th>
+              <th className="col-total-preview">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {fatura.itens.map((item, idx) => (
+              <tr key={idx}>
+                <td className="desc-preview">{item.descricao}</td>
+                <td className="qtd-preview">{item.quantidade}</td>
+                <td className="preco-preview">
+                  {formatCurrency(item.precoUnitario)}
+                </td>
+                <td className="iva-preview">{item.taxaIVA ?? 14}%</td>
+                <td className="total-preview">{formatCurrency(item.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <div className="totais-box-preview">
+          <div className="totais-row-preview">
+            <span>Incidência:</span>
+            <span>{formatCurrency(subtotal)}</span>
+          </div>
+          <div className="totais-row-preview">
+            <span>Descontos:</span>
+            <span>{formatCurrency(fatura.totais.descontos ?? 0)}</span>
+          </div>
+          <div className="totais-row-preview">
+            <span>IVA (14%):</span>
+            <span>{formatCurrency(iva)}</span>
+          </div>
+          <div className="totais-row-preview total-preview">
+            <span>TOTAL (Kz):</span>
+            <span>{formatCurrency(total)}</span>
           </div>
         </div>
-      </DialogContent>
-    </Dialog>
+
+        <div className="pgto-box-preview">
+          <div>
+            <strong>Pagamento:</strong> {formaPagamentoLabel}
+          </div>
+          <div>
+            <strong>Valor:</strong> {formatCurrency(total)}
+          </div>
+        </div>
+
+        <div className="footer-legal-preview">
+          Documento processado por computador — Válido para efeitos fiscais.
+          <br />
+          Certificado nº {fatura.empresa.codigoEstabelecimento ?? "001"} —
+          NIF {fatura.empresa.nif}
+          <br />
+          Não aceitamos devolução / troca após a emissão.
+        </div>
+
+        {qrCodeUrl && (
+          <div className="qr-box-preview">
+            <img src={qrCodeUrl} alt="QR" className="qr-img-preview" />
+            <div className="qr-label-preview">
+              Consulte a autenticidade em www.agt.minfin.gov.ao
+            </div>
+          </div>
+        )}
+      </>
+    );
+  };
+
+  const previewStyles = `
+.header-preview { text-align: center; margin-bottom: 2mm; }
+.company-name-preview { font-size: 12pt; font-weight: 700; margin-bottom: 1mm; text-transform: uppercase; }
+.company-line-preview { font-size: 8pt; line-height: 1.35; }
+
+.doc-header-preview {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11pt; font-weight: 700;
+  border-top: 1px dashed #000; border-bottom: 1px dashed #000;
+  padding: 1mm 0; margin: 2mm 0 1mm;
+}
+.doc-num-preview { font-size: 10pt; }
+.doc-title-preview { font-size: 11pt; }
+.doc-date-preview { text-align: center; font-size: 8pt; margin-bottom: 2mm; }
+
+.cliente-box-preview {
+  border: 1px dashed #000; padding: 1.5mm 2mm;
+  margin-bottom: 2mm; font-size: 9pt; line-height: 1.35;
+}
+
+table.items-preview {
+  width: 100%; border-collapse: collapse;
+  margin: 1.5mm 0; font-size: 8pt;
+}
+table.items-preview thead th {
+  font-weight: 700; text-align: center; padding: 1mm 0.3mm;
+  border-top: 1px solid #000; border-bottom: 1px solid #000;
+}
+.col-desc-preview { width: 40%; text-align: left; padding-left: 1mm; }
+.col-qtd-preview  { width: 10%; }
+.col-preco-preview{ width: 20%; }
+.col-iva-preview  { width: 10%; }
+.col-total-preview{ width: 20%; }
+table.items-preview tbody td { padding: 0.8mm 0.3mm; font-size: 8pt; vertical-align: top; }
+.desc-preview { text-align: left; padding-left: 1mm; }
+.qtd-preview  { text-align: center; }
+.preco-preview{ text-align: right; }
+.iva-preview  { text-align: center; }
+.total-preview{ text-align: right; font-weight: 700; }
+
+.totais-box-preview {
+  border-top: 1px solid #000; border-bottom: 1px solid #000;
+  padding: 1.5mm 0; margin: 2mm 0; font-size: 9pt;
+}
+.totais-row-preview { display: flex; justify-content: space-between; padding: 0.4mm 0; }
+.totais-row-preview.total-preview {
+  font-weight: 700; font-size: 12pt; margin-top: 1mm; padding-top: 1mm;
+  border-top: 1px dashed #000;
+}
+
+.pgto-box-preview { font-size: 9pt; padding: 1mm 0; margin: 1mm 0; }
+.pgto-box-preview div { padding: 0.3mm 0; }
+
+.footer-legal-preview {
+  font-size: 7.5pt; text-align: center; margin-top: 2mm; line-height: 1.4;
+}
+
+.qr-box-preview { text-align: center; margin-top: 3mm; }
+.qr-img-preview { width: 28mm; height: 28mm; image-rendering: pixelated; }
+.qr-label-preview { font-size: 6.5pt; margin-top: 1mm; color: #333; }
+`;
+
+
+  return (
+    <>
+      <style>{previewStyles}</style>
+      <Dialog open={open} onOpenChange={onClose}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 bg-gray-100">
+          <div className="sticky top-0 z-10 bg-white border-b px-6 py-4 flex justify-between items-center shadow-sm">
+            <DialogHeader className="p-0">
+              <DialogTitle className="flex items-center gap-2 text-xl">
+                <FileText className="w-5 h-5 text-violet-600" />
+                Fatura - {fatura.numero}
+              </DialogTitle>
+              <DialogDescription>
+                Documento fiscal válido conforme legislação angolana
+              </DialogDescription>
+            </DialogHeader>
+            <div className="flex gap-2">
+              <Button
+                onClick={generatePDF}
+                disabled={isGeneratingPDF}
+                className="bg-green-600 hover:bg-green-700"
+              >
+                {isGeneratingPDF ? (
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Download className="w-4 h-4 mr-2" />
+                )}
+                PDF
+              </Button>
+              <Button
+                onClick={handlePrint}
+                disabled={isPrinting}
+                className="bg-violet-600 hover:bg-violet-700"
+              >
+                {isPrinting ? (
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Printer className="w-4 h-4 mr-2" />
+                )}
+                Imprimir
+              </Button>
+              <Button variant="outline" onClick={onClose}>
+                <X className="w-4 h-4 mr-2" />
+                Fechar
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex justify-center p-6">
+            <div
+              ref={faturaRef}
+              className="bg-white shadow-xl"
+              style={{
+                width: "80mm",
+                minHeight: "148mm",
+                padding: "2mm 3mm 4mm",
+                fontFamily: '"Courier New", "Lucida Console", monospace',
+                fontSize: "10pt",
+                lineHeight: 1.3,
+                color: "#000",
+              }}
+            >
+              {renderFaturaBody()}
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 
