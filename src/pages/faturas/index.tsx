@@ -274,57 +274,48 @@ const VisualizarFaturaModal = ({
   };
 
   const generatePDF = async () => {
-  if (!faturaRef.current) {
-    toast.error("Fatura ainda não carregou. Tente novamente.");
-    return;
-  }
-
-  setIsGeneratingPDF(true);
-
   try {
-    await new Promise((r) => setTimeout(r, 300));
+    // Reutiliza o mesmo HTML do "Imprimir", que já tem @page size: 80mm auto
+    const printContent = generateThermalPrintContent();
 
-    const canvas = await html2canvas(faturaRef.current, {
-      scale: 3,
-      backgroundColor: "#ffffff",
-      logging: false,
-      useCORS: true,
-    });
-
-    if (!canvas.width || !canvas.height) {
-      toast.error("Erro: fatura não renderizou");
+    const win = window.open("", "_blank", "width=400,height=800");
+    if (!win) {
+      toast.error("Permita pop-ups para gerar PDF");
       return;
     }
 
-    const imgData = canvas.toDataURL("image/png", 1.0);
+    win.document.open();
+    win.document.write(printContent);
+    win.document.close();
 
-    // ✅ Cria o jsPDF SEM format, só com unit
-    const pdf = new jsPDF({
-      orientation: "portrait",
-      unit: "pt",
-      format: "a4",     // ← provisório (será substituído)
-    });
+    // Espera imagens e fontes carregarem
+    const images = Array.from(win.document.images);
+    await Promise.all(
+      images.map(
+        (img) =>
+          new Promise<void>((resolve) => {
+            if (img.complete) return resolve();
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+          }),
+      ),
+    );
 
-    // ✅ FORÇA o tamanho da página em points
-    // 80mm = 226.77pt
-    const pdfWidthPt = 80 * 2.834645;                          // 226.77
-    const pdfHeightPt = (canvas.height * pdfWidthPt) / canvas.width;
+    try {
+      await (win.document as any).fonts?.ready;
+    } catch {}
 
-    // @ts-ignore — a API existe mas não está nos types
-    pdf.deletePage(1);
-    // @ts-ignore
-    pdf.addPage([pdfWidthPt, pdfHeightPt], "portrait");
+    await new Promise((r) => setTimeout(r, 400));
 
-    // ✅ Adiciona a imagem preenchendo 100% da página
-    pdf.addImage(imgData, "PNG", 0, 0, pdfWidthPt, pdfHeightPt);
+    win.focus();
+    win.print();
 
-    pdf.save(`Fatura_${fatura.numero}.pdf`);
-    toast.success("PDF gerado com sucesso!");
+    toast.info(
+      'Na janela de impressão, escolha "Salvar como PDF" como destino.',
+    );
   } catch (err) {
     console.error("[generatePDF] Erro:", err);
-    toast.error(err instanceof Error ? err.message : "Erro ao gerar PDF!");
-  } finally {
-    setIsGeneratingPDF(false);
+    toast.error("Erro ao gerar PDF");
   }
 };
 
