@@ -236,7 +236,7 @@ const VisualizarFaturaDivida = ({
     if (!faturaRef.current) return;
     setIsGeneratingPDF(true);
     try {
-      const canvas = await html2canvas(faturaRef.current, { scale: 2, backgroundColor: "#ffffff", logging: false });
+      const canvas = await html2canvas(faturaRef.current, { scale: 4, backgroundColor: "#ffffff", logging: false });
       const imgData = canvas.toDataURL("image/png");
       const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
       const imgWidth = 190;

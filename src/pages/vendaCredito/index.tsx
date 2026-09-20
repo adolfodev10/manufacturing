@@ -349,7 +349,7 @@ const VisualizarFatura = ({
     setIsGeneratingPDF(true);
     try {
       const canvas = await html2canvas(faturaRef.current, {
-        scale: 2,
+        scale: 4,
         backgroundColor: "#ffffff",
         logging: false,
       });

@@ -279,9 +279,12 @@ const VisualizarFaturaModal = ({
     setIsGeneratingPDF(true);
     try {
       const canvas = await html2canvas(faturaRef.current, {
-        scale: 2,
+        scale: 4,
         backgroundColor: "#ffffff",
         logging: false,
+        useCORS: true,
+        allowTaint: false,
+        imageTimeout: 15000,
       });
 
       const imgData = canvas.toDataURL("image/png", 1.0);

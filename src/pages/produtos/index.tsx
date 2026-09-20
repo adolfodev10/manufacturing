@@ -391,7 +391,7 @@ const VisualizarProdutosModal = ({
     setIsGeneratingPDF(true);
     try {
       const canvas = await html2canvas(printRef.current, {
-        scale: 2,
+        scale: 4,
         backgroundColor: "#ffffff",
         logging: false,
       });
