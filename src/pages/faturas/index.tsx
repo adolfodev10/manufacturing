@@ -294,8 +294,7 @@ const VisualizarFaturaModal = ({
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
-        format: [80, pdfHeightMm],
-        compress:true
+        format: [pdfWidthMm, pdfHeightMm],
       });
 
       pdf.addImage(imgData, "PNG", 0, 0, pdfWidthMm, pdfHeightMm);
