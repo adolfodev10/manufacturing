@@ -15,6 +15,9 @@ export default defineConfig({
       "Cross-Origin-Embedder-Policy": "require-corp",
     },
   },
+  esbuild: {
+    target: 'es2020',
+  },
   plugins: [react(),],
   resolve: {
     alias: {
@@ -22,6 +25,7 @@ export default defineConfig({
     }
   },
   build: {
+    target: 'es2020',
     rollupOptions: {
       output: {
         format: "es",

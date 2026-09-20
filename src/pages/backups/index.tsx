@@ -255,37 +255,13 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
     createBackup: true,
   });
 
+   const tablesArray = useMemo(() => {
+    if (!backup) return [];              // ← trata null DENTRO do useMemo
+    return parseTables(backup.tables);
+  }, [backup]);
+
   if (!backup) return null;
 
-  const parseTables = (tables: Backup['tables']): string[] => {
-    if (!tables) return [];
-
-    if (Array.isArray(tables)) {
-      return tables;
-    }
-
-    if (typeof tables === 'string') {
-      const trimmed = [] as any;
-      if (!trimmed) return [];
-
-      try {
-        const parsed = JSON.parse(trimmed);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch {
-        return trimmed
-          .split(',')
-          .map((item: any) => item.trim())
-          .filter((item: any) => item.length > 0);
-      }
-    }
-
-    return [];
-  };
-
-  const tablesArray = useMemo(
-    () => parseTables(backup.tables),
-    [backup.tables]
-  );
 
   return (
     <AlertDialog open={open} onOpenChange={onClose}>
@@ -392,6 +368,33 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
     </AlertDialog>
   );
 };
+
+ const parseTables = (tables: Backup["tables"]): string[] => {
+  if (!tables) return [];
+
+  if (Array.isArray(tables)) {
+    return tables;
+  }
+
+  if (typeof tables === "string") {
+    const trimmed = String(tables).trim();
+
+    if (!trimmed) return [];
+
+    try {
+      const parsed = JSON.parse(trimmed);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return trimmed
+        .split(",")
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0);
+    }
+  }
+
+  return [];
+};
+
 
 const BackupConfigModal = ({ open, onClose, onSave }: {
   open: boolean;
