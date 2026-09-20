@@ -255,7 +255,7 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
     createBackup: true,
   });
 
-   const tablesArray = useMemo(() => {
+  const tablesArray = useMemo(() => {
     if (!backup) return [];              // ← trata null DENTRO do useMemo
     return parseTables(backup.tables);
   }, [backup]);
@@ -369,7 +369,7 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
   );
 };
 
- const parseTables = (tables: Backup["tables"]): string[] => {
+const parseTables = (tables: Backup["tables"]): string[] => {
   if (!tables) return [];
 
   if (Array.isArray(tables)) {
@@ -766,7 +766,11 @@ export const Backups = () => {
     queryFn: async () => {
       try {
         const { data } = await api.get("/backups/config");
-        return data;
+        if (!data) return null;
+        return {
+          ...data,
+          tables: parseTables(data.tables),
+        };
       } catch (error) {
         console.error("Erro ao buscar configurações:", error);
         return null;
