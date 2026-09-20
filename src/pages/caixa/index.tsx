@@ -827,6 +827,7 @@ export const Caixa = () => {
     userRole === "ADMIN" ||
     userRole === "ADMINISTRADOR" ||
     userRole === "GERENTE";
+
   const isOperator = userRole === "OPERADOR" || userRole === "OPERADOR_CAIXA";
 
   if (!isAdmin && !isOperator) {
@@ -871,7 +872,13 @@ export const Caixa = () => {
           operadorId={user?.id_user || ""}
         />
       ) : (
-        <CaixaAdmin />
+        <>
+          <CaixaOperador
+            operadorNome={user?.name || "Administrador"}
+            operadorId={user?.id_user || ""}
+          />
+          <CaixaAdmin />
+        </>
       )}
     </div>
   );
