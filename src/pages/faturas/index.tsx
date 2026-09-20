@@ -336,6 +336,16 @@ const VisualizarFaturaModal = ({
     `;
     }).join("");
 
+
+    const formaPagamentoLabel =
+      fatura.formaPagamento === "CACHE"
+        ? "Dinheiro"
+        : fatura.formaPagamento === "TPA"
+          ? "Cartão"
+          : fatura.formaPagamento === "MISTO"
+            ? "Misto"
+            : fatura.formaPagamento;
+
     return `<!DOCTYPE html>
 <html>
 <head>
@@ -551,7 +561,7 @@ const VisualizarFaturaModal = ({
   <!-- PAGAMENTO -->
   <div class="info-row">
     <span class="label">Pagamento:</span>
-    <span>${fatura.formaPagamento}</span>
+    <span>${formaPagamentoLabel}</span>
   </div>
   <div class="info-row">
     <span class="label">Operador:</span>
@@ -856,7 +866,6 @@ table.items-preview tbody td { padding: 0.8mm 0.3mm; font-size: 8pt; vertical-al
               className="bg-white shadow-xl"
               style={{
                 width: "80mm",
-                minHeight: "148mm",
                 padding: "2mm 3mm 4mm",
                 fontFamily: '"Courier New", "Lucida Console", monospace',
                 fontSize: "10pt",
