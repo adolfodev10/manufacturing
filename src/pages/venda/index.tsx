@@ -514,151 +514,115 @@ const VisualizarFatura = ({
     const totalExtenso = valorPorExtenso(total);
 
     const renderVia = (tipo: string) => `
-      <div class="page">
-        <div class="via-label">${tipo}</div>
+    <div class="page">
+      <div class="via-label">${tipo}</div>
 
-        <div class="header">
-          <div class="company-name">${faturaData.empresa.nome}</div>
-          <div class="company-line">
-            <strong>Endereço:</strong> ${faturaData.empresa.endereco}<br>
-            <strong>NIF:</strong> ${faturaData.empresa.nif}<br>
-            <strong>Telefone:</strong> ${faturaData.empresa.telefone}<br>
-            <strong>Email:</strong> ${faturaData.empresa.email ?? "n/d"}
-          </div>
-        </div>
-
-        <div class="doc-header">
-          <span class="doc-num">Nº 0</span>
-          <span class="doc-title">Factura/Recibo ${faturaData.numero}</span>
-        </div>
-        <div class="doc-date">
-          Data de Emissão: ${format(faturaData.dataEmissao, "dd-MM-yyyy HH:mm")}
-        </div>
-
-        <div class="cliente-box">
-          <div><strong>Cliente:</strong> <span class="nome">${faturaData.cliente.nome}</span></div>
-          ${faturaData.cliente.nif ? `<div><strong>NIF:</strong> ${faturaData.cliente.nif}</div>` : ""}
-        </div>
-
-        <table class="items">
-          <thead>
-            <tr class="sub-header">
-              <th colspan="2" style="text-align:left;">Original</th>
-              <th colspan="3" style="text-align:right;">Loja</th>
-            </tr>
-            <tr>
-              <th class="col-qtd">Qtd</th>
-              <th class="col-desc" style="text-align:right;">Descrição</th>
-              <th class="col-preco">Preço Un.</th>
-              <th class="col-iva">IVA%</th>
-              <th class="col-total">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${faturaData.itens
-        .map(
-          (item) => `
-              <tr>
-                <td colspan="5" class="desc">${item.descricao}</td>
-              </tr>
-              <tr>
-                <td class="qtd">${item.quantidade}</td>
-                <td></td>
-                <td class="preco">${formatCurrency(item.precoUnitario)}</td>
-                <td class="iva">${item.taxaIVA ?? 14}</td>
-                <td class="total">${formatCurrency(item.total)}</td>
-              </tr>
-            `,
-        )
-        .join("")}
-          </tbody>
-        </table>
-
-        <div class="tabela-footer">
-          <div>
-            <span class="label">Incidência</span>
-            <span class="valor">${formatCurrency(incidencia)}</span>
-          </div>
-          <div>
-            <span class="label">Imposto</span>
-            <span class="valor">${formatCurrency(iva)}</span>
-          </div>
-          <div>
-            <span class="label">Regime</span>
-            <span class="valor">Regime Geral</span>
-          </div>
-        </div>
-
-        <div class="totais-box">
-          <div class="totais-row">
-            <span>Total líquido:</span>
-            <span>${formatCurrency(subtotal)}</span>
-          </div>
-          <div class="totais-row">
-            <span>Desc. Comercial:</span>
-            <span>${formatCurrency(faturaData.totais.descontos ?? 0)}</span>
-          </div>
-          <div class="totais-row">
-            <span>Desc. Financeiro:</span>
-            <span>0,00</span>
-          </div>
-          <div class="totais-row">
-            <span>IVA:</span>
-            <span>${formatCurrency(iva)}</span>
-          </div>
-          <div class="totais-row total">
-            <span>Total(Kz):</span>
-            <span>${formatCurrency(total)}</span>
-          </div>
-        </div>
-
-        <table class="pgto">
-          <thead>
-            <tr>
-              <th style="width:40%;">Forma Pagamento</th>
-              <th style="width:20%;">Ref.</th>
-              <th style="width:40%;text-align:right;">Valor</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>${formaPagamentoLabel}</td>
-              <td></td>
-              <td class="valor">${formatCurrency(total)}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="troco-box">
-          <span>Troco:</span>
-          <span>0,00</span>
-        </div>
-
-        <div class="extenso">
-          Recebemos a quantia de: <strong>${totalExtenso}</strong>
-        </div>
-
-        <div class="footer-legal">
-          "Os bens ou serviços foram colocados à disposição do cliente no(a) Loja,
-          aos ${format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss")}.<br>
-          Não aceitamos devolução/Troca"
+      <div class="header">
+        <div class="company-name">${faturaData.empresa.nome}</div>
+        <div class="company-line">
+          ${faturaData.empresa.endereco}<br>
+          <strong>NIF:</strong> ${faturaData.empresa.nif} &nbsp; <strong>Tel:</strong> ${faturaData.empresa.telefone}
         </div>
       </div>
-    `;
+
+      <div class="doc-header">
+        <span class="doc-title">FACTURA / RECIBO</span>
+        <span class="doc-num">${faturaData.numero}</span>
+      </div>
+      <div class="doc-date">
+        ${format(faturaData.dataEmissao, "dd/MM/yyyy HH:mm")} &nbsp;|&nbsp; Op: ${faturaData.operador}
+      </div>
+
+      <div class="cliente-box">
+        <div><strong>Cliente:</strong> ${faturaData.cliente.nome}</div>
+        ${faturaData.cliente.nif ? `<div><strong>NIF:</strong> ${faturaData.cliente.nif}</div>` : ""}
+      </div>
+
+      <table class="items">
+        <thead>
+          <tr>
+            <th class="col-desc">Descrição</th>
+            <th class="col-qtd">Qtd</th>
+            <th class="col-preco">Preço</th>
+            <th class="col-iva">IVA</th>
+            <th class="col-total">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${faturaData.itens
+        .map(
+          (item) => `
+            <tr>
+              <td class="desc">${item.descricao}</td>
+              <td class="qtd">${item.quantidade}</td>
+              <td class="preco">${formatCurrency(item.precoUnitario)}</td>
+              <td class="iva">${item.taxaIVA ?? 14}%</td>
+              <td class="total">${formatCurrency(item.total)}</td>
+            </tr>
+          `,
+        )
+        .join("")}
+        </tbody>
+      </table>
+
+      <div class="totais-box">
+        <div class="totais-row">
+          <span>Incidência:</span>
+          <span>${formatCurrency(incidencia)}</span>
+        </div>
+        <div class="totais-row">
+          <span>Descontos:</span>
+          <span>${formatCurrency(faturaData.totais.descontos ?? 0)}</span>
+        </div>
+        <div class="totais-row">
+          <span>IVA (14%):</span>
+          <span>${formatCurrency(iva)}</span>
+        </div>
+        <div class="totais-row total">
+          <span>TOTAL (Kz):</span>
+          <span>${formatCurrency(total)}</span>
+        </div>
+      </div>
+
+      <div class="pgto-box">
+        <div><strong>Pagamento:</strong> ${formaPagamentoLabel}</div>
+        <div><strong>Valor:</strong> ${formatCurrency(total)}</div>
+      </div>
+
+      <div class="extenso">
+        Recebemos a quantia de: <strong>${totalExtenso}</strong>
+      </div>
+
+      <div class="footer-legal">
+        Documento processado por computador — Válido para efeitos fiscais.<br>
+        Certificado nº ${faturaData.empresa.codigoEstabelecimento ?? "001"} — NIF ${faturaData.empresa.nif}<br>
+        Não aceitamos devolução / troca após a emissão.
+      </div>
+
+      <div class="qr-box">
+        ${qrCodeUrl
+        ? `<img src="${qrCodeUrl}" alt="QR" class="qr-img" />`
+        : ""}
+        <div class="qr-label">Consulte a autenticidade em www.agt.minfin.gov.ao</div>
+      </div>
+    </div>
+  `;
 
     const viasHtml = Array.from({ length: numVias }, (_, i) => {
       const rotulo = ROTULOS_VIAS[i] ?? `${i + 1}ª VIA`;
       const isUltima = i === numVias - 1;
       return `
-        ${renderVia(rotulo)}
-        ${!isUltima ? `<div class="cut-line">- - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>` : ""}
-      `;
+      ${renderVia(rotulo)}
+      ${!isUltima ? `<div class="cut-line">- - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>` : ""}
+    `;
     }).join("");
+
 
     return `<!DOCTYPE html>
 <html lang="pt">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=80mm">
 <title>Fatura ${faturaData.numero}</title>
 <style>
   @page {
@@ -676,16 +640,16 @@ const VisualizarFatura = ({
     width: 80mm;
     background: #fff;
     color: #000;
-    font-family: Arial, Helvetica, "Segoe UI", sans-serif;
-    font-size: 8pt;
-    line-height: 1.25;
+    font-family: "Courier New", "Lucida Console", monospace;
+    font-size: 10pt;
+    line-height: 1.3;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
   .page {
     width: 80mm;
-    padding: 3mm 3mm 4mm;
+    padding: 2mm 3mm 4mm;
     page-break-inside: avoid;
     break-inside: avoid;
   }
@@ -693,185 +657,160 @@ const VisualizarFatura = ({
   .via-label {
     text-align: center;
     font-weight: 700;
-    font-size: 9pt;
+    font-size: 11pt;
     letter-spacing: 2px;
     text-transform: uppercase;
-    border: 1px solid #000;
-    padding: 0.6mm 0;
-    margin-bottom: 1.5mm;
-    background: #f0f0f0;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    border-top: 2px solid #000;
+    border-bottom: 2px solid #000;
+    padding: 1mm 0;
+    margin-bottom: 2mm;
   }
 
   .cut-line {
     text-align: center;
-    font-size: 7pt;
+    font-size: 9pt;
     letter-spacing: 3px;
-    margin: 3mm 0;
-    color: #000;
+    margin: 4mm 0;
     page-break-after: always;
     break-after: page;
   }
 
-  .header { text-align: center; margin-bottom: 2mm; }
-  .company-name { font-size: 10pt; font-weight: 700; margin-bottom: 0.6mm; }
-  .company-line { font-size: 7pt; line-height: 1.3; }
-  .company-line strong { font-weight: 700; }
+  .header {
+    text-align: center;
+    margin-bottom: 2mm;
+  }
+  .company-name {
+    font-size: 12pt;
+    font-weight: 700;
+    margin-bottom: 1mm;
+    text-transform: uppercase;
+  }
+  .company-line {
+    font-size: 8pt;
+    line-height: 1.35;
+  }
 
   .doc-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 9pt;
+    font-size: 11pt;
     font-weight: 700;
-    margin: 1.5mm 0 1mm;
+    border-top: 1px dashed #000;
+    border-bottom: 1px dashed #000;
+    padding: 1mm 0;
+    margin: 2mm 0 1mm;
   }
-  .doc-num { font-size: 8pt; }
-  .doc-title { font-size: 9pt; }
-  .doc-date { font-size: 7.5pt; margin-bottom: 1.5mm; }
+  .doc-num { font-size: 10pt; }
+  .doc-title { font-size: 11pt; }
+  .doc-date {
+    text-align: center;
+    font-size: 8pt;
+    margin-bottom: 2mm;
+  }
 
   .cliente-box {
-    border: 1.5px dotted #000;
-    border-radius: 3mm;
+    border: 1px dashed #000;
     padding: 1.5mm 2mm;
-    margin-bottom: 1.5mm;
-    font-size: 7.5pt;
-    line-height: 1.3;
-  }
-  .cliente-box .nome {
-    font-family: "Courier New", monospace;
+    margin-bottom: 2mm;
     font-size: 9pt;
-    font-weight: 700;
+    line-height: 1.35;
   }
+  .cliente-box strong { font-weight: 700; }
 
   table.items {
     width: 100%;
     border-collapse: collapse;
-    margin: 1mm 0;
-    font-size: 7pt;
+    margin: 1.5mm 0;
+    font-size: 8pt;
   }
   table.items thead th {
     font-weight: 700;
     text-align: center;
-    padding: 0.8mm 0.3mm;
+    padding: 1mm 0.3mm;
+    border-top: 1px solid #000;
     border-bottom: 1px solid #000;
   }
-  table.items thead .col-qtd { width: 8%; }
-  table.items thead .col-desc { width: 40%; }
-  table.items thead .col-preco { width: 18%; }
-  table.items thead .col-iva { width: 10%; }
-  table.items thead .col-total { width: 24%; }
-  table.items thead .sub-header {
-    font-size: 6.5pt;
-    font-weight: 400;
-    font-style: italic;
-    padding-bottom: 0.4mm;
-  }
+  table.items thead .col-desc { width: 40%; text-align: left; padding-left: 1mm; }
+  table.items thead .col-qtd  { width: 10%; }
+  table.items thead .col-preco{ width: 20%; }
+  table.items thead .col-iva  { width: 10%; }
+  table.items thead .col-total{ width: 20%; }
+
   table.items tbody td {
-    padding: 0.6mm 0.3mm;
-    font-size: 7pt;
+    padding: 0.8mm 0.3mm;
+    font-size: 8pt;
     vertical-align: top;
   }
-  table.items tbody .desc {
-    text-align: center;
-    font-weight: 400;
-    padding-bottom: 0.3mm;
-    border-bottom: 1px dotted #999;
-  }
-  table.items tbody .qtd { text-align: center; font-weight: 700; }
-  table.items tbody .preco { text-align: right; }
-  table.items tbody .iva { text-align: center; }
-  table.items tbody .total { text-align: right; font-weight: 700; }
-
-  .tabela-footer {
-    display: flex;
-    justify-content: space-between;
-    font-size: 6.5pt;
-    margin: 1mm 0;
-    padding-top: 0.6mm;
-    border-top: 1px solid #000;
-  }
-  .tabela-footer > div {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    flex: 1;
-  }
-  .tabela-footer .label { font-weight: 700; font-size: 6.5pt; }
-  .tabela-footer .valor { font-size: 7pt; margin-top: 0.3mm; }
+  table.items tbody .desc { text-align: left; padding-left: 1mm; }
+  table.items tbody .qtd  { text-align: center; }
+  table.items tbody .preco{ text-align: right; }
+  table.items tbody .iva  { text-align: center; }
+  table.items tbody .total{ text-align: right; font-weight: 700; }
 
   .totais-box {
-    border: 1px solid #000;
-    padding: 1.2mm 1.5mm;
-    margin: 1.5mm 0;
-    font-size: 7.5pt;
+    border-top: 1px solid #000;
+    border-bottom: 1px solid #000;
+    padding: 1.5mm 0;
+    margin: 2mm 0;
+    font-size: 9pt;
   }
   .totais-row {
     display: flex;
     justify-content: space-between;
-    margin: 0.4mm 0;
+    padding: 0.4mm 0;
   }
   .totais-row.total {
     font-weight: 700;
-    font-size: 10pt;
-    margin-top: 0.8mm;
-    padding-top: 0.6mm;
-    border-top: 1px solid #000;
+    font-size: 12pt;
+    margin-top: 1mm;
+    padding-top: 1mm;
+    border-top: 1px dashed #000;
   }
 
-  table.pgto {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 7pt;
-    margin: 1.5mm 0;
+  .pgto-box {
+    font-size: 9pt;
+    padding: 1mm 0;
+    margin: 1mm 0;
   }
-  table.pgto thead th {
-    font-weight: 700;
-    text-align: center;
-    padding: 0.6mm 0.3mm;
-    border-top: 1px solid #000;
-    border-bottom: 1px solid #000;
-  }
-  table.pgto tbody td {
-    padding: 0.8mm 0.3mm;
-    text-align: center;
-  }
-  table.pgto tbody .valor { text-align: right; font-weight: 700; }
-
-  .troco-box {
-    border: 1px solid #000;
-    padding: 1mm 2mm;
-    display: flex;
-    justify-content: space-between;
-    font-size: 8pt;
-    font-weight: 700;
-    margin: 1.5mm 0;
-  }
+  .pgto-box div { padding: 0.3mm 0; }
 
   .extenso {
+    font-size: 8pt;
     font-style: italic;
-    font-size: 7pt;
-    margin: 1.5mm 0;
-    line-height: 1.3;
+    margin: 2mm 0;
+    line-height: 1.35;
+    padding: 1mm 0;
+    border-bottom: 1px dashed #000;
   }
-  .extenso strong { font-style: normal; }
+  .extenso strong { font-style: normal; font-weight: 700; }
 
   .footer-legal {
-    font-size: 6.5pt;
+    font-size: 7.5pt;
     text-align: center;
     margin-top: 2mm;
-    line-height: 1.3;
+    line-height: 1.4;
+  }
+
+  .qr-box {
+    text-align: center;
+    margin-top: 3mm;
+  }
+  .qr-img {
+    width: 28mm;
+    height: 28mm;
+    image-rendering: pixelated;
+  }
+  .qr-label {
+    font-size: 6.5pt;
+    margin-top: 1mm;
+    color: #333;
   }
 
   @media print {
     html, body { width: 80mm; }
-    .page { padding: 2mm 2.5mm 3mm; }
-    .via-label {
-      background: #f0f0f0;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
+    .page { padding: 1mm 2mm 3mm; }
+    .via-label { border-top: 2px solid #000; border-bottom: 2px solid #000; }
   }
 </style>
 </head>
@@ -880,9 +819,192 @@ const VisualizarFatura = ({
 </body>
 </html>`;
   };
+  // Corpo HTML da fatura — usado tanto no preview quanto na impressão
+  const renderFaturaBody = () => {
+    const subtotal = faturaData.totais.semImpostos;
+    const iva = faturaData.totais.impostos;
+    const total = faturaData.totais.totalPagar;
+
+    const formaPagamentoLabel =
+      faturaData.formaPagamento === "CACHE"
+        ? "Dinheiro"
+        : faturaData.formaPagamento === "TPA"
+          ? "Cartão"
+          : faturaData.formaPagamento === "MISTO"
+            ? "Misto"
+            : faturaData.formaPagamento;
+
+    return (
+      <>
+        <div className="header-preview">
+          <div className="company-name-preview">{faturaData.empresa.nome}</div>
+          <div className="company-line-preview">
+            {faturaData.empresa.endereco}
+            <br />
+            <strong>NIF:</strong> {faturaData.empresa.nif} &nbsp;
+            <strong>Tel:</strong> {faturaData.empresa.telefone}
+          </div>
+        </div>
+
+        <div className="doc-header-preview">
+          <span className="doc-title-preview">FACTURA / RECIBO</span>
+          <span className="doc-num-preview">{faturaData.numero}</span>
+        </div>
+        <div className="doc-date-preview">
+          {format(faturaData.dataEmissao, "dd/MM/yyyy HH:mm")} &nbsp;|&nbsp; Op:{" "}
+          {faturaData.operador}
+        </div>
+
+        <div className="cliente-box-preview">
+          <div>
+            <strong>Cliente:</strong> {faturaData.cliente.nome}
+          </div>
+          {faturaData.cliente.nif && (
+            <div>
+              <strong>NIF:</strong> {faturaData.cliente.nif}
+            </div>
+          )}
+        </div>
+
+        <table className="items-preview">
+          <thead>
+            <tr>
+              <th className="col-desc-preview">Descrição</th>
+              <th className="col-qtd-preview">Qtd</th>
+              <th className="col-preco-preview">Preço</th>
+              <th className="col-iva-preview">IVA</th>
+              <th className="col-total-preview">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {faturaData.itens.map((item, idx) => (
+              <tr key={idx}>
+                <td className="desc-preview">{item.descricao}</td>
+                <td className="qtd-preview">{item.quantidade}</td>
+                <td className="preco-preview">
+                  {formatCurrency(item.precoUnitario)}
+                </td>
+                <td className="iva-preview">{item.taxaIVA ?? 14}%</td>
+                <td className="total-preview">{formatCurrency(item.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <div className="totais-box-preview">
+          <div className="totais-row-preview">
+            <span>Incidência:</span>
+            <span>{formatCurrency(subtotal)}</span>
+          </div>
+          <div className="totais-row-preview">
+            <span>Descontos:</span>
+            <span>{formatCurrency(faturaData.totais.descontos ?? 0)}</span>
+          </div>
+          <div className="totais-row-preview">
+            <span>IVA (14%):</span>
+            <span>{formatCurrency(iva)}</span>
+          </div>
+          <div className="totais-row-preview total-preview">
+            <span>TOTAL (Kz):</span>
+            <span>{formatCurrency(total)}</span>
+          </div>
+        </div>
+
+        <div className="pgto-box-preview">
+          <div>
+            <strong>Pagamento:</strong> {formaPagamentoLabel}
+          </div>
+          <div>
+            <strong>Valor:</strong> {formatCurrency(total)}
+          </div>
+        </div>
+
+        <div className="footer-legal-preview">
+          Documento processado por computador — Válido para efeitos fiscais.
+          <br />
+          Certificado nº {faturaData.empresa.codigoEstabelecimento ?? "001"} —
+          NIF {faturaData.empresa.nif}
+          <br />
+          Não aceitamos devolução / troca após a emissão.
+        </div>
+
+        {qrCodeUrl && (
+          <div className="qr-box-preview">
+            <img src={qrCodeUrl} alt="QR" className="qr-img-preview" />
+            <div className="qr-label-preview">
+              Consulte a autenticidade em www.agt.minfin.gov.ao
+            </div>
+          </div>
+        )}
+      </>
+    );
+  };
+
+  const previewStyles = `
+.header-preview { text-align: center; margin-bottom: 2mm; }
+.company-name-preview { font-size: 12pt; font-weight: 700; margin-bottom: 1mm; text-transform: uppercase; }
+.company-line-preview { font-size: 8pt; line-height: 1.35; }
+
+.doc-header-preview {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11pt; font-weight: 700;
+  border-top: 1px dashed #000; border-bottom: 1px dashed #000;
+  padding: 1mm 0; margin: 2mm 0 1mm;
+}
+.doc-num-preview { font-size: 10pt; }
+.doc-title-preview { font-size: 11pt; }
+.doc-date-preview { text-align: center; font-size: 8pt; margin-bottom: 2mm; }
+
+.cliente-box-preview {
+  border: 1px dashed #000; padding: 1.5mm 2mm;
+  margin-bottom: 2mm; font-size: 9pt; line-height: 1.35;
+}
+
+table.items-preview {
+  width: 100%; border-collapse: collapse;
+  margin: 1.5mm 0; font-size: 8pt;
+}
+table.items-preview thead th {
+  font-weight: 700; text-align: center; padding: 1mm 0.3mm;
+  border-top: 1px solid #000; border-bottom: 1px solid #000;
+}
+.col-desc-preview { width: 40%; text-align: left; padding-left: 1mm; }
+.col-qtd-preview  { width: 10%; }
+.col-preco-preview{ width: 20%; }
+.col-iva-preview  { width: 10%; }
+.col-total-preview{ width: 20%; }
+table.items-preview tbody td { padding: 0.8mm 0.3mm; font-size: 8pt; vertical-align: top; }
+.desc-preview { text-align: left; padding-left: 1mm; }
+.qtd-preview  { text-align: center; }
+.preco-preview{ text-align: right; }
+.iva-preview  { text-align: center; }
+.total-preview{ text-align: right; font-weight: 700; }
+
+.totais-box-preview {
+  border-top: 1px solid #000; border-bottom: 1px solid #000;
+  padding: 1.5mm 0; margin: 2mm 0; font-size: 9pt;
+}
+.totais-row-preview { display: flex; justify-content: space-between; padding: 0.4mm 0; }
+.totais-row-preview.total-preview {
+  font-weight: 700; font-size: 12pt; margin-top: 1mm; padding-top: 1mm;
+  border-top: 1px dashed #000;
+}
+
+.pgto-box-preview { font-size: 9pt; padding: 1mm 0; margin: 1mm 0; }
+.pgto-box-preview div { padding: 0.3mm 0; }
+
+.footer-legal-preview {
+  font-size: 7.5pt; text-align: center; margin-top: 2mm; line-height: 1.4;
+}
+
+.qr-box-preview { text-align: center; margin-top: 3mm; }
+.qr-img-preview { width: 28mm; height: 28mm; image-rendering: pixelated; }
+.qr-label-preview { font-size: 6.5pt; margin-top: 1mm; color: #333; }
+`;
 
   return (
     <>
+      <style>{previewStyles}</style>
       <Dialog open={open} onOpenChange={onClose}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto p-0 bg-gray-100">
           <div className="sticky top-0 z-10 bg-white border-b px-6 py-4 flex justify-between items-center shadow-sm">
@@ -927,131 +1049,22 @@ const VisualizarFatura = ({
             </div>
           </div>
 
-          <div
-            ref={faturaRef}
-            className="p-6 bg-white m-6 shadow-lg rounded-lg mx-auto"
-            style={{
-              fontFamily: "Arial, Helvetica, sans-serif",
-              fontSize: "10px",
-              width: "105mm",
-              minHeight: "148mm",
-            }}
-          >
-            <div className="text-center mb-3">
-              <div className="font-bold text-sm">{faturaData.empresa.nome}</div>
-              <div className="text-[10px]">{faturaData.empresa.endereco}</div>
-              <div className="text-[10px]">
-                Contacto: {faturaData.empresa.telefone}
-              </div>
-              <div className="text-[10px]">NIF: {faturaData.empresa.nif}</div>
-            </div>
-
-            <div className="text-center font-bold text-xs my-2">
-              FACTURA / RECIBO
-            </div>
-
-            <div className="border-t-2 border-black my-2" />
-
-            <div className="flex justify-between text-[10px]">
-              <span className="font-bold">Fatura nº:</span>
-              <span>{faturaData.numero}</span>
-            </div>
-            <div className="flex justify-between text-[10px]">
-              <span className="font-bold">Data:</span>
-              <span>{formatDate(faturaData.dataEmissao)}</span>
-            </div>
-
-            <div className="border-t border-dashed my-2" />
-
-            <div className="flex justify-between text-[10px]">
-              <span className="font-bold">Cliente:</span>
-              <span>{faturaData.cliente.nome}</span>
-            </div>
-            {faturaData.cliente.nif && (
-              <div className="flex justify-between text-[10px]">
-                <span className="font-bold">NIF:</span>
-                <span>{faturaData.cliente.nif}</span>
-              </div>
-            )}
-
-            <div className="border-t-2 border-black my-2" />
-
-            <table className="w-full text-[9px] border-collapse">
-              <thead>
-                <tr>
-                  <th className="text-left border-b border-black py-1">
-                    Descrição
-                  </th>
-                  <th className="text-center border-b border-black py-1">Qtd</th>
-                  <th className="text-right border-b border-black py-1">Preço</th>
-                  <th className="text-right border-b border-black py-1">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {faturaData.itens.map((item, idx) => (
-                  <tr
-                    key={idx}
-                    className="border-b border-dotted border-gray-400"
-                  >
-                    <td className="py-1">{item.descricao}</td>
-                    <td className="text-center py-1">{item.quantidade}</td>
-                    <td className="text-right py-1">
-                      {formatCurrency(item.precoUnitario)}
-                    </td>
-                    <td className="text-right py-1">
-                      {formatCurrency(item.total)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            <div className="border-t-2 border-black my-2" />
-
-            <div className="flex justify-between text-[10px]">
-              <span>Subtotal (sem IVA):</span>
-              <span>{formatCurrency(faturaData.totais.semImpostos)}</span>
-            </div>
-            <div className="flex justify-between text-[10px]">
-              <span>IVA (14%):</span>
-              <span>{formatCurrency(faturaData.totais.impostos)}</span>
-            </div>
-            <div className="flex justify-between font-bold text-xs border-t border-black pt-1 mt-1">
-              <span>TOTAL:</span>
-              <span>{formatCurrency(faturaData.totais.totalPagar)}</span>
-            </div>
-
-            <div className="border-t border-dashed my-2" />
-
-            <div className="flex justify-between text-[10px]">
-              <span className="font-bold">Pagamento:</span>
-              <span>{faturaData.formaPagamento}</span>
-            </div>
-            <div className="flex justify-between text-[10px]">
-              <span className="font-bold">Operador:</span>
-              <span>{faturaData.operador}</span>
-            </div>
-
-            {qrCodeUrl && (
-              <div className="flex flex-col items-center mt-4">
-                <p className="text-[9px] text-gray-500 mb-1">
-                  QR Code Fiscal - AGT
-                </p>
-                <img
-                  src={qrCodeUrl}
-                  alt="QR Code Fiscal"
-                  className="w-28 h-28"
-                  style={{ imageRendering: "pixelated" }}
-                />
-              </div>
-            )}
-
-            <div className="mt-3 pt-2 border-t border-dashed text-center text-[9px] text-gray-600">
-              <div>Obrigado pela preferência! Volte sempre.</div>
-              <div className="mt-1">
-                Documento processado por computador · Válido para efeitos
-                fiscais
-              </div>
+          {/* Preview com mesma aparência do papel de 80mm */}
+          <div className="flex justify-center p-6">
+            <div
+              ref={faturaRef}
+              className="bg-white shadow-xl"
+              style={{
+                width: "80mm",
+                minHeight: "148mm",
+                padding: "2mm 3mm 4mm",
+                fontFamily: '"Courier New", "Lucida Console", monospace',
+                fontSize: "10pt",
+                lineHeight: 1.3,
+                color: "#000",
+              }}
+            >
+              {renderFaturaBody()}
             </div>
           </div>
         </DialogContent>
