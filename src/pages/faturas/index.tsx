@@ -1103,6 +1103,7 @@ export const Faturas = () => {
       queryClient.invalidateQueries({ queryKey: ["faturas"] });
       queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
       setFaturaParaCancelar(null);
+      setConfirmModalOpen(false);
     },
     onError: (error: any) => {
       toast.error(error?.response?.data?.message || "Erro ao cancelar fatura");
