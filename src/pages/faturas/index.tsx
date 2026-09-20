@@ -298,33 +298,26 @@ const VisualizarFaturaModal = ({
 
     const imgData = canvas.toDataURL("image/png", 1.0);
 
-    // ✅ SOLUÇÃO: usar unit "pt" e calcular em POINTS
-    // 1 mm = 2.834645 pt
-    const MM_TO_PT = 2.834645;
-    const pdfWidthPt = 80 * MM_TO_PT;             // 226.77 pt
-    const pdfHeightPt = (canvas.height * pdfWidthPt) / canvas.width;
-
-    // ✅ Cria o jsPDF com unit "pt" e format como array
-    // A ORDEM IMPORTA: jsPDF lê o array como [largura, altura]
-    // Se a largura < altura, tem que passar orientation: "portrait"
+    // ✅ Cria o jsPDF SEM format, só com unit
     const pdf = new jsPDF({
       orientation: "portrait",
       unit: "pt",
-      format: [pdfWidthPt, pdfHeightPt],
-      compress: true,
+      format: "a4",     // ← provisório (será substituído)
     });
+
+    // ✅ FORÇA o tamanho da página em points
+    // 80mm = 226.77pt
+    const pdfWidthPt = 80 * 2.834645;                          // 226.77
+    const pdfHeightPt = (canvas.height * pdfWidthPt) / canvas.width;
+
+    // @ts-ignore — a API existe mas não está nos types
+    pdf.deletePage(1);
+    // @ts-ignore
+    pdf.addPage([pdfWidthPt, pdfHeightPt], "portrait");
 
     // ✅ Adiciona a imagem preenchendo 100% da página
     pdf.addImage(imgData, "PNG", 0, 0, pdfWidthPt, pdfHeightPt);
 
-    // ✅ Força o tamanho da página (alguns jsPDFs precisam disso)
-    // @ts-ignore — a API existe mas não está nos types
-    if (typeof pdf.setPageSize === "function") {
-      // @ts-ignore
-      pdf.setPageSize([pdfWidthPt, pdfHeightPt]);
-    }
-
-    // ✅ Salva
     pdf.save(`Fatura_${fatura.numero}.pdf`);
     toast.success("PDF gerado com sucesso!");
   } catch (err) {
