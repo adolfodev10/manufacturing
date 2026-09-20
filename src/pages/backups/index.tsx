@@ -423,6 +423,9 @@ const BackupConfigModal = ({ open, onClose, onSave }: {
             <Settings className="h-5 w-5" />
             Configurações de Backup Automático
           </AlertDialogTitle>
+          <AlertDialogDescription>
+            Configure a frequência, retenção e notificações dos backups automáticos.
+          </AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto">
@@ -739,7 +742,11 @@ export const Backups = () => {
     queryFn: async () => {
       try {
         const { data } = await api.get("/backups");
-        return Array.isArray(data) ? data : data?.backups || [];
+        const raw = Array.isArray(data) ? data : data?.backups || [];
+        return raw.map((b: any) => ({
+          ...b,
+          tables: parseTables(b.tables),
+        }));
       } catch (error) {
         console.error("Erro ao buscar backups:", error);
         return [];
