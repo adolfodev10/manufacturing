@@ -274,38 +274,66 @@ const VisualizarFaturaModal = ({
   };
 
   const generatePDF = async () => {
-    if (!faturaRef.current) return;
+  if (!faturaRef.current) {
+    toast.error("Fatura ainda não carregou. Tente novamente.");
+    return;
+  }
 
-    setIsGeneratingPDF(true);
-    try {
-      const canvas = await html2canvas(faturaRef.current, {
-        scale: 4,
-        backgroundColor: "#ffffff",
-        logging: false,
-        useCORS: true,
-        allowTaint: false,
-        imageTimeout: 15000,
-      });
+  setIsGeneratingPDF(true);
 
-      const imgData = canvas.toDataURL("image/png", 1.0);
-      const pdfWidthMm = 80;
-      const pdfHeightMm = (canvas.height * pdfWidthMm) / canvas.width;
+  try {
+    await new Promise((r) => setTimeout(r, 300));
 
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: [pdfWidthMm, pdfHeightMm],
-      });
+    const canvas = await html2canvas(faturaRef.current, {
+      scale: 3,
+      backgroundColor: "#ffffff",
+      logging: false,
+      useCORS: true,
+    });
 
-      pdf.addImage(imgData, "PNG", 0, 0, pdfWidthMm, pdfHeightMm);
-      pdf.save(`Fatura_${fatura.numero}.pdf`);
-      toast.success("PDF gerado com sucesso!");
-    } catch (error) {
-      toast.error("Erro ao gerar PDF!");
-    } finally {
-      setIsGeneratingPDF(false);
+    if (!canvas.width || !canvas.height) {
+      toast.error("Erro: fatura não renderizou");
+      return;
     }
-  };
+
+    const imgData = canvas.toDataURL("image/png", 1.0);
+
+    // ✅ SOLUÇÃO: usar unit "pt" e calcular em POINTS
+    // 1 mm = 2.834645 pt
+    const MM_TO_PT = 2.834645;
+    const pdfWidthPt = 80 * MM_TO_PT;             // 226.77 pt
+    const pdfHeightPt = (canvas.height * pdfWidthPt) / canvas.width;
+
+    // ✅ Cria o jsPDF com unit "pt" e format como array
+    // A ORDEM IMPORTA: jsPDF lê o array como [largura, altura]
+    // Se a largura < altura, tem que passar orientation: "portrait"
+    const pdf = new jsPDF({
+      orientation: "portrait",
+      unit: "pt",
+      format: [pdfWidthPt, pdfHeightPt],
+      compress: true,
+    });
+
+    // ✅ Adiciona a imagem preenchendo 100% da página
+    pdf.addImage(imgData, "PNG", 0, 0, pdfWidthPt, pdfHeightPt);
+
+    // ✅ Força o tamanho da página (alguns jsPDFs precisam disso)
+    // @ts-ignore — a API existe mas não está nos types
+    if (typeof pdf.setPageSize === "function") {
+      // @ts-ignore
+      pdf.setPageSize([pdfWidthPt, pdfHeightPt]);
+    }
+
+    // ✅ Salva
+    pdf.save(`Fatura_${fatura.numero}.pdf`);
+    toast.success("PDF gerado com sucesso!");
+  } catch (err) {
+    console.error("[generatePDF] Erro:", err);
+    toast.error(err instanceof Error ? err.message : "Erro ao gerar PDF!");
+  } finally {
+    setIsGeneratingPDF(false);
+  }
+};
 
   const generateThermalPrintContent = () => {
     const qrCodeHtml = qrCodeUrl
