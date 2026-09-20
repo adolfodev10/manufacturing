@@ -577,6 +577,9 @@ const BackupDetailsModal = ({ backup, open, onClose }: {
             <Info className="h-5 w-5" />
             Detalhes do Backup
           </AlertDialogTitle>
+          <AlertDialogDescription>
+            Informações completas do backup selecionado.
+          </AlertDialogDescription>
         </AlertDialogHeader>
 
         <div className="space-y-4">
