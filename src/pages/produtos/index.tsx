@@ -36,6 +36,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import type {
   CreateProductFormValues,
   Product,
@@ -69,7 +70,7 @@ import {
   CreditCard,
   User,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import html2canvas from "html2canvas";
@@ -84,6 +85,9 @@ import {
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
+/* ============================================================
+   Helpers de data
+   ============================================================ */
 function parseDate(date: string | Date | undefined): Date | null {
   if (!date) return null;
   if (date instanceof Date) return date;
@@ -119,6 +123,9 @@ function daysUntilExpiry(date: string | Date | undefined): number {
   return differenceInDays(parsed, new Date());
 }
 
+/* ============================================================
+   Modal: Detalhes do Produto
+   ============================================================ */
 const DetalhesProdutoModal = ({
   open,
   onClose,
@@ -338,6 +345,9 @@ const DetalhesProdutoModal = ({
   );
 };
 
+/* ============================================================
+   Modal: Visualizar / Imprimir Produtos
+   ============================================================ */
 const VisualizarProdutosModal = ({
   open,
   onClose,
@@ -484,7 +494,7 @@ const VisualizarProdutosModal = ({
           <title>Lista de Produtos - EKO</title>
           <style>
             * { margin: 0; padding: 0; box-sizing: border-box; }
-            body { font-family: 'Arial', sans-serif; font-size: 11px; line-height: 1.4; padding: 20px; background: white; }
+            body { font-family: 'Courier New', monospace; font-size: 11px; line-height: 1.4; padding: 20px; background: white; }
             .container { max-width: 280mm; margin: 0 auto; background: white; }
             .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 15px; margin-bottom: 20px; }
             .empresa-nome { font-size: 20px; font-weight: bold; margin-bottom: 5px; color: #4f46e5; }
@@ -753,6 +763,9 @@ const VisualizarProdutosModal = ({
   );
 };
 
+/* ============================================================
+   Página principal: Produtos (com eliminação em lote)
+   ============================================================ */
 export const Produtos = () => {
   const queryClient = useQueryClient();
   const [currentPage, setCurrentPage] = useState(1);
@@ -766,10 +779,15 @@ export const Produtos = () => {
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const { user } = useAuthStore();
 
-  // ✅ NOVO — estado para modal de confirmação de eliminação
+  /* ── Estado: eliminação individual ─────────────────────── */
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  /* ── Estado: eliminação em lote (NOVO) ─────────────────── */
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
   const {
     register,
@@ -798,23 +816,31 @@ export const Produtos = () => {
     setIsDetailsModalOpen(true);
   };
 
-  // ✅ ALTERADO — só abre o modal, NÃO elimina
+  /* ── Eliminação individual ─────────────────────────────── */
   const handleDeleteClick = (product: Product) => {
     setProductToDelete(product);
     setIsDeleteModalOpen(true);
   };
 
-  // ✅ NOVO — executa a eliminação depois da confirmação
   const handleConfirmDelete = async () => {
     if (!productToDelete) return;
 
     setIsDeleting(true);
     try {
       await productRoutes.deleteProduct(productToDelete.id_product);
-      toast.success(`Produto "${productToDelete.name_product}" eliminado com sucesso!`);
+      toast.success(
+        `Produto "${productToDelete.name_product}" eliminado com sucesso!`,
+      );
       queryClient.invalidateQueries({ queryKey: ["getAllProducts"] });
       setIsDeleteModalOpen(false);
       setProductToDelete(null);
+
+      // Remove da seleção caso estivesse selecionado
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(productToDelete.id_product);
+        return next;
+      });
     } catch (error: any) {
       const message =
         error?.response?.data?.error ||
@@ -823,6 +849,94 @@ export const Produtos = () => {
       toast.error(message);
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  /* ── Seleção múltipla (NOVO) ───────────────────────────── */
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = (ids: string[]) => {
+    setSelectedIds((prev) => {
+      const allSelected = ids.every((id) => prev.has(id));
+      if (allSelected) {
+        // Desmarca apenas os IDs da página atual
+        const next = new Set(prev);
+        ids.forEach((id) => next.delete(id));
+        return next;
+      } else {
+        // Marca todos os IDs da página atual
+        const next = new Set(prev);
+        ids.forEach((id) => next.add(id));
+        return next;
+      }
+    });
+  };
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  /* ── Eliminação em lote (NOVO) ─────────────────────────── */
+  const handleBulkDeleteClick = () => {
+    if (selectedIds.size === 0) return;
+    setIsBulkDeleteModalOpen(true);
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    setIsBulkDeleting(true);
+    const idsArray = Array.from(selectedIds);
+
+    try {
+      const results = await Promise.allSettled(
+        idsArray.map((id) => productRoutes.deleteProduct(id)),
+      );
+
+      const succeeded = results.filter(
+        (r) => r.status === "fulfilled",
+      ).length;
+      const failed = results.filter((r) => r.status === "rejected").length;
+
+      if (succeeded > 0) {
+        queryClient.invalidateQueries({ queryKey: ["getAllProducts"] });
+      }
+
+      if (failed === 0) {
+        toast.success(`${succeeded} produto(s) eliminado(s) com sucesso!`);
+      } else if (succeeded === 0) {
+        toast.error(
+          `Nenhum produto foi eliminado. ${failed} falha(s).`,
+        );
+      } else {
+        toast.warning(
+          `${succeeded} eliminado(s), ${failed} falha(s). Verifique o console.`,
+        );
+      }
+
+      if (failed > 0) {
+        const erros = results
+          .map((r, i) =>
+            r.status === "rejected"
+              ? { id: idsArray[i], motivo: r.reason }
+              : null,
+          )
+          .filter(Boolean);
+        console.error("[BulkDelete] Falhas:", erros);
+      }
+
+      setSelectedIds(new Set());
+      setIsBulkDeleteModalOpen(false);
+    } catch (error) {
+      console.error("[BulkDelete] Erro inesperado:", error);
+      toast.error("Erro inesperado ao eliminar produtos!");
+    } finally {
+      setIsBulkDeleting(false);
     }
   };
 
@@ -920,6 +1034,30 @@ export const Produtos = () => {
       p.name_product?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.category?.toLowerCase().includes(searchTerm.toLowerCase()),
   );
+
+  /* Produtos com estoque > 0 (aplicado na paginação) */
+  const visibleProducts = useMemo(() => {
+    return (
+      filteredProducts?.filter((p: Product) => Number(p.quantity) > 0) || []
+    );
+  }, [filteredProducts]);
+
+  /* IDs da página atual (para o "selecionar todos") */
+  const currentPageProducts = useMemo(() => {
+    return visibleProducts.slice(
+      (currentPage - 1) * itemsPerPage,
+      currentPage * itemsPerPage,
+    );
+  }, [visibleProducts, currentPage]);
+
+  const currentPageIds = useMemo(
+    () => currentPageProducts.map((p: any) => p.id_product),
+    [currentPageProducts],
+  );
+
+  const allOnPageSelected =
+    currentPageIds.length > 0 &&
+    currentPageIds.every((id: any) => selectedIds.has(id));
 
   const totalProducts = getAllProducts?.length || 0;
   const totalValue =
@@ -1040,6 +1178,41 @@ export const Produtos = () => {
         </Card>
       </div>
 
+      {/* ── Barra de ações em lote (NOVO) ──────────────────── */}
+      {selectedIds.size > 0 && (
+        <div className="flex items-center justify-between gap-3 bg-violet-50 border-2 border-violet-200 rounded-lg p-3 shadow-sm">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-violet-600 text-white flex items-center justify-center text-sm font-bold">
+              {selectedIds.size}
+            </div>
+            <span className="text-sm font-medium text-violet-900">
+              {selectedIds.size === 1
+                ? "produto selecionado"
+                : "produtos selecionados"}
+            </span>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={clearSelection}
+              className="border-violet-300 text-violet-700 hover:bg-violet-100"
+            >
+              <X className="w-4 h-4 mr-1" />
+              Limpar seleção
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleBulkDeleteClick}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              <Trash2 className="w-4 h-4 mr-1" />
+              Eliminar {selectedIds.size} selecionado(s)
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
         <Input
@@ -1055,6 +1228,16 @@ export const Produtos = () => {
           <Table>
             <TableHeader className="bg-gray-50">
               <TableRow>
+                {/* ── Checkbox "selecionar todos" (NOVO) ── */}
+                {role === "ADMINISTRADOR" && (
+                  <TableHead className="w-12">
+                    <Checkbox
+                      checked={allOnPageSelected}
+                      onCheckedChange={() => toggleSelectAll(currentPageIds)}
+                      aria-label="Selecionar todos os produtos da página"
+                    />
+                  </TableHead>
+                )}
                 <TableHead className="text-xs font-semibold text-gray-600 w-16">
                   Nº
                 </TableHead>
@@ -1084,10 +1267,10 @@ export const Produtos = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {!filteredProducts || filteredProducts.length === 0 ? (
+              {currentPageProducts.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={role === "ADMINISTRADOR" ? 8 : 7}
+                    colSpan={role === "ADMINISTRADOR" ? 9 : 7}
                     className="text-center py-12"
                   >
                     <div className="flex flex-col items-center text-gray-500">
@@ -1096,17 +1279,26 @@ export const Produtos = () => {
                   </TableCell>
                 </TableRow>
               ) : (
-                filteredProducts
-                  ?.filter((p: Product) => Number(p.quantity) > 0)
-                  ?.slice(
-                    (currentPage - 1) * itemsPerPage,
-                    currentPage * itemsPerPage,
-                  )
-                  ?.map((p: Product, index: number) => (
+                currentPageProducts.map((p: Product, index: number) => {
+                  const isSelected = selectedIds.has(p.id_product);
+                  return (
                     <TableRow
                       key={p.id_product}
-                      className="hover:bg-gray-50 transition-colors group"
+                      className={`transition-colors group ${isSelected
+                          ? "bg-violet-50 hover:bg-violet-100"
+                          : "hover:bg-gray-50"
+                        }`}
                     >
+                      {/* ── Checkbox individual (NOVO) ── */}
+                      {role === "ADMINISTRADOR" && (
+                        <TableCell>
+                          <Checkbox
+                            checked={isSelected}
+                            onCheckedChange={() => toggleSelect(p.id_product)}
+                            aria-label={`Selecionar ${p.name_product}`}
+                          />
+                        </TableCell>
+                      )}
                       <TableCell className="font-medium text-gray-500">
                         {(currentPage - 1) * itemsPerPage + index + 1}
                       </TableCell>
@@ -1134,7 +1326,7 @@ export const Produtos = () => {
                             {formatDateBR(p.date_validate)} (Expirado)
                           </div>
                         ) : (
-                          <div className={`flex items-center gap-1 text-sm text-gray-600 }`}>
+                          <div className="flex items-center gap-1 text-sm text-gray-600">
                             <Calendar className="w-3 h-3" />
                             {formatDateBR(p.date_validate)}
                           </div>
@@ -1163,7 +1355,6 @@ export const Produtos = () => {
                             >
                               <PencilIcon className="w-4 h-4 text-yellow-600" />
                             </Button>
-                            {/* ✅ ALTERADO — abre modal em vez de eliminar */}
                             <Button
                               onClick={() => handleDeleteClick(p)}
                               title={`Eliminar ${p.name_product}`}
@@ -1175,7 +1366,8 @@ export const Produtos = () => {
                         </TableCell>
                       )}
                     </TableRow>
-                  ))
+                  );
+                })
               )}
             </TableBody>
           </Table>
@@ -1183,10 +1375,7 @@ export const Produtos = () => {
         <CardFooter className="border-t bg-gray-50 px-6 py-3">
           <Pagination
             currentPage={currentPage}
-            totalPages={Math.ceil(
-              (filteredProducts?.filter((p: Product) => Number(p.quantity) > 0)
-                ?.length || 0) / itemsPerPage,
-            )}
+            totalPages={Math.ceil(visibleProducts.length / itemsPerPage)}
             onPageChange={setCurrentPage}
           />
         </CardFooter>
@@ -1202,9 +1391,7 @@ export const Produtos = () => {
       <VisualizarProdutosModal
         open={printModalOpen}
         onClose={() => setPrintModalOpen(false)}
-        produtos={
-          filteredProducts?.filter((p: Product) => Number(p.quantity) > 0) || []
-        }
+        produtos={visibleProducts}
         onPrintComplete={() => toast.success("Lista impressa com sucesso!")}
       />
 
@@ -1217,7 +1404,7 @@ export const Produtos = () => {
         produto={selectedProduct}
       />
 
-      {/* ✅ NOVO — Modal de confirmação de eliminação */}
+      {/* ── Modal: eliminação individual ──────────────────── */}
       <AlertDialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
@@ -1260,6 +1447,93 @@ export const Produtos = () => {
                 <>
                   <Trash2 className="w-4 h-4 mr-2" />
                   Sim, eliminar
+                </>
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* ── Modal: eliminação em lote (NOVO) ──────────────── */}
+      <AlertDialog
+        open={isBulkDeleteModalOpen}
+        onOpenChange={setIsBulkDeleteModalOpen}
+      >
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <div className="flex items-center justify-center mb-4">
+              <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-red-600" />
+              </div>
+            </div>
+            <AlertDialogTitle className="text-xl text-center">
+              Eliminar {selectedIds.size} produto(s)
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-center">
+              Tem certeza que deseja eliminar{" "}
+              <strong className="text-red-600">
+                {selectedIds.size} produto(s)
+              </strong>{" "}
+              selecionado(s)?
+              <br />
+              <span className="text-xs text-gray-500 mt-2 block">
+                Esta ação não pode ser desfeita. Todos os produtos selecionados
+                serão removidos permanentemente.
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {/* Lista dos produtos a eliminar (máx 5 visíveis) */}
+          <div className="max-h-40 overflow-y-auto rounded-lg border bg-gray-50 p-3 my-2">
+            <p className="text-xs font-medium text-gray-500 mb-2">
+              Produtos a eliminar:
+            </p>
+            <ul className="space-y-1">
+              {Array.from(selectedIds)
+                .slice(0, 10)
+                .map((id) => {
+                  const product = getAllProducts?.find(
+                    (p: any) => p.id_product === id,
+                  );
+                  if (!product) return null;
+                  return (
+                    <li
+                      key={id}
+                      className="text-xs text-gray-700 flex items-center gap-2"
+                    >
+                      <Trash2 className="w-3 h-3 text-red-500 flex-shrink-0" />
+                      <span className="truncate">
+                        {product.name_product}
+                      </span>
+                    </li>
+                  );
+                })}
+              {selectedIds.size > 10 && (
+                <li className="text-xs text-gray-500 italic">
+                  + {selectedIds.size - 10} outro(s)...
+                </li>
+              )}
+            </ul>
+          </div>
+
+          <AlertDialogFooter className="flex flex-col sm:flex-row gap-2 mt-4">
+            <AlertDialogCancel className="flex-1" disabled={isBulkDeleting}>
+              Cancelar
+            </AlertDialogCancel>
+            <Button
+              onClick={handleConfirmBulkDelete}
+              disabled={isBulkDeleting}
+              className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+            >
+              {isBulkDeleting ? (
+                <>
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                  A eliminar...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Sim, eliminar {selectedIds.size}
                 </>
               )}
             </Button>
