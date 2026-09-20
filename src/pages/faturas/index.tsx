@@ -57,7 +57,7 @@ import { pt } from "date-fns/locale";
 import QRCode from "qrcode";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/modules/services/api/axios";
 
 interface FaturaItem {
@@ -120,6 +120,7 @@ const ConfirmModal = ({
   confirmText = "Confirmar",
   cancelText = "Cancelar",
   variant = "default",
+  isLoading = false,
 }: {
   open: boolean;
   onClose: () => void;
@@ -129,6 +130,7 @@ const ConfirmModal = ({
   confirmText?: string;
   cancelText?: string;
   variant?: "default" | "danger" | "success";
+  isLoading?: boolean;
 }) => {
   const getVariantStyles = () => {
     switch (variant) {
@@ -156,7 +158,7 @@ const ConfirmModal = ({
   const styles = getVariantStyles();
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
+    <Dialog open={open} onOpenChange={isLoading ? undefined : onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div
@@ -170,16 +172,17 @@ const ConfirmModal = ({
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex flex-col sm:flex-row gap-2 mt-4">
-          <Button variant="outline" onClick={onClose} className="flex-1">
+          <Button variant="outline" disabled={isLoading} onClick={onClose} className="flex-1">
             {cancelText}
           </Button>
           <Button
             onClick={() => {
               onConfirm();
-              onClose();
             }}
+            disabled={isLoading}
             className={`flex-1 ${styles.button}`}
           >
+            {isLoading && <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />}
             {confirmText}
           </Button>
         </DialogFooter>
@@ -285,7 +288,7 @@ const VisualizarFaturaModal = ({
       const pdf = new jsPDF({
         orientation: "portrait",
         unit: "mm",
-        format: "a4",
+        format: [80, 200],
       });
 
       const imgWidth = 190;
@@ -361,9 +364,9 @@ const VisualizarFaturaModal = ({
     
     body {
       font-family: 'Courier New', 'Consolas', monospace;
-      font-size: 9px;
+      font-size: 10pt;
       width: 80mm;
-      padding: 5mm;
+      padding: 2mm 3mm 4mm;
       background: white;
       color: #000;
     }
@@ -996,7 +999,6 @@ const DetalhesFaturaModal = ({
 export const Faturas = () => {
   const { user } = useAuthStore();
   const queryClient = useQueryClient();
-  const [faturas, setFaturas] = useState<FaturaData[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("todos");
   const [filterDate, setFilterDate] = useState<string>("");
@@ -1006,7 +1008,6 @@ export const Faturas = () => {
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
   const [faturaParaCancelar, setFaturaParaCancelar] =
     useState<FaturaData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
 
   const userRole = user?.role?.toUpperCase();
   const isAdmin =
@@ -1016,18 +1017,18 @@ export const Faturas = () => {
   const isOperator = userRole === "OPERADOR" || userRole === "OPERADOR_CAIXA";
   const hasAccess = isAdmin || isOperator;
 
-  useEffect(() => {
-    loadFaturas();
-  }, []);
 
-  const loadFaturas = async () => {
-    setIsLoading(true);
-    try {
+  const { data: faturas = [], isLoading, refetch } = useQuery<FaturaData[]>({
+    queryKey: ["faturas"],
+    queryFn: async () => {
       const response = await api.get("/fatura/getAll");
-      const rawFaturas: any[] = Array.isArray(response.data?.data) ? response.data?.data : Array.isArray(response.data)
-        ? response.data : [];
+      const rawFaturas: any[] = Array.isArray(response.data?.data)
+        ? response.data.data
+        : Array.isArray(response.data)
+          ? response.data
+          : [];
 
-      const faturasNormalizadas: FaturaData[] = rawFaturas.map((f) => ({
+      return rawFaturas.map((f): FaturaData => ({
         id: f.id_fatura ?? f.id,
         numero: f.numero,
         dataEmissao: new Date(f.dataEmissao),
@@ -1041,7 +1042,6 @@ export const Faturas = () => {
           email: f.clienteEmail ?? f.cliente?.email,
           codigoCliente: f.clienteCodigo ?? f.cliente?.codigoCliente,
         },
-
 
         empresa: {
           nome: f.empresaNome ?? "EKO - COMÉRCIO GERAL (SU), LDA",
@@ -1070,29 +1070,17 @@ export const Faturas = () => {
           totalPagar: f.totalPagar ?? 0,
         },
 
-        formaPagamento: (f.formaPagamento ?? "CACHE") as
-          | "MISTO"
-          | "TPA"
-          | "CACHE",
+        formaPagamento: (f.formaPagamento ?? "CACHE") as "MISTO" | "TPA" | "CACHE",
         operador: f.operador,
         operadorId: f.operadorId,
         hashFiscal: f.hashFiscal,
         qrCodeData: f.qrCodeData,
-        status: (f.status ?? "EMITIDA") as
-          | "EMITIDA"
-          | "CANCELADA"
-          | "PAGA",
+        status: (f.status ?? "EMITIDA") as "EMITIDA" | "CANCELADA" | "PAGA",
         observacoes: f.observacoes,
-      }))
-      setFaturas(faturasNormalizadas);
-    } catch (error) {
-      toast.error("Erro ao carregar faturas do servidor! Carregando localmente...");
-      setFaturas([]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+      }));
+    },
+    staleTime: 1000 * 30,
+  });
   const getFaturasVisiveis = (): FaturaData[] => {
     if (isAdmin) return faturas;
     const userId = user?.id_user;
@@ -1100,6 +1088,30 @@ export const Faturas = () => {
 
     return faturas.filter((f) => (f.operadorId && f.operadorId === userId)
       || (!f.operadorId && f.operador === user?.name));
+  };
+
+  const cancelarFaturaMutation = useMutation({
+    mutationFn: async (faturaId: string) => {
+      const response = await api.post("/fatura/cancelar", {
+        faturaId,
+        motivo: "Cancelamento solicitado pelo administrador",
+      });
+      return response.data;
+    },
+    onSuccess: (data) => {
+      toast.success(`Fatura cancelada. Nota de Crédito ${data.numero} emitida.`);
+      queryClient.invalidateQueries({ queryKey: ["faturas"] });
+      queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
+      setFaturaParaCancelar(null);
+    },
+    onError: (error: any) => {
+      toast.error(error?.response?.data?.message || "Erro ao cancelar fatura");
+    },
+  });
+
+  const executeCancelamento = () => {
+    if (!faturaParaCancelar?.id) return;
+    cancelarFaturaMutation.mutate(faturaParaCancelar.id);
   };
 
   const handleCancelarFatura = (fatura: FaturaData) => {
@@ -1123,50 +1135,6 @@ export const Faturas = () => {
     }
     setFaturaParaCancelar(fatura);
     setConfirmModalOpen(true);
-  };
-
-  const executeCancelamento = () => {
-    if (!faturaParaCancelar) return;
-
-    const updatedFaturas = faturas.map((f) =>
-      f.id === faturaParaCancelar.id
-        ? { ...f, status: "CANCELADA" as const }
-        : f,
-    );
-
-    const notaCredito: FaturaData = {
-      id: `NC-${Date.now()}`,
-      numero: faturaParaCancelar.numero.replace("FR ", "NC "),
-      dataEmissao: new Date(),
-      dataVencimento: faturaParaCancelar.dataVencimento,
-      cliente: { ...faturaParaCancelar.cliente },
-      empresa: { ...faturaParaCancelar.empresa },
-      itens: faturaParaCancelar.itens.map((item) => ({
-        ...item,
-      })),
-      totais: {
-        semImpostos: -Math.abs(faturaParaCancelar.totais.semImpostos),
-        impostos: -Math.abs(faturaParaCancelar.totais.impostos),
-        descontos: 0,
-        totalPagar: -Math.abs(faturaParaCancelar.totais.totalPagar),
-      },
-      formaPagamento: faturaParaCancelar.formaPagamento,
-      operador: user?.name || "Operador Desconhecido",
-      status: "EMITIDA",
-      observacoes: `Anula a fatura ${faturaParaCancelar.numero}`,
-      faturaOriginal: faturaParaCancelar.numero,
-    };
-
-    const todasFaturas = [...updatedFaturas, notaCredito];
-
-    setFaturas(todasFaturas);
-    localStorage.setItem("invoices", JSON.stringify(todasFaturas));
-
-    toast.success(
-      `Fatura ${faturaParaCancelar.numero} cancelada! Nota de Crédito ${notaCredito.numero} emitida.`,
-    );
-    queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
-    setFaturaParaCancelar(null);
   };
 
   const formatCurrency = (value: number) => {
@@ -1216,6 +1184,7 @@ export const Faturas = () => {
   const faturasVisiveis = getFaturasVisiveis();
 
   const filteredFaturas = faturasVisiveis.filter((fatura) => {
+
     const matchesSearch =
       fatura.numero.toLowerCase().includes(searchTerm.toLowerCase()) ||
       fatura.cliente.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -1303,7 +1272,7 @@ export const Faturas = () => {
           )}
         </div>
         <Button
-          onClick={loadFaturas}
+          onClick={() => refetch()}
           variant="outline"
           className="border-violet-200 text-violet-600 hover:bg-violet-50"
         >
@@ -1484,6 +1453,11 @@ export const Faturas = () => {
                 ) : (
                   filteredFaturas.map((fatura) => {
                     const isNotaCredito = fatura.numero.startsWith("NC ");
+                    const formaPagamentoLabel = {
+                      CACHE: "Dinheiro",
+                      TPA: "Cartão",
+                      MISTO: "Misto",
+                    }[fatura.formaPagamento] ?? fatura.formaPagamento;
 
                     return (
                       <TableRow
@@ -1532,7 +1506,7 @@ export const Faturas = () => {
                           <div className="flex items-center gap-1">
                             <CreditCard className="w-3 h-3 text-gray-400" />
                             <span className="text-sm">
-                              {fatura.formaPagamento}
+                              {formaPagamentoLabel}
                             </span>
                           </div>
                         </TableCell>
@@ -1613,7 +1587,7 @@ export const Faturas = () => {
         }}
         fatura={selectedFatura}
         onPrintComplete={() => {
-          loadFaturas();
+          refetch();
         }}
       />
 
@@ -1633,6 +1607,7 @@ export const Faturas = () => {
         confirmText="Sim, anular e emitir Nota de Crédito"
         cancelText="Não, voltar"
         variant="danger"
+        isLoading={cancelarFaturaMutation.isPending}
       />
     </div>
   );
