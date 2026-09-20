@@ -274,50 +274,38 @@ const VisualizarFaturaModal = ({
   };
 
   const generatePDF = async () => {
-  try {
-    // Reutiliza o mesmo HTML do "Imprimir", que já tem @page size: 80mm auto
-    const printContent = generateThermalPrintContent();
+    if (!faturaRef.current) return;
 
-    const win = window.open("", "_blank", "width=400,height=800");
-    if (!win) {
-      toast.error("Permita pop-ups para gerar PDF");
-      return;
-    }
-
-    win.document.open();
-    win.document.write(printContent);
-    win.document.close();
-
-    // Espera imagens e fontes carregarem
-    const images = Array.from(win.document.images);
-    await Promise.all(
-      images.map(
-        (img) =>
-          new Promise<void>((resolve) => {
-            if (img.complete) return resolve();
-            img.onload = () => resolve();
-            img.onerror = () => resolve();
-          }),
-      ),
-    );
-
+    setIsGeneratingPDF(true);
     try {
-      await (win.document as any).fonts?.ready;
-    } catch {}
+      const canvas = await html2canvas(faturaRef.current, {
+        scale: 4,
+        backgroundColor: "#ffffff",
+        logging: false,
+        useCORS: true,
+        allowTaint: false,
+        imageTimeout: 15000,
+      });
 
-    await new Promise((r) => setTimeout(r, 400));
+      const imgData = canvas.toDataURL("image/png", 1.0);
+      const pdfWidthMm = 80;
+      const pdfHeightMm = (canvas.height * pdfWidthMm) / canvas.width;
 
-    win.focus();
-    win.print();
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: [pdfWidthMm, pdfHeightMm],
+      });
 
-    toast.info(
-      'Na janela de impressão, escolha "Salvar como PDF" como destino.',
-    );
-  } catch (err) {
-    console.error("[generatePDF] Erro:", err);
-    toast.error("Erro ao gerar PDF");
-  }
-};
+      pdf.addImage(imgData, "PNG", 0, 0, pdfWidthMm, pdfHeightMm);
+      pdf.save(`Fatura_${fatura.numero}.pdf`);
+      toast.success("PDF gerado com sucesso!");
+    } catch (error) {
+      toast.error("Erro ao gerar PDF!");
+    } finally {
+      setIsGeneratingPDF(false);
+    }
+  };
 
   const generateThermalPrintContent = () => {
     const qrCodeHtml = qrCodeUrl
