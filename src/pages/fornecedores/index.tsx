@@ -180,7 +180,7 @@ export const Fornecedores = () => {
      }
      body{
      width:100%;
-     font-family: Arial, sans-serif;
+     font-family: Courier New, monospace;
      }
      h1{
      text-align:center;

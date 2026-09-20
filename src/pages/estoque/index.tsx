@@ -417,7 +417,7 @@ export const Estoque = () => {
           <head>
           <title>Lista de Produtos Em Estoque</title>
           <style>
-            body { font-family: Arial, sans-serif; padding: 20px; }
+            body { font-family: Courier New,monospace; padding: 20px; }
             table {
               width: 100%;
               border-collapse: collapse;

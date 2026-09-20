@@ -9,7 +9,7 @@ export const REPORT_CSS = `
   html, body {
     width: 210mm;
     min-height: 297mm;
-    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-family: "Courier New", monospace;
     font-size: 9.5pt;
     line-height: 1.4;
     color: #1a1a1a;

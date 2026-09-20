@@ -750,7 +750,7 @@ export const Clientes = () => {
      }
      body{
      width:100%;
-     font-family: Arial, sans-serif;
+     font-family: Courier, monospace;
      }
      h1{
      text-align:center;
@@ -883,7 +883,7 @@ export const Clientes = () => {
     if (printWindow) {
       printWindow.document.write(`
         <html><head><title>Comprovante - ${divida.id_divida}</title>
-        <style>body{font-family:Arial;padding:20px}.header{text-align:center;margin-bottom:30px}.content{margin:20px 0}.footer{text-align:center;margin-top:30px;font-size:12px;color:#666}table{width:100%;border-collapse:collapse}td{padding:8px}</style></head>
+        <style>body{font-family:Courier New, monospace;padding:20px}.header{text-align:center;margin-bottom:30px}.content{margin:20px 0}.footer{text-align:center;margin-top:30px;font-size:12px;color:#666}table{width:100%;border-collapse:collapse}td{padding:8px}</style></head>
         <body><div class="header"><h2>Comprovante de Dívida</h2><p>ID: ${divida.id_divida}</p></div>
         <div class="content"><table>
         <tr><td><strong>Cliente:</strong></td><td>${selectedClient?.name}</td></tr>
