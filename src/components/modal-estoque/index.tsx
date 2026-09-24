@@ -24,7 +24,7 @@ import { CategoriaSelect } from "../categoria-select";
 const schemas = z.object({
   user_id: z.string().uuid().optional(),
   name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
-  categoriaId: z.string().uuid("Selecione uma categoria"),
+  categoriaId: z.string().min(1, "Selecione uma categoria"),
   category: z.string().optional(),
   preco_compra: z.coerce.number().positive("Preço de compra deve ser positivo"),
   price: z.coerce.number().positive("Preço de venda deve ser positivo"),
