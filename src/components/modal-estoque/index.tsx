@@ -137,7 +137,7 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
 
         <form onSubmit={handleSubmit(onSubmit)} className="px-6 py-5">
           {/* Grid principal — 1 coluna em mobile, 2 em >= sm */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-2  gap-4">
             {/* Nome */}
             <div className="space-y-2 sm:col-span-1">
               <Label
@@ -304,7 +304,7 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
           </div>
 
           {/* Footer */}
-          <DialogFooter className="mt-8 gap-3 flex-col-reverse sm:flex-row sm:justify-end">
+          <DialogFooter className="mt-6 gap-3 flex-col-reverse sm:flex-row sm:justify-end">
             <Button
               type="button"
               variant="outline"
