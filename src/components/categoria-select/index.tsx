@@ -29,13 +29,11 @@ export const CategoriaSelect = ({
     queryFn: () => categoriasRoutes.getAll(),
     staleTime: 1000 * 60 * 5, 
   });
-  console.log("Categorias:", categorias); 
 
   return (
     <Select
       value={value || ""}
       onValueChange={(id) => {
-          console.log("ID selecionado:", id);
         const cat = categorias.find((c) => c.id === id);
         onChange(id, cat?.nome ?? "");
       }}

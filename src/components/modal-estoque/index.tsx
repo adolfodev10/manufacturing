@@ -114,7 +114,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
   });
 
   const onSubmit = (data: CreateEstoqueFormValue) => {
-     console.log("Payload a enviar:", data);
     createProductMutation.mutate(data);
   };
 
