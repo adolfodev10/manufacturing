@@ -96,6 +96,7 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
       onClose();
     },
     onError: (error: any) => {
+        console.error("Erro completo:", error?.response?.data); 
       if (
         error?.response?.data?.error === "Product name already exists" ||
         error?.response?.status === 400
@@ -113,6 +114,7 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
   });
 
   const onSubmit = (data: CreateEstoqueFormValue) => {
+     console.log("Payload a enviar:", data);
     createProductMutation.mutate(data);
   };
 
