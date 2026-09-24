@@ -11,11 +11,11 @@ import { productRoutes } from "@/modules/services/api/product";
 import type { FC } from "react";
 import type { CreateProductFormValues, ModalCreateProductProps } from "@/interfaces/routes/product";
 
-const schema = z.object({ user_id: z.string().uuid().optional(), name_product: z.string().min(3), category: z.string().min(4), price: z.coerce.string(), quantity: z.coerce.string(), date_validade: z.coerce.date() });
+const schema = z.object({ user_id: z.string().uuid().optional(), name_product: z.string().min(3), category: z.string().min(4), price: z.coerce.string(), quantity: z.coerce.string(), date_validade: z.coerce.date().optional() });
 
 interface Product {
   user_id?: string;
-  name_product: string;
+  name: string;
   category: string;
   price: string;
   quantity: string;
@@ -35,11 +35,13 @@ export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({ open, onClo
       // @ts-ignore
       const productPayload: Product = {
         user_id: user.user?.id_user,
-        name_product: data.name_product,
+        name: data.name_product,
         category: data.category,
         price: String(data.price) ?? 0,
         quantity: String(data.quantity) ?? 0,
-        ...(data.date_validade && { date_validate: data.date_validade }),
+        ...(data.date_validade && {
+          date_validate: data.date_validade.toISOString().split("T")[0]
+        }),
       };
       const response = await productRoutes.createProduct(productPayload as any);
       return response;
@@ -52,11 +54,13 @@ export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({ open, onClo
       onClose();
     },
     onError: (error: any) => {
-      if (
-        error?.response.data.error === "Product name already exists" ||
-        error?.response.status === 400
-      ) {
-        toast.error("Produto Já Cadastrado");
+      const status = error?.response?.status;
+      const message = error?.response?.data.message;
+      console.log(error);
+      if (status === 409 || message === "Já existe um produto com este nome") {
+        toast.error("Produto Já Cadastrado", {
+          description: "Já existe um produto com este nome."
+        });
       } else {
         toast.error("Erro ao criar produto");
       }

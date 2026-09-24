@@ -5,7 +5,7 @@ interface IProduct {
     id?: any;
     id_product: string;
     user?: { id_user: string; name: string };
-    name_product?: string;
+    name_product: string;
 
     category?: string;
     categoriaId?:string;
