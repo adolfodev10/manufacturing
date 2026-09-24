@@ -300,13 +300,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
                 </p>
               )}
             </div>
-
-            {/* Aviso — ocupa a largura toda */}
-            <div className="sm:col-span-2">
-              <p className="text-xs text-gray-500">
-                * Produtos com data de validade próxima receberão alerta
-              </p>
-            </div>
           </div>
 
           {/* Footer */}
