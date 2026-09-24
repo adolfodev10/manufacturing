@@ -3,6 +3,7 @@ import { Pagination } from "@/components/pagination";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Card,
   CardContent,
@@ -63,8 +64,9 @@ import {
   LoaderCircle,
   ArrowRightLeft,
   PackagePlus,
+  X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -113,6 +115,11 @@ export const Estoque = () => {
   const [selectedQuantity, setSelectedQuantity] = useState<string>("");
   const [isAddingToStore, setIsAddingToStore] = useState(false);
   const [quantityError, setQuantityError] = useState<string>("");
+
+  /* ── Estado: eliminação em lote (NOVO) ─────────────────── */
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
   const isProcessingRef = useRef(false);
 
@@ -171,6 +178,7 @@ export const Estoque = () => {
     };
   }
 
+  /* ── Eliminação individual ─────────────────────────────── */
   const handleDeleteClick = (product: EstoqueType) => {
     setProductToDelete(product);
     setIsDeleteModalOpen(true);
@@ -184,6 +192,13 @@ export const Estoque = () => {
       await estoqueRoutes.deleteProduct(productToDelete.id_estoque);
       toast.success(`Produto ${productToDelete.name} eliminado com sucesso!`);
       queryClient.invalidateQueries({ queryKey: ["estoque"] });
+
+      // Remove da seleção caso estivesse selecionado
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(productToDelete.id_estoque);
+        return next;
+      });
     } catch (error: any) {
       const message = error?.response?.data?.error || "Erro desconhecido";
       toast.error(message);
@@ -194,6 +209,87 @@ export const Estoque = () => {
     }
   };
 
+  /* ── Seleção múltipla (NOVO) ───────────────────────────── */
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toggleSelectAll = (ids: string[]) => {
+    setSelectedIds((prev) => {
+      const allSelected = ids.every((id) => prev.has(id));
+      const next = new Set(prev);
+      if (allSelected) {
+        ids.forEach((id) => next.delete(id));
+      } else {
+        ids.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelectedIds(new Set());
+
+  /* ── Eliminação em lote (NOVO) ─────────────────────────── */
+  const handleBulkDeleteClick = () => {
+    if (selectedIds.size === 0) return;
+    setIsBulkDeleteModalOpen(true);
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    if (selectedIds.size === 0) return;
+
+    setIsBulkDeleting(true);
+    const idsArray = Array.from(selectedIds);
+
+    try {
+      const results = await Promise.allSettled(
+        idsArray.map((id) => estoqueRoutes.deleteProduct(id))
+      );
+
+      const succeeded = results.filter((r) => r.status === "fulfilled").length;
+      const failed = results.filter((r) => r.status === "rejected").length;
+
+      if (succeeded > 0) {
+        queryClient.invalidateQueries({ queryKey: ["estoque"] });
+      }
+
+      if (failed === 0) {
+        toast.success(`${succeeded} produto(s) eliminado(s) com sucesso!`);
+      } else if (succeeded === 0) {
+        toast.error(`Nenhum produto foi eliminado. ${failed} falha(s).`);
+      } else {
+        toast.warning(
+          `${succeeded} eliminado(s), ${failed} falha(s). Verifique o console.`
+        );
+      }
+
+      if (failed > 0) {
+        const erros = results
+          .map((r, i) =>
+            r.status === "rejected"
+              ? { id: idsArray[i], motivo: r.reason }
+              : null
+          )
+          .filter(Boolean);
+        console.error("[BulkDelete][Estoque] Falhas:", erros);
+      }
+
+      setSelectedIds(new Set());
+      setIsBulkDeleteModalOpen(false);
+    } catch (error) {
+      console.error("[BulkDelete][Estoque] Erro inesperado:", error);
+      toast.error("Erro inesperado ao eliminar produtos!");
+    } finally {
+      setIsBulkDeleting(false);
+    }
+  };
+
+  /* ── Transferência para loja ───────────────────────────── */
   const handleOpenQuantityModal = (s: EstoqueType) => {
     setProductToAdd(s);
     setSelectedQuantity("");
@@ -202,11 +298,7 @@ export const Estoque = () => {
   };
 
   const handleConfirmAddToStore = async () => {
-
-    if (isProcessingRef.current) {
-      return;
-    }
-
+    if (isProcessingRef.current) return;
     if (!productToAdd) return;
 
     const qty = parseInt(selectedQuantity);
@@ -226,6 +318,7 @@ export const Estoque = () => {
       setQuantityError(`Quantidade máxima disponível: ${maxQty}`);
       return;
     }
+
     isProcessingRef.current = true;
     setIsAddingToStore(true);
     try {
@@ -233,14 +326,15 @@ export const Estoque = () => {
 
       try {
         await addProductRoutes.AddProduct(product);
-
         toast.success(
           `${qty} unidade(s) de "${productToAdd.name}" adicionada(s) à loja com sucesso!`
         );
-
       } catch (error: any) {
         if (error?.response?.status === 409 || error?.status === 409) {
-          toast.error(`Já existe um produto com o nome "${productToAdd.name}" na loja. Por favor, atualize a quantidade na loja.`, { duration: 6000 });
+          toast.error(
+            `Já existe um produto com o nome "${productToAdd.name}" na loja. Por favor, atualize a quantidade na loja.`,
+            { duration: 6000 }
+          );
           setIsAddingToStore(false);
           return;
         }
@@ -250,6 +344,11 @@ export const Estoque = () => {
       if (qty === maxQty) {
         await estoqueRoutes.deleteProduct(productToAdd.id_estoque);
         toast.success(`Estoque de "${productToAdd.name}" zerado!`);
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          next.delete(productToAdd.id_estoque);
+          return next;
+        });
       } else {
         const newQuantity = maxQty - qty;
         await estoqueRoutes.updateProduct(productToAdd.id_estoque, {
@@ -259,7 +358,9 @@ export const Estoque = () => {
           quantity: String(newQuantity),
           date_validate: productToAdd.date_validate,
         } as any);
-        toast.info(`Restam ${newQuantity} unidade(s) de "${productToAdd.name}" no estoque.`);
+        toast.info(
+          `Restam ${newQuantity} unidade(s) de "${productToAdd.name}" no estoque.`
+        );
       }
 
       await queryClient.invalidateQueries({ queryKey: ["estoque"] });
@@ -267,12 +368,9 @@ export const Estoque = () => {
       setIsQuantityModalOpen(false);
       setProductToAdd(null);
       setSelectedQuantity("");
-
     } catch (error: any) {
       console.error("Erro ao processar transferência:", error);
-
       let errorMessage = "Erro ao transferir produto para a loja.";
-
       if (error?.response?.data?.message) {
         errorMessage = error.response.data.message;
       } else if (error?.response?.data?.error) {
@@ -280,11 +378,9 @@ export const Estoque = () => {
       } else if (error?.message) {
         errorMessage = error.message;
       }
-
       toast.error(errorMessage);
     } finally {
       setIsAddingToStore(false);
-
       setTimeout(() => {
         isProcessingRef.current = false;
       }, 500);
@@ -322,10 +418,22 @@ export const Estoque = () => {
   const safeCurrentPage = Math.min(Math.max(1, currentPage), totalPages || 1);
 
   const startIndex = (safeCurrentPage - 1) * ITEMS_PER_PAGE;
-  const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, filteredEstoque?.length || 0);
+  const endIndex = Math.min(
+    startIndex + ITEMS_PER_PAGE,
+    filteredEstoque?.length || 0
+  );
 
   const paginatedEstoque = filteredEstoque?.slice(startIndex, endIndex);
 
+  /* IDs da página atual (para o "selecionar todos") */
+  const currentPageIds = useMemo(
+    () => (paginatedEstoque ?? []).map((e: EstoqueType) => e.id_estoque),
+    [paginatedEstoque]
+  );
+
+  const allOnPageSelected =
+    currentPageIds.length > 0 &&
+    currentPageIds.every((id: any) => selectedIds.has(id));
 
   const handlePageChange = (page: number) => {
     if (page >= 1 && page <= totalPages) {
@@ -346,9 +454,7 @@ export const Estoque = () => {
       return;
     }
 
-    const validateDate = data.date_validate
-      ? new Date(data.date_validate)
-      : null;
+    const validateDate = data.date_validate ? new Date(data.date_validate) : null;
     const today = new Date();
     const isExpired = validateDate ? validateDate < today : false;
 
@@ -359,7 +465,7 @@ export const Estoque = () => {
       preco_compra: data.preco_compra ?? "",
       price: data.price,
       quantity: data.quantity,
-      date_validate: data.date_validate || new Date().toISOString() as any,
+      date_validate: data.date_validate || (new Date().toISOString() as any),
       created_at: new Date().toISOString(),
       estado: isExpired ? "EXPIRADO" : "NAO_VENDIDO",
       updated_at: new Date().toISOString(),
@@ -418,37 +524,15 @@ export const Estoque = () => {
           <title>Lista de Produtos Em Estoque</title>
           <style>
             body { font-family: Courier New,monospace; padding: 20px; }
-            table {
-              width: 100%;
-              border-collapse: collapse;
-              margin-top: 20px;
-            }
-            th, td {
-              border: 1px solid #ddd;
-              padding: 10px;
-              font-size: 12px;
-            }
-            #acao {
-              display:none;
-            }
-            th {
-              background-color: #f8f9fa;
-              font-weight: 600;
-            }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #ddd; padding: 10px; font-size: 12px; }
+            #acao { display:none; }
+            th { background-color: #f8f9fa; font-weight: 600; }
             .total-container {
-              margin-top: 30px;
-              padding: 15px;
-              background-color: #f8f9fa;
-              border-radius: 8px;
-              font-size: 16px;
-              font-weight: bold;
-              text-align: right;
+              margin-top: 30px; padding: 15px; background-color: #f8f9fa;
+              border-radius: 8px; font-size: 16px; font-weight: bold; text-align: right;
             }
-            h2 {
-              color: #333;
-              border-bottom: 2px solid #8b5cf6;
-              padding-bottom: 10px;
-            }
+            h2 { color: #333; border-bottom: 2px solid #8b5cf6; padding-bottom: 10px; }
           </style>
           </head>
           <body>
@@ -456,9 +540,9 @@ export const Estoque = () => {
             ${content}
             <div class="total-container">
              Total Geral: ${total.toLocaleString("pt-PT", {
-        style: "currency",
-        currency: "AOA",
-      })}
+               style: "currency",
+               currency: "AOA",
+             })}
             </div>
           </body>
         </html> 
@@ -609,6 +693,41 @@ export const Estoque = () => {
         </Card>
       </div>
 
+      {/* ── Barra de ações em lote (NOVO) ──────────────────── */}
+      {selectedIds.size > 0 && role === "ADMINISTRADOR" && (
+        <div className="flex items-center justify-between gap-3 bg-violet-50 border-2 border-violet-200 rounded-lg p-3 shadow-sm">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-violet-600 text-white flex items-center justify-center text-sm font-bold">
+              {selectedIds.size}
+            </div>
+            <span className="text-sm font-medium text-violet-900">
+              {selectedIds.size === 1
+                ? "produto selecionado"
+                : "produtos selecionados"}
+            </span>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={clearSelection}
+              className="border-violet-300 text-violet-700 hover:bg-violet-100"
+            >
+              <X className="w-4 h-4 mr-1" />
+              Limpar seleção
+            </Button>
+            <Button
+              size="sm"
+              onClick={handleBulkDeleteClick}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              <Trash2 className="w-4 h-4 mr-1" />
+              Eliminar {selectedIds.size} selecionado(s)
+            </Button>
+          </div>
+        </div>
+      )}
+
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
         <Input
@@ -625,6 +744,16 @@ export const Estoque = () => {
             <Table>
               <TableHeader className="bg-gray-50">
                 <TableRow>
+                  {/* ── Checkbox "selecionar todos" (NOVO) ── */}
+                  {role === "ADMINISTRADOR" && (
+                    <TableHead className="w-12">
+                      <Checkbox
+                        checked={allOnPageSelected}
+                        onCheckedChange={() => toggleSelectAll(currentPageIds)}
+                        aria-label="Selecionar todos os produtos da página"
+                      />
+                    </TableHead>
+                  )}
                   <TableHead className="text-xs font-semibold text-gray-600 w-16">
                     Nº
                   </TableHead>
@@ -669,16 +798,15 @@ export const Estoque = () => {
                 {!paginatedEstoque || paginatedEstoque.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={role === "ADMINISTRADOR" ? 11 : 10}
+                      colSpan={role === "ADMINISTRADOR" ? 12 : 10}
                       className="text-center py-12"
                     >
                       <div className="flex flex-col items-center text-gray-500">
                         <Package className="w-12 h-12 mb-3 opacity-20" />
                         <p className="text-sm">
-                          {
-                            searchTerm
-                              ? "Nenhum produto encontrado com este termo de busca" : "Nenhum produto em estoque"
-                          }
+                          {searchTerm
+                            ? "Nenhum produto encontrado com este termo de busca"
+                            : "Nenhum produto em estoque"}
                         </p>
                       </div>
                     </TableCell>
@@ -687,11 +815,27 @@ export const Estoque = () => {
                   paginatedEstoque?.map((e: EstoqueType, index: number) => {
                     const isExpired = new Date(e.date_validate) < new Date();
                     const globalIndex = startIndex + index + 1;
+                    const isSelected = selectedIds.has(e.id_estoque);
+
                     return (
                       <TableRow
                         key={e.id_estoque}
-                        className="hover:bg-gray-50 transition-colors group"
+                        className={`transition-colors group ${
+                          isSelected
+                            ? "bg-violet-50 hover:bg-violet-100"
+                            : "hover:bg-gray-50"
+                        }`}
                       >
+                        {/* ── Checkbox individual (NOVO) ── */}
+                        {role === "ADMINISTRADOR" && (
+                          <TableCell>
+                            <Checkbox
+                              checked={isSelected}
+                              onCheckedChange={() => toggleSelect(e.id_estoque)}
+                              aria-label={`Selecionar ${e.name}`}
+                            />
+                          </TableCell>
+                        )}
                         <TableCell className="font-medium text-gray-500">
                           {globalIndex}
                         </TableCell>
@@ -706,10 +850,12 @@ export const Estoque = () => {
                           </Badge>
                         </TableCell>
                         <TableCell className="font-medium text-orange-600">
-                          {e.preco_compra ? parseFloat(e.preco_compra).toLocaleString("pt-PT", {
-                            style: "currency",
-                            currency: "AOA",
-                          }) : "-"}
+                          {e.preco_compra
+                            ? parseFloat(e.preco_compra).toLocaleString(
+                                "pt-PT",
+                                { style: "currency", currency: "AOA" }
+                              )
+                            : "-"}
                         </TableCell>
 
                         <TableCell className="font-medium text-green-700">
@@ -779,10 +925,15 @@ export const Estoque = () => {
           </div>
         </CardContent>
         <CardFooter className="border-t bg-gray-50 px-6 py-3">
-          <Pagination currentPage={safeCurrentPage} totalPages={totalPages || 1} onPageChange={handlePageChange} />
+          <Pagination
+            currentPage={safeCurrentPage}
+            totalPages={totalPages || 1}
+            onPageChange={handlePageChange}
+          />
         </CardFooter>
       </Card>
 
+      {/* ── Modal: transferência para loja ───────────────── */}
       <Dialog open={isQuantityModalOpen} onOpenChange={setIsQuantityModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -846,8 +997,9 @@ export const Estoque = () => {
                     setSelectedQuantity(e.target.value);
                     setQuantityError("");
                   }}
-                  className={`pr-20 focus-visible:ring-violet-500 ${quantityError ? "border-red-500" : ""
-                    }`}
+                  className={`pr-20 focus-visible:ring-violet-500 ${
+                    quantityError ? "border-red-500" : ""
+                  }`}
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
                   / {productToAdd?.quantity || 0} un.
@@ -909,6 +1061,7 @@ export const Estoque = () => {
         </DialogContent>
       </Dialog>
 
+      {/* ── Modal: eliminação individual ──────────────────── */}
       <AlertDialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
@@ -934,7 +1087,8 @@ export const Estoque = () => {
             <AlertDialogCancel className="flex-1" disabled={isDeleting}>
               Cancelar
             </AlertDialogCancel>
-            <Button onClick={handleConfirmDelete}
+            <Button
+              onClick={handleConfirmDelete}
               disabled={isDeleting}
               className="flex-1 bg-red-600 hover:bg-red-700 text-white"
             >
@@ -947,6 +1101,91 @@ export const Estoque = () => {
                 <>
                   <Trash2 className="w-4 h-4 mr-2" />
                   Sim, eliminar
+                </>
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* ── Modal: eliminação em lote (NOVO) ──────────────── */}
+      <AlertDialog
+        open={isBulkDeleteModalOpen}
+        onOpenChange={setIsBulkDeleteModalOpen}
+      >
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <div className="flex items-center justify-center mb-4">
+              <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+                <AlertTriangle className="w-6 h-6 text-red-600" />
+              </div>
+            </div>
+            <AlertDialogTitle className="text-xl text-center">
+              Eliminar {selectedIds.size} produto(s)
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-center">
+              Tem certeza que deseja eliminar{" "}
+              <strong className="text-red-600">
+                {selectedIds.size} produto(s)
+              </strong>{" "}
+              selecionado(s)?
+              <br />
+              <span className="text-xs text-gray-500 mt-2 block">
+                Esta ação não pode ser desfeita. Todos os produtos selecionados
+                serão removidos permanentemente.
+              </span>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {/* Lista dos produtos a eliminar (máx 10 visíveis) */}
+          <div className="max-h-40 overflow-y-auto rounded-lg border bg-gray-50 p-3 my-2">
+            <p className="text-xs font-medium text-gray-500 mb-2">
+              Produtos a eliminar:
+            </p>
+            <ul className="space-y-1">
+              {Array.from(selectedIds)
+                .slice(0, 10)
+                .map((id) => {
+                  const product = estoque?.find(
+                    (p: EstoqueType) => p.id_estoque === id
+                  );
+                  if (!product) return null;
+                  return (
+                    <li
+                      key={id}
+                      className="text-xs text-gray-700 flex items-center gap-2"
+                    >
+                      <Trash2 className="w-3 h-3 text-red-500 flex-shrink-0" />
+                      <span className="truncate">{product.name}</span>
+                    </li>
+                  );
+                })}
+              {selectedIds.size > 10 && (
+                <li className="text-xs text-gray-500 italic">
+                  + {selectedIds.size - 10} outro(s)...
+                </li>
+              )}
+            </ul>
+          </div>
+
+          <AlertDialogFooter className="flex flex-col sm:flex-row gap-2 mt-4">
+            <AlertDialogCancel className="flex-1" disabled={isBulkDeleting}>
+              Cancelar
+            </AlertDialogCancel>
+            <Button
+              onClick={handleConfirmBulkDelete}
+              disabled={isBulkDeleting}
+              className="flex-1 bg-red-600 hover:bg-red-700 text-white"
+            >
+              {isBulkDeleting ? (
+                <>
+                  <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                  A eliminar...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Sim, eliminar {selectedIds.size}
                 </>
               )}
             </Button>
@@ -1000,6 +1239,7 @@ export const Estoque = () => {
         />
       )}
 
+      {/* ── Modal de edição ─────────────────────────────────── */}
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -1013,9 +1253,7 @@ export const Estoque = () => {
               <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
                 <input type="hidden" {...register("id_estoque")} />
 
-                {/* Grid 1 coluna em mobile, 2 em >= sm */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Nome */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Nome do Produto</label>
                     <Input
@@ -1023,39 +1261,50 @@ export const Estoque = () => {
                       className={`h-11 ${errors.name ? "border-red-500" : ""}`}
                     />
                     {errors.name && (
-                      <p className="text-xs text-red-500">{errors.name.message}</p>
+                      <p className="text-xs text-red-500">
+                        {errors.name.message}
+                      </p>
                     )}
                   </div>
 
-                  {/* Categoria */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Categoria</label>
                     <Input
                       {...register("category")}
-                      className={`h-11 ${errors.category ? "border-red-500" : ""}`}
+                      className={`h-11 ${
+                        errors.category ? "border-red-500" : ""
+                      }`}
                     />
                     {errors.category && (
-                      <p className="text-xs text-red-500">{errors.category.message}</p>
+                      <p className="text-xs text-red-500">
+                        {errors.category.message}
+                      </p>
                     )}
                   </div>
 
-                  {/* Preço de Compra */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Preço de Compra (Kz)</label>
+                    <label className="text-sm font-medium">
+                      Preço de Compra (Kz)
+                    </label>
                     <Input
                       type="number"
                       step="0.01"
                       {...register("preco_compra")}
-                      className={`h-11 ${errors.preco_compra ? "border-red-500" : ""}`}
+                      className={`h-11 ${
+                        errors.preco_compra ? "border-red-500" : ""
+                      }`}
                     />
                     {errors.preco_compra && (
-                      <p className="text-xs text-red-500">{errors.preco_compra.message}</p>
+                      <p className="text-xs text-red-500">
+                        {errors.preco_compra.message}
+                      </p>
                     )}
                   </div>
 
-                  {/* Preço de Venda */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Preço de Venda (Kz)</label>
+                    <label className="text-sm font-medium">
+                      Preço de Venda (Kz)
+                    </label>
                     <Input
                       type="number"
                       step="0.01"
@@ -1063,37 +1312,46 @@ export const Estoque = () => {
                       className={`h-11 ${errors.price ? "border-red-500" : ""}`}
                     />
                     {errors.price && (
-                      <p className="text-xs text-red-500">{errors.price.message}</p>
+                      <p className="text-xs text-red-500">
+                        {errors.price.message}
+                      </p>
                     )}
                   </div>
 
-                  {/* Quantidade */}
                   <div className="space-y-2">
                     <label className="text-sm font-medium">Quantidade</label>
                     <Input
                       type="number"
                       {...register("quantity")}
-                      className={`h-11 ${errors.quantity ? "border-red-500" : ""}`}
+                      className={`h-11 ${
+                        errors.quantity ? "border-red-500" : ""
+                      }`}
                     />
                     {errors.quantity && (
-                      <p className="text-xs text-red-500">{errors.quantity.message}</p>
+                      <p className="text-xs text-red-500">
+                        {errors.quantity.message}
+                      </p>
                     )}
                   </div>
 
-                  {/* Data de Validade */}
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Data de Validade</label>
+                    <label className="text-sm font-medium">
+                      Data de Validade
+                    </label>
                     <Input
                       type="date"
                       {...register("date_validate")}
-                      className={`h-11 ${errors.date_validate ? "border-red-500" : ""}`}
+                      className={`h-11 ${
+                        errors.date_validate ? "border-red-500" : ""
+                      }`}
                     />
                     {errors.date_validate && (
-                      <p className="text-xs text-red-500">{errors.date_validate.message}</p>
+                      <p className="text-xs text-red-500">
+                        {errors.date_validate.message}
+                      </p>
                     )}
                   </div>
 
-                  {/* Aviso — ocupa largura toda */}
                   <div className="sm:col-span-2">
                     <p className="text-xs text-gray-500">
                       * Coloque a data correcta de validade do produto
