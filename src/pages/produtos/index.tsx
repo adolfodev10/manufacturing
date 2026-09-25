@@ -1173,10 +1173,10 @@ export const Produtos = () => {
     setValue("id_product", p.id_product);
     setValue("name", p.name_product);
     setValue("price", p.price);
-    setValue("preco_compra", p.preco_compra);
+    setValue("preco_compra", p.preco_compra ?? "0");
     setValue("quantity", p.quantity);
     setValue("category", p.category);
-    setValue("categoriaId", p.categoriaId);
+    setValue("categoriaId", p.categoriaId ?? "");
     setValue(
       "date_validate",
       p.date_validate
