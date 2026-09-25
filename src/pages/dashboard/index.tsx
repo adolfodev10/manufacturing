@@ -436,7 +436,10 @@ const TopProductsChart = ({ vendas, loading }: { vendas: any[]; loading?: boolea
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
               <XAxis type="number" fontSize={12} />
               <YAxis dataKey="name" type="category" width={100} fontSize={11} />
-              <Tooltip />
+              <Tooltip
+                formatter={(value: number) => [`${value} un.`, "Quantidade"]}
+                labelFormatter={(label: string) => ` ${label}`}
+              />
               <Bar dataKey="value" radius={[0, 8, 8, 0]}>
                 {chartData.map((_, index) => (
                   <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
