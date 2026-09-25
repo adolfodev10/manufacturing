@@ -47,7 +47,9 @@ interface Product {
 interface IProducts {
     name_product?: string;
     category: string;
+    categoriaId?:string;
     price: string;
+    preco_compra?:string;
     quantity: string;
     date_validate: Date;
     date_venda?: Date;

@@ -1341,7 +1341,7 @@ export const Produtos = () => {
           category: existingInEstoque.category || "Sem Categoria",
           categoriaId,
           price: String(existingInEstoque.price),
-          preco_compra: existingInEstoque.preco_compra || "0",
+          preco_compra: existingInEstoque.preco_compra || product.preco_compra || "0",
           quantity: String(newEstoqueQty),
           date_validate: new Date(
             existingInEstoque.date_validate ?? new Date(),
@@ -1376,6 +1376,8 @@ export const Produtos = () => {
         await productRoutes.updateProduct(product.id_product, {
           name_product: product.name_product,
           category: product.category,
+          categoriaId:product.categoriaId || "",
+          preco_compra: product.preco_compra || "0",
           price: product.price,
           quantity: String(newProductQty),
           date_validate: product.date_validate ? new Date(product.date_validate) : new Date(),
