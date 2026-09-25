@@ -5,8 +5,6 @@ import {
   Card,
   CardContent,
   CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -74,7 +72,7 @@ import {
   ArrowRightLeft
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
@@ -89,6 +87,7 @@ import {
 import { ptBR } from "date-fns/locale";
 import { estoqueRoutes } from "@/modules/services/api/estoque";
 import { categoriasRoutes } from "@/modules/services/api/categorias";
+import { CategoriaSelect } from "@/components/categoria-select";
 
 /* ============================================================
    Helpers de data
@@ -865,57 +864,57 @@ const DevolverEstoqueModal = ({
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
 
-            <Label className="text-sm font-medium flex items-center gap-2">
-              <Hash className="w-4 h-4 text-green-600" />
-              Quantidade a devolver
-            </Label>
-            <Input
-              type="number"
-              min={1}
-              value={quantity || ""}
-              onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
-              className="focus-visible:ring-green-500 text-lg font-semibold"
-              placeholder="Ex: 10"
-            />
-            {quantity <= 0 && (
-              <p className="text-xs text-red-500">
-                Informe uma quantidade maior que zero.
-              </p>
-            )}
-            </div>
-             {/* Campo: motivo */}
-          <div className="space-y-2">
-            <Label className="text-sm font-medium flex items-center gap-2">
-              <FileText className="w-4 h-4 text-gray-500" />
-              Motivo (opcional)
-            </Label>
-            <Input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Ex: Devolução de cliente, reposição, erro de cadastro..."
-              className="focus-visible:ring-green-500"
+              <Label className="text-sm font-medium flex items-center gap-2">
+                <Hash className="w-4 h-4 text-green-600" />
+                Quantidade a devolver
+              </Label>
+              <Input
+                type="number"
+                min={1}
+                value={quantity || ""}
+                onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
+                className="focus-visible:ring-green-500 text-lg font-semibold"
+                placeholder="Ex: 10"
               />
-              </div>
+              {quantity <= 0 && (
+                <p className="text-xs text-red-500">
+                  Informe uma quantidade maior que zero.
+                </p>
+              )}
+            </div>
+            {/* Campo: motivo */}
+            <div className="space-y-2">
+              <Label className="text-sm font-medium flex items-center gap-2">
+                <FileText className="w-4 h-4 text-gray-500" />
+                Motivo (opcional)
+              </Label>
+              <Input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Ex: Devolução de cliente, reposição, erro de cadastro..."
+                className="focus-visible:ring-green-500"
+              />
+            </div>
           </div>
 
 
-            {/* Atalhos rápidos */}
-            <div className="flex gap-2 flex-wrap pt-1">
-              {[1, 5, 10, 50, 100, 200, 1000].map((q) => (
-                <Button
-                  key={q}
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setQuantity(q)}
-                  className="h-7 text-xs border-green-200 text-green-700 hover:bg-green-50"
-                >
-                  -{q}
-                </Button>
-              ))}
-            </div>
+          {/* Atalhos rápidos */}
+          <div className="flex gap-2 flex-wrap pt-1">
+            {[1, 5, 10, 50, 100, 200, 1000].map((q) => (
+              <Button
+                key={q}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setQuantity(q)}
+                className="h-7 text-xs border-green-200 text-green-700 hover:bg-green-50"
+              >
+                -{q}
+              </Button>
+            ))}
+          </div>
 
-         
+
           {/* Aviso se expirado */}
           {isExpired && (
             <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
@@ -1012,6 +1011,7 @@ export const Produtos = () => {
     handleSubmit,
     formState: { errors },
     setValue,
+    control,
     reset,
   } = useForm<CreateProductFormValues>({
     resolver: zodResolver(schema),
@@ -1173,8 +1173,10 @@ export const Produtos = () => {
     setValue("id_product", p.id_product);
     setValue("name", p.name_product);
     setValue("price", p.price);
+    setValue("preco_compra", p.preco_compra);
     setValue("quantity", p.quantity);
     setValue("category", p.category);
+    setValue("categoriaId",p.categoriaId);
     setValue(
       "date_validate",
       p.date_validate
@@ -1376,7 +1378,7 @@ export const Produtos = () => {
         await productRoutes.updateProduct(product.id_product, {
           name_product: product.name_product,
           category: product.category,
-          categoriaId:product.categoriaId || "",
+          categoriaId: product.categoriaId || "",
           preco_compra: product.preco_compra || "0",
           price: product.price,
           quantity: String(newProductQty),
@@ -1691,7 +1693,10 @@ export const Produtos = () => {
                   Categoria
                 </TableHead>
                 <TableHead className="text-xs font-semibold text-gray-600">
-                  Preço
+                  Compra
+                </TableHead>
+                <TableHead className="text-xs font-semibold text-gray-600">
+                  Venda
                 </TableHead>
                 <TableHead className="text-xs font-semibold text-gray-600">
                   Quantidade
@@ -1724,6 +1729,10 @@ export const Produtos = () => {
               ) : (
                 currentPageProducts.map((p: Product, index: number) => {
                   const isSelected = selectedIds.has(p.id_product);
+                  const purchasePrice = Number.parseFloat(p.preco_compra ?? "0");
+                  const salePrice = Number.parseFloat(p.price ?? "0");
+                  const quantity = Number.parseInt(p.quantity ?? "0", 10);
+
                   return (
                     <TableRow
                       key={p.id_product}
@@ -1754,22 +1763,28 @@ export const Produtos = () => {
                         </Badge>
                       </TableCell>
                       <TableCell className="font-medium">
-                        {parseFloat(p.price).toLocaleString("pt-PT", {
+                        {purchasePrice.toLocaleString("pt-PT", {
+                          style: "currency",
+                          currency: "AOA",
+                        })}
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        {salePrice.toLocaleString("pt-PT", {
                           style: "currency",
                           currency: "AOA",
                         })}
                       </TableCell>
                       <TableCell>
-                        {parseInt(p.quantity) === 0 ? (
+                        {quantity === 0 ? (
                           <Badge className="bg-red-100 text-red-700 border-0 hover:bg-red-100">
                             Esgotado
                           </Badge>
-                        ) : parseInt(p.quantity) < 10 ? (
+                        ) : quantity < 10 ? (
                           <Badge className="bg-yellow-100 text-yellow-700 border-0 hover:bg-yellow-100">
-                            {p.quantity} un.
+                            {p.quantity ?? 0} un.
                           </Badge>
                         ) : (
-                          <span className="font-medium">{p.quantity}</span>
+                          <span className="font-medium">{p.quantity ?? 0}</span>
                         )}
                       </TableCell>
                       <TableCell>
@@ -2016,106 +2031,205 @@ export const Produtos = () => {
         productExistsInEstoque={productExistsInEstoque}
       />
 
-      {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <Card className="w-full max-w-md">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <PencilIcon className="w-5 h-5 text-yellow-600" />
-                Editar Produto
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                <div className="space-y-2">
-                  <Label className="text-sm font-medium">Nome</Label>
-                  <Input
-                    {...register("name")}
-                    className="focus-visible:ring-violet-500"
-                  />
-                  {errors.name && (
-                    <p className="text-xs text-red-500">
-                      {errors.name.message}
-                    </p>
+      {/* ── Modal de edição ─────────────────────────────────── */}
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden max-h-[90vh] overflow-y-auto">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-yellow-500 to-orange-500 px-6 py-5 sticky top-0 z-10">
+            <DialogHeader className="p-0">
+              <DialogTitle className="flex items-center gap-2 text-white text-xl">
+                <PencilIcon className="w-5 h-5" />
+                Editar Produto da Loja
+              </DialogTitle>
+              <DialogDescription className="text-white/80 text-sm mt-1">
+                Atualize os dados do produto na loja
+              </DialogDescription>
+            </DialogHeader>
+          </div>
+
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="px-6 py-5 space-y-4"
+          >
+            <input type="hidden" {...register("id_product")} />
+
+            {/* Grid principal */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Nome */}
+              <div className="space-y-2 sm:col-span-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-violet-500" />
+                  Nome do Produto
+                </Label>
+                <Input
+                  {...register("name")}
+                  placeholder="Ex: Arroz Integral 1kg"
+                  className={`h-11 ${errors.name ? "border-red-500" : ""}`}
+                />
+                {errors.name && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.name.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Categoria */}
+              <div className="space-y-2 sm:col-span-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-blue-500" />
+                  Categoria
+                </Label>
+                <Controller
+                  control={control}
+                  name="categoriaId"
+                  render={({ field }) => (
+                    <CategoriaSelect
+                      value={field.value}
+                      onChange={(id, nome) => {
+                        field.onChange(id);
+                        setValue("category", nome);
+                      }}
+                      className={`h-11 ${errors.categoriaId ? "border-red-500" : ""}`}
+                      placeholder="Selecione a categoria"
+                    />
                   )}
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-medium">Preço</Label>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    {...register("price")}
-                    className="focus-visible:ring-violet-500"
-                  />
-                  {errors.price && (
-                    <p className="text-xs text-red-500">
-                      {errors.price.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-medium">Quantidade</Label>
-                  <Input
-                    type="number"
-                    {...register("quantity")}
-                    className="focus-visible:ring-violet-500"
-                  />
-                  {errors.quantity && (
-                    <p className="text-xs text-red-500">
-                      {errors.quantity.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-medium">Categoria</Label>
-                  <Input
-                    {...register("category")}
-                    className="focus-visible:ring-violet-500"
-                  />
-                  {errors.category && (
-                    <p className="text-xs text-red-500">
-                      {errors.category.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-sm font-medium">
-                    Data de Expiração
-                  </Label>
-                  <Input
-                    type="date"
-                    {...register("date_validate")}
-                    className="focus-visible:ring-violet-500"
-                  />
-                  {errors.date_validate && (
-                    <p className="text-xs text-red-500">
-                      {errors.date_validate.message}
-                    </p>
-                  )}
-                </div>
-                <div className="flex justify-end gap-2 pt-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setIsEditModalOpen(false)}
-                  >
-                    Cancelar
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
-                    disabled={handleSaveEdit.isPending}
-                  >
-                    {handleSaveEdit.isPending
-                      ? "Salvando..."
-                      : "Salvar Alterações"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+                />
+                {errors.categoriaId && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.categoriaId.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Preço de Compra */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-orange-500" />
+                  Preço de Compra (Kz)
+                </Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder="0,00"
+                  {...register("preco_compra")}
+                  className={`h-11 ${errors.preco_compra ? "border-red-500" : ""}`}
+                />
+                {errors.preco_compra && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.preco_compra.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Preço de Venda */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-green-500" />
+                  Preço de Venda (Kz)
+                </Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder="0,00"
+                  {...register("price")}
+                  className={`h-11 ${errors.price ? "border-red-500" : ""}`}
+                />
+                {errors.price && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.price.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Quantidade */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-blue-500" />
+                  Quantidade
+                </Label>
+                <Input
+                  type="number"
+                  step="1"
+                  placeholder="0"
+                  {...register("quantity")}
+                  className={`h-11 ${errors.quantity ? "border-red-500" : ""}`}
+                />
+                {errors.quantity && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.quantity.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Data de Validade */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-orange-500" />
+                  Data de Validade
+                </Label>
+                <Input
+                  type="date"
+                  {...register("date_validate")}
+                  className={`h-11 ${errors.date_validate ? "border-red-500" : ""}`}
+                />
+                {errors.date_validate && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.date_validate.message}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Aviso */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+              <p className="text-xs text-blue-700 flex items-center gap-2">
+                <AlertTriangle className="w-3 h-3 flex-shrink-0" />
+                <span>
+                  <strong>Atenção:</strong> Certifique-se que a data de validade
+                  está correta. Alterações no preço de compra afetam o cálculo de
+                  lucro.
+                </span>
+              </p>
+            </div>
+
+            {/* Footer */}
+            <DialogFooter className="mt-6 gap-3 flex-col-reverse sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsEditModalOpen(false)}
+                disabled={handleSaveEdit.isPending}
+                className="w-full sm:w-auto border-gray-300 hover:bg-gray-50"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={handleSaveEdit.isPending}
+                className="w-full sm:w-auto bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-md hover:shadow-lg transition-all duration-200"
+              >
+                {handleSaveEdit.isPending ? (
+                  <>
+                    <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                    Salvando...
+                  </>
+                ) : (
+                  <>
+                    <PencilIcon className="w-4 h-4 mr-2" />
+                    Salvar Alterações
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
