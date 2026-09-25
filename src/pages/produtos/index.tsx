@@ -87,6 +87,7 @@ import {
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { estoqueRoutes } from "@/modules/services/api/estoque";
+import { categoriasRoutes } from "@/modules/services/api/categorias";
 
 /* ============================================================
    Helpers de data
@@ -1019,6 +1020,14 @@ export const Produtos = () => {
     },
   });
 
+  const { data: categorias } = useQuery({
+    queryKey: ["categorias"],
+    queryFn: async () => {
+      const response = await categoriasRoutes.getAll();
+      return response;
+    },
+  });
+
   const handleRegisterProduct = () => {
     setIsModalProductOpen(true);
   };
@@ -1258,7 +1267,7 @@ export const Produtos = () => {
   });
 
   const { data: estoqueData } = useQuery({
-    queryKey: ["estoqueData"],
+    queryKey: ["estoque"],
     queryFn: async () => {
       const response = await estoqueRoutes.getAll();
       return response;
@@ -1274,33 +1283,52 @@ export const Produtos = () => {
       quantity: number;
       reason?: string;
     }) => {
-
-
-      console.log("Estoque: ", estoqueData);
-      // 1. Verifica se já existe um produto com este nome no Estoque
+      // 1. Verifica se já existe no Estoque
       const existingInEstoque = estoqueData?.find(
         (e: any) =>
           e.name?.toLowerCase().trim() ===
           product.name_product?.toLowerCase().trim(),
       );
 
+      // 2. Determina o categoriaId (prioridade: Estoque > Product)
+      let categoriaId =
+        existingInEstoque?.categoriaId ||
+        product.categoriaId;
+
+      // 3. Valida: se não houver categoriaId, bloqueia
+      if (!categoriaId && categorias && product.category) {
+        const categoriaEncontrada = categorias.find((c: any) => c.name?.toLowerCase().trim()
+          === product.category?.toLowerCase().trim());
+        categoriaId = categoriaEncontrada?.id
+      }
+
+      if (!categoriaId) {
+        throw new Error(
+          `A categoria "${product.category}" não foi encontrada. Verifique se está registada.`
+        );
+      }
+
       let result;
 
       if (existingInEstoque) {
-        // ── Já existe no Estoque → SOMA à quantidade ──
-        const newQuantity =
-          parseInt(existingInEstoque.quantity) + quantity;
+        // ── Já existe → SOMA ──
+        const newQuantity = parseInt(existingInEstoque.quantity) + quantity;
+
+        const updatePayload = {
+          name: existingInEstoque.name,
+          category: existingInEstoque.category || "Sem Categoria",
+          categoriaId,  // ✅ UUID válido
+          price: String(existingInEstoque.price),
+          preco_compra: existingInEstoque.preco_compra || "0",
+          quantity: String(newQuantity),
+          date_validate: new Date(
+            existingInEstoque.date_validate ?? new Date(),
+          ).toISOString(),
+        };
 
         result = await estoqueRoutes.updateProduct(
           existingInEstoque.id_estoque,
-          {
-            name: existingInEstoque.name,
-            category: existingInEstoque.category || "Sem Categoria",
-            price: existingInEstoque.price,
-            preco_compra: existingInEstoque.preco_compra,
-            quantity: String(newQuantity),
-            date_validate: existingInEstoque.date_validate,
-          } as any,
+          updatePayload as any,
         );
 
         return {
@@ -1312,18 +1340,19 @@ export const Produtos = () => {
           reason,
         };
       } else {
-        // ── Não existe → CRIA novo registo no Estoque ──
-        const estoqueProduct = {
+        // ── Não existe → CRIA ──
+        const createPayload = {
           name: product.name_product,
           category: product.category || "Sem Categoria",
-          price: product.price,
-          preco_compra: "", // se tiveres preço de compra no Product, usa
+          categoriaId,  // ✅ UUID válido
+          price: String(product.price),
+          preco_compra: "0",
           quantity: String(quantity),
-          date_validate: product.date_validate,
+          date_validate: new Date(product?.date_validate ?? new Date()).toISOString(),
           user_id: user?.id_user || "",
         };
 
-        result = await estoqueRoutes.createProduct(estoqueProduct as any);
+        result = await estoqueRoutes.createProduct(createPayload as any);
 
         return {
           mode: "created" as const,
@@ -1363,10 +1392,11 @@ export const Produtos = () => {
     },
     onError: (error: any) => {
       const message =
+        error?.message ||
         error?.response?.data?.error ||
         error?.response?.data?.message ||
         "Erro ao devolver produto ao estoque!";
-      toast.error(message);
+      toast.error(message, { duration: 8000 });
     },
   });
 
