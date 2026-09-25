@@ -797,7 +797,7 @@ const DevolverEstoqueModal = ({
   if (!produto) return null;
 
   const currentQty = parseInt(produto.quantity);
-  const newQty = currentQty + quantity;
+  const newQty = currentQty - quantity;
   const isExpired = isDateExpired(produto.date_validate);
 
   return (
@@ -882,7 +882,7 @@ const DevolverEstoqueModal = ({
 
             {/* Atalhos rápidos */}
             <div className="flex gap-2 flex-wrap pt-1">
-              {[1, 5, 10, 50, 100].map((q) => (
+              {[1, 5, 10, 50, 100, 200, 1000].map((q) => (
                 <Button
                   key={q}
                   type="button"
@@ -891,7 +891,7 @@ const DevolverEstoqueModal = ({
                   onClick={() => setQuantity(q)}
                   className="h-7 text-xs border-green-200 text-green-700 hover:bg-green-50"
                 >
-                  +{q}
+                  -{q}
                 </Button>
               ))}
             </div>
@@ -1297,7 +1297,7 @@ export const Produtos = () => {
 
       // 3. Valida: se não houver categoriaId, bloqueia
       if (!categoriaId && categorias && product.category) {
-        const categoriaEncontrada = categorias.find((c: any) => c.name?.toLowerCase().trim()
+        const categoriaEncontrada = categorias.find((c: any) => c.nome?.toLowerCase().trim()
           === product.category?.toLowerCase().trim());
         categoriaId = categoriaEncontrada?.id
       }
@@ -1323,7 +1323,7 @@ export const Produtos = () => {
           quantity: String(newQuantity),
           date_validate: new Date(
             existingInEstoque.date_validate ?? new Date(),
-          ).toISOString(),
+          ),
         };
 
         result = await estoqueRoutes.updateProduct(
@@ -1348,9 +1348,30 @@ export const Produtos = () => {
           price: String(product.price),
           preco_compra: "0",
           quantity: String(quantity),
-          date_validate: new Date(product?.date_validate ?? new Date()).toISOString(),
+          date_validate: new Date(product?.date_validate ?? new Date()),
           user_id: user?.id_user || "",
         };
+
+        const newProductQty = parseInt(product.quantity) - quantity;
+
+        if (newProductQty <= 0) {
+          await productRoutes.deleteProduct(product.id_product);
+        }
+
+        else {
+          await productRoutes.updateProduct(product.id_product, {
+            name_product: product.name_product,
+            category: product.category,
+            price: product.price,
+            quantity: String(newProductQty),
+            date_validate: product?.date_validate ? product.date_validate : new Date(),
+            estado: product.estado,
+            created_at: product.created_at || new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            logo: null,
+          });
+        }
+
 
         result = await estoqueRoutes.createProduct(createPayload as any);
 
