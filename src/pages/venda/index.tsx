@@ -1395,7 +1395,6 @@ export const Vendas = () => {
     staleTime: 1000 * 10, 
   });
 
-
   const checkDiscountLimits = () => {
     const userRole = user?.user?.role || "OPERADOR";
     const isManager = userRole === "GERENTE" || userRole === "ADMINISTRADOR";
