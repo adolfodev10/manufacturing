@@ -571,11 +571,10 @@ export const Estoque = () => {
         preco_compra: data.preco_compra ?? "0",
         price: data.price,
         quantity: data.quantity,
-        date_validate: safeDateValidate,   // ✅ ISO completo
+        date_validate: safeDateValidate,   
         user_id: data.user_id || "",
       };
 
-      console.log(payload);
 
       return await estoqueRoutes.updateProduct(id_estoque, payload as any);
     },
