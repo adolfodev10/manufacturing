@@ -1605,7 +1605,7 @@ export const Faturas = () => {
                         )}
                         <TableCell>{getStatusBadge(fatura)}</TableCell>
                         <TableCell className="text-right">
-                          <div className="flex justify-end gap-2 flex-wrap">
+                          <div className="flex justify-end gap-2">
                             <Button
                               variant="outline"
                               size="sm"
@@ -1617,7 +1617,6 @@ export const Faturas = () => {
                               title="Ver detalhes"
                             >
                               <Eye className="w-3 h-3 mr-1" />
-                              Detalhes
                             </Button>
                             <Button
                               variant="outline"
