@@ -571,7 +571,7 @@ export const Estoque = () => {
         preco_compra: data.preco_compra ?? "0",
         price: data.price,
         quantity: data.quantity,
-        date_validate: safeDateValidate,   
+        date_validate: safeDateValidate,
         user_id: data.user_id || "",
       };
 

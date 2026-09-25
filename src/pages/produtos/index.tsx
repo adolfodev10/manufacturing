@@ -1359,7 +1359,7 @@ export const Produtos = () => {
           category: product.category || "Sem Categoria",
           categoriaId,
           price: String(product.price),
-          preco_compra: "0",
+          preco_compra: product.preco_compra || "0",
           quantity: String(quantity),
           date_validate: new Date(product?.date_validate ?? new Date()).toISOString(),
           user_id: user?.id_user || "",
