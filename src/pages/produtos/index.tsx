@@ -862,7 +862,9 @@ const DevolverEstoqueModal = ({
           </div>
 
           {/* Campo: quantidade */}
-          <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+
             <Label className="text-sm font-medium flex items-center gap-2">
               <Hash className="w-4 h-4 text-green-600" />
               Quantidade a devolver
@@ -880,6 +882,22 @@ const DevolverEstoqueModal = ({
                 Informe uma quantidade maior que zero.
               </p>
             )}
+            </div>
+             {/* Campo: motivo */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium flex items-center gap-2">
+              <FileText className="w-4 h-4 text-gray-500" />
+              Motivo (opcional)
+            </Label>
+            <Input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Ex: Devolução de cliente, reposição, erro de cadastro..."
+              className="focus-visible:ring-green-500"
+              />
+              </div>
+          </div>
+
 
             {/* Atalhos rápidos */}
             <div className="flex gap-2 flex-wrap pt-1">
@@ -896,22 +914,8 @@ const DevolverEstoqueModal = ({
                 </Button>
               ))}
             </div>
-          </div>
 
-          {/* Campo: motivo */}
-          <div className="space-y-2">
-            <Label className="text-sm font-medium flex items-center gap-2">
-              <FileText className="w-4 h-4 text-gray-500" />
-              Motivo (opcional)
-            </Label>
-            <Input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Ex: Devolução de cliente, reposição, erro de cadastro..."
-              className="focus-visible:ring-green-500"
-            />
-          </div>
-
+         
           {/* Aviso se expirado */}
           {isExpired && (
             <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
