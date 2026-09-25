@@ -982,7 +982,7 @@ export const Produtos = () => {
 
   /* ── Estado: devolver ao estoque (NOVO) ────────────────── */
   const [isRestockModalOpen, setIsRestockModalOpen] = useState(false);
-  const [restockMode, setRestockode] = useState<"create" | "add">("create");
+  const [restockMode, setRestockMode] = useState<"create" | "add">("create");
   const [restockQuantity, setRestockQuantity] = useState<number>(0);
   const [restockReason, setRestockReason] = useState<string>("");
   const [isRestocking, setIsRestocking] = useState(false);
