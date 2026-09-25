@@ -69,6 +69,7 @@ import {
 import { useRef, useState, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { productRoutes } from "@/modules/services/api/product";
 
 type CreateEstoqueFormValues = {
   id_estoque?: string;
@@ -308,12 +309,10 @@ export const Estoque = () => {
       setQuantityError("Por favor, insira uma quantidade válida.");
       return;
     }
-
     if (qty <= 0) {
       setQuantityError("A quantidade deve ser maior que zero.");
       return;
     }
-
     if (qty > maxQty) {
       setQuantityError(`Quantidade máxima disponível: ${maxQty}`);
       return;
@@ -321,26 +320,66 @@ export const Estoque = () => {
 
     isProcessingRef.current = true;
     setIsAddingToStore(true);
+
     try {
       const product = mapEstoqueToProduct(productToAdd, String(qty));
 
       try {
         await addProductRoutes.AddProduct(product);
         toast.success(
-          `${qty} unidade(s) de "${productToAdd.name}" adicionada(s) à loja com sucesso!`
+          `${qty} unidade(s) de "${productToAdd.name}" adicionada(s) à loja!`
         );
       } catch (error: any) {
         if (error?.response?.status === 409 || error?.status === 409) {
-          toast.error(
-            `Já existe um produto com o nome "${productToAdd.name}" na loja. Por favor, atualize a quantidade na loja.`,
-            { duration: 6000 }
+          const produtosLoja = await productRoutes.getAll();
+          const produtoExistente = produtosLoja?.find(
+            (p: any) =>
+              p.name_product?.toLowerCase().trim() ===
+              productToAdd.name.toLowerCase().trim()
           );
-          setIsAddingToStore(false);
-          return;
+
+          if (!produtoExistente) {
+            throw new Error(
+              "Produto existe na loja mas não foi encontrado ao somar."
+            );
+          }
+
+          const novaQtdLoja =
+            parseInt(produtoExistente.quantity) + qty;
+
+          const validateDate = produtoExistente.date_validate
+            ? new Date(produtoExistente.date_validate)
+            : new Date();
+          const isExpired = validateDate < new Date();
+
+          await productRoutes.updateProduct(produtoExistente.id_product, {
+            name_product: produtoExistente.name_product,
+            category: produtoExistente.category,
+            categoriaId:
+              produtoExistente.categoriaId || productToAdd.categoriaId || "",
+            preco_compra:
+              produtoExistente.preco_compra || productToAdd.preco_compra || "0",
+            price: produtoExistente.price,
+            quantity: String(novaQtdLoja),
+            date_validate: validateDate.toISOString(), // ISO completo
+            estado: isExpired ? "EXPIRADO" : "NAO_VENDIDO",
+            user_id: produtoExistente.user_id || user?.id_user || "",
+          } as any);
+
+          toast.success(
+            `+${qty} unidade(s) de "${productToAdd.name}" adicionada(s) à loja!`,
+            {
+              description: `Nova quantidade na loja: ${novaQtdLoja} un.`,
+            }
+          );
+        } else {
+          throw error; // outros erros
         }
-        throw error;
       }
 
+      // ─────────────────────────────────────────────────────
+      // 3. Atualiza/Elimina o Estoque
+      // ─────────────────────────────────────────────────────
       if (qty === maxQty) {
         await estoqueRoutes.deleteProduct(productToAdd.id_estoque);
         toast.success(`Estoque de "${productToAdd.name}" zerado!`);
@@ -354,16 +393,23 @@ export const Estoque = () => {
         await estoqueRoutes.updateProduct(productToAdd.id_estoque, {
           name: productToAdd.name,
           category: productToAdd.category || "Sem Categoria",
+          categoriaId: productToAdd.categoriaId || "",
+          preco_compra: productToAdd.preco_compra || "0",
           price: productToAdd.price,
           quantity: String(newQuantity),
-          date_validate: productToAdd.date_validate,
+          date_validate: new Date(productToAdd.date_validate).toISOString(),
+          user_id: productToAdd.user_id || user?.id_user || "",
         } as any);
         toast.info(
           `Restam ${newQuantity} unidade(s) de "${productToAdd.name}" no estoque.`
         );
       }
 
+      // ─────────────────────────────────────────────────────
+      // 4. Invalida ambas as queries
+      // ─────────────────────────────────────────────────────
       await queryClient.invalidateQueries({ queryKey: ["estoque"] });
+      await queryClient.invalidateQueries({ queryKey: ["getAllProducts"] });
 
       setIsQuantityModalOpen(false);
       setProductToAdd(null);
@@ -458,9 +504,9 @@ export const Estoque = () => {
     const today = new Date();
     const isExpired = validateDate ? validateDate < today : false;
 
-     const estoqueAtual = estoque?.find(
-    (e: EstoqueType) => e.id_estoque === data.id_estoque
-  );
+    const estoqueAtual = estoque?.find(
+      (e: EstoqueType) => e.id_estoque === data.id_estoque
+    );
 
     handleSaveEdit.mutate({
       id_estoque: data.id_estoque,
@@ -499,25 +545,25 @@ export const Estoque = () => {
     mutationFn: async (p: EstoqueType) => {
       const { id_estoque, ...data } = p;
 
-       const safeDateValidate = (() => {
-      try {
-        const d = new Date(data.date_validate);
-        return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
-      } catch {
-        return new Date().toISOString();
-      }
-    })();
+      const safeDateValidate = (() => {
+        try {
+          const d = new Date(data.date_validate);
+          return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+        } catch {
+          return new Date().toISOString();
+        }
+      })();
 
-    const payload = {
-      name: data.name,
-      category: data.category,
-      categoriaId: data.categoriaId,
-      preco_compra: data.preco_compra || "0",
-      price: data.price,
-      quantity: data.quantity,
-      date_validate: safeDateValidate,   // ✅ ISO completo
-      user_id: data.user_id || "",
-    };
+      const payload = {
+        name: data.name,
+        category: data.category,
+        categoriaId: data.categoriaId,
+        preco_compra: data.preco_compra || "0",
+        price: data.price,
+        quantity: data.quantity,
+        date_validate: safeDateValidate,   // ✅ ISO completo
+        user_id: data.user_id || "",
+      };
 
       return await estoqueRoutes.updateProduct(id_estoque, payload as any);
     },
@@ -851,8 +897,8 @@ export const Estoque = () => {
                       <TableRow
                         key={e.id_estoque}
                         className={`transition-colors group ${isSelected
-                            ? "bg-violet-50 hover:bg-violet-100"
-                            : "hover:bg-gray-50"
+                          ? "bg-violet-50 hover:bg-violet-100"
+                          : "hover:bg-gray-50"
                           }`}
                       >
                         {/* ── Checkbox individual (NOVO) ── */}
