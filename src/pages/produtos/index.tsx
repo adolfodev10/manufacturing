@@ -89,9 +89,6 @@ import { estoqueRoutes } from "@/modules/services/api/estoque";
 import { categoriasRoutes } from "@/modules/services/api/categorias";
 import { CategoriaSelect } from "@/components/categoria-select";
 
-/* ============================================================
-   Helpers de data
-   ============================================================ */
 function parseDate(date: string | Date | undefined): Date | null {
   if (!date) return null;
   if (date instanceof Date) return date;
@@ -127,9 +124,6 @@ function daysUntilExpiry(date: string | Date | undefined): number {
   return differenceInDays(parsed, new Date());
 }
 
-/* ============================================================
-   Modal: Detalhes do Produto
-   ============================================================ */
 const DetalhesProdutoModal = ({
   open,
   onClose,
@@ -349,9 +343,6 @@ const DetalhesProdutoModal = ({
   );
 };
 
-/* ============================================================
-   Modal: Visualizar / Imprimir Produtos
-   ============================================================ */
 const VisualizarProdutosModal = ({
   open,
   onClose,
@@ -768,9 +759,6 @@ const VisualizarProdutosModal = ({
 };
 
 
-/* ============================================================
-   Modal: Devolver Produto ao Estoque
-   ============================================================ */
 const DevolverEstoqueModal = ({
   open,
   onClose,
@@ -816,7 +804,6 @@ const DevolverEstoqueModal = ({
         </DialogHeader>
 
         <div className="space-y-5 py-2">
-          {/* Info do produto */}
           <div className="bg-gray-50 rounded-lg p-4 space-y-2 border">
             <div className="flex items-center gap-2">
               <Package className="w-4 h-4 text-violet-600" />
@@ -839,7 +826,6 @@ const DevolverEstoqueModal = ({
             </div>
           </div>
 
-          {/* Estoque atual */}
           <div className="grid grid-cols-3 gap-3 items-center">
             <div className="text-center p-3 bg-gray-50 rounded-lg border">
               <p className="text-[10px] text-gray-500 uppercase tracking-wide">
@@ -860,7 +846,6 @@ const DevolverEstoqueModal = ({
             </div>
           </div>
 
-          {/* Campo: quantidade */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
 
@@ -882,7 +867,6 @@ const DevolverEstoqueModal = ({
                 </p>
               )}
             </div>
-            {/* Campo: motivo */}
             <div className="space-y-2">
               <Label className="text-sm font-medium flex items-center gap-2">
                 <FileText className="w-4 h-4 text-gray-500" />
@@ -898,7 +882,6 @@ const DevolverEstoqueModal = ({
           </div>
 
 
-          {/* Atalhos rápidos */}
           <div className="flex gap-2 flex-wrap pt-1">
             {[1, 5, 10, 50, 100, 200, 1000].map((q) => (
               <Button
@@ -914,8 +897,6 @@ const DevolverEstoqueModal = ({
             ))}
           </div>
 
-
-          {/* Aviso se expirado */}
           {isExpired && (
             <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
               <AlertTriangle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
@@ -971,9 +952,6 @@ const DevolverEstoqueModal = ({
   );
 };
 
-/* ============================================================
-   Página principal: Produtos (com eliminação em lote)
-   ============================================================ */
 export const Produtos = () => {
   const queryClient = useQueryClient();
   const [currentPage, setCurrentPage] = useState(1);
@@ -987,18 +965,15 @@ export const Produtos = () => {
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const { user } = useAuthStore();
 
-  /* ── Estado: eliminação individual ─────────────────────── */
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  /* ── Estado: eliminação em lote (NOVO) ─────────────────── */
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
 
-  /* ── Estado: devolver ao estoque (NOVO) ────────────────── */
   const [isRestockModalOpen, setIsRestockModalOpen] = useState(false);
   const [restockQuantity, setRestockQuantity] = useState<number>(0);
   const [restockReason, setRestockReason] = useState<string>("");
@@ -1042,7 +1017,6 @@ export const Produtos = () => {
     setIsDetailsModalOpen(true);
   };
 
-  /* ── Eliminação individual ─────────────────────────────── */
   const handleDeleteClick = (product: Product) => {
     setProductToDelete(product);
     setIsDeleteModalOpen(true);
@@ -1061,7 +1035,6 @@ export const Produtos = () => {
       setIsDeleteModalOpen(false);
       setProductToDelete(null);
 
-      // Remove da seleção caso estivesse selecionado
       setSelectedIds((prev) => {
         const next = new Set(prev);
         next.delete(productToDelete.id_product);
@@ -1078,7 +1051,6 @@ export const Produtos = () => {
     }
   };
 
-  /* ── Seleção múltipla (NOVO) ───────────────────────────── */
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -1092,12 +1064,10 @@ export const Produtos = () => {
     setSelectedIds((prev) => {
       const allSelected = ids.every((id) => prev.has(id));
       if (allSelected) {
-        // Desmarca apenas os IDs da página atual
         const next = new Set(prev);
         ids.forEach((id) => next.delete(id));
         return next;
       } else {
-        // Marca todos os IDs da página atual
         const next = new Set(prev);
         ids.forEach((id) => next.add(id));
         return next;
@@ -1107,7 +1077,6 @@ export const Produtos = () => {
 
   const clearSelection = () => setSelectedIds(new Set());
 
-  /* ── Eliminação em lote (NOVO) ─────────────────────────── */
   const handleBulkDeleteClick = () => {
     if (selectedIds.size === 0) return;
     setIsBulkDeleteModalOpen(true);
@@ -1186,7 +1155,6 @@ export const Produtos = () => {
     setIsEditModalOpen(true);
   };
 
-  /* ── Handlers: devolver ao estoque (NOVO) ──────────────── */
   const handleRestockClick = (product: Product) => {
     setProductToRestock(product);
     const currentQty = parseInt(product.quantity);
@@ -1457,8 +1425,8 @@ export const Produtos = () => {
       id_product: data.id_product!,
       name_product: data.name,
       category: data.category,
-      categoriaId: data.categoriaId || "",          
-      preco_compra: data.preco_compra || "0",        
+      categoriaId: data.categoriaId || "",
+      preco_compra: data.preco_compra || "0",
       price: data.price,
       quantity: data.quantity,
       created_at: new Date().toISOString(),
@@ -1476,12 +1444,10 @@ export const Produtos = () => {
       p.category?.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
-  /* Produtos com estoque > 0 (aplicado na paginação) */
   const visibleProducts = useMemo(() => {
     return filteredProducts || [];
   }, [filteredProducts]);
 
-  /* IDs da página atual (para o "selecionar todos") */
   const currentPageProducts = useMemo(() => {
     return visibleProducts.slice(
       (currentPage - 1) * itemsPerPage,
@@ -1627,7 +1593,6 @@ export const Produtos = () => {
         </Card>
       </div>
 
-      {/* ── Barra de ações em lote (NOVO) ──────────────────── */}
       {selectedIds.size > 0 && (
         <div className="flex items-center justify-between gap-3 bg-violet-50 border-2 border-violet-200 rounded-lg p-3 shadow-sm">
           <div className="flex items-center gap-2">
@@ -1677,7 +1642,6 @@ export const Produtos = () => {
           <Table>
             <TableHeader className="bg-gray-50">
               <TableRow>
-                {/* ── Checkbox "selecionar todos" (NOVO) ── */}
                 {role === "ADMINISTRADOR" && (
                   <TableHead className="w-12">
                     <Checkbox
@@ -1745,7 +1709,6 @@ export const Produtos = () => {
                         : "hover:bg-gray-50"
                         }`}
                     >
-                      {/* ── Checkbox individual (NOVO) ── */}
                       {role === "ADMINISTRADOR" && (
                         <TableCell>
                           <Checkbox
@@ -1884,7 +1847,6 @@ export const Produtos = () => {
         produto={selectedProduct}
       />
 
-      {/* ── Modal: eliminação individual ──────────────────── */}
       <AlertDialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
@@ -1934,7 +1896,6 @@ export const Produtos = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* ── Modal: eliminação em lote (NOVO) ──────────────── */}
       <AlertDialog
         open={isBulkDeleteModalOpen}
         onOpenChange={setIsBulkDeleteModalOpen}
@@ -1963,7 +1924,6 @@ export const Produtos = () => {
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          {/* Lista dos produtos a eliminar (máx 5 visíveis) */}
           <div className="max-h-40 overflow-y-auto rounded-lg border bg-gray-50 p-3 my-2">
             <p className="text-xs font-medium text-gray-500 mb-2">
               Produtos a eliminar:
@@ -2021,7 +1981,6 @@ export const Produtos = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* ── Modal: devolver ao estoque (NOVO) ─────────────── */}
       <DevolverEstoqueModal
         open={isRestockModalOpen}
         onClose={closeRestockModal}
@@ -2035,10 +1994,8 @@ export const Produtos = () => {
         productExistsInEstoque={productExistsInEstoque}
       />
 
-      {/* ── Modal de edição ─────────────────────────────────── */}
       <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
         <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden max-h-[90vh] overflow-y-auto">
-          {/* Header */}
           <div className="bg-gradient-to-r from-yellow-500 to-orange-500 px-6 py-5 sticky top-0 z-10">
             <DialogHeader className="p-0">
               <DialogTitle className="flex items-center gap-2 text-white text-xl">
@@ -2057,9 +2014,7 @@ export const Produtos = () => {
           >
             <input type="hidden" {...register("id_product")} />
 
-            {/* Grid principal */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Nome */}
               <div className="space-y-2 sm:col-span-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Package className="w-4 h-4 text-violet-500" />
@@ -2078,7 +2033,6 @@ export const Produtos = () => {
                 )}
               </div>
 
-              {/* Categoria */}
               <div className="space-y-2 sm:col-span-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Package className="w-4 h-4 text-blue-500" />
@@ -2107,7 +2061,6 @@ export const Produtos = () => {
                 )}
               </div>
 
-              {/* Preço de Compra */}
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <DollarSign className="w-4 h-4 text-orange-500" />
@@ -2128,7 +2081,6 @@ export const Produtos = () => {
                 )}
               </div>
 
-              {/* Preço de Venda */}
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <DollarSign className="w-4 h-4 text-green-500" />
@@ -2149,7 +2101,6 @@ export const Produtos = () => {
                 )}
               </div>
 
-              {/* Quantidade */}
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Package className="w-4 h-4 text-blue-500" />
@@ -2170,7 +2121,6 @@ export const Produtos = () => {
                 )}
               </div>
 
-              {/* Data de Validade */}
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-orange-500" />
@@ -2190,7 +2140,6 @@ export const Produtos = () => {
               </div>
             </div>
 
-            {/* Aviso */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
               <p className="text-xs text-blue-700 flex items-center gap-2">
                 <AlertTriangle className="w-3 h-3 flex-shrink-0" />
@@ -2202,7 +2151,6 @@ export const Produtos = () => {
               </p>
             </div>
 
-            {/* Footer */}
             <DialogFooter className="mt-6 gap-3 flex-col-reverse sm:flex-row sm:justify-end">
               <Button
                 type="button"

@@ -119,7 +119,6 @@ export const Estoque = () => {
   const [isAddingToStore, setIsAddingToStore] = useState(false);
   const [quantityError, setQuantityError] = useState<string>("");
 
-  /* ── Estado: eliminação em lote (NOVO) ─────────────────── */
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
@@ -183,7 +182,6 @@ export const Estoque = () => {
     };
   }
 
-  /* ── Eliminação individual ─────────────────────────────── */
   const handleDeleteClick = (product: EstoqueType) => {
     setProductToDelete(product);
     setIsDeleteModalOpen(true);
@@ -198,7 +196,6 @@ export const Estoque = () => {
       toast.success(`Produto ${productToDelete.name} eliminado com sucesso!`);
       queryClient.invalidateQueries({ queryKey: ["estoque"] });
 
-      // Remove da seleção caso estivesse selecionado
       setSelectedIds((prev) => {
         const next = new Set(prev);
         next.delete(productToDelete.id_estoque);
@@ -214,7 +211,6 @@ export const Estoque = () => {
     }
   };
 
-  /* ── Seleção múltipla (NOVO) ───────────────────────────── */
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -239,7 +235,6 @@ export const Estoque = () => {
 
   const clearSelection = () => setSelectedIds(new Set());
 
-  /* ── Eliminação em lote (NOVO) ─────────────────────────── */
   const handleBulkDeleteClick = () => {
     if (selectedIds.size === 0) return;
     setIsBulkDeleteModalOpen(true);
@@ -294,7 +289,6 @@ export const Estoque = () => {
     }
   };
 
-  /* ── Transferência para loja ───────────────────────────── */
   const handleOpenQuantityModal = (s: EstoqueType) => {
     setProductToAdd(s);
     setSelectedQuantity("");
@@ -474,8 +468,6 @@ export const Estoque = () => {
   );
 
   const paginatedEstoque = filteredEstoque?.slice(startIndex, endIndex);
-
-  /* IDs da página atual (para o "selecionar todos") */
   const currentPageIds = useMemo(
     () => (paginatedEstoque ?? []).map((e: EstoqueType) => e.id_estoque),
     [paginatedEstoque]
@@ -780,7 +772,6 @@ export const Estoque = () => {
         </Card>
       </div>
 
-      {/* ── Barra de ações em lote (NOVO) ──────────────────── */}
       {selectedIds.size > 0 && role === "ADMINISTRADOR" && (
         <div className="flex items-center justify-between gap-3 bg-violet-50 border-2 border-violet-200 rounded-lg p-3 shadow-sm">
           <div className="flex items-center gap-2">
@@ -831,7 +822,6 @@ export const Estoque = () => {
             <Table>
               <TableHeader className="bg-gray-50">
                 <TableRow>
-                  {/* ── Checkbox "selecionar todos" (NOVO) ── */}
                   {role === "ADMINISTRADOR" && (
                     <TableHead className="w-12">
                       <Checkbox
@@ -912,7 +902,6 @@ export const Estoque = () => {
                           : "hover:bg-gray-50"
                           }`}
                       >
-                        {/* ── Checkbox individual (NOVO) ── */}
                         {role === "ADMINISTRADOR" && (
                           <TableCell>
                             <Checkbox
@@ -1019,7 +1008,6 @@ export const Estoque = () => {
         </CardFooter>
       </Card>
 
-      {/* ── Modal: transferência para loja ───────────────── */}
       <Dialog open={isQuantityModalOpen} onOpenChange={setIsQuantityModalOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
@@ -1146,7 +1134,6 @@ export const Estoque = () => {
         </DialogContent>
       </Dialog>
 
-      {/* ── Modal: eliminação individual ──────────────────── */}
       <AlertDialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
@@ -1193,7 +1180,6 @@ export const Estoque = () => {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* ── Modal: eliminação em lote (NOVO) ──────────────── */}
       <AlertDialog
         open={isBulkDeleteModalOpen}
         onOpenChange={setIsBulkDeleteModalOpen}
@@ -1222,7 +1208,6 @@ export const Estoque = () => {
             </AlertDialogDescription>
           </AlertDialogHeader>
 
-          {/* Lista dos produtos a eliminar (máx 10 visíveis) */}
           <div className="max-h-40 overflow-y-auto rounded-lg border bg-gray-50 p-3 my-2">
             <p className="text-xs font-medium text-gray-500 mb-2">
               Produtos a eliminar:
@@ -1324,11 +1309,8 @@ export const Estoque = () => {
         />
       )}
 
-      {/* ── Modal de edição ─────────────────────────────────── */}
-      {/* ── Modal de edição ─────────────────────────────────── */}
       <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
         <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden max-h-[90vh] overflow-y-auto">
-          {/* Header */}
           <div className="bg-gradient-to-r from-yellow-500 to-orange-500 px-6 py-5 sticky top-0 z-10">
             <DialogHeader className="p-0">
               <DialogTitle className="flex items-center gap-2 text-white text-xl">
@@ -1347,9 +1329,7 @@ export const Estoque = () => {
           >
             <input type="hidden" {...register("id_estoque")} />
 
-            {/* Grid principal */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {/* Nome */}
               <div className="space-y-2 sm:col-span-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Package className="w-4 h-4 text-violet-500" />
@@ -1368,7 +1348,6 @@ export const Estoque = () => {
                 )}
               </div>
 
-              {/* Categoria */}
               <div className="space-y-2 sm:col-span-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Package className="w-4 h-4 text-blue-500" />
@@ -1397,7 +1376,6 @@ export const Estoque = () => {
                 )}
               </div>
 
-              {/* Preço de Compra */}
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <DollarSign className="w-4 h-4 text-orange-500" />
@@ -1418,7 +1396,6 @@ export const Estoque = () => {
                 )}
               </div>
 
-              {/* Preço de Venda */}
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <DollarSign className="w-4 h-4 text-green-500" />
@@ -1439,7 +1416,6 @@ export const Estoque = () => {
                 )}
               </div>
 
-              {/* Quantidade */}
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Package className="w-4 h-4 text-blue-500" />
@@ -1460,7 +1436,6 @@ export const Estoque = () => {
                 )}
               </div>
 
-              {/* Data de Validade */}
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-orange-500" />
@@ -1480,7 +1455,6 @@ export const Estoque = () => {
               </div>
             </div>
 
-            {/* Aviso */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
               <p className="text-xs text-blue-700 flex items-center gap-2">
                 <AlertTriangle className="w-3 h-3 flex-shrink-0" />
@@ -1492,7 +1466,6 @@ export const Estoque = () => {
               </p>
             </div>
 
-            {/* Footer */}
             <DialogFooter className="mt-6 gap-3 flex-col-reverse sm:flex-row sm:justify-end">
               <Button
                 type="button"

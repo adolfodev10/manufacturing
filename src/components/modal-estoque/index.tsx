@@ -122,7 +122,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden">
-        {/* Header */}
         <div className="bg-gradient-to-r from-violet-600 to-purple-600 px-6 py-5">
           <DialogHeader className="p-0">
             <DialogTitle className="flex items-center gap-2 text-white text-xl">
@@ -136,9 +135,7 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="px-6 py-5">
-          {/* Grid principal — 1 coluna em mobile, 2 em >= sm */}
           <div className="grid grid-cols-2  gap-4">
-            {/* Nome */}
             <div className="space-y-2 sm:col-span-1">
               <Label
                 htmlFor="name"
@@ -163,7 +160,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
               )}
             </div>
 
-            {/* Categoria */}
             <div className="space-y-2 sm:col-span-1">
               <Label
                 htmlFor="categoriaId"
@@ -196,7 +192,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
               )}
             </div>
 
-            {/* Preço de Compra */}
             <div className="space-y-2 sm:col-span-1">
               <Label
                 htmlFor="preco_compra"
@@ -222,7 +217,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
               )}
             </div>
 
-            {/* Preço de Venda */}
             <div className="space-y-2 sm:col-span-1">
               <Label
                 htmlFor="price"
@@ -248,7 +242,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
               )}
             </div>
 
-            {/* Quantidade */}
             <div className="space-y-2 sm:col-span-1">
               <Label
                 htmlFor="quantity"
@@ -274,7 +267,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
               )}
             </div>
 
-            {/* Data de Validade */}
             <div className="space-y-2 sm:col-span-1">
               <Label
                 htmlFor="date_validade"
@@ -303,7 +295,6 @@ export const ModalCreateProductEstoqueEKO: FC<ModalCreateEstoqueProps> = ({
             </div>
           </div>
 
-          {/* Footer */}
           <DialogFooter className="mt-6 gap-3 flex-col-reverse sm:flex-row sm:justify-end">
             <Button
               type="button"

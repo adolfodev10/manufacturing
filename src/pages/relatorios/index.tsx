@@ -40,9 +40,6 @@ import {
   buildSemanalHtml,
 } from "@/lib/print/report-builder";
 
-/* -------------------------------------------------------------------------- */
-/*                                   Types                                    */
-/* -------------------------------------------------------------------------- */
 
 interface ProductTotal {
   id?: string;
@@ -130,9 +127,6 @@ interface RelatorioRow {
 type PeriodKey = "today" | "week" | "month" | "year" | "custom";
 type MainTab = "semanal" | "balancete" | "relatorios" | "saft";
 
-/* -------------------------------------------------------------------------- */
-/*                                  Constants                                 */
-/* -------------------------------------------------------------------------- */
 
 const EMPRESA = {
   nome: "EKO - COMÉRCIO GERAL (SU), LDA",
@@ -327,9 +321,6 @@ function buildSaftXml(faturas: FaturaLocal[], start: Date, end: Date): string {
 </AuditFile>`;
 }
 
-/* -------------------------------------------------------------------------- */
-/*                                  Component                                 */
-/* -------------------------------------------------------------------------- */
 
 export const Relatorios = () => {
   const user = useAuthStore();
@@ -686,7 +677,6 @@ export const Relatorios = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 p-4 md:p-6 space-y-6">
-      {/* HEADER */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent flex items-center gap-2">
@@ -749,7 +739,6 @@ export const Relatorios = () => {
         </div>
       </div>
 
-      {/* MAIN TABS */}
       <Tabs
         value={activeMainTab}
         onValueChange={(v) => setActiveMainTab(v as MainTab)}
@@ -783,7 +772,6 @@ export const Relatorios = () => {
         </TabsList>
       </Tabs>
 
-      {/* =================== SEMANAL =================== */}
       {activeMainTab === "semanal" && (
         <>
           <Card className="border-0 shadow-lg">
@@ -847,7 +835,6 @@ export const Relatorios = () => {
         </>
       )}
 
-      {/* =================== BALANCETE MENSAL =================== */}
       {activeMainTab === "balancete" && (
         <>
           <Card className="border-0 shadow-lg">
@@ -910,7 +897,6 @@ export const Relatorios = () => {
         </>
       )}
 
-      {/* =================== VENDAS =================== */}
       {activeMainTab === "relatorios" && (
         <>
           <MetricCards
@@ -1075,7 +1061,6 @@ export const Relatorios = () => {
         </>
       )}
 
-      {/* =================== SAF-T =================== */}
       {activeMainTab === "saft" && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -1249,7 +1234,6 @@ export const Relatorios = () => {
         </div>
       )}
 
-      {/* SAF-T details dialog */}
       <Dialog open={showSaftDetails} onOpenChange={setShowSaftDetails}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -1294,10 +1278,6 @@ export const Relatorios = () => {
     </div>
   );
 };
-
-/* -------------------------------------------------------------------------- */
-/*                          Sub-components (UI helpers)                       */
-/* -------------------------------------------------------------------------- */
 
 function MetricCards({
   primary,

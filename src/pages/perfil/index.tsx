@@ -55,10 +55,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
 import { useAuthStore } from "@/modules/services/store/auth-store";
 
-/* -------------------------------------------------------------------------- */
-/*                                   Types                                    */
-/* -------------------------------------------------------------------------- */
-
 interface ProfileData {
     id: string;
     nome: string;
@@ -100,10 +96,6 @@ interface ActivityItem {
     data: string;
 }
 
-/* -------------------------------------------------------------------------- */
-/*                                 Constants                                  */
-/* -------------------------------------------------------------------------- */
-
 const IDIOMAS = [
     { value: "pt", label: "Português (Angola)" },
     { value: "en", label: "English" },
@@ -118,9 +110,6 @@ const TEMAS = [
 const STORAGE_KEY = (id: string) => `profile-${id}`;
 const PREF_KEY = (id: string) => `preferences-${id}`;
 
-/* -------------------------------------------------------------------------- */
-/*                                  Helpers                                   */
-/* -------------------------------------------------------------------------- */
 
 const fmtDateTime = (iso: string) => {
     try {
@@ -146,10 +135,6 @@ const initials = (name: string) =>
 
 const isValidEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const isValidPhone = (v: string) => /^\+?[\d\s-]{7,}$/.test(v);
-
-/* -------------------------------------------------------------------------- */
-/*                                Sub-components                              */
-/* -------------------------------------------------------------------------- */
 
 function SectionHeader({
     icon,
@@ -253,27 +238,17 @@ function SessionRow({
     );
 }
 
-/* -------------------------------------------------------------------------- */
-/*                                  Component                                 */
-/* -------------------------------------------------------------------------- */
-
 export default function Perfil() {
     const user = useAuthStore();
-
-    /* ---------------------------- Derived identity --------------------------- */
-
     const userId = user?.user?.id_user ?? "anon";
     const fallbackName = user?.user?.name ?? "Utilizador EKO";
     const fallbackEmail = user?.user?.email ?? "utilizador@eko.ao";
-
-    /* --------------------------------- State -------------------------------- */
 
     const [profile, setProfile] = useState<ProfileData>(() => {
         try {
             const raw = localStorage.getItem(STORAGE_KEY(userId));
             if (raw) return JSON.parse(raw);
         } catch {
-            /* ignore */
         }
         return {
             id: userId,
@@ -295,7 +270,6 @@ export default function Perfil() {
             const raw = localStorage.getItem(PREF_KEY(userId));
             if (raw) return JSON.parse(raw);
         } catch {
-            /* ignore */
         }
         return {
             idioma: "pt",
@@ -319,7 +293,6 @@ export default function Perfil() {
         "dados",
     );
 
-    /* ------------------------------- Sessions ------------------------------- */
 
     const [sessions, setSessions] = useState<SessionInfo[]>(() => [
         {
@@ -340,7 +313,6 @@ export default function Perfil() {
         },
     ]);
 
-    /* ------------------------------- Activity ------------------------------- */
 
     const activity: ActivityItem[] = useMemo(
         () => [
@@ -372,8 +344,6 @@ export default function Perfil() {
         [],
     );
 
-    /* ------------------------------- Persistence ---------------------------- */
-
     useEffect(() => {
         if (!isEditing) setDraft(profile);
     }, [profile, isEditing]);
@@ -382,7 +352,6 @@ export default function Perfil() {
         try {
             localStorage.setItem(STORAGE_KEY(userId), JSON.stringify(next));
         } catch {
-            /* ignore */
         }
     };
 
@@ -390,11 +359,8 @@ export default function Perfil() {
         try {
             localStorage.setItem(PREF_KEY(userId), JSON.stringify(next));
         } catch {
-            /* ignore */
         }
     };
-
-    /* -------------------------------- Handlers ------------------------------ */
 
     const handleStartEdit = () => {
         setDraft(profile);
@@ -508,11 +474,8 @@ export default function Perfil() {
         reader.readAsDataURL(file);
     };
 
-    /* -------------------------------- Render -------------------------------- */
-
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 p-4 md:p-6 space-y-6">
-            {/* ------------------------------ Header ---------------------------- */}
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
                     <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent flex items-center gap-2">
@@ -556,7 +519,6 @@ export default function Perfil() {
                 </div>
             </div>
 
-            {/* ------------------------------ Hero card ------------------------- */}
             <Card className="border-0 shadow-lg overflow-hidden">
                 <div className="h-28 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600" />
                 <CardContent className="pt-0">
@@ -612,7 +574,6 @@ export default function Perfil() {
                 </CardContent>
             </Card>
 
-            {/* ------------------------------ Tabs ------------------------------ */}
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
                 <TabsList className="grid grid-cols-4 w-full max-w-2xl bg-white border shadow-sm rounded-xl p-1">
                     <TabsTrigger
@@ -645,7 +606,6 @@ export default function Perfil() {
                     </TabsTrigger>
                 </TabsList>
 
-                {/* ============================== DADOS ========================== */}
                 <TabsContent value="dados" className="mt-4 space-y-4">
                     <Card className="border-0 shadow-lg">
                         <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
@@ -729,7 +689,6 @@ export default function Perfil() {
                     </Card>
                 </TabsContent>
 
-                {/* =========================== SEGURANÇA ========================== */}
                 <TabsContent value="seguranca" className="mt-4 space-y-4">
                     <Card className="border-0 shadow-lg">
                         <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
@@ -831,7 +790,6 @@ export default function Perfil() {
                     </Card>
                 </TabsContent>
 
-                {/* ========================== PREFERÊNCIAS ======================== */}
                 <TabsContent value="preferencias" className="mt-4 space-y-4">
                     <Card className="border-0 shadow-lg">
                         <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
@@ -921,7 +879,6 @@ export default function Perfil() {
                     </Card>
                 </TabsContent>
 
-                {/* =========================== ATIVIDADE ========================== */}
                 <TabsContent value="atividade" className="mt-4 space-y-4">
                     <Card className="border-0 shadow-lg">
                         <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
@@ -958,14 +915,12 @@ export default function Perfil() {
                 </TabsContent>
             </Tabs>
 
-            {/* --------------------------- Password dialog ---------------------- */}
             <PasswordDialog
                 open={passwordDialogOpen}
                 onClose={() => setPasswordDialogOpen(false)}
                 onSubmit={handleChangePassword}
             />
 
-            {/* ---------------------------- Delete dialog ---------------------- */}
             <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                 <DialogContent className="max-w-md">
                     <DialogHeader>
@@ -1003,10 +958,6 @@ export default function Perfil() {
         </div>
     );
 }
-
-/* -------------------------------------------------------------------------- */
-/*                            Reusable sub-fields                             */
-/* -------------------------------------------------------------------------- */
 
 function ProfileInput({
     label,
@@ -1061,10 +1012,6 @@ function PrefToggle({
         </div>
     );
 }
-
-/* -------------------------------------------------------------------------- */
-/*                             Password dialog                                */
-/* -------------------------------------------------------------------------- */
 
 function PasswordDialog({
     open,

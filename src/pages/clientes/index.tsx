@@ -443,22 +443,16 @@ export const Clientes = () => {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
 
-  /* ─────────── Permissões baseadas no role ─────────── */
   const role = user?.role?.toUpperCase();
   const isAdmin = role === "ADMINISTRADOR";
   const isManager = role === "GERENTE";
   const isOperator = role === "OPERADOR";
 
-  // Pode editar/eliminar clientes e dívidas (admin + gerente)
   const canManageClients = isAdmin || isManager;
-  // Pode criar clientes e dívidas (todos)
   const canCreate = isAdmin || isManager || isOperator;
-  // Pode ver a lista completa (todos)
   const canView = isAdmin || isManager || isOperator;
-  // Pode imprimir lista completa (só admin/gerente)
   const canPrint = isAdmin || isManager;
 
-  /* ─────────── Estados ─────────── */
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isAddDividaModal, setIsAddDividaModal] = useState(false);
   const [isModalDividaOpen, setIsModalDividaOpen] = useState(false);
@@ -489,7 +483,6 @@ export const Clientes = () => {
     setValue,
   } = useForm<ClientForm>();
 
-  /* ─────────── Queries ─────────── */
   const { data: localClients = [], isLoading } = useQuery<Client[]>({
     queryKey: ["localClients"],
     queryFn: async () => {
@@ -527,7 +520,6 @@ export const Clientes = () => {
     localDividas?.some((d: Divida) => d.client_id === c.id_client && d.approval === "NAO_PAGAS"),
   );
 
-  /* ─────────── Carrinho ─────────── */
   const addToCart = () => {
     if (!selectedProduct) {
       toast.error("Selecione um produto!");
@@ -600,7 +592,6 @@ export const Clientes = () => {
     setProductQuantity(1);
   };
 
-  /* ─────────── Fatura ─────────── */
   const getNextInvoiceNumber = () => {
     const today = new Date();
     const year = today.getFullYear();
@@ -701,7 +692,6 @@ export const Clientes = () => {
     }
   };
 
-  /* ─────────── Mutations ─────────── */
   const createMutation = useMutation({
     mutationFn: async (data: ClientForm) => {
       const clientPayload = {
@@ -749,7 +739,6 @@ export const Clientes = () => {
     }
   };
 
-  /* ─────────── Impressão da lista completa ─────────── */
   const generatePrintContent = () => {
     return `<!DOCTYPE html>
     <html>
@@ -819,7 +808,6 @@ export const Clientes = () => {
     }
   };
 
-  /* ─────────── Ações com verificação de permissão ─────────── */
   const handleDelete = async (id: string) => {
     if (!canManageClients) {
       toast.error("Apenas administradores e gerentes podem eliminar clientes.");
@@ -947,7 +935,6 @@ export const Clientes = () => {
   const getInitials = (name: string) =>
     name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2);
 
-  /* ─────────── Guarda de acesso à página ─────────── */
   if (!canView) {
     return (
       <div className="flex items-center justify-center h-[calc(100vh-200px)]">

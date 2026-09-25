@@ -1049,7 +1049,6 @@ table.items-preview tbody td { padding: 0.8mm 0.3mm; font-size: 8pt; vertical-al
             </div>
           </div>
 
-          {/* Preview com mesma aparência do papel de 80mm */}
           <div className="flex justify-center p-6">
             <div
               ref={faturaRef}
@@ -2919,7 +2918,6 @@ export const Vendas = () => {
         />
       )}
 
-      {/* ======================= Modal: Abrir Caixa ======================= */}
       <Dialog
         open={abrirCaixaOpen}
         onOpenChange={(o) => !abrirCaixaMutation.isPending && setAbrirCaixaOpen(o)}
@@ -2940,7 +2938,6 @@ export const Vendas = () => {
           </DialogHeader>
 
           <div className="space-y-4 py-2">
-            {/* Valor inicial */}
             <div>
               <Label className="text-xs font-medium text-gray-600 flex items-center gap-1.5">
                 <Calculator className="w-3.5 h-3.5" />
@@ -2977,7 +2974,6 @@ export const Vendas = () => {
               </p>
             </div>
 
-            {/* Observação */}
             <div>
               <Label className="text-xs font-medium text-gray-600">
                 Observação (opcional)
@@ -2992,7 +2988,6 @@ export const Vendas = () => {
               />
             </div>
 
-            {/* Aviso */}
             <div className="rounded-lg bg-amber-50 border border-amber-100 p-3 text-xs text-amber-800 flex gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <div>
@@ -3001,7 +2996,6 @@ export const Vendas = () => {
               </div>
             </div>
 
-            {/* Resumo */}
             <div className="rounded-lg bg-gray-50 border border-gray-100 p-3 text-sm">
               <div className="flex justify-between">
                 <span className="text-gray-500">Operador</span>

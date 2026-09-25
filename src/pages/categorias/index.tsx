@@ -314,7 +314,6 @@ export default function CategoriasPage() {
         </CardContent>
       </Card>
 
-      {/* Modal Criar */}
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -365,7 +364,6 @@ export default function CategoriasPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Modal Editar */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
@@ -409,7 +407,6 @@ export default function CategoriasPage() {
         </DialogContent>
       </Dialog>
 
-      {/* Modal Eliminar */}
       <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
