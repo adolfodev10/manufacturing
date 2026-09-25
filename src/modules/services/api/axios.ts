@@ -1,7 +1,7 @@
 import axios from "axios";
 import Cookies from "js-cookie";
 
-const apiUrl = "https://manufaturing-backend.onrender.com";
+const apiUrl = import.meta.env.VITE_API_DATABASE_URL;
 // const localUrl = import.meta.env.VITE_API_URL;
 
 const getToken = (): string | null => {

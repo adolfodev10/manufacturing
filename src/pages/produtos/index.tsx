@@ -840,7 +840,7 @@ const DevolverEstoqueModal = ({
           <div className="grid grid-cols-3 gap-3 items-center">
             <div className="text-center p-3 bg-gray-50 rounded-lg border">
               <p className="text-[10px] text-gray-500 uppercase tracking-wide">
-              Estoque  Atual
+                Estoque  Atual
               </p>
               <p className="text-xl font-bold text-gray-700">{currentQty}</p>
             </div>
@@ -851,7 +851,7 @@ const DevolverEstoqueModal = ({
 
             <div className="text-center p-3 bg-green-50 rounded-lg border border-green-200">
               <p className="text-[10px] text-green-600 uppercase tracking-wide">
-               Estoque Após Devolução
+                Estoque Após Devolução
               </p>
               <p className="text-xl font-bold text-green-700">{newQty}</p>
             </div>
@@ -982,7 +982,7 @@ export const Produtos = () => {
 
   /* ── Estado: devolver ao estoque (NOVO) ────────────────── */
   const [isRestockModalOpen, setIsRestockModalOpen] = useState(false);
-  const [productToRestock, setProductToRestock] = useState<Product | null>(null);
+  const [restockMode, setRestockode] = useState<"create" | "add">("create");
   const [restockQuantity, setRestockQuantity] = useState<number>(0);
   const [restockReason, setRestockReason] = useState<string>("");
   const [isRestocking, setIsRestocking] = useState(false);
@@ -1160,8 +1160,6 @@ export const Produtos = () => {
 
   /* ── Handlers: devolver ao estoque (NOVO) ──────────────── */
   const handleRestockClick = (product: Product) => {
-    setProductToRestock(product);
-    // Sugere devolver 1 unidade por padrão, ou o valor que falta para 10
     const currentQty = parseInt(product.quantity);
     setRestockQuantity(currentQty === 0 ? 10 : 1);
     setRestockReason("");
@@ -1170,14 +1168,13 @@ export const Produtos = () => {
 
   const closeRestockModal = () => {
     setIsRestockModalOpen(false);
-    setProductToRestock(null);
     setRestockQuantity(0);
     setRestockReason("");
     setIsRestocking(false);
   };
 
   const handleConfirmRestock = async () => {
-    if (!productToRestock) return;
+    if (!restockMode) return;
     if (restockQuantity <= 0) {
       toast.error("A quantidade a devolver deve ser maior que zero!");
       return;
@@ -1186,7 +1183,7 @@ export const Produtos = () => {
     setIsRestocking(true);
     try {
       await handleRestock.mutateAsync({
-        product: productToRestock,
+        product: restockMode ?? {} as any,
         quantity: restockQuantity,
         reason: restockReason.trim() || undefined,
       });
@@ -1246,7 +1243,7 @@ export const Produtos = () => {
     },
   });
 
-  /* ── Mutation: devolver produto ao estoque (NOVO) ──────── */
+  /* ── Mutation: devolver produto ao Estoque (CORRIGIDO) ─── */
   const handleRestock = useMutation({
     mutationFn: async ({
       product,
@@ -1258,28 +1255,96 @@ export const Produtos = () => {
       reason?: string;
     }) => {
 
-       const movement = {
-      id_product: product.id_product,
-      type: "DEVOLUCAO" as const, // ou "ENTRADA"
-      quantity: quantity,
-      reason: reason || "Devolução ao estoque",
-      user_id: user?.id_user || "",
-      created_at: new Date().toISOString(),
-    };
+      const { data: estoqueData } = useQuery({
+        queryKey: ["estoqueData"],
+        queryFn: async () => {
+          const response = await estoqueRoutes.getAll();
+          return response;
+        }
+      })
 
-    const response = await estoqueRoutes.createProduct(movement);
-
-    return {response, product, quantity, reason}
-    },
-    onSuccess: async ({ product, quantity, reason }) => {
-      toast.success(
-        `${quantity} unidade(s) devolvida(s) ao estoque! de: ${product.name_product}!`,
-        {
-          description: reason ? `Motivo: ${reason}` : "Movimento registado com sucesso",
-        },
+      console.log("Estoque: ", estoqueData);
+      // 1. Verifica se já existe um produto com este nome no Estoque
+      const existingInEstoque = estoqueData?.find(
+        (e: any) =>
+          e.name?.toLowerCase().trim() ===
+          product.name_product?.toLowerCase().trim(),
       );
+
+      let result;
+
+      if (existingInEstoque) {
+        // ── Já existe no Estoque → SOMA à quantidade ──
+        const newQuantity =
+          parseInt(existingInEstoque.quantity) + quantity;
+
+        result = await estoqueRoutes.updateProduct(
+          existingInEstoque.id_estoque,
+          {
+            name: existingInEstoque.name,
+            category: existingInEstoque.category || "Sem Categoria",
+            price: existingInEstoque.price,
+            preco_compra: existingInEstoque.preco_compra,
+            quantity: String(newQuantity),
+            date_validate: existingInEstoque.date_validate,
+          } as any,
+        );
+
+        return {
+          mode: "updated" as const,
+          result,
+          product,
+          quantity,
+          newTotal: newQuantity,
+          reason,
+        };
+      } else {
+        // ── Não existe → CRIA novo registo no Estoque ──
+        const estoqueProduct = {
+          name: product.name_product,
+          category: product.category || "Sem Categoria",
+          price: product.price,
+          preco_compra: "", // se tiveres preço de compra no Product, usa
+          quantity: String(quantity),
+          date_validate: product.date_validate,
+          user_id: user?.id_user || "",
+        };
+
+        result = await estoqueRoutes.createProduct(estoqueProduct as any);
+
+        return {
+          mode: "created" as const,
+          result,
+          product,
+          quantity,
+          newTotal: quantity,
+          reason,
+        };
+      }
+    },
+    onSuccess: async ({ mode, product, quantity, newTotal, reason }) => {
+      if (mode === "created") {
+        toast.success(
+          `"${product.name_product}" adicionado ao estoque com ${quantity} unidade(s)!`,
+          {
+            description: reason
+              ? `Motivo: ${reason}`
+              : "Novo registo criado no estoque",
+          },
+        );
+      } else {
+        toast.success(
+          `+${quantity} unidade(s) de "${product.name_product}" adicionada(s) ao estoque!`,
+          {
+            description: `Novo total: ${newTotal} un.${reason ? ` | Motivo: ${reason}` : ""
+              }`,
+          },
+        );
+      }
+
+      // Invalida AMBAS as queries
       await queryClient.invalidateQueries({ queryKey: ["getAllProducts"] });
-      await queryClient.invalidateQueries({ queryKey: ["getAllEstoque"] });
+      await queryClient.invalidateQueries({ queryKey: ["estoque"] });
 
       closeRestockModal();
     },
