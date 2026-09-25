@@ -1629,7 +1629,6 @@ export const Faturas = () => {
                               title="Visualizar/Imprimir fatura"
                             >
                               <Printer className="w-3 h-3 mr-1" />
-                              Visualizar
                             </Button>
                             {isAdmin &&
                               fatura.status !== "CANCELADA" &&
@@ -1639,10 +1638,9 @@ export const Faturas = () => {
                                   size="sm"
                                   onClick={() => handleCancelarFatura(fatura)}
                                   className="h-8 bg-red-50 hover:bg-red-100 border-red-200"
-                                  title="Cancelar fatura"
+                                  title="Cancelar Fatura"
                                 >
                                   <XCircle className="w-3 h-3 mr-1 text-red-600" />
-                                  Anular
                                 </Button>
                               )}
                           </div>
