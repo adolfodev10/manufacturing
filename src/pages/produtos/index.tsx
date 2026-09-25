@@ -70,7 +70,8 @@ import {
   CreditCard,
   User,
   RotateCcw,
-  Hash
+  Hash,
+  ArrowRightLeft
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -843,18 +844,18 @@ const DevolverEstoqueModal = ({
           <div className="grid grid-cols-3 gap-3 items-center">
             <div className="text-center p-3 bg-gray-50 rounded-lg border">
               <p className="text-[10px] text-gray-500 uppercase tracking-wide">
-                Estoque  Atual
+                Quantidade Atual
               </p>
               <p className="text-xl font-bold text-gray-700">{currentQty}</p>
             </div>
 
             <div className="flex items-center justify-center">
-              <PlusCircle className="w-6 h-6 text-green-600" />
+              <ArrowRightLeft className="w-6 h-6 text-green-600" />
             </div>
 
             <div className="text-center p-3 bg-green-50 rounded-lg border border-green-200">
               <p className="text-[10px] text-green-600 uppercase tracking-wide">
-                Estoque Após Devolução
+                Quantidade Após Devolução
               </p>
               <p className="text-xl font-bold text-green-700">{newQty}</p>
             </div>
@@ -1283,23 +1284,37 @@ export const Produtos = () => {
       quantity: number;
       reason?: string;
     }) => {
+      // ─────────────────────────────────────────────────────
+      // 0. Validação: não pode transferir mais do que tem
+      // ─────────────────────────────────────────────────────
+      const currentProductQty = parseInt(product.quantity);
+      if (quantity > currentProductQty) {
+        throw new Error(
+          `Não pode transferir ${quantity} unidade(s). A loja só tem ${currentProductQty} unidade(s).`
+        );
+      }
+
+      // ─────────────────────────────────────────────────────
       // 1. Verifica se já existe no Estoque
+      // ─────────────────────────────────────────────────────
       const existingInEstoque = estoqueData?.find(
         (e: any) =>
           e.name?.toLowerCase().trim() ===
           product.name_product?.toLowerCase().trim(),
       );
 
-      // 2. Determina o categoriaId (prioridade: Estoque > Product)
+      // ─────────────────────────────────────────────────────
+      // 2. Determina o categoriaId
+      // ─────────────────────────────────────────────────────
       let categoriaId =
         existingInEstoque?.categoriaId ||
         product.categoriaId;
 
-      // 3. Valida: se não houver categoriaId, bloqueia
       if (!categoriaId && categorias && product.category) {
-        const categoriaEncontrada = categorias.find((c: any) => c.nome?.toLowerCase().trim()
-          === product.category?.toLowerCase().trim());
-        categoriaId = categoriaEncontrada?.id
+        const categoriaEncontrada = categorias.find((c: any) =>
+          c.nome?.toLowerCase().trim() === product.category?.toLowerCase().trim()
+        );
+        categoriaId = categoriaEncontrada?.id;
       }
 
       if (!categoriaId) {
@@ -1308,84 +1323,78 @@ export const Produtos = () => {
         );
       }
 
-      let result;
+      // ─────────────────────────────────────────────────────
+      // 3. Atualiza/Cria no ESTOQUE (AUMENTA)
+      // ─────────────────────────────────────────────────────
+      let estoqueResult;
 
       if (existingInEstoque) {
-        // ── Já existe → SOMA ──
-        const newQuantity = parseInt(existingInEstoque.quantity) + quantity;
+        // ── Já existe → SOMA à quantidade ──
+        const newEstoqueQty = parseInt(existingInEstoque.quantity) + quantity;
 
         const updatePayload = {
           name: existingInEstoque.name,
           category: existingInEstoque.category || "Sem Categoria",
-          categoriaId,  // ✅ UUID válido
+          categoriaId,
           price: String(existingInEstoque.price),
           preco_compra: existingInEstoque.preco_compra || "0",
-          quantity: String(newQuantity),
+          quantity: String(newEstoqueQty),
           date_validate: new Date(
             existingInEstoque.date_validate ?? new Date(),
-          ),
+          ).toISOString(),
         };
 
-        result = await estoqueRoutes.updateProduct(
+        estoqueResult = await estoqueRoutes.updateProduct(
           existingInEstoque.id_estoque,
           updatePayload as any,
         );
 
-        return {
-          mode: "updated" as const,
-          result,
-          product,
-          quantity,
-          newTotal: newQuantity,
-          reason,
-        };
       } else {
-        // ── Não existe → CRIA ──
         const createPayload = {
           name: product.name_product,
           category: product.category || "Sem Categoria",
-          categoriaId,  // ✅ UUID válido
+          categoriaId,
           price: String(product.price),
           preco_compra: "0",
           quantity: String(quantity),
-          date_validate: new Date(product?.date_validate ?? new Date()),
+          date_validate: new Date(product?.date_validate ?? new Date()).toISOString(),
           user_id: user?.id_user || "",
         };
 
-        const newProductQty = parseInt(product.quantity) - quantity;
-
-        if (newProductQty <= 0) {
-          await productRoutes.deleteProduct(product.id_product);
-        }
-
-        else {
-          await productRoutes.updateProduct(product.id_product, {
-            name_product: product.name_product,
-            category: product.category,
-            price: product.price,
-            quantity: String(newProductQty),
-            date_validate: product?.date_validate ? product.date_validate : new Date(),
-            estado: product.estado,
-            created_at: product.created_at || new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-            logo: null,
-          });
-        }
-
-
-        result = await estoqueRoutes.createProduct(createPayload as any);
-
-        return {
-          mode: "created" as const,
-          result,
-          product,
-          quantity,
-          newTotal: quantity,
-          reason,
-        };
+        estoqueResult = await estoqueRoutes.createProduct(createPayload as any);
       }
+
+      const newProductQty = currentProductQty - quantity;
+
+      if (newProductQty <= 0) {
+        await productRoutes.deleteProduct(product.id_product);
+      } else {
+        await productRoutes.updateProduct(product.id_product, {
+          name_product: product.name_product,
+          category: product.category,
+          price: product.price,
+          quantity: String(newProductQty),
+          date_validate: product.date_validate ? new Date(product.date_validate) : new Date(),
+          estado: product.estado,
+          created_at: product.created_at || new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          logo: null,
+        });
+      }
+
+      return {
+        mode: existingInEstoque ? ("updated" as const) : ("created" as const),
+        estoqueResult,
+        product,
+        quantity,
+        newEstoqueQty: existingInEstoque
+          ? parseInt(existingInEstoque.quantity) + quantity
+          : quantity,
+        newProductQty,
+        reason,
+      };
     },
-    onSuccess: async ({ mode, product, quantity, newTotal, reason }) => {
+    onSuccess: async ({ mode, product, quantity, newProductQty, newEstoqueQty, reason }) => {
       if (mode === "created") {
         toast.success(
           `"${product.name_product}" adicionado ao estoque com ${quantity} unidade(s)!`,
@@ -1399,7 +1408,7 @@ export const Produtos = () => {
         toast.success(
           `+${quantity} unidade(s) de "${product.name_product}" adicionada(s) ao estoque!`,
           {
-            description: `Novo total: ${newTotal} un.${reason ? ` | Motivo: ${reason}` : ""
+            description: `Novo total: ${newProductQty}, Em estoque ${newEstoqueQty} un.${reason ? ` | Motivo: ${reason}` : ""
               }`,
           },
         );
