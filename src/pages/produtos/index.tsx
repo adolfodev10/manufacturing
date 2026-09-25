@@ -1183,7 +1183,7 @@ export const Produtos = () => {
     setIsRestocking(true);
     try {
       await handleRestock.mutateAsync({
-        product: restockMode ?? {} as any,
+        product: "" as any,
         quantity: restockQuantity,
         reason: restockReason.trim() || undefined,
       });
@@ -1917,7 +1917,7 @@ export const Produtos = () => {
       <DevolverEstoqueModal
         open={isRestockModalOpen}
         onClose={closeRestockModal}
-        produto={productToRestock}
+        produto={"" as any}
         quantity={restockQuantity}
         setQuantity={setRestockQuantity}
         reason={restockReason}
