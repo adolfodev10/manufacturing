@@ -1176,7 +1176,7 @@ export const Produtos = () => {
     setValue("preco_compra", p.preco_compra);
     setValue("quantity", p.quantity);
     setValue("category", p.category);
-    setValue("categoriaId",p.categoriaId);
+    setValue("categoriaId", p.categoriaId);
     setValue(
       "date_validate",
       p.date_validate
@@ -1250,6 +1250,8 @@ export const Produtos = () => {
       const updateData = {
         name_product: data.name_product,
         category: data.category,
+        categoriaId: data.categoriaId || "",
+        preco_compra: data.preco_compra || "",
         price: data.price,
         quantity: data.quantity,
         date_validate: dateValidate,
@@ -1455,6 +1457,8 @@ export const Produtos = () => {
       id_product: data.id_product!,
       name_product: data.name,
       category: data.category,
+      categoriaId: data.categoriaId || "",          
+      preco_compra: data.preco_compra || "0",        
       price: data.price,
       quantity: data.quantity,
       created_at: new Date().toISOString(),
