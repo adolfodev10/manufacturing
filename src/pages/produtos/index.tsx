@@ -780,6 +780,7 @@ const DevolverEstoqueModal = ({
   setReason,
   onConfirm,
   isPending,
+  productExistsInEstoque
 }: {
   open: boolean;
   onClose: () => void;
@@ -790,6 +791,7 @@ const DevolverEstoqueModal = ({
   setReason: (v: string) => void;
   onConfirm: () => void;
   isPending: boolean;
+  productExistsInEstoque: boolean;
 }) => {
   if (!produto) return null;
 
@@ -921,6 +923,17 @@ const DevolverEstoqueModal = ({
           )}
         </div>
 
+        {productExistsInEstoque && (
+          <div className="flex items-start gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+            <AlertTriangle className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+            <p className="text-xs text-blue-700">
+              <strong>Info:</strong> Este produto já existe no estoque. As{" "}
+              {quantity} unidade(s) serão <strong>somadas</strong> ao total existente.
+            </p>
+          </div>
+        )}
+
+
         <DialogFooter className="flex-col sm:flex-row gap-2">
           <Button
             variant="outline"
@@ -982,11 +995,10 @@ export const Produtos = () => {
 
   /* ── Estado: devolver ao estoque (NOVO) ────────────────── */
   const [isRestockModalOpen, setIsRestockModalOpen] = useState(false);
-  const [restockMode, setRestockMode] = useState<"create" | "add">("create");
   const [restockQuantity, setRestockQuantity] = useState<number>(0);
   const [restockReason, setRestockReason] = useState<string>("");
   const [isRestocking, setIsRestocking] = useState(false);
-
+  const [productToRestock, setProductToRestock] = useState<Product | null>(null);
 
 
   const {
@@ -1160,6 +1172,7 @@ export const Produtos = () => {
 
   /* ── Handlers: devolver ao estoque (NOVO) ──────────────── */
   const handleRestockClick = (product: Product) => {
+    setProductToRestock(product);
     const currentQty = parseInt(product.quantity);
     setRestockQuantity(currentQty === 0 ? 10 : 1);
     setRestockReason("");
@@ -1171,10 +1184,11 @@ export const Produtos = () => {
     setRestockQuantity(0);
     setRestockReason("");
     setIsRestocking(false);
+    setProductToRestock(null);
   };
 
   const handleConfirmRestock = async () => {
-    if (!restockMode) return;
+    if (!productToRestock) return;
     if (restockQuantity <= 0) {
       toast.error("A quantidade a devolver deve ser maior que zero!");
       return;
@@ -1183,7 +1197,7 @@ export const Produtos = () => {
     setIsRestocking(true);
     try {
       await handleRestock.mutateAsync({
-        product: "" as any,
+        product: productToRestock,
         quantity: restockQuantity,
         reason: restockReason.trim() || undefined,
       });
@@ -1243,7 +1257,13 @@ export const Produtos = () => {
     },
   });
 
-  /* ── Mutation: devolver produto ao Estoque (CORRIGIDO) ─── */
+  const { data: estoqueData } = useQuery({
+    queryKey: ["estoqueData"],
+    queryFn: async () => {
+      const response = await estoqueRoutes.getAll();
+      return response;
+    }
+  })
   const handleRestock = useMutation({
     mutationFn: async ({
       product,
@@ -1255,13 +1275,6 @@ export const Produtos = () => {
       reason?: string;
     }) => {
 
-      const { data: estoqueData } = useQuery({
-        queryKey: ["estoqueData"],
-        queryFn: async () => {
-          const response = await estoqueRoutes.getAll();
-          return response;
-        }
-      })
 
       console.log("Estoque: ", estoqueData);
       // 1. Verifica se já existe um produto com este nome no Estoque
@@ -1424,6 +1437,16 @@ export const Produtos = () => {
   const lowStockProducts =
     getAllProducts?.filter((p: Product) => parseInt(p.quantity) < 10).length ||
     0;
+
+  // Antes do return, calcula:
+  const productExistsInEstoque = useMemo(() => {
+    if (!productToRestock || !estoqueData) return false;
+    return !!estoqueData.find(
+      (e: any) =>
+        e.name?.toLowerCase().trim() ===
+        productToRestock.name_product?.toLowerCase().trim()
+    );
+  }, [productToRestock, estoqueData]);
 
   if (isLoading) {
     return (
@@ -1917,13 +1940,14 @@ export const Produtos = () => {
       <DevolverEstoqueModal
         open={isRestockModalOpen}
         onClose={closeRestockModal}
-        produto={"" as any}
+        produto={productToRestock}
         quantity={restockQuantity}
         setQuantity={setRestockQuantity}
         reason={restockReason}
         setReason={setRestockReason}
         onConfirm={handleConfirmRestock}
         isPending={isRestocking}
+        productExistsInEstoque={productExistsInEstoque}
       />
 
       {isEditModalOpen && (
