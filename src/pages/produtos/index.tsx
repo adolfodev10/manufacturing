@@ -69,6 +69,8 @@ import {
   Box,
   CreditCard,
   User,
+  RotateCcw,
+  Hash
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -763,6 +765,193 @@ const VisualizarProdutosModal = ({
   );
 };
 
+
+/* ============================================================
+   Modal: Devolver Produto ao Estoque
+   ============================================================ */
+const DevolverEstoqueModal = ({
+  open,
+  onClose,
+  produto,
+  quantity,
+  setQuantity,
+  reason,
+  setReason,
+  onConfirm,
+  isPending,
+}: {
+  open: boolean;
+  onClose: () => void;
+  produto: Product | null;
+  quantity: number;
+  setQuantity: (v: number) => void;
+  reason: string;
+  setReason: (v: string) => void;
+  onConfirm: () => void;
+  isPending: boolean;
+}) => {
+  if (!produto) return null;
+
+  const currentQty = parseInt(produto.quantity);
+  const newQty = currentQty + quantity;
+  const isExpired = isDateExpired(produto.date_validate);
+
+  return (
+    <Dialog open={open} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-xl">
+            <div className="p-2 bg-green-100 rounded-lg">
+              <RotateCcw className="w-5 h-5 text-green-600" />
+            </div>
+            Devolver ao Estoque
+          </DialogTitle>
+          <DialogDescription>
+            Adicione unidades de volta ao estoque deste produto
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-5 py-2">
+          {/* Info do produto */}
+          <div className="bg-gray-50 rounded-lg p-4 space-y-2 border">
+            <div className="flex items-center gap-2">
+              <Package className="w-4 h-4 text-violet-600" />
+              <span className="font-medium text-gray-900">
+                {produto.name_product}
+              </span>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-gray-600">
+              <Tag className="w-3 h-3" />
+              {produto.category}
+            </div>
+            <div className="flex items-center gap-2 text-xs text-gray-600">
+              <Calendar className="w-3 h-3" />
+              Validade: {formatDateBR(produto.date_validate)}
+              {isExpired && (
+                <Badge className="bg-red-100 text-red-700 border-0 text-[10px] ml-1">
+                  Expirado
+                </Badge>
+              )}
+            </div>
+          </div>
+
+          {/* Estoque atual */}
+          <div className="grid grid-cols-3 gap-3 items-center">
+            <div className="text-center p-3 bg-gray-50 rounded-lg border">
+              <p className="text-[10px] text-gray-500 uppercase tracking-wide">
+                Atual
+              </p>
+              <p className="text-xl font-bold text-gray-700">{currentQty}</p>
+            </div>
+
+            <div className="flex items-center justify-center">
+              <PlusCircle className="w-6 h-6 text-green-600" />
+            </div>
+
+            <div className="text-center p-3 bg-green-50 rounded-lg border border-green-200">
+              <p className="text-[10px] text-green-600 uppercase tracking-wide">
+                Novo Total
+              </p>
+              <p className="text-xl font-bold text-green-700">{newQty}</p>
+            </div>
+          </div>
+
+          {/* Campo: quantidade */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium flex items-center gap-2">
+              <Hash className="w-4 h-4 text-green-600" />
+              Quantidade a devolver
+            </Label>
+            <Input
+              type="number"
+              min={1}
+              value={quantity || ""}
+              onChange={(e) => setQuantity(parseInt(e.target.value) || 0)}
+              className="focus-visible:ring-green-500 text-lg font-semibold"
+              placeholder="Ex: 10"
+            />
+            {quantity <= 0 && (
+              <p className="text-xs text-red-500">
+                Informe uma quantidade maior que zero.
+              </p>
+            )}
+
+            {/* Atalhos rápidos */}
+            <div className="flex gap-2 flex-wrap pt-1">
+              {[1, 5, 10, 50, 100].map((q) => (
+                <Button
+                  key={q}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setQuantity(q)}
+                  className="h-7 text-xs border-green-200 text-green-700 hover:bg-green-50"
+                >
+                  +{q}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          {/* Campo: motivo */}
+          <div className="space-y-2">
+            <Label className="text-sm font-medium flex items-center gap-2">
+              <FileText className="w-4 h-4 text-gray-500" />
+              Motivo (opcional)
+            </Label>
+            <Input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Ex: Devolução de cliente, reposição, erro de cadastro..."
+              className="focus-visible:ring-green-500"
+            />
+          </div>
+
+          {/* Aviso se expirado */}
+          {isExpired && (
+            <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+              <AlertTriangle className="w-4 h-4 text-red-600 flex-shrink-0 mt-0.5" />
+              <p className="text-xs text-red-700">
+                <strong>Atenção:</strong> Este produto está fora da validade.
+                Devolvê-lo ao estoque não o torna vendável — recomenda-se
+                descarte.
+              </p>
+            </div>
+          )}
+        </div>
+
+        <DialogFooter className="flex-col sm:flex-row gap-2">
+          <Button
+            variant="outline"
+            onClick={onClose}
+            disabled={isPending}
+            className="flex-1"
+          >
+            Cancelar
+          </Button>
+          <Button
+            onClick={onConfirm}
+            disabled={isPending || quantity <= 0}
+            className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+          >
+            {isPending ? (
+              <>
+                <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                A devolver...
+              </>
+            ) : (
+              <>
+                <RotateCcw className="w-4 h-4 mr-2" />
+                Devolver {quantity || 0} un.
+              </>
+            )}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 /* ============================================================
    Página principal: Produtos (com eliminação em lote)
    ============================================================ */
@@ -788,6 +977,16 @@ export const Produtos = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+
+
+  /* ── Estado: devolver ao estoque (NOVO) ────────────────── */
+  const [isRestockModalOpen, setIsRestockModalOpen] = useState(false);
+  const [productToRestock, setProductToRestock] = useState<Product | null>(null);
+  const [restockQuantity, setRestockQuantity] = useState<number>(0);
+  const [restockReason, setRestockReason] = useState<string>("");
+  const [isRestocking, setIsRestocking] = useState(false);
+
+
 
   const {
     register,
@@ -958,6 +1157,43 @@ export const Produtos = () => {
     setIsEditModalOpen(true);
   };
 
+  /* ── Handlers: devolver ao estoque (NOVO) ──────────────── */
+  const handleRestockClick = (product: Product) => {
+    setProductToRestock(product);
+    // Sugere devolver 1 unidade por padrão, ou o valor que falta para 10
+    const currentQty = parseInt(product.quantity);
+    setRestockQuantity(currentQty === 0 ? 10 : 1);
+    setRestockReason("");
+    setIsRestockModalOpen(true);
+  };
+
+  const closeRestockModal = () => {
+    setIsRestockModalOpen(false);
+    setProductToRestock(null);
+    setRestockQuantity(0);
+    setRestockReason("");
+    setIsRestocking(false);
+  };
+
+  const handleConfirmRestock = async () => {
+    if (!productToRestock) return;
+    if (restockQuantity <= 0) {
+      toast.error("A quantidade a devolver deve ser maior que zero!");
+      return;
+    }
+
+    setIsRestocking(true);
+    try {
+      await handleRestock.mutateAsync({
+        product: productToRestock,
+        quantity: restockQuantity,
+        reason: restockReason.trim() || undefined,
+      });
+    } finally {
+      setIsRestocking(false);
+    }
+  };
+
   const handleSaveEdit = useMutation({
     mutationFn: async (p: Product) => {
       const { id_product, ...data } = p;
@@ -1009,10 +1245,93 @@ export const Produtos = () => {
     },
   });
 
+  /* ── Mutation: devolver produto ao estoque (NOVO) ──────── */
+  const handleRestock = useMutation({
+    mutationFn: async ({
+      product,
+      quantity,
+      reason,
+    }: {
+      product: Product;
+      quantity: number;
+      reason?: string;
+    }) => {
+      const newQuantity = parseInt(product.quantity) + quantity;
+
+      // Recalcula o estado com base na nova quantidade e validade
+      const validateDate = parseDate(product.date_validate);
+      const isExpired = validateDate
+        ? isBefore(validateDate, new Date())
+        : false;
+
+      let newEstado = product.estado;
+      if (isExpired) {
+        newEstado = "EXPIRADO";
+      } else if (newQuantity > 0) {
+        newEstado = "NAO_VENDIDO";
+      }
+
+      let safeDateValidate: Date;
+
+      if (validateDate && isValid(validateDate)) {
+        safeDateValidate = validateDate;
+      }
+      else {
+        safeDateValidate = new Date();
+        safeDateValidate.setFullYear(safeDateValidate.getFullYear() + 1);
+      }
+
+      const updateData = {
+        name_product: product.name_product,
+        category: product.category,
+        price: product.price,
+        quantity: String(newQuantity),
+        date_validate: safeDateValidate,
+        estado: newEstado,
+        user_id: product.user_id || "",
+        created_at: product.created_at || new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        logo: null,
+      };
+
+      const response = await productRoutes.updateProduct(
+        product.id_product,
+        updateData,
+      );
+
+      return { response, newQuantity, reason };
+    },
+    onSuccess: async ({ newQuantity, reason }) => {
+      toast.success(
+        `${restockQuantity} unidade(s) devolvida(s) ao estoque! Novo total: ${newQuantity} un.`,
+        {
+          description: reason ? `Motivo: ${reason}` : undefined,
+        },
+      );
+      await queryClient.invalidateQueries({ queryKey: ["getAllProducts"] });
+      closeRestockModal();
+    },
+    onError: (error: any) => {
+      const message =
+        error?.response?.data?.error ||
+        error?.response?.data?.message ||
+        "Erro ao devolver produto ao estoque!";
+      toast.error(message);
+    },
+  });
+
   const onSubmit = async (data: CreateProductFormValues) => {
     const validateDate = parseDate(data.date_validate);
     const today = new Date();
     const isExpired = validateDate ? isBefore(validateDate, today) : false;
+
+    let safeDateValidate: Date;
+     if (validateDate && isValid(validateDate)) {
+    safeDateValidate = validateDate;
+  } else {
+    safeDateValidate = new Date();
+    safeDateValidate.setFullYear(safeDateValidate.getFullYear() + 1);
+  }
 
     handleSaveEdit.mutate({
       id_product: data.id_product!,
@@ -1023,7 +1342,7 @@ export const Produtos = () => {
       created_at: new Date().toISOString(),
       estado: isExpired ? "EXPIRADO" : "NAO_VENDIDO",
       updated_at: new Date().toISOString(),
-      date_validate: data.date_validate || "",
+      date_validate: safeDateValidate,
       logo: null,
       user_id: "",
     });
@@ -1285,8 +1604,8 @@ export const Produtos = () => {
                     <TableRow
                       key={p.id_product}
                       className={`transition-colors group ${isSelected
-                          ? "bg-violet-50 hover:bg-violet-100"
-                          : "hover:bg-gray-50"
+                        ? "bg-violet-50 hover:bg-violet-100"
+                        : "hover:bg-gray-50"
                         }`}
                     >
                       {/* ── Checkbox individual (NOVO) ── */}
@@ -1317,7 +1636,17 @@ export const Produtos = () => {
                         })}
                       </TableCell>
                       <TableCell>
-                        <span className="font-medium">{p.quantity}</span>
+                        {parseInt(p.quantity) === 0 ? (
+                          <Badge className="bg-red-100 text-red-700 border-0 hover:bg-red-100">
+                            Esgotado
+                          </Badge>
+                        ) : parseInt(p.quantity) < 10 ? (
+                          <Badge className="bg-yellow-100 text-yellow-700 border-0 hover:bg-yellow-100">
+                            {p.quantity} un.
+                          </Badge>
+                        ) : (
+                          <span className="font-medium">{p.quantity}</span>
+                        )}
                       </TableCell>
                       <TableCell>
                         {isDateExpired(p.date_validate) ? (
@@ -1355,6 +1684,14 @@ export const Produtos = () => {
                             >
                               <PencilIcon className="w-4 h-4 text-yellow-600" />
                             </Button>
+                            <Button
+                              onClick={() => handleRestockClick(p)}
+                              title={`Devolver ${p.name_product} ao estoque`}
+                              className="h-8 w-8 bg-transparent hover:bg-green-100 shadow-none p-0"
+                            >
+                              <RotateCcw className="w-4 h-4 text-green-600" />
+                            </Button>
+
                             <Button
                               onClick={() => handleDeleteClick(p)}
                               title={`Eliminar ${p.name_product}`}
@@ -1540,6 +1877,19 @@ export const Produtos = () => {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* ── Modal: devolver ao estoque (NOVO) ─────────────── */}
+      <DevolverEstoqueModal
+        open={isRestockModalOpen}
+        onClose={closeRestockModal}
+        produto={productToRestock}
+        quantity={restockQuantity}
+        setQuantity={setRestockQuantity}
+        reason={restockReason}
+        setReason={setRestockReason}
+        onConfirm={handleConfirmRestock}
+        isPending={isRestocking}
+      />
 
       {isEditModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
