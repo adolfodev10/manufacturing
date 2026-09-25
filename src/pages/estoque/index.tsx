@@ -458,19 +458,24 @@ export const Estoque = () => {
     const today = new Date();
     const isExpired = validateDate ? validateDate < today : false;
 
+     const estoqueAtual = estoque?.find(
+    (e: EstoqueType) => e.id_estoque === data.id_estoque
+  );
+
     handleSaveEdit.mutate({
       id_estoque: data.id_estoque,
       name: data.name as string,
       category: data.category,
+      categoriaId: estoqueAtual?.categoriaId || "",
       preco_compra: data.preco_compra ?? "",
       price: data.price,
       quantity: data.quantity,
       date_validate: data.date_validate || (new Date().toISOString() as any),
-      created_at: new Date().toISOString(),
+      // created_at: new Date().toISOString(),
       estado: isExpired ? "EXPIRADO" : "NAO_VENDIDO",
-      updated_at: new Date().toISOString(),
+      // updated_at: new Date().toISOString(),
       user_id: data.user_id ?? "",
-    });
+    } as any);
   };
 
   const handleEdit = (e: EstoqueType) => {
@@ -493,15 +498,48 @@ export const Estoque = () => {
   const handleSaveEdit = useMutation({
     mutationFn: async (p: EstoqueType) => {
       const { id_estoque, ...data } = p;
-      return await estoqueRoutes.updateProduct(id_estoque, data as any);
+
+       const safeDateValidate = (() => {
+      try {
+        const d = new Date(data.date_validate);
+        return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+      } catch {
+        return new Date().toISOString();
+      }
+    })();
+
+    const payload = {
+      name: data.name,
+      category: data.category,
+      categoriaId: data.categoriaId,
+      preco_compra: data.preco_compra || "0",
+      price: data.price,
+      quantity: data.quantity,
+      date_validate: safeDateValidate,   // ✅ ISO completo
+      user_id: data.user_id || "",
+    };
+
+  console.log("=== UPDATE Estoque ===");
+    console.log("ID:", id_estoque);
+    console.log("Payload:", payload);
+
+      return await estoqueRoutes.updateProduct(id_estoque, payload as any);
     },
     onSuccess: async () => {
       toast.success("Produto editado com sucesso!");
       await queryClient.invalidateQueries();
       setIsEditModalOpen(false);
     },
-    onError: () => {
-      toast.error("Erro ao editar produto e estoque");
+    onError: (error: any) => {
+      console.error("=== ERRO UPDATE ===");
+      console.error("Response:", error?.response?.data);
+      console.error("Payload enviado:", error?.config?.data);
+
+      const message =
+        error?.response?.data?.error ||
+        error?.response?.data?.message ||
+        "Erro ao editar produto e estoque";
+      toast.error(message, { duration: 8000 });
     },
   });
 
@@ -540,9 +578,9 @@ export const Estoque = () => {
             ${content}
             <div class="total-container">
              Total Geral: ${total.toLocaleString("pt-PT", {
-               style: "currency",
-               currency: "AOA",
-             })}
+        style: "currency",
+        currency: "AOA",
+      })}
             </div>
           </body>
         </html> 
@@ -820,11 +858,10 @@ export const Estoque = () => {
                     return (
                       <TableRow
                         key={e.id_estoque}
-                        className={`transition-colors group ${
-                          isSelected
+                        className={`transition-colors group ${isSelected
                             ? "bg-violet-50 hover:bg-violet-100"
                             : "hover:bg-gray-50"
-                        }`}
+                          }`}
                       >
                         {/* ── Checkbox individual (NOVO) ── */}
                         {role === "ADMINISTRADOR" && (
@@ -852,9 +889,9 @@ export const Estoque = () => {
                         <TableCell className="font-medium text-orange-600">
                           {e.preco_compra
                             ? parseFloat(e.preco_compra).toLocaleString(
-                                "pt-PT",
-                                { style: "currency", currency: "AOA" }
-                              )
+                              "pt-PT",
+                              { style: "currency", currency: "AOA" }
+                            )
                             : "-"}
                         </TableCell>
 
@@ -997,9 +1034,8 @@ export const Estoque = () => {
                     setSelectedQuantity(e.target.value);
                     setQuantityError("");
                   }}
-                  className={`pr-20 focus-visible:ring-violet-500 ${
-                    quantityError ? "border-red-500" : ""
-                  }`}
+                  className={`pr-20 focus-visible:ring-violet-500 ${quantityError ? "border-red-500" : ""
+                    }`}
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
                   / {productToAdd?.quantity || 0} un.
@@ -1271,9 +1307,8 @@ export const Estoque = () => {
                     <label className="text-sm font-medium">Categoria</label>
                     <Input
                       {...register("category")}
-                      className={`h-11 ${
-                        errors.category ? "border-red-500" : ""
-                      }`}
+                      className={`h-11 ${errors.category ? "border-red-500" : ""
+                        }`}
                     />
                     {errors.category && (
                       <p className="text-xs text-red-500">
@@ -1290,9 +1325,8 @@ export const Estoque = () => {
                       type="number"
                       step="0.01"
                       {...register("preco_compra")}
-                      className={`h-11 ${
-                        errors.preco_compra ? "border-red-500" : ""
-                      }`}
+                      className={`h-11 ${errors.preco_compra ? "border-red-500" : ""
+                        }`}
                     />
                     {errors.preco_compra && (
                       <p className="text-xs text-red-500">
@@ -1323,9 +1357,8 @@ export const Estoque = () => {
                     <Input
                       type="number"
                       {...register("quantity")}
-                      className={`h-11 ${
-                        errors.quantity ? "border-red-500" : ""
-                      }`}
+                      className={`h-11 ${errors.quantity ? "border-red-500" : ""
+                        }`}
                     />
                     {errors.quantity && (
                       <p className="text-xs text-red-500">
@@ -1341,9 +1374,8 @@ export const Estoque = () => {
                     <Input
                       type="date"
                       {...register("date_validate")}
-                      className={`h-11 ${
-                        errors.date_validate ? "border-red-500" : ""
-                      }`}
+                      className={`h-11 ${errors.date_validate ? "border-red-500" : ""
+                        }`}
                     />
                     {errors.date_validate && (
                       <p className="text-xs text-red-500">
