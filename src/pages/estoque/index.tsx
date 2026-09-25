@@ -521,7 +521,7 @@ export const Estoque = () => {
       id_estoque: data.id_estoque,
       name: data.name as string,
       category: data.category,
-      categoriaId: estoqueAtual?.categoriaId || "",
+      categoriaId: data.categoriaId || estoqueAtual?.categoriaId || "",
       preco_compra: precoCompraFinal,
       price: data.price,
       quantity: data.quantity,
