@@ -67,14 +67,16 @@ import {
   X,
 } from "lucide-react";
 import { useRef, useState, useMemo } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { productRoutes } from "@/modules/services/api/product";
+import { CategoriaSelect } from "@/components/categoria-select";
 
 type CreateEstoqueFormValues = {
   id_estoque?: string;
   name: string;
   category?: string;
+  categoriaId?: string;
   price: string;
   preco_compra?: string;
   quantity: string;
@@ -126,11 +128,12 @@ export const Estoque = () => {
 
   const schemas = z.object({
     id_estoque: z.string().uuid().optional(),
-    name: z.string().min(3),
-    category: z.string().min(4),
+    name: z.string().min(3, "Nome deve ter pelo menos 3 caracteres"),
+    category: z.string().min(1, "Categoria é obrigatória"),
+    categoriaId: z.string().min(1, "Sem uma categoria"),
     preco_compra: z.string().optional(),
-    price: z.string(),
-    quantity: z.string(),
+    price: z.string().min(1, "Preço é obrigatório"),
+    quantity: z.string().min(1, "Quantidade é obrigatória"),
     date_validate: z.string().min(1, "Data de validade é obrigatória"),
   });
 
@@ -141,6 +144,7 @@ export const Estoque = () => {
     handleSubmit,
     formState: { errors },
     setValue,
+    control
   } = useForm<CreateProductFormValues>({
     resolver: zodResolver(schemas),
   });
@@ -508,12 +512,17 @@ export const Estoque = () => {
       (e: EstoqueType) => e.id_estoque === data.id_estoque
     );
 
+    const precoCompraFinal =
+      data.preco_compra && data.preco_compra.trim() !== ""
+        ? data.preco_compra
+        : estoqueAtual?.preco_compra || "0";
+
     handleSaveEdit.mutate({
       id_estoque: data.id_estoque,
       name: data.name as string,
       category: data.category,
       categoriaId: estoqueAtual?.categoriaId || "",
-      preco_compra: data.preco_compra ?? "",
+      preco_compra: precoCompraFinal,
       price: data.price,
       quantity: data.quantity,
       date_validate: data.date_validate || (new Date().toISOString() as any),
@@ -529,7 +538,8 @@ export const Estoque = () => {
     setValue("id_estoque", e.id_estoque);
     setValue("name", e.name);
     setValue("category", e.category ?? "Sem categoria");
-    setValue("preco_compra", e.preco_compra ?? "");
+    setValue("categoriaId", e.categoriaId ?? "");
+    setValue("preco_compra", String(e.preco_compra ?? ""));
     setValue("price", e.price);
     setValue("quantity", e.quantity);
     setValue(
@@ -558,12 +568,14 @@ export const Estoque = () => {
         name: data.name,
         category: data.category,
         categoriaId: data.categoriaId,
-        preco_compra: data.preco_compra || "0",
+        preco_compra: data.preco_compra ?? "0",
         price: data.price,
         quantity: data.quantity,
         date_validate: safeDateValidate,   // ✅ ISO completo
         user_id: data.user_id || "",
       };
+
+      console.log(payload);
 
       return await estoqueRoutes.updateProduct(id_estoque, payload as any);
     },
@@ -1314,150 +1326,205 @@ export const Estoque = () => {
       )}
 
       {/* ── Modal de edição ─────────────────────────────────── */}
-      {isEditModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto">
-          <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <CardHeader className="bg-gradient-to-r from-yellow-500 to-orange-500 text-white sticky top-0 z-10">
-              <CardTitle className="flex items-center gap-2 text-lg">
+      {/* ── Modal de edição ─────────────────────────────────── */}
+      <Dialog open={isEditModalOpen} onOpenChange={setIsEditModalOpen}>
+        <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden max-h-[90vh] overflow-y-auto">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-yellow-500 to-orange-500 px-6 py-5 sticky top-0 z-10">
+            <DialogHeader className="p-0">
+              <DialogTitle className="flex items-center gap-2 text-white text-xl">
                 <PencilIcon className="w-5 h-5" />
-                Editar Produto
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-4 md:p-6">
-              <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-                <input type="hidden" {...register("id_estoque")} />
+                Editar Produto do Estoque
+              </DialogTitle>
+              <DialogDescription className="text-white/80 text-sm mt-1">
+                Atualize os dados do produto no estoque
+              </DialogDescription>
+            </DialogHeader>
+          </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Nome do Produto</label>
-                    <Input
-                      {...register("name")}
-                      className={`h-11 ${errors.name ? "border-red-500" : ""}`}
+          <form
+            onSubmit={handleSubmit(onSubmit)}
+            className="px-6 py-5 space-y-4"
+          >
+            <input type="hidden" {...register("id_estoque")} />
+
+            {/* Grid principal */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Nome */}
+              <div className="space-y-2 sm:col-span-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-violet-500" />
+                  Nome do Produto
+                </Label>
+                <Input
+                  {...register("name")}
+                  placeholder="Ex: Arroz Integral 1kg"
+                  className={`h-11 ${errors.name ? "border-red-500" : ""}`}
+                />
+                {errors.name && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.name.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Categoria */}
+              <div className="space-y-2 sm:col-span-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-blue-500" />
+                  Categoria
+                </Label>
+                <Controller
+                  control={control}
+                  name="categoriaId"
+                  render={({ field }) => (
+                    <CategoriaSelect
+                      value={field.value}
+                      onChange={(id, nome) => {
+                        field.onChange(id);
+                        setValue("category", nome);
+                      }}
+                      className={`h-11 ${errors.categoriaId ? "border-red-500" : ""}`}
+                      placeholder="Selecione a categoria"
                     />
-                    {errors.name && (
-                      <p className="text-xs text-red-500">
-                        {errors.name.message}
-                      </p>
-                    )}
-                  </div>
+                  )}
+                />
+                {errors.categoriaId && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.categoriaId.message}
+                  </p>
+                )}
+              </div>
 
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Categoria</label>
-                    <Input
-                      {...register("category")}
-                      className={`h-11 ${errors.category ? "border-red-500" : ""
-                        }`}
-                    />
-                    {errors.category && (
-                      <p className="text-xs text-red-500">
-                        {errors.category.message}
-                      </p>
-                    )}
-                  </div>
+              {/* Preço de Compra */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-orange-500" />
+                  Preço de Compra (Kz)
+                </Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder="0,00"
+                  {...register("preco_compra")}
+                  className={`h-11 ${errors.preco_compra ? "border-red-500" : ""}`}
+                />
+                {errors.preco_compra && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.preco_compra.message}
+                  </p>
+                )}
+              </div>
 
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">
-                      Preço de Compra (Kz)
-                    </label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      {...register("preco_compra")}
-                      className={`h-11 ${errors.preco_compra ? "border-red-500" : ""
-                        }`}
-                    />
-                    {errors.preco_compra && (
-                      <p className="text-xs text-red-500">
-                        {errors.preco_compra.message}
-                      </p>
-                    )}
-                  </div>
+              {/* Preço de Venda */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <DollarSign className="w-4 h-4 text-green-500" />
+                  Preço de Venda (Kz)
+                </Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  placeholder="0,00"
+                  {...register("price")}
+                  className={`h-11 ${errors.price ? "border-red-500" : ""}`}
+                />
+                {errors.price && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.price.message}
+                  </p>
+                )}
+              </div>
 
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">
-                      Preço de Venda (Kz)
-                    </label>
-                    <Input
-                      type="number"
-                      step="0.01"
-                      {...register("price")}
-                      className={`h-11 ${errors.price ? "border-red-500" : ""}`}
-                    />
-                    {errors.price && (
-                      <p className="text-xs text-red-500">
-                        {errors.price.message}
-                      </p>
-                    )}
-                  </div>
+              {/* Quantidade */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Package className="w-4 h-4 text-blue-500" />
+                  Quantidade
+                </Label>
+                <Input
+                  type="number"
+                  step="1"
+                  placeholder="0"
+                  {...register("quantity")}
+                  className={`h-11 ${errors.quantity ? "border-red-500" : ""}`}
+                />
+                {errors.quantity && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.quantity.message}
+                  </p>
+                )}
+              </div>
 
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Quantidade</label>
-                    <Input
-                      type="number"
-                      {...register("quantity")}
-                      className={`h-11 ${errors.quantity ? "border-red-500" : ""
-                        }`}
-                    />
-                    {errors.quantity && (
-                      <p className="text-xs text-red-500">
-                        {errors.quantity.message}
-                      </p>
-                    )}
-                  </div>
+              {/* Data de Validade */}
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-orange-500" />
+                  Data de Validade
+                </Label>
+                <Input
+                  type="date"
+                  {...register("date_validate")}
+                  className={`h-11 ${errors.date_validate ? "border-red-500" : ""}`}
+                />
+                {errors.date_validate && (
+                  <p className="text-red-500 text-xs flex items-center gap-1">
+                    <X className="w-3 h-3" />
+                    {errors.date_validate.message}
+                  </p>
+                )}
+              </div>
+            </div>
 
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">
-                      Data de Validade
-                    </label>
-                    <Input
-                      type="date"
-                      {...register("date_validate")}
-                      className={`h-11 ${errors.date_validate ? "border-red-500" : ""
-                        }`}
-                    />
-                    {errors.date_validate && (
-                      <p className="text-xs text-red-500">
-                        {errors.date_validate.message}
-                      </p>
-                    )}
-                  </div>
+            {/* Aviso */}
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+              <p className="text-xs text-blue-700 flex items-center gap-2">
+                <AlertTriangle className="w-3 h-3 flex-shrink-0" />
+                <span>
+                  <strong>Atenção:</strong> Certifique-se que a data de validade
+                  está correta. Alterações no preço de compra afetam o cálculo de
+                  lucro.
+                </span>
+              </p>
+            </div>
 
-                  <div className="sm:col-span-2">
-                    <p className="text-xs text-gray-500">
-                      * Coloque a data correcta de validade do produto
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-4 border-t">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setIsEditModalOpen(false)}
-                    className="w-full sm:w-auto"
-                  >
-                    Cancelar
-                  </Button>
-                  <Button
-                    type="submit"
-                    className="w-full sm:w-auto bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
-                    disabled={handleSaveEdit.isPending}
-                  >
-                    {handleSaveEdit.isPending ? (
-                      <>
-                        <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
-                        Salvando...
-                      </>
-                    ) : (
-                      "Salvar Alterações"
-                    )}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+            {/* Footer */}
+            <DialogFooter className="mt-6 gap-3 flex-col-reverse sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsEditModalOpen(false)}
+                disabled={handleSaveEdit.isPending}
+                className="w-full sm:w-auto border-gray-300 hover:bg-gray-50"
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={handleSaveEdit.isPending}
+                className="w-full sm:w-auto bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-md hover:shadow-lg transition-all duration-200"
+              >
+                {handleSaveEdit.isPending ? (
+                  <>
+                    <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                    Salvando...
+                  </>
+                ) : (
+                  <>
+                    <PencilIcon className="w-4 h-4 mr-2" />
+                    Salvar Alterações
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
