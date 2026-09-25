@@ -15,7 +15,6 @@ interface Estoque {
     user_id: string;
 }
 
-// No payload do createProduct, garante que envia preco_compra e categoriaId
 export interface CreateEstoquePayload {
   user_id?: string;
   name: string;

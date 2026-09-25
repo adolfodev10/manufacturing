@@ -69,7 +69,7 @@ export default function CategoriasPage() {
 
   const { data: categorias = [], isLoading } = useQuery({
     queryKey: ["categorias", "all"],
-    queryFn: () => categoriasRoutes.getAll(true), // inclui inativas
+    queryFn: () => categoriasRoutes.getAll(true), 
     enabled: canManage,
   });
 
@@ -233,10 +233,6 @@ export default function CategoriasPage() {
                 </TableRow>
               ) : (
                 filtered.map((cat) => {
-                //   const totalProdutos =
-                //     (cat._count?.produtos ?? 0) +
-                //     (cat._count?.estoque ?? 0);
-
                   return (
                     <TableRow key={cat.id} className="hover:bg-gray-50">
                       <TableCell className="font-medium">{cat.nome}</TableCell>

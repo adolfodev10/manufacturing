@@ -840,7 +840,6 @@ export const Clientes = () => {
   };
 
   const handleToggleApproval = async (divida: Divida) => {
-    // Operador pode marcar como pago (é o trabalho dele)
     try {
       const newApproval = divida.approval === "PAGAS" ? "NAO_PAGAS" : "PAGAS";
       const updatedDivida = await dividaRoutes.update(divida.id_divida, {

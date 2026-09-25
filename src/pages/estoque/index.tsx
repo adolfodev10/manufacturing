@@ -359,7 +359,7 @@ export const Estoque = () => {
               produtoExistente.preco_compra || productToAdd.preco_compra || "0",
             price: produtoExistente.price,
             quantity: String(novaQtdLoja),
-            date_validate: validateDate.toISOString(), // ISO completo
+            date_validate: validateDate.toISOString(), 
             estado: isExpired ? "EXPIRADO" : "NAO_VENDIDO",
             user_id: produtoExistente.user_id || user?.id_user || "",
           } as any);
@@ -371,13 +371,10 @@ export const Estoque = () => {
             }
           );
         } else {
-          throw error; // outros erros
+          throw error; 
         }
       }
 
-      // ─────────────────────────────────────────────────────
-      // 3. Atualiza/Elimina o Estoque
-      // ─────────────────────────────────────────────────────
       if (qty === maxQty) {
         await estoqueRoutes.deleteProduct(productToAdd.id_estoque);
         toast.success(`Estoque de "${productToAdd.name}" zerado!`);
@@ -403,9 +400,6 @@ export const Estoque = () => {
         );
       }
 
-      // ─────────────────────────────────────────────────────
-      // 4. Invalida ambas as queries
-      // ─────────────────────────────────────────────────────
       await queryClient.invalidateQueries({ queryKey: ["estoque"] });
       await queryClient.invalidateQueries({ queryKey: ["getAllProducts"] });
 
@@ -518,9 +512,7 @@ export const Estoque = () => {
       price: data.price,
       quantity: data.quantity,
       date_validate: data.date_validate || (new Date().toISOString() as any),
-      // created_at: new Date().toISOString(),
       estado: isExpired ? "EXPIRADO" : "NAO_VENDIDO",
-      // updated_at: new Date().toISOString(),
       user_id: data.user_id ?? "",
     } as any);
   };

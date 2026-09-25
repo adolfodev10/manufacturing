@@ -1,4 +1,4 @@
-import { api } from "../axios";  // ajusta ao teu wrapper (axios/fetch)
+import { api } from "../axios"; 
 
 export interface CaixaResponse {
   id: string;

@@ -1260,9 +1260,6 @@ export const Produtos = () => {
       quantity: number;
       reason?: string;
     }) => {
-      // ─────────────────────────────────────────────────────
-      // 0. Validação: não pode transferir mais do que tem
-      // ─────────────────────────────────────────────────────
       const currentProductQty = parseInt(product.quantity);
       if (quantity > currentProductQty) {
         throw new Error(
@@ -1270,18 +1267,12 @@ export const Produtos = () => {
         );
       }
 
-      // ─────────────────────────────────────────────────────
-      // 1. Verifica se já existe no Estoque
-      // ─────────────────────────────────────────────────────
       const existingInEstoque = estoqueData?.find(
         (e: any) =>
           e.name?.toLowerCase().trim() ===
           product.name_product?.toLowerCase().trim(),
       );
 
-      // ─────────────────────────────────────────────────────
-      // 2. Determina o categoriaId
-      // ─────────────────────────────────────────────────────
       let categoriaId =
         existingInEstoque?.categoriaId ||
         product.categoriaId;
@@ -1299,13 +1290,9 @@ export const Produtos = () => {
         );
       }
 
-      // ─────────────────────────────────────────────────────
-      // 3. Atualiza/Cria no ESTOQUE (AUMENTA)
-      // ─────────────────────────────────────────────────────
       let estoqueResult;
 
       if (existingInEstoque) {
-        // ── Já existe → SOMA à quantidade ──
         const newEstoqueQty = parseInt(existingInEstoque.quantity) + quantity;
 
         const updatePayload = {
@@ -1392,7 +1379,6 @@ export const Produtos = () => {
         );
       }
 
-      // Invalida AMBAS as queries
       await queryClient.invalidateQueries({ queryKey: ["getAllProducts"] });
       await queryClient.invalidateQueries({ queryKey: ["estoque"] });
 
@@ -1476,7 +1462,6 @@ export const Produtos = () => {
     getAllProducts?.filter((p: Product) => parseInt(p.quantity) < 10).length ||
     0;
 
-  // Antes do return, calcula:
   const productExistsInEstoque = useMemo(() => {
     if (!productToRestock || !estoqueData) return false;
     return !!estoqueData.find(

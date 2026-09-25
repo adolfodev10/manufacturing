@@ -819,7 +819,6 @@ const VisualizarFatura = ({
 </body>
 </html>`;
   };
-  // Corpo HTML da fatura — usado tanto no preview quanto na impressão
   const renderFaturaBody = () => {
     const subtotal = faturaData.totais.semImpostos;
     const iva = faturaData.totais.impostos;
@@ -1393,7 +1392,7 @@ export const Vendas = () => {
     queryFn: async () => caixaRoutes.getAberto(String(userId)),
     enabled: !!userId,
     refetchOnWindowFocus: true,
-    staleTime: 1000 * 10, // 10 seconds
+    staleTime: 1000 * 10, 
   });
 
 

@@ -256,7 +256,7 @@ const RestoreBackupModal = ({ backup, open, onClose, onConfirm }: {
   });
 
   const tablesArray = useMemo(() => {
-    if (!backup) return [];              // ← trata null DENTRO do useMemo
+    if (!backup) return [];              
     return parseTables(backup.tables);
   }, [backup]);
 

@@ -4,10 +4,6 @@ import { toast } from "sonner";
 import { getFormattedDate, getDateTime } from "./helpers";
 import { FaturaLocal, ProductTotal, RelatorioSemanalData } from "./type";
 
-// ============================================================
-// EXCEL EXPORT — genérico
-// ============================================================
-
 export const exportToExcel = (
     data: Record<string, any>[],
     fileName: string,
@@ -27,9 +23,6 @@ export const exportToExcel = (
     toast.success("Excel exportado com sucesso!");
 };
 
-// ============================================================
-// EXCEL EXPORT — Vendas
-// ============================================================
 
 export const exportVendasToExcel = (
     produtos: ProductTotal[],
@@ -55,10 +48,6 @@ export const exportVendasToExcel = (
     exportToExcel(rows, "Relatorio_Vendas", "Vendas");
 };
 
-// ============================================================
-// EXCEL EXPORT — Semanal / Mensal
-// ============================================================
-
 export const exportSemanalToExcel = (
     dados: RelatorioSemanalData[],
     periodo: string
@@ -80,10 +69,6 @@ export const exportSemanalToExcel = (
 
     exportToExcel(rows, `Relatorio_Semanal_${periodo}`, "Semanal");
 };
-
-// ============================================================
-// EXCEL EXPORT — Faturas / SAF-T
-// ============================================================
 
 export const exportFaturasToExcel = (faturas: FaturaLocal[]) => {
     if (!faturas || faturas.length === 0) {
@@ -107,10 +92,6 @@ export const exportFaturasToExcel = (faturas: FaturaLocal[]) => {
 
     exportToExcel(rows, "Faturas", "Faturas");
 };
-
-// ============================================================
-// IMPORTAÇÃO — Excel → Objectos
-// ============================================================
 
 export const importFromExcel = <T = any>(
     file: File,

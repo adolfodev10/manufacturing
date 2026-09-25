@@ -72,35 +72,28 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       personalizacao.theme === "dark" ||
       (personalizacao.theme === "system" && prefersDark);
 
-    // Tema
     root.classList.toggle("dark", isDark);
     root.setAttribute("data-theme", isDark ? "dark" : "light");
 
-    // Cores (variáveis CSS)
     root.style.setProperty("--primary", personalizacao.primary_color);
     root.style.setProperty("--secondary", personalizacao.secondary_color);
     root.style.setProperty("--accent", personalizacao.accent_color);
 
-    // Fonte
     root.style.setProperty("--font-family", personalizacao.font_family);
     root.style.setProperty("--font-size", FONT_SIZES[personalizacao.font_size]);
 
-    // Modo denso
     root.classList.toggle("dense", personalizacao.dense_mode);
 
-    // Animações
     root.classList.toggle(
       "no-animations",
       !personalizacao.animations_enabled
     );
 
-    // Favicon dinâmico
     if (personalizacao.favicon_url) {
       const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
       if (link) link.href = personalizacao.favicon_url;
     }
 
-    // Custom CSS injetado
     const styleId = "eko-custom-css";
     let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
     if (personalizacao.custom_css) {
@@ -115,7 +108,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [personalizacao]);
 
-  // Reagir a mudança no tema do sistema (quando theme === "system")
   useEffect(() => {
     if (personalizacao.theme !== "system") return;
 

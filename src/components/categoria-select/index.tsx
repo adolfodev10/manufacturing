@@ -10,7 +10,7 @@ import { categoriasRoutes } from "@/modules/services/api/categorias";
 import { LoaderCircle } from "lucide-react";
 
 interface CategoriaSelectProps {
-  value?: string; // categoriaId
+  value?: string; 
   onChange: (categoriaId: string, categoriaNome: string) => void;
   placeholder?: string;
   disabled?: boolean;
