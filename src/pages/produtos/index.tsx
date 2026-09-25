@@ -1326,12 +1326,12 @@ export const Produtos = () => {
     const isExpired = validateDate ? isBefore(validateDate, today) : false;
 
     let safeDateValidate: Date;
-     if (validateDate && isValid(validateDate)) {
-    safeDateValidate = validateDate;
-  } else {
-    safeDateValidate = new Date();
-    safeDateValidate.setFullYear(safeDateValidate.getFullYear() + 1);
-  }
+    if (validateDate && isValid(validateDate)) {
+      safeDateValidate = validateDate;
+    } else {
+      safeDateValidate = new Date();
+      safeDateValidate.setFullYear(safeDateValidate.getFullYear() + 1);
+    }
 
     handleSaveEdit.mutate({
       id_product: data.id_product!,
@@ -1356,9 +1356,7 @@ export const Produtos = () => {
 
   /* Produtos com estoque > 0 (aplicado na paginação) */
   const visibleProducts = useMemo(() => {
-    return (
-      filteredProducts?.filter((p: Product) => Number(p.quantity) > 0) || []
-    );
+    return filteredProducts || [];
   }, [filteredProducts]);
 
   /* IDs da página atual (para o "selecionar todos") */
