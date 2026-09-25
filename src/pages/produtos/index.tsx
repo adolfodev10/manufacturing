@@ -86,6 +86,7 @@ import {
   startOfDay,
 } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { estoqueRoutes } from "@/modules/services/api/estoque";
 
 /* ============================================================
    Helpers de data
@@ -839,7 +840,7 @@ const DevolverEstoqueModal = ({
           <div className="grid grid-cols-3 gap-3 items-center">
             <div className="text-center p-3 bg-gray-50 rounded-lg border">
               <p className="text-[10px] text-gray-500 uppercase tracking-wide">
-                Atual
+              Estoque  Atual
               </p>
               <p className="text-xl font-bold text-gray-700">{currentQty}</p>
             </div>
@@ -850,7 +851,7 @@ const DevolverEstoqueModal = ({
 
             <div className="text-center p-3 bg-green-50 rounded-lg border border-green-200">
               <p className="text-[10px] text-green-600 uppercase tracking-wide">
-                Novo Total
+               Estoque Após Devolução
               </p>
               <p className="text-xl font-bold text-green-700">{newQty}</p>
             </div>
@@ -1256,59 +1257,30 @@ export const Produtos = () => {
       quantity: number;
       reason?: string;
     }) => {
-      const newQuantity = parseInt(product.quantity) + quantity;
 
-      // Recalcula o estado com base na nova quantidade e validade
-      const validateDate = parseDate(product.date_validate);
-      const isExpired = validateDate
-        ? isBefore(validateDate, new Date())
-        : false;
+       const movement = {
+      id_product: product.id_product,
+      type: "DEVOLUCAO" as const, // ou "ENTRADA"
+      quantity: quantity,
+      reason: reason || "Devolução ao estoque",
+      user_id: user?.id_user || "",
+      created_at: new Date().toISOString(),
+    };
 
-      let newEstado = product.estado;
-      if (isExpired) {
-        newEstado = "EXPIRADO";
-      } else if (newQuantity > 0) {
-        newEstado = "NAO_VENDIDO";
-      }
+    const response = await estoqueRoutes.createProduct(movement);
 
-      let safeDateValidate: Date;
-
-      if (validateDate && isValid(validateDate)) {
-        safeDateValidate = validateDate;
-      }
-      else {
-        safeDateValidate = new Date();
-        safeDateValidate.setFullYear(safeDateValidate.getFullYear() + 1);
-      }
-
-      const updateData = {
-        name_product: product.name_product,
-        category: product.category,
-        price: product.price,
-        quantity: String(newQuantity),
-        date_validate: safeDateValidate,
-        estado: newEstado,
-        user_id: product.user_id || "",
-        created_at: product.created_at || new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        logo: null,
-      };
-
-      const response = await productRoutes.updateProduct(
-        product.id_product,
-        updateData,
-      );
-
-      return { response, newQuantity, reason };
+    return {response, product, quantity, reason}
     },
-    onSuccess: async ({ newQuantity, reason }) => {
+    onSuccess: async ({ product, quantity, reason }) => {
       toast.success(
-        `${restockQuantity} unidade(s) devolvida(s) ao estoque! Novo total: ${newQuantity} un.`,
+        `${quantity} unidade(s) devolvida(s) ao estoque! de: ${product.name_product}!`,
         {
-          description: reason ? `Motivo: ${reason}` : undefined,
+          description: reason ? `Motivo: ${reason}` : "Movimento registado com sucesso",
         },
       );
       await queryClient.invalidateQueries({ queryKey: ["getAllProducts"] });
+      await queryClient.invalidateQueries({ queryKey: ["getAllEstoque"] });
+
       closeRestockModal();
     },
     onError: (error: any) => {
