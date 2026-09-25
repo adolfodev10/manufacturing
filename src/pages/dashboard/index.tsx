@@ -71,6 +71,7 @@ import {
 import { productRoutes } from "@/modules/services/api/product";
 import { api } from "@/modules/services/api/axios";
 import { useNavigate } from "react-router-dom";
+import { estoqueRoutes } from "@/modules/services/api/estoque";
 
 type UserRole = "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
 
@@ -979,6 +980,15 @@ export const Dashboard = () => {
     enabled: userRole === "ADMINISTRADOR",
   });
 
+  const { data: productsEstoque, isLoading: productsEstoqueLoading } = useQuery({
+    queryKey: ["estoque"],
+    queryFn: async () => {
+      const response = await estoqueRoutes.getAll();
+      return response || [];
+    },
+    enabled: userRole !== "OPERADOR",
+  });
+
   const { data: products, isLoading: productsLoading } = useQuery({
     queryKey: ["products"],
     queryFn: async () => {
@@ -1114,7 +1124,7 @@ export const Dashboard = () => {
   };
 
   const isLoading =
-    clientsLoading || dividasLoading || usersLoading || productsLoading || vendasLoading;
+    clientsLoading || dividasLoading || usersLoading || productsLoading || vendasLoading || productsEstoqueLoading;
 
   const distributionData = [
     { name: "Com dívidas", value: stats.unpaidDividas },
@@ -1238,10 +1248,10 @@ export const Dashboard = () => {
           />
           <StatCard
             title="Produtos em Estoque"
-            value={products?.length || 0}
+            value={productsEstoque?.length || 0}
             icon={<ShoppingCart className="w-3 h-3 md:w-4 md:h-4" />}
             color="green"
-            loading={productsLoading}
+            loading={productsEstoqueLoading}
           />
         </div>
       )}
