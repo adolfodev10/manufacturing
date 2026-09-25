@@ -519,10 +519,6 @@ export const Estoque = () => {
       user_id: data.user_id || "",
     };
 
-  console.log("=== UPDATE Estoque ===");
-    console.log("ID:", id_estoque);
-    console.log("Payload:", payload);
-
       return await estoqueRoutes.updateProduct(id_estoque, payload as any);
     },
     onSuccess: async () => {
@@ -531,10 +527,6 @@ export const Estoque = () => {
       setIsEditModalOpen(false);
     },
     onError: (error: any) => {
-      console.error("=== ERRO UPDATE ===");
-      console.error("Response:", error?.response?.data);
-      console.error("Payload enviado:", error?.config?.data);
-
       const message =
         error?.response?.data?.error ||
         error?.response?.data?.message ||
