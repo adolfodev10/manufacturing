@@ -204,7 +204,8 @@ export const ModalCreateProductEKO: FC<ModalCreateProductProps> = ({ open, onClo
             <Button
               onClick={onClose}
               disabled={isPending}
-              className="border border-red-600 text-red-600 hover:text-red-600"
+              variant={"outline"}
+              className="border  hover:border-black"
             >
               Cancelar
             </Button>
