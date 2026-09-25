@@ -973,7 +973,6 @@ export const Produtos = () => {
   const [isBulkDeleteModalOpen, setIsBulkDeleteModalOpen] = useState(false);
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
 
-
   const [isRestockModalOpen, setIsRestockModalOpen] = useState(false);
   const [restockQuantity, setRestockQuantity] = useState<number>(0);
   const [restockReason, setRestockReason] = useState<string>("");
