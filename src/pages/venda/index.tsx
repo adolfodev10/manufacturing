@@ -1031,7 +1031,10 @@ table.items-preview tbody td { padding: 0.8mm 0.3mm; font-size: 8pt; vertical-al
               </Button>
               <Button
                 onClick={() => setViasModalOpen(true)}
-                disabled={isPrinting}
+                disabled={isPrinting || faturaData.statusAGT !== "ENVIADO"}
+                title={faturaData.statusAGT !== "ENVIADO"
+                  ? "Só é possível imprimir após confirmação da AGT"
+                  : "Imprimir"}
                 className="bg-violet-600 hover:bg-violet-700"
               >
                 {isPrinting ? (
@@ -1047,6 +1050,15 @@ table.items-preview tbody td { padding: 0.8mm 0.3mm; font-size: 8pt; vertical-al
               </Button>
             </div>
           </div>
+          {faturaData.statusAGT !== "ENVIADO" && (
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3 mx-6 mt-4 flex items-start gap-2">
+              <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+              <div className="text-sm text-red-700">
+                <strong>Fatura não confirmada pela AGT</strong>
+                <p>Não imprima nem entregue ao cliente até que o estado seja "Enviado".</p>
+              </div>
+            </div>
+          )}
 
           <div className="flex justify-center p-6">
             <div
@@ -1196,15 +1208,25 @@ const HistoricoFaturas = ({
                         {formatCurrency(fatura.totais.totalPagar)}
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          className={
-                            fatura.status === "EMITIDA"
-                              ? "bg-blue-100 text-blue-700"
-                              : "bg-green-100 text-green-700"
-                          }
-                        >
-                          {fatura.status || "EMITIDA"}
-                        </Badge>
+                        {fatura.statusAGT === "ERRO" ? (
+                          <Badge className="bg-red-100 text-red-700 border-0">
+                            <AlertCircle className="w-3 h-3 mr-1" />
+                            Erro AGT
+                          </Badge>
+                        ) : fatura.statusAGT === "PENDENTE" ? (
+                          <Badge className="bg-orange-100 text-orange-700 border-0">
+                            <LoaderCircle className="w-3 h-3 mr-1" />
+                            Pendente AGT
+                          </Badge>
+                        ) : fatura.status === "EMITIDA" ? (
+                          <Badge className="bg-blue-100 text-blue-700 border-0">Emitida</Badge>
+                        ) : fatura.status === "PAGA" ? (
+                          <Badge className="bg-green-100 text-green-700 border-0">Paga</Badge>
+                        ) : (
+                          <Badge className="bg-gray-100 text-gray-700 border-0">
+                            {fatura.status || "—"}
+                          </Badge>
+                        )}
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
@@ -1220,6 +1242,12 @@ const HistoricoFaturas = ({
                           <Button
                             variant="outline"
                             size="sm"
+                            disabled={fatura.statusAGT !== "ENVIADO"}
+                            title={
+                              fatura.statusAGT !== "ENVIADO"
+                                ? "Fatura não confirmada pela AGT — não pode ser reimpressa"
+                                : "Reimprimir"
+                            }
                             onClick={() => onSelectFatura(fatura)}
                             className="h-8 bg-violet-50 hover:bg-violet-100"
                           >
@@ -1392,7 +1420,7 @@ export const Vendas = () => {
     queryFn: async () => caixaRoutes.getAberto(String(userId)),
     enabled: !!userId,
     refetchOnWindowFocus: true,
-    staleTime: 1000 * 10, 
+    staleTime: 1000 * 10,
   });
 
   const checkDiscountLimits = () => {
@@ -1586,7 +1614,7 @@ export const Vendas = () => {
 
     return {
       id: Date.now().toString(),
-      numero: `FR ${numeroFatura}`,
+      numero: `${numeroFatura}`,
       dataEmissao: new Date(),
       cliente: {
         nome: clienteInfo.name,
@@ -1625,11 +1653,13 @@ export const Vendas = () => {
       setAbrirCaixaOpen(true);
       return;
     }
+
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if (!userId || !uuidRegex.test(String(userId))) {
       toast.error("Sessão expirada. Faça login novamente.");
       return;
     }
+
     const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
     const totalWithoutDiscount = totalCartValue - discountAmount;
     const totalWithIVA = totalWithoutDiscount * 1.14;
@@ -1638,15 +1668,18 @@ export const Vendas = () => {
       toast.error("Adicione pelo menos um produto ao carrinho!");
       return;
     }
+
     if (applyDiscount) {
       if (discountValue <= 0) {
         toast.error("Informe um valor de desconto válido!");
         return;
       }
+
       if (discountType === "PERCENTUAL" && discountValue > 100) {
         toast.error("Desconto percentual não pode exceder 100%");
         return;
       }
+
       if (discountType === "VALOR" && discountValue > totalCartValue) {
         toast.error("Desconto não pode exceder o valor total");
         return;
@@ -1686,153 +1719,170 @@ export const Vendas = () => {
       return;
     }
 
+    let numeroPreview = "";
+
     try {
-      const methodPayment = getFormaPagamento();
-      if (!userId) {
-        toast.error("Erro: Usuário não identificado. Faça login novamente.");
-        return;
-      }
-
-      for (const item of cartItems) {
-        const newQuantity = Number(item.product.quantity) - item.quantity;
-
-        await productRoutes.updateProduct(item.product.id_product, {
-          ...item.product,
-          quantity: newQuantity.toString(),
-          estado: newQuantity === 0 ? "VENDIDO" : "VENDENDO",
-          category: item.product.category ?? "Sem categoria",
-          created_at: new Date(item.product.created_at as any).toISOString() as any,
-          updated_at: new Date().toISOString(),
-          date_validate: item.product.date_validate as any,
-          name_product: item.product.name_product,
-          price: item.product.price,
-        });
-
-        await vendaRoutes.createVenda({
-          name_product: item.product.name_product,
-          category: item.product.category ?? "Sem categoria",
-          methodPayment: methodPayment as any,
-          date_validate: new Date(),
-          price: item.product.price,
-          quantity: String(item.quantity),
-          estado: "VENDIDO" as any,
-          date_venda: new Date(),
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          id: item.product.id_product,
-          client_name: clientToUse?.name || "Consumidor Final",
-          client_nif: clientToUse?.nif || "999999999",
-          payment_details: {
-            cache: paymentSplits.CACHE || 0,
-            tpa: paymentSplits.TPA || 0,
-            total: totalPaid,
-          },
-          id_user: userId,
-        } as any);
-      }
-
-      const faturaData = generateFaturaData(
-        clientToUse,
-        totalCartValue,
-      );
-
-      try {
-        const agtDocumento: AgtDocumento = {
-          nifEmitente: faturaData.empresa.nif,
-          nifAdquirente: faturaData.cliente.nif || "999999999",
-          numeroDocumento: faturaData.numero,
-          dataEmissao: format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss"),
-          tipoDocumento: "FT",
-          itens: faturaData.itens.map((item) => ({
-            codigo: item.codigo || "-",
-            descricao: item.descricao,
-            quantidade: item.quantidade,
-            precoUnitario: item.precoUnitario,
-            taxaIVA: item.taxaIVA || 14,
-            total: item.total,
-          })),
-          totais: {
-            baseTributavel: faturaData.totais.semImpostos,
-            iva: faturaData.totais.impostos,
-            total: faturaData.totais.totalPagar,
-          },
-          hashSoftware: "",
-          qrCodeData: "",
-        };
-
-        const agtResponse = await submitDocumentoToAGT(agtDocumento);
-        if (agtResponse.success && agtResponse.hashFiscal) {
-          faturaData.hashFiscal = agtResponse.hashFiscal;
-          faturaData.statusAGT = "ENVIADO";
-        } else {
-          faturaData.statusAGT = "ERRO";
-          console.error("Falha ao enviar documento para AGT:", agtResponse.message);
-        }
-      } catch (error) {
-        faturaData.statusAGT = "ERRO";
-        console.error("AGT offline - fatura guardada localmente:", error);
-      }
-
-      try {
-        const faturaCriada = await createFatura({
-          dataEmissao: faturaData.dataEmissao.toISOString(),
-          cliente: { ...faturaData.cliente },
-          empresa: { ...faturaData.empresa },
-          itens: faturaData.itens.map((item) => ({
-            codigo: item.codigo,
-            descricao: item.descricao,
-            quantidade: item.quantidade,
-            precoUnitario: item.precoUnitario,
-            desconto: item.desconto || 0,
-            valor: item.valor,
-            imposto: item.imposto,
-            total: item.total,
-            taxaIVA: item.taxaIVA || 14,
-          })),
-          totais: { ...faturaData.totais },
-          formaPagamento: faturaData.formaPagamento,
-          operador: faturaData.operador,
-          operadorId: String(userId),
-          hashFiscal: faturaData.hashFiscal,
-          qrCodeData: faturaData.qrCodeData,
-          statusAGT: faturaData.statusAGT || "PENDENTE",
-        });
-        if (faturaCriada?.data?.numero) {
-          faturaData.numero = faturaCriada.data.numero;
-        }
-      } catch (error) {
-        console.error("Erro ao criar fatura no backend", error);
-        toast.error("Erro ao criar fatura no backend. Fatura guardada localmente.");
-        return;
-      }
-
-      setCurrentFaturaData(faturaData);
-
-      queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
-      queryClient.invalidateQueries({ queryKey: ["faturas", String(userId)] });
-      queryClient.invalidateQueries({ queryKey: ["caixa-aberto", userId] });
-
-      if (caixaAberto) {
-        queryClient.invalidateQueries({ queryKey: ["caixa-resumo", caixaAberto.id] });
-      }
-      queryClient.invalidateQueries({ queryKey: ["caixas"] });
-
-      setIsModalOpen(false);
-      setVisualizerOpen(true);
-      clearCart();
-      setPaymentSplits({ CACHE: 0, TPA: 0 });
-      setSelectedClient(null);
-      setIsNewClient(false);
-      setNewClientData({ name: "" });
-
-      if (totalPaid > totalWithIVA) {
-        const troco = totalPaid - totalWithIVA;
-        toast.success(`Venda realizada! Troco: ${formatCurrency(troco)}`);
-      } else {
-        toast.success("Venda realizada com sucesso!");
-      }
+      numeroPreview = await faturaRoutes.getProximoNumero();
     } catch {
-      toast.error("Erro ao finalizar venda!");
+      toast.error("Não foi possível obter o próximo número de fatura.");
+      return;
+    }
+    if (!numeroPreview) {
+      toast.error("Servidor não devolveu número de fatura.");
+      return;
+    }
+
+    const methodPayment = getFormaPagamento();
+    const faturaData = generateFaturaData(clientToUse, totalCartValue, numeroPreview);
+
+    const agtDocumento: AgtDocumento = {
+      nifEmitente: faturaData.empresa.nif,
+      nifAdquirente: faturaData.cliente.nif || "999999999",
+      numeroDocumento: faturaData.numero,
+      dataEmissao: format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss"),
+      tipoDocumento: "FT",
+      itens: faturaData.itens.map((item) => ({
+        codigo: item.codigo || "-",
+        descricao: item.descricao,
+        quantidade: item.quantidade,
+        precoUnitario: item.precoUnitario,
+        taxaIVA: item.taxaIVA || 14,
+        total: item.total,
+      })),
+      totais: {
+        baseTributavel: faturaData.totais.semImpostos,
+        iva: faturaData.totais.impostos,
+        total: faturaData.totais.totalPagar,
+      },
+      hashSoftware: "",
+      qrCodeData: "",
+    };
+    let agtResponse;
+    try {
+      agtResponse = await submitDocumentoToAGT(agtDocumento);
+    } catch (err) {
+      console.error("Erro de rede ao contactar AGT:", err);
+      toast.error(
+        "AGT indisponível. Venda NÃO foi registada. Tente novamente.",
+        { duration: 6000 },
+      );
+      return;
+    }
+
+
+    if (!agtResponse.success || !agtResponse.hashFiscal) {
+      console.error("AGT recusou o documento:", agtResponse);
+
+      toast.error(
+        `Fatura recusada pela AGT: ${agtResponse.message || "Erro desconhecido"
+        }. Venda NÃO registada.`,
+        { duration: 8000 },
+      );
+      return;
+    }
+
+    faturaData.hashFiscal = agtResponse.hashFiscal;
+    faturaData.statusAGT = "ENVIADO";
+
+    if (agtResponse.codigoValidacao) {
+    }
+
+    for (const item of cartItems) {
+      const newQuantity = Number(item.product.quantity) - item.quantity;
+
+      await productRoutes.updateProduct(item.product.id_product, {
+        ...item.product,
+        quantity: newQuantity.toString(),
+        estado: newQuantity === 0 ? "VENDIDO" : "VENDENDO",
+        category: item.product.category ?? "Sem categoria",
+        created_at: new Date(item.product.created_at as any).toISOString() as any,
+        updated_at: new Date().toISOString(),
+        date_validate: item.product.date_validate as any,
+        name_product: item.product.name_product,
+        price: item.product.price,
+      });
+
+      await vendaRoutes.createVenda({
+        name_product: item.product.name_product,
+        category: item.product.category ?? "Sem categoria",
+        methodPayment: methodPayment as any,
+        date_validate: new Date(),
+        price: item.product.price,
+        quantity: String(item.quantity),
+        estado: "VENDIDO" as any,
+        date_venda: new Date(),
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        id: item.product.id_product,
+        client_name: clientToUse?.name || "Consumidor Final",
+        client_nif: clientToUse?.nif || "999999999",
+        payment_details: {
+          cache: paymentSplits.CACHE || 0,
+          tpa: paymentSplits.TPA || 0,
+          total: totalPaid,
+        },
+        id_user: userId,
+      } as any);
+    }
+
+    try {
+      const faturaCriada = await createFatura({
+        numero: faturaData.numero,
+        dataEmissao: faturaData.dataEmissao.toISOString(),
+        cliente: { ...faturaData.cliente },
+        empresa: { ...faturaData.empresa },
+        itens: faturaData.itens.map((item) => ({
+          codigo: item.codigo,
+          descricao: item.descricao,
+          quantidade: item.quantidade,
+          precoUnitario: item.precoUnitario,
+          desconto: item.desconto || 0,
+          valor: item.valor,
+          imposto: item.imposto,
+          total: item.total,
+          taxaIVA: item.taxaIVA || 14,
+        })),
+        totais: { ...faturaData.totais },
+        formaPagamento: faturaData.formaPagamento,
+        operador: faturaData.operador,
+        operadorId: String(userId),
+        hashFiscal: faturaData.hashFiscal,
+        qrCodeData: faturaData.qrCodeData,
+        statusAGT: "ENVIADO",
+      });
+      if (faturaCriada?.data?.numero) {
+        faturaData.numero = faturaCriada.data.numero;
+      }
+    } catch (error) {
+      console.error("Erro ao criar fatura no backend", error);
+      toast.error("Erro ao criar fatura no backend. Fatura guardada localmente.");
+      return;
+    }
+
+    setCurrentFaturaData(faturaData);
+
+    queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
+    queryClient.invalidateQueries({ queryKey: ["faturas", String(userId)] });
+    queryClient.invalidateQueries({ queryKey: ["caixa-aberto", userId] });
+
+    if (caixaAberto) {
+      queryClient.invalidateQueries({ queryKey: ["caixa-resumo", caixaAberto.id] });
+    }
+    queryClient.invalidateQueries({ queryKey: ["caixas"] });
+
+    setIsModalOpen(false);
+    setVisualizerOpen(true);
+    clearCart();
+    setPaymentSplits({ CACHE: 0, TPA: 0 });
+    setSelectedClient(null);
+    setIsNewClient(false);
+    setNewClientData({ name: "" });
+
+    if (totalPaid > totalWithIVA) {
+      const troco = totalPaid - totalWithIVA;
+      toast.success(`Venda realizada! Troco: ${formatCurrency(troco)}`);
+    } else {
+      toast.success("Venda realizada com sucesso!");
     }
   };
 

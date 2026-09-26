@@ -1,8 +1,8 @@
 const AGT_CONFIG = {
-    baseURL: 'https://sifphml.minfin.gov.ao',
+    baseURL: import.meta.env.AGT_BASE_URL,
     endpoints: { registarFactura: "/sigt/fe/v1/registarFactura" },
-    username: "EKO",
-    password: "eko12345",
+    username: import.meta.env.AGT_USERNAME,
+    password: import.meta.env.AGT_SENHA,
 };
 export interface AgtDocumento {
     nifEmitente: string;
