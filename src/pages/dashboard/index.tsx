@@ -1005,7 +1005,14 @@ export const Dashboard = () => {
     queryKey: ["vendas"],
     queryFn: async () => {
       const response = await vendaRoutes.getAll();
-      return response || [];
+
+      if (Array.isArray(response)) return response;
+      if (response && typeof response === "object") {
+        if (Array.isArray(response.data)) return response.data;
+        if (Array.isArray(response.vendas)) return response.vendas;
+      }
+
+      return [];
     },
   });
 
