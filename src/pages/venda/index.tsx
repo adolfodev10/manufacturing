@@ -1408,8 +1408,7 @@ export const Vendas = () => {
             parsed?.id_user ||
             parsed?.id;
           if (id) return id;
-        } catch {
-        }
+        } catch { }
       }
     }
     return null;

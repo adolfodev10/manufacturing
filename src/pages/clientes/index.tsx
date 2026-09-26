@@ -75,6 +75,7 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
 import { useAuthStore } from "@/modules/services/store/auth-store";
+import { normalizeArray } from "@/modules/services/api/normalize";
 
 interface Client {
   id_client: string;
@@ -485,28 +486,21 @@ export const Clientes = () => {
 
   const { data: localClients = [], isLoading } = useQuery<Client[]>({
     queryKey: ["localClients"],
-    queryFn: async () => {
-      const response = await clientRoutes.getAll();
-      return response;
-    },
+    queryFn: async () => normalizeArray<Client>(await clientRoutes.getAll()),
     refetchInterval: 3000,
   });
 
   const { data: localDividas = [] } = useQuery({
     queryKey: ["localDividas"],
-    queryFn: async () => {
-      const response = await dividaRoutes.getAll();
-      return response.dividas;
-    },
+    queryFn: async () =>
+      normalizeArray<Divida>(await dividaRoutes.getAll()),
     refetchInterval: 3000,
   });
 
   const { data: localProducts = [] } = useQuery({
     queryKey: ["localProducts"],
-    queryFn: async () => {
-      const response = await productRoutes.getAll();
-      return response;
-    },
+    queryFn: async () =>
+      normalizeArray(await productRoutes.getAll()),
     refetchInterval: 3000,
   });
 
