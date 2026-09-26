@@ -79,6 +79,7 @@ import { createFatura, faturaRoutes } from "@/modules/services/api/fatura";
 import { caixaRoutes } from "@/modules/services/api/caixa";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { normalizeArray } from "@/modules/services/api/normalize";
 
 interface CartItem {
   product: IProduct;
@@ -1364,12 +1365,12 @@ export const Vendas = () => {
 
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
-    queryFn: async () => clientRoutes.getAll(),
+    queryFn: async () => normalizeArray(clientRoutes.getAll()),
   });
 
   const { data: products = [], isLoading: loadingProducts } = useQuery({
     queryKey: ["produtos-vendidos"],
-    queryFn: async () => productRoutes.getAll(),
+    queryFn: async () => normalizeArray(productRoutes.getAll()),
   });
 
   const getUserId = () => {
