@@ -1,8 +1,8 @@
 const AGT_CONFIG = {
-    baseURL: import.meta.env.AGT_BASE_URL,
+    baseURL: import.meta.env.VITE_AGT_BASE_URL,
     endpoints: { registarFactura: "/sigt/fe/v1/registarFactura" },
-    username: import.meta.env.AGT_USERNAME,
-    password: import.meta.env.AGT_SENHA,
+    username: import.meta.env.VITE_AGT_USERNAME,
+    password: import.meta.env.VITE_AGT_SENHA,
 };
 export interface AgtDocumento {
     nifEmitente: string;

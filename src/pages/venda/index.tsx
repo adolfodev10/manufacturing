@@ -79,7 +79,6 @@ import { createFatura, faturaRoutes } from "@/modules/services/api/fatura";
 import { caixaRoutes } from "@/modules/services/api/caixa";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { normalizeArray } from "@/modules/services/api/normalize";
 
 interface CartItem {
   product: IProduct;
@@ -1365,13 +1364,18 @@ export const Vendas = () => {
 
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
-    queryFn: async () => normalizeArray(clientRoutes.getAll()),
+    queryFn: async () => await clientRoutes.getAll(),
   });
+
+  console.log("C: ", clients);
 
   const { data: products = [], isLoading: loadingProducts } = useQuery({
     queryKey: ["produtos-vendidos"],
-    queryFn: async () => normalizeArray(productRoutes.getAll()),
+    queryFn: async () => await productRoutes.getAll(),
   });
+
+  console.log("P: ", products);
+
 
   const getUserId = () => {
     const authUserId = user?.user?.id_user;
