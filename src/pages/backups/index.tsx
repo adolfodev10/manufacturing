@@ -839,8 +839,8 @@ export const Backups = () => {
   }
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-6 p-2">
+      <div className="grid justify-between items-center gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Backups</h1>
           <p className="text-muted-foreground">
