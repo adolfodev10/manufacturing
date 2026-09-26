@@ -52,6 +52,45 @@ export interface FaturaBackend {
   observacoes?: string;
 }
 
+// src/modules/services/api/fatura.ts
+
+export interface EmitirFaturaPayload {
+  dataEmissao: string;
+  dataVencimento?: string;
+  cliente: {
+    nome: string;
+    nif?: string;
+    endereco?: string;
+    telefone?: string;
+    email?: string;
+    codigoCliente?: string;
+  };
+  empresa: {
+    nome: string;
+    nif: string;
+    endereco: string;
+    telefone: string;
+    email?: string;
+  };
+  itens: {
+    codigo?: string;
+    descricao: string;
+    quantidade: number;
+    precoUnitario: number;
+    desconto?: number;
+    taxaIVA?: number;
+  }[];
+  formaPagamento: string;
+  observacoes?: string;
+  operador: string;
+  operadorId: string;
+}
+
+export async function emitirFatura(payload: EmitirFaturaPayload) {
+  const { data } = await api.post("/fatura/emitir", payload);
+  return data;
+}
+
 export const mapFaturaBackendToFrontend = (
   raw: FaturaBackendRaw,
 ): FaturaBackend => ({

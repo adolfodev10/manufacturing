@@ -71,11 +71,7 @@ import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import QRCode from "qrcode";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
-import {
-  submitDocumentoToAGT,
-  type AgtDocumento,
-} from "@/modules/services/api/agt";
-import { createFatura, faturaRoutes } from "@/modules/services/api/fatura";
+import { emitirFatura, faturaRoutes } from "@/modules/services/api/fatura";
 import { caixaRoutes } from "@/modules/services/api/caixa";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -1367,15 +1363,11 @@ export const Vendas = () => {
     queryFn: async () => await clientRoutes.getAll(),
   });
 
-  console.log("C: ", clients);
 
   const { data: products = [], isLoading: loadingProducts } = useQuery({
     queryKey: ["produtos-vendidos"],
     queryFn: async () => await productRoutes.getAll(),
   });
-
-  console.log("P: ", products);
-
 
   const getUserId = () => {
     const authUserId = user?.user?.id_user;
@@ -1566,107 +1558,20 @@ export const Vendas = () => {
     return "Não definido";
   };
 
-  const generateFaturaData = (
-    cliente: IClient,
-    totalCartValueParam: number,
-    numeroFatura?: string,
-  ): FaturaData => {
-    const clienteInfo = cliente || {
-      id_client: "999",
-      name: "Consumidor Final",
-      nif: "999999999",
-      endereco: "Não informado",
-    };
-
-    let totalDesconto = 0;
-
-    const itens: FaturaItem[] = cartItems.map((item) => {
-      const precoUnitario = parseFloat(item.product.price || "0");
-      const valorBruto = precoUnitario * item.quantity;
-
-      let descontoItem = 0;
-      if (applyDiscount && discountValue > 0) {
-        if (discountType === "PERCENTUAL") {
-          descontoItem = valorBruto * (discountValue / 100);
-        } else {
-          const proporcao =
-            totalCartValueParam > 0 ? valorBruto / totalCartValueParam : 0;
-          descontoItem = discountValue * proporcao;
-        }
-      }
-      totalDesconto += descontoItem;
-
-      const valorComDesconto = valorBruto - descontoItem;
-      const imposto = valorComDesconto * 0.14;
-
-      return {
-        codigo: item.product.id_product?.substring(0, 10) || "-",
-        descricao: item.product.name_product || "Produto sem descrição",
-        quantidade: item.quantity,
-        precoUnitario,
-        desconto: descontoItem,
-        valor: valorComDesconto,
-        imposto,
-        total: valorComDesconto + imposto,
-        taxaIVA: 14,
-      };
-    });
-
-    const semImpostos = itens.reduce((sum, item) => sum + item.valor, 0);
-    const impostos = itens.reduce((sum, item) => sum + item.imposto, 0);
-    const formaPagamento = getFormaPagamento();
-
-    return {
-      id: Date.now().toString(),
-      numero: `${numeroFatura}`,
-      dataEmissao: new Date(),
-      cliente: {
-        nome: clienteInfo.name,
-        nif: clienteInfo.nif,
-        endereco: clienteInfo.endereco,
-        telefone: clienteInfo.telefone,
-        email: clienteInfo.email,
-        codigoCliente: clienteInfo.id_client,
-      },
-      empresa: EMPRESA_INFO,
-      itens,
-      totais: {
-        semImpostos,
-        impostos,
-        descontos: totalDesconto,
-        totalPagar: semImpostos + impostos,
-      },
-      formaPagamento,
-      operador: user?.user?.name || "Sistema",
-      status: "EMITIDA",
-      descontoInfo: applyDiscount
-        ? {
-          tipo: discountType,
-          valor: discountValue,
-          autorizadoPor: user?.user?.name,
-          justificativa: discountReason,
-          dataAutorizacao: new Date(),
-        }
-        : undefined,
-    };
-  };
-
   const handleFinalizeSale = async () => {
+    // ---------- Validações locais ----------
     if (!caixaAberto) {
       toast.error("Abra o caixa antes de finalizar a venda.");
       setAbrirCaixaOpen(true);
       return;
     }
 
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     if (!userId || !uuidRegex.test(String(userId))) {
       toast.error("Sessão expirada. Faça login novamente.");
       return;
     }
-
-    const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
-    const totalWithoutDiscount = totalCartValue - discountAmount;
-    const totalWithIVA = totalWithoutDiscount * 1.14;
 
     if (cartItems.length === 0) {
       toast.error("Adicione pelo menos um produto ao carrinho!");
@@ -1678,12 +1583,10 @@ export const Vendas = () => {
         toast.error("Informe um valor de desconto válido!");
         return;
       }
-
       if (discountType === "PERCENTUAL" && discountValue > 100) {
         toast.error("Desconto percentual não pode exceder 100%");
         return;
       }
-
       if (discountType === "VALOR" && discountValue > totalCartValue) {
         toast.error("Desconto não pode exceder o valor total");
         return;
@@ -1691,17 +1594,17 @@ export const Vendas = () => {
       if (!checkDiscountLimits()) return;
     }
 
-    if (totalPaid < totalWithIVA) {
-      toast.error(
-        `Valor pago insuficiente! Total: ${formatCurrency(
-          totalWithIVA,
-        )}, Pago: ${formatCurrency(totalPaid)}`,
-      );
+    if (!paymentSplits.CACHE && !paymentSplits.TPA) {
+      toast.error("Selecione pelo menos uma forma de pagamento!");
       return;
     }
 
-    if (!paymentSplits.CACHE && !paymentSplits.TPA) {
-      toast.error("Selecione pelo menos uma forma de pagamento!");
+    if (totalPaid < totalCartWithIVA - 0.01) {
+      toast.error(
+        `Valor pago insuficiente! Total: ${formatCurrency(
+          totalCartWithIVA,
+        )}, Pago: ${formatCurrency(totalPaid)}`,
+      );
       return;
     }
 
@@ -1723,176 +1626,191 @@ export const Vendas = () => {
       return;
     }
 
-    let numeroPreview = "";
-
+    // ---------- Chama o backend ----------
     try {
-      numeroPreview = await faturaRoutes.getProximoNumero();
-    } catch {
-      toast.error("Não foi possível obter o próximo número de fatura.");
-      return;
-    }
-    if (!numeroPreview) {
-      toast.error("Servidor não devolveu número de fatura.");
-      return;
-    }
+      const methodPayment = getFormaPagamento();
 
-    const methodPayment = getFormaPagamento();
-    const faturaData = generateFaturaData(clientToUse, totalCartValue, numeroPreview);
+      // Monta itens para o backend
+      const itensPayload = cartItems.map((item) => {
+        const precoUnitario = parseFloat(item.product.price || "0");
+        const valorBruto = precoUnitario * item.quantity;
 
-    const agtDocumento: AgtDocumento = {
-      nifEmitente: faturaData.empresa.nif,
-      nifAdquirente: faturaData.cliente.nif || "999999999",
-      numeroDocumento: faturaData.numero,
-      dataEmissao: format(faturaData.dataEmissao, "yyyy-MM-dd HH:mm:ss"),
-      tipoDocumento: "FT",
-      itens: faturaData.itens.map((item) => ({
-        codigo: item.codigo || "-",
-        descricao: item.descricao,
-        quantidade: item.quantidade,
-        precoUnitario: item.precoUnitario,
-        taxaIVA: item.taxaIVA || 14,
-        total: item.total,
-      })),
-      totais: {
-        baseTributavel: faturaData.totais.semImpostos,
-        iva: faturaData.totais.impostos,
-        total: faturaData.totais.totalPagar,
-      },
-      hashSoftware: "",
-      qrCodeData: "",
-    };
-    let agtResponse;
-    try {
-      agtResponse = await submitDocumentoToAGT(agtDocumento);
-    } catch (err) {
-      console.error("Erro de rede ao contactar AGT:", err);
+        let descontoItem = 0;
+        if (applyDiscount && discountValue > 0) {
+          if (discountType === "PERCENTUAL") {
+            descontoItem = valorBruto * (discountValue / 100);
+          } else {
+            const proporcao =
+              totalCartValue > 0 ? valorBruto / totalCartValue : 0;
+            descontoItem = discountValue * proporcao;
+          }
+        }
+
+        return {
+          codigo: item.product.id_product?.substring(0, 10) || "-",
+          descricao: item.product.name_product || "Produto sem descrição",
+          quantidade: item.quantity,
+          precoUnitario,
+          desconto: descontoItem,
+          taxaIVA: 14,
+        };
+      });
+
+      const empresa = EMPRESA_INFO;
+
+      const resposta = await emitirFatura({
+        dataEmissao: new Date().toISOString(),
+        cliente: {
+          nome: clientToUse.name,
+          nif: clientToUse.nif,
+          endereco: clientToUse.endereco,
+          telefone: clientToUse.telefone,
+          email: clientToUse.email,
+          codigoCliente: clientToUse.id_client,
+        },
+        empresa: {
+          nome: empresa.nome,
+          nif: empresa.nif,
+          endereco: empresa.endereco,
+          telefone: empresa.telefone,
+          email: empresa.email,
+        },
+        itens: itensPayload,
+        formaPagamento: methodPayment,
+        operador: user?.user?.name || "Sistema",
+        operadorId: String(userId),
+      });
+
+      if (!resposta?.success || !resposta?.data) {
+        toast.error(resposta?.message || "Erro ao emitir fatura.");
+        return;
+      }
+
+      const faturaBackend = resposta.data;
+
+      // Atualiza stock + cria venda (uma vez por item)
+      for (const item of cartItems) {
+        const newQuantity = Number(item.product.quantity) - item.quantity;
+
+        await productRoutes.updateProduct(item.product.id_product, {
+          ...item.product,
+          quantity: newQuantity.toString(),
+          estado: newQuantity === 0 ? "VENDIDO" : "VENDENDO",
+          category: item.product.category ?? "Sem categoria",
+          created_at: new Date(item.product.created_at as any).toISOString() as any,
+          updated_at: new Date().toISOString(),
+          date_validate: item.product.date_validate as any,
+          name_product: item.product.name_product,
+          price: item.product.price,
+        });
+
+        await vendaRoutes.createVenda({
+          name_product: item.product.name_product,
+          category: item.product.category ?? "Sem categoria",
+          methodPayment: methodPayment as any,
+          date_validate: new Date(),
+          price: item.product.price,
+          quantity: String(item.quantity),
+          estado: "VENDIDO" as any,
+          date_venda: new Date(),
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          id: item.product.id_product,
+          client_name: clientToUse?.name || "Consumidor Final",
+          client_nif: clientToUse?.nif || "999999999",
+          payment_details: {
+            cache: paymentSplits.CACHE || 0,
+            tpa: paymentSplits.TPA || 0,
+            total: totalPaid,
+          },
+          id_user: userId,
+        } as any);
+      }
+
+      // Monta fatura para o modal
+      const faturaData: FaturaData = {
+        id: faturaBackend.id_fatura,
+        numero: faturaBackend.numero,
+        dataEmissao: new Date(faturaBackend.dataEmissao),
+        cliente: {
+          nome: faturaBackend.clienteNome,
+          nif: faturaBackend.clienteNIF,
+          endereco: faturaBackend.clienteEndereco,
+          telefone: faturaBackend.clienteTelefone,
+          email: faturaBackend.clienteEmail,
+          codigoCliente: faturaBackend.clienteCodigo,
+        },
+        empresa: {
+          nome: faturaBackend.empresaNome,
+          nif: faturaBackend.empresaNIF,
+          endereco: faturaBackend.empresaEndereco,
+          telefone: faturaBackend.empresaTelefone,
+          email: faturaBackend.empresaEmail,
+        },
+        itens: faturaBackend.itens.map((i: any) => ({
+          codigo: i.codigo,
+          descricao: i.descricao,
+          quantidade: i.quantidade,
+          precoUnitario: i.precoUnitario,
+          desconto: i.desconto,
+          valor: i.precoUnitario * i.quantidade - i.desconto,
+          imposto: i.impostos,
+          total: i.total,
+          taxaIVA: i.taxaIVA,
+        })),
+        totais: {
+          semImpostos: faturaBackend.subtotal,
+          impostos: faturaBackend.impostos,
+          descontos: faturaBackend.descontos,
+          totalPagar: faturaBackend.totalPagar,
+        },
+        formaPagamento: faturaBackend.formaPagamento,
+        operador: faturaBackend.operador,
+        hashFiscal: faturaBackend.hashFiscal,
+        qrCodeData: faturaBackend.qrCodeData,
+        status: "EMITIDA",
+        statusAGT: "ENVIADO",
+      };
+
+      setCurrentFaturaData(faturaData);
+
+      queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
+      queryClient.invalidateQueries({ queryKey: ["faturas", String(userId)] });
+      queryClient.invalidateQueries({ queryKey: ["caixa-aberto", userId] });
+      if (caixaAberto) {
+        queryClient.invalidateQueries({ queryKey: ["caixa-resumo", caixaAberto.id] });
+      }
+      queryClient.invalidateQueries({ queryKey: ["caixas"] });
+
+      setIsModalOpen(false);
+      setVisualizerOpen(true);
+      clearCart();
+      setPaymentSplits({ CACHE: 0, TPA: 0 });
+      setSelectedClient(null);
+      setIsNewClient(false);
+      setNewClientData({ name: "" });
+
+      if (totalPaid > totalCartWithIVA + 0.01) {
+        const troco = totalPaid - totalCartWithIVA;
+        toast.success(`Venda realizada! Troco: ${formatCurrency(troco)}`);
+      } else {
+        toast.success("Venda realizada com sucesso!");
+      }
+    } catch (err: any) {
+      console.error("[venda] Erro ao emitir fatura:", err);
       toast.error(
-        "AGT indisponível. Venda NÃO foi registada. Tente novamente.",
-        { duration: 6000 },
-      );
-      return;
-    }
-
-
-    if (!agtResponse.success || !agtResponse.hashFiscal) {
-      console.error("AGT recusou o documento:", agtResponse);
-
-      toast.error(
-        `Fatura recusada pela AGT: ${agtResponse.message || "Erro desconhecido"
-        }. Venda NÃO registada.`,
+        err?.response?.data?.message || "Erro ao emitir fatura. Nada foi registado.",
         { duration: 8000 },
       );
-      return;
-    }
-
-    faturaData.hashFiscal = agtResponse.hashFiscal;
-    faturaData.statusAGT = "ENVIADO";
-
-    if (agtResponse.codigoValidacao) {
-    }
-
-    for (const item of cartItems) {
-      const newQuantity = Number(item.product.quantity) - item.quantity;
-
-      await productRoutes.updateProduct(item.product.id_product, {
-        ...item.product,
-        quantity: newQuantity.toString(),
-        estado: newQuantity === 0 ? "VENDIDO" : "VENDENDO",
-        category: item.product.category ?? "Sem categoria",
-        created_at: new Date(item.product.created_at as any).toISOString() as any,
-        updated_at: new Date().toISOString(),
-        date_validate: item.product.date_validate as any,
-        name_product: item.product.name_product,
-        price: item.product.price,
-      });
-
-      await vendaRoutes.createVenda({
-        name_product: item.product.name_product,
-        category: item.product.category ?? "Sem categoria",
-        methodPayment: methodPayment as any,
-        date_validate: new Date(),
-        price: item.product.price,
-        quantity: String(item.quantity),
-        estado: "VENDIDO" as any,
-        date_venda: new Date(),
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-        id: item.product.id_product,
-        client_name: clientToUse?.name || "Consumidor Final",
-        client_nif: clientToUse?.nif || "999999999",
-        payment_details: {
-          cache: paymentSplits.CACHE || 0,
-          tpa: paymentSplits.TPA || 0,
-          total: totalPaid,
-        },
-        id_user: userId,
-      } as any);
-    }
-
-    try {
-      const faturaCriada = await createFatura({
-        numero: faturaData.numero,
-        dataEmissao: faturaData.dataEmissao.toISOString(),
-        cliente: { ...faturaData.cliente },
-        empresa: { ...faturaData.empresa },
-        itens: faturaData.itens.map((item) => ({
-          codigo: item.codigo,
-          descricao: item.descricao,
-          quantidade: item.quantidade,
-          precoUnitario: item.precoUnitario,
-          desconto: item.desconto || 0,
-          valor: item.valor,
-          imposto: item.imposto,
-          total: item.total,
-          taxaIVA: item.taxaIVA || 14,
-        })),
-        totais: { ...faturaData.totais },
-        formaPagamento: faturaData.formaPagamento,
-        operador: faturaData.operador,
-        operadorId: String(userId),
-        hashFiscal: faturaData.hashFiscal,
-        qrCodeData: faturaData.qrCodeData,
-        statusAGT: "ENVIADO",
-      });
-      if (faturaCriada?.data?.numero) {
-        faturaData.numero = faturaCriada.data.numero;
-      }
-    } catch (error) {
-      console.error("Erro ao criar fatura no backend", error);
-      toast.error("Erro ao criar fatura no backend. Fatura guardada localmente.");
-      return;
-    }
-
-    setCurrentFaturaData(faturaData);
-
-    queryClient.invalidateQueries({ queryKey: ["produtos-vendidos"] });
-    queryClient.invalidateQueries({ queryKey: ["faturas", String(userId)] });
-    queryClient.invalidateQueries({ queryKey: ["caixa-aberto", userId] });
-
-    if (caixaAberto) {
-      queryClient.invalidateQueries({ queryKey: ["caixa-resumo", caixaAberto.id] });
-    }
-    queryClient.invalidateQueries({ queryKey: ["caixas"] });
-
-    setIsModalOpen(false);
-    setVisualizerOpen(true);
-    clearCart();
-    setPaymentSplits({ CACHE: 0, TPA: 0 });
-    setSelectedClient(null);
-    setIsNewClient(false);
-    setNewClientData({ name: "" });
-
-    if (totalPaid > totalWithIVA) {
-      const troco = totalPaid - totalWithIVA;
-      toast.success(`Venda realizada! Troco: ${formatCurrency(troco)}`);
-    } else {
-      toast.success("Venda realizada com sucesso!");
     }
   };
 
-  const totalCartValue = cartItems.reduce(
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+
+  const totalCartValue = round2(cartItems.reduce(
     (sum, item) => sum + parseFloat(item.product.price || "0") * item.quantity,
     0,
+  ),
   );
 
   const calculateDiscount = () => {
@@ -1903,10 +1821,10 @@ export const Vendas = () => {
     return Math.min(discountValue, totalCartValue);
   };
 
-  const discountAmount = calculateDiscount();
-  const totalAfterDiscount = Math.max(0, totalCartValue - discountAmount);
-  const totalCartWithIVA = totalAfterDiscount * 1.14;
-  const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
+  const discountAmount = round2(calculateDiscount());
+  const totalAfterDiscount = round2(Math.max(0, totalCartValue - discountAmount));
+  const totalCartWithIVA = round2(totalAfterDiscount * 1.14);
+  const totalPaid = round2((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0));
 
   const availableProducts = products
     ?.filter((p: IProduct) => Number(p.quantity) > 0)
@@ -2805,7 +2723,7 @@ export const Vendas = () => {
                   </div>
                   <div>
                     <div className="text-xs text-gray-600">
-                      {totalPaid >= totalCartWithIVA ? "Troco" : "Falta"}
+                      {totalPaid >= totalCartWithIVA - 0.01 ? "Troco" : "Falta"}
                     </div>
                     <div
                       className={`font-semibold text-sm ${totalPaid >= totalCartWithIVA
@@ -2813,8 +2731,8 @@ export const Vendas = () => {
                         : "text-red-600"
                         }`}
                     >
-                      {totalPaid >= totalCartWithIVA
-                        ? formatCurrency(totalPaid - totalCartWithIVA)
+                      {totalPaid >= totalCartWithIVA - 0.01
+                        ? formatCurrency(Math.max(0, totalPaid - totalCartWithIVA))
                         : formatCurrency(totalCartWithIVA - totalPaid)}
                     </div>
                   </div>
@@ -2903,15 +2821,16 @@ export const Vendas = () => {
                     isSubmitting ||
                     cartItems.length === 0 ||
                     (paymentSplits.CACHE === 0 && paymentSplits.TPA === 0) ||
-                    totalPaid < totalCartWithIVA
+                    totalPaid < totalCartWithIVA - 0.01
                   }
                   size="sm"
                 >
-                  {isSubmitting ? (
-                    <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
-                  ) : (
-                    <Check className="w-4 h-4 mr-2" />
-                  )}
+                  {
+                    isSubmitting ? (
+                      <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <Check className="w-4 h-4 mr-2" />
+                    )}
                   Emitir Fatura
                 </Button>
               </div>
