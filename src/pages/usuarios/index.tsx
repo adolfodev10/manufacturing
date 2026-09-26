@@ -397,7 +397,7 @@ export const Usuarios = () => {
             Gerencie os utilizadores do sistema
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-3">
           <div className="flex items-center bg-white rounded-lg border border-gray-200 p-1 shadow-sm">
             <Button
               variant={viewMode === "card" ? "default" : "ghost"}

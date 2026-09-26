@@ -3,7 +3,6 @@ import Cookies from "js-cookie";
 
 const apiUrl = import.meta.env.VITE_API_DATABASE_URL;
 // const localUrl = import.meta.env.VITE_API_URL;
-
 const getToken = (): string | null => {
     let token = Cookies.get("authManufacturing-token") || localStorage.getItem("manufacturing-token");
     if (!token) return null;
