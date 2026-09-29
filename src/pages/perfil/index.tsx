@@ -46,7 +46,6 @@ const initials = (name: string) =>
 const isValidEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const isValidPhone = (v: string) => /^\+?[\d\s-]{7,}$/.test(v);
 
-/* ── Componentes auxiliares (mantém iguais) ─────────────── */
 function SectionHeader({ icon, title, description }: { icon: React.ReactNode; title: string; description?: string }) {
     return (
         <div className="flex items-start gap-3">
@@ -246,7 +245,6 @@ function PasswordDialog({
     );
 }
 
-/* ── Página principal ──────────────────────────────────── */
 export default function Perfil() {
     const queryClient = useQueryClient();
     const { user } = useAuthStore();
@@ -271,11 +269,9 @@ export default function Perfil() {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<"dados" | "seguranca" | "preferencias" | "atividade">("dados");
 
-    /* ── Query: dados do utilizador (se existir endpoint) ── */
     const { data: userData } = useQuery({
         queryKey: ["user", userId],
         queryFn: async () => {
-            // Ajusta ao endpoint real. Se só existir getAllUser, filtra por id.
             const response = await userRoutes.getAllUser();
             const list = Array.isArray(response) ? response : response?.users ?? [];
             return list.find((u: any) => u.id_user === userId) ?? null;
@@ -283,7 +279,6 @@ export default function Perfil() {
         enabled: !!userId,
     });
 
-    /* ── Sync draft com dados reais ─────────────────────── */
     useEffect(() => {
         if (userData) {
             setDraft({
@@ -301,7 +296,6 @@ export default function Perfil() {
         }
     }, [userData]);
 
-    /* ── Mutation: atualizar perfil ─────────────────────── */
     const updateProfile = useMutation({
         mutationFn: async (payload: typeof draft) => {
             return await userRoutes.editUser(userId, payload);
@@ -317,21 +311,18 @@ export default function Perfil() {
         },
     });
 
-    /* ── Mutation: alterar password ─────────────────────── */
     const changePassword = useMutation({
         mutationFn: async (payload: { current: string; next: string }) => {
             return await userRoutes.editUser(userId, payload);
         },
     });
 
-    /* ── Mutation: eliminar conta ───────────────────────── */
     const deleteAccount = useMutation({
         mutationFn: async () => {
             return await userRoutes.deleteUser(userId);
         },
         onSuccess: () => {
             toast.success("Conta eliminada.");
-            // logout / redirect
             window.location.href = "/login";
         },
         onError: (error: any) => {
@@ -340,7 +331,6 @@ export default function Perfil() {
         },
     });
 
-    /* ── Validar e guardar perfil ───────────────────────── */
     const handleSaveProfile = () => {
         if (!draft.name.trim() || draft.name.trim().length < 3) {
             toast.error("Nome demasiado curto");
@@ -357,7 +347,6 @@ export default function Perfil() {
         updateProfile.mutate(draft);
     };
 
-    /* ── Alterar password ───────────────────────────────── */
     const handleChangePassword = async (p: { current: string; next: string; confirm: string }): Promise<boolean> => {
         if (!p.current) {
             toast.error("Informe a palavra-passe atual");
@@ -386,7 +375,6 @@ export default function Perfil() {
         }
     };
 
-    /* ── Upload de avatar (só preview local) ───────────── */
     const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -405,7 +393,6 @@ export default function Perfil() {
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 p-4 md:p-6 space-y-6">
-            {/* ── Cabeçalho ─────────────────────────────────── */}
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                 <div>
                     <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent flex items-center gap-2">
@@ -438,7 +425,6 @@ export default function Perfil() {
                 </div>
             </div>
 
-            {/* ── Cartão de perfil ─────────────────────────── */}
             <Card className="border-0 shadow-lg overflow-hidden">
                 <div className="h-28 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600" />
                 <CardContent className="pt-0">
@@ -481,7 +467,6 @@ export default function Perfil() {
                 </CardContent>
             </Card>
 
-            {/* ── Tabs ─────────────────────────────────────── */}
             <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
                 <TabsList className="grid grid-cols-4 w-full max-w-2xl bg-white border shadow-sm rounded-xl p-1">
                     <TabsTrigger value="dados" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
@@ -498,7 +483,6 @@ export default function Perfil() {
                     </TabsTrigger>
                 </TabsList>
 
-                {/* ── Tab: Dados ─────────────────────────────── */}
                 <TabsContent value="dados" className="mt-4 space-y-4">
                     <Card className="border-0 shadow-lg">
                         <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
@@ -531,7 +515,6 @@ export default function Perfil() {
                     </Card>
                 </TabsContent>
 
-                {/* ── Tab: Segurança ─────────────────────────── */}
                 <TabsContent value="seguranca" className="mt-4 space-y-4">
                     <Card className="border-0 shadow-lg">
                         <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
@@ -565,7 +548,6 @@ export default function Perfil() {
                     </Card>
                 </TabsContent>
 
-                {/* ── Tab: Preferências ──────────────────────── */}
                 <TabsContent value="preferencias" className="mt-4 space-y-4">
                     <Card className="border-0 shadow-lg">
                         <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
@@ -577,7 +559,6 @@ export default function Perfil() {
                     </Card>
                 </TabsContent>
 
-                {/* ── Tab: Atividade ─────────────────────────── */}
                 <TabsContent value="atividade" className="mt-4 space-y-4">
                     <Card className="border-0 shadow-lg">
                         <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
@@ -590,7 +571,6 @@ export default function Perfil() {
                 </TabsContent>
             </Tabs>
 
-            {/* ── Modais ──────────────────────────────────── */}
             <PasswordDialog open={passwordDialogOpen} onClose={() => setPasswordDialogOpen(false)} onSubmit={handleChangePassword} />
 
             <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
