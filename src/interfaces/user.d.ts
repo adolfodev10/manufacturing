@@ -6,6 +6,7 @@ interface User {
     avatar: string | null;
     data_nascimento: string;
     role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
+    must_change_password: boolean;
 }
 
 interface IUser {
