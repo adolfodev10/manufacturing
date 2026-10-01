@@ -1,3 +1,4 @@
+import { ChangePassword } from "@/pages/auth/change-password";
 import { ForgotPassword } from "@/pages/auth/forgot-password";
 import { Login } from "@/pages/auth/login";
 import { Register } from "@/pages/auth/register";
@@ -28,6 +29,11 @@ export const AuthRoutes: IRouteProps = {
     {
       path: "/auth/reset-password",
       element: ResetPassword,
+      visibility: "auth"
+    },
+    {
+      path: "/auth/change-password",
+      element: ChangePassword,
       visibility: "auth"
     },
     {

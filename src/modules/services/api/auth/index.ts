@@ -1,5 +1,10 @@
 import { api } from "../axios";
 
+interface ChangePassword {
+    currentPassword: string;
+    newPassword: string;
+}
+
 class AuthClass {
     async login(login: Login) {
         const { data } = await api.post<UserAuth>("/auth/login", login, {
@@ -17,6 +22,12 @@ class AuthClass {
 
     async logout() {
         const { data } = await api.post("/auth/logout", {}, {
+            withCredentials: true
+        })
+        return data;
+    }
+    async changePassword(passwords: ChangePassword) {
+        const { data } = await api.post("/auth/change-password", passwords, {
             withCredentials: true
         })
         return data;

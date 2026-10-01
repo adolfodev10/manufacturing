@@ -44,20 +44,20 @@ import {
   CheckCircle2,
   XCircle,
   UserMinus,
-  Smartphone,
   Grid,
   List,
   Cake,
   AtSign,
   AlertTriangle,
+  Mail,
+  Clock,
+  RefreshCw,
 } from "lucide-react";
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { fetchAccountTypes } from "../auth/register/combox-account";
 import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
-import { generateRandomPassword } from "@/modules/services/auth/password";
-import { sendWelcomeSms } from "@/modules/services/sms/sms";
 import { getAgeText } from "@/lib/getYearUser";
 
 interface IUser {
@@ -68,9 +68,10 @@ interface IUser {
   telefone: string;
   phone_number?: string;
   role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
-  status: "ACTIVO" | "INACTIVO";
-  user_status?: "ACTIVO" | "INACTIVO";
+  status: "ACTIVO" | "INACTIVO" | "PENDENTE";
+  user_status?: "ACTIVO" | "INACTIVO" | "PENDENTE";
   senha?: string;
+  must_change_password?: boolean;
 }
 
 export const Usuarios = () => {
@@ -88,11 +89,12 @@ export const Usuarios = () => {
     "ADMINISTRADOR" | "OPERADOR" | "GERENTE"
   >("OPERADOR");
   const [editedTelefone, setEditedTelefone] = useState("");
-  const [editedStatus, setEditedStatus] = useState<"ACTIVO" | "INACTIVO" | "">(
-    "",
-  );
-  const [isSendingSms, setIsSendingSms] = useState(false);
+  const [editedStatus, setEditedStatus] = useState<
+    "ACTIVO" | "INACTIVO" | "PENDENTE" | ""
+  >("");
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isResending, setIsResending] = useState<string | null>(null);
 
   const [newUser, setNewUser] = useState({
     name: "",
@@ -100,7 +102,7 @@ export const Usuarios = () => {
     telefone: "",
     born: "",
     role: "" as "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
-    user_status: "" as "ACTIVO" | "INACTIVO" | "",
+    senha: "",
   });
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -215,25 +217,8 @@ export const Usuarios = () => {
         born: editedBorn || "",
         role: roleToSend,
         phone_number: editedTelefone || "",
-        user_status: editedStatus as "ACTIVO" | "INACTIVO",
+        user_status: editedStatus as "ACTIVO" | "INACTIVO" | "PENDENTE",
         avatar: "",
-      });
-      queryClient.setQueryData(["users"], (oldData: any) => {
-        if (!oldData) return [];
-        return oldData.map((user: IUser) =>
-          user.id === userToEdit.id
-            ? {
-              ...user,
-              name: editedName,
-              email: editedEmail,
-              born: editedBorn,
-              role: roleToSend,
-              phone_number: editedTelefone,
-              user_status: editedStatus as "ACTIVO" | "INACTIVO",
-              avatar: "",
-            }
-            : user,
-        );
       });
       toast.success("Usuário atualizado com sucesso!");
       setIsEditModalUserOpen(false);
@@ -254,56 +239,34 @@ export const Usuarios = () => {
       return;
     }
 
-    if (!newUser.telefone) {
-      toast.error("Número de telefone é obrigatório para enviar SMS!");
-      return;
-    }
-
-    const telefoneLimpo = newUser.telefone.replace(/\D/g, '');
-    if (telefoneLimpo.length !== 9) {
-      toast.error("Número de telefone inválido! Deve ter 9 dígitos (ex: 912345678)");
+    if (!newUser.born) {
+      toast.error("Data de nascimento é obrigatória!");
       return;
     }
 
     try {
-      setIsSendingSms(true);
-      const generatedPassword = generateRandomPassword(10);
+      setIsCreatingUser(true);
 
-      let smsSent = false;
-      let smsError = null;
-
-      try {
-        smsSent = await sendWelcomeSms({
-          telefone: newUser.telefone,
-          name: newUser.name,
-          email: newUser.email,
-          password: generatedPassword,
-        });
-      } catch (smsErr) {
-        smsError = smsErr;
-        console.error("❌ Erro ao enviar SMS:", smsErr);
-      }
-
-      if (!smsSent || smsError) {
-        toast.warning("Usuário criado sem SMS. Envie a senha manualmente.");
-      }
-
-      const userData = {
+      const response = await userRoutes.createUser({
         name: newUser.name,
         email: newUser.email,
-        senha: generatedPassword,
+        senha: newUser.senha,
         phone_number: newUser.telefone || undefined,
-        born: newUser.born ? new Date(newUser.born) : new Date(),
+        born: new Date(newUser.born),
+        user_status: "ACTIVO",
         role: newUser.role || "OPERADOR",
-        user_status: newUser.user_status || "ACTIVO",
-      };
+      });
 
-      await userRoutes.createUser(userData);
-
-      if (smsSent) {
-        toast.success(`Usuário criado e SMS enviado com sucesso para ${newUser.telefone}!`);
+      if (response?.emailSent) {
+        toast.success(
+          `Usuário criado! Email com senha enviado para ${newUser.email}`,
+          { duration: 5000 },
+        );
       } else {
-        toast.warning(`Usuário criado, mas falha ao enviar SMS.\n\nSenha: ${generatedPassword}\n\nEnvie manualmente para ${newUser.telefone}`);
+        toast.warning(
+          `Usuário criado, mas falha ao enviar email. Verifique o endereço informado.`,
+          { duration: 6000 },
+        );
       }
 
       setIsAddUserOpen(false);
@@ -313,14 +276,31 @@ export const Usuarios = () => {
         telefone: "",
         born: "",
         role: "" as "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
-        user_status: "",
+        senha: "",
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
       console.error("❌ Erro ao criar usuário:", error);
       toast.error("Erro ao adicionar usuário! " + (error as Error).message);
     } finally {
-      setIsSendingSms(false);
+      setIsCreatingUser(false);
+    }
+  };
+
+  const handleResendInvite = async (user: IUser) => {
+    if (!isAdmin) {
+      toast.error("Apenas administradores podem reenviar convites!");
+      return;
+    }
+
+    setIsResending(user.id);
+    try {
+      await userRoutes.resendInvite(user.id);
+      toast.success(`Convite reenviado para ${user.email}`);
+    } catch (error) {
+      toast.error("Erro ao reenviar convite.");
+    } finally {
+      setIsResending(null);
     }
   };
 
@@ -330,6 +310,14 @@ export const Usuarios = () => {
         <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0">
           <CheckCircle2 className="w-3 h-3 mr-1" />
           Ativo
+        </Badge>
+      );
+    }
+    if (status === "PENDENTE") {
+      return (
+        <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-0">
+          <Clock className="w-3 h-3 mr-1" />
+          Pendente
         </Badge>
       );
     }
@@ -403,10 +391,11 @@ export const Usuarios = () => {
               variant={viewMode === "card" ? "default" : "ghost"}
               size="sm"
               onClick={() => setViewMode("card")}
-              className={`h-8 px-3 ${viewMode === "card"
+              className={`h-8 px-3 ${
+                viewMode === "card"
                   ? "bg-violet-600 text-white hover:bg-violet-700"
                   : "hover:bg-gray-100 text-gray-600"
-                }`}
+              }`}
             >
               <Grid className="w-4 h-4 mr-1" />
               Grelha
@@ -415,10 +404,11 @@ export const Usuarios = () => {
               variant={viewMode === "table" ? "default" : "ghost"}
               size="sm"
               onClick={() => setViewMode("table")}
-              className={`h-8 px-3 ${viewMode === "table"
+              className={`h-8 px-3 ${
+                viewMode === "table"
                   ? "bg-violet-600 text-white hover:bg-violet-700"
                   : "hover:bg-gray-100 text-gray-600"
-                }`}
+              }`}
             >
               <List className="w-4 h-4 mr-1" />
               Tabela
@@ -517,8 +507,9 @@ export const Usuarios = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
               {filteredUsers.map((user: any, index: number) => {
                 const userId = user.id ?? user.id_user;
-                const isActive =
-                  (user.user_status || user.status) === "ACTIVO";
+                const status = user.user_status || user.status;
+                const isActive = status === "ACTIVO";
+                const isPending = status === "PENDENTE";
                 const userInitials = getInitials(user.name);
 
                 return (
@@ -537,8 +528,13 @@ export const Usuarios = () => {
 
                       <div className="absolute top-3 left-4">
                         <div
-                          className={`w-2.5 h-2.5 rounded-full ring-2 ring-white/50 ${isActive ? "bg-green-400" : "bg-gray-400"
-                            }`}
+                          className={`w-2.5 h-2.5 rounded-full ring-2 ring-white/50 ${
+                            isActive
+                              ? "bg-green-400"
+                              : isPending
+                                ? "bg-amber-400"
+                                : "bg-gray-400"
+                          }`}
                         />
                       </div>
                     </div>
@@ -566,7 +562,7 @@ export const Usuarios = () => {
 
                       <div className="flex items-center justify-center gap-2 mb-3">
                         {getRoleBadge(user.role)}
-                        {getStatusBadge(user.user_status || user.status)}
+                        {getStatusBadge(status)}
                       </div>
 
                       <div className="space-y-1.5 text-xs">
@@ -593,6 +589,32 @@ export const Usuarios = () => {
 
                       {isAdmin && (
                         <div className="flex items-center justify-center gap-1 mt-3 pt-3 border-t border-gray-100 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                          {isPending && (
+                            <Button
+                              onClick={() =>
+                                handleResendInvite({
+                                  id: user.id ?? user.id_user,
+                                  name: user.name,
+                                  email: user.email,
+                                  born: user.born,
+                                  telefone: user.phone_number,
+                                  role: user.role,
+                                  status: status,
+                                })
+                              }
+                              disabled={isResending === (user.id ?? user.id_user)}
+                              className="h-7 w-7 bg-transparent hover:bg-violet-100 shadow-none p-0"
+                              title="Reenviar convite"
+                            >
+                              <RefreshCw
+                                className={`w-3.5 h-3.5 text-violet-600 ${
+                                  isResending === (user.id ?? user.id_user)
+                                    ? "animate-spin"
+                                    : ""
+                                }`}
+                              />
+                            </Button>
+                          )}
                           <Button
                             onClick={() =>
                               handleEditUser({
@@ -602,7 +624,7 @@ export const Usuarios = () => {
                                 born: user.born,
                                 telefone: user.phone_number,
                                 role: user.role,
-                                status: user.user_status,
+                                status: status,
                               })
                             }
                             className="h-7 w-7 bg-transparent hover:bg-yellow-100 shadow-none p-0"
@@ -619,7 +641,7 @@ export const Usuarios = () => {
                                 born: user.born,
                                 telefone: user.phone_number,
                                 role: user.role,
-                                status: user.user_status,
+                                status: status,
                               })
                             }
                             className="h-7 w-7 bg-transparent hover:bg-red-100 shadow-none p-0"
@@ -683,111 +705,135 @@ export const Usuarios = () => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredUsers.map((user: any) => (
-                    <TableRow
-                      key={user.id_user ?? user.id}
-                      className="hover:bg-gray-50 transition-colors group"
-                    >
-                      <TableCell>
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`w-8 h-8 rounded-full ${getRoleBgColor(
-                              user.role,
-                            )} flex items-center justify-center text-white text-xs font-medium`}
-                          >
-                            {getInitials(user.name)}
-                          </div>
-                          <div>
-                            <p className="font-medium text-sm">{user.name}</p>
-                            <p className="text-xs text-gray-500">
-                              {user.email}
-                            </p>
-                          </div>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1 text-xs text-gray-600">
-                          <Phone className="w-3 h-3" />
-                          {user.phone_number || "-"}
-                        </div>
-                      </TableCell>
-                      <TableCell>{getRoleBadge(user.role)}</TableCell>
-                      <TableCell>
-                        {getStatusBadge(user.user_status || user.status)}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1 text-sm text-gray-600">
-                          <Calendar className="w-3 h-3" />
-                          {user.born
-                            ? new Date(user.born).toLocaleDateString("pt-PT")
-                            : "-"}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <code className="text-xs bg-gray-100 px-2 py-1 rounded font-mono">
-                            {visiblePasswords[user.id || user.id_user]
-                              ? user.senha
-                              : "••••••••"}
-                          </code>
-                          <Button
-                            onClick={() =>
-                              togglePasswordVisibility(
-                                user.id || user.id_user,
-                              )
-                            }
-                            className="w-6 h-6 bg-transparent hover:bg-gray-100 shadow-none p-0"
-                          >
-                            {visiblePasswords[user.id ?? user.id_user] ? (
-                              <Eye className="w-3 h-3 text-gray-600" />
-                            ) : (
-                              <EyeOff className="w-3 h-3 text-gray-600" />
-                            )}
-                          </Button>
-                        </div>
-                      </TableCell>
-                      {isAdmin && (
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
-                            <Button
-                              onClick={() =>
-                                handleEditUser({
-                                  id: user.id ?? user?.id_user,
-                                  name: user.name,
-                                  email: user.email,
-                                  born: user.born,
-                                  telefone: user.phone_number,
-                                  role: user.role,
-                                  status: user.user_status,
-                                })
-                              }
-                              className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0"
-                              title="Editar"
+                  filteredUsers.map((user: any) => {
+                    const userId = user.id ?? user.id_user;
+                    const status = user.user_status || user.status;
+                    const isPending = status === "PENDENTE";
+
+                    return (
+                      <TableRow
+                        key={userId}
+                        className="hover:bg-gray-50 transition-colors group"
+                      >
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <div
+                              className={`w-8 h-8 rounded-full ${getRoleBgColor(
+                                user.role,
+                              )} flex items-center justify-center text-white text-xs font-medium`}
                             >
-                              <PencilIcon className="w-4 h-4 text-yellow-600" />
-                            </Button>
+                              {getInitials(user.name)}
+                            </div>
+                            <div>
+                              <p className="font-medium text-sm">{user.name}</p>
+                              <p className="text-xs text-gray-500">
+                                {user.email}
+                              </p>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1 text-xs text-gray-600">
+                            <Phone className="w-3 h-3" />
+                            {user.phone_number || "-"}
+                          </div>
+                        </TableCell>
+                        <TableCell>{getRoleBadge(user.role)}</TableCell>
+                        <TableCell>{getStatusBadge(status)}</TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-1 text-sm text-gray-600">
+                            <Calendar className="w-3 h-3" />
+                            {user.born
+                              ? new Date(user.born).toLocaleDateString("pt-PT")
+                              : "-"}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center gap-2">
+                            <code className="text-xs bg-gray-100 px-2 py-1 rounded font-mono">
+                              {visiblePasswords[userId]
+                                ? user.senha
+                                : "••••••••"}
+                            </code>
                             <Button
-                              onClick={() =>
-                                handleDeleteClick({
-                                  id: user.id ?? user.id_user,
-                                  name: user.name,
-                                  email: user.email,
-                                  born: user.born,
-                                  telefone: user.phone_number,
-                                  role: user.role,
-                                  status: user.user_status,
-                                })
-                              }
-                              className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
-                              title="Eliminar"
+                              onClick={() => togglePasswordVisibility(userId)}
+                              className="w-6 h-6 bg-transparent hover:bg-gray-100 shadow-none p-0"
                             >
-                              <Trash2Icon className="w-4 h-4 text-red-600" />
+                              {visiblePasswords[userId] ? (
+                                <Eye className="w-3 h-3 text-gray-600" />
+                              ) : (
+                                <EyeOff className="w-3 h-3 text-gray-600" />
+                              )}
                             </Button>
                           </div>
                         </TableCell>
-                      )}
-                    </TableRow>
-                  ))
+                        {isAdmin && (
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
+                              {isPending && (
+                                <Button
+                                  onClick={() =>
+                                    handleResendInvite({
+                                      id: userId,
+                                      name: user.name,
+                                      email: user.email,
+                                      born: user.born,
+                                      telefone: user.phone_number,
+                                      role: user.role,
+                                      status: status,
+                                    })
+                                  }
+                                  disabled={isResending === userId}
+                                  className="h-8 w-8 bg-transparent hover:bg-violet-100 shadow-none p-0"
+                                  title="Reenviar convite"
+                                >
+                                  <RefreshCw
+                                    className={`w-4 h-4 text-violet-600 ${
+                                      isResending === userId ? "animate-spin" : ""
+                                    }`}
+                                  />
+                                </Button>
+                              )}
+                              <Button
+                                onClick={() =>
+                                  handleEditUser({
+                                    id: userId,
+                                    name: user.name,
+                                    email: user.email,
+                                    born: user.born,
+                                    telefone: user.phone_number,
+                                    role: user.role,
+                                    status: status,
+                                  })
+                                }
+                                className="h-8 w-8 bg-transparent hover:bg-yellow-100 shadow-none p-0"
+                                title="Editar"
+                              >
+                                <PencilIcon className="w-4 h-4 text-yellow-600" />
+                              </Button>
+                              <Button
+                                onClick={() =>
+                                  handleDeleteClick({
+                                    id: userId,
+                                    name: user.name,
+                                    email: user.email,
+                                    born: user.born,
+                                    telefone: user.phone_number,
+                                    role: user.role,
+                                    status: status,
+                                  })
+                                }
+                                className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
+                                title="Eliminar"
+                              >
+                                <Trash2Icon className="w-4 h-4 text-red-600" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
@@ -921,6 +967,7 @@ export const Usuarios = () => {
                 <SelectContent>
                   <SelectItem value="ACTIVO">Ativado</SelectItem>
                   <SelectItem value="INACTIVO">Desativado</SelectItem>
+                  <SelectItem value="PENDENTE">Pendente</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -947,7 +994,8 @@ export const Usuarios = () => {
               Adicionar Usuário
             </AlertDialogTitle>
             <AlertDialogDescription>
-              Adicione as informações do usuário. O SMS será enviado com a senha de acesso.
+              Preencha os dados abaixo. Uma senha temporária será enviada para o
+              email informado.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="grid grid-cols-2 gap-4 py-4">
@@ -975,7 +1023,7 @@ export const Usuarios = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-medium">Telefone *</Label>
+              <Label className="text-xs font-medium">Telefone</Label>
               <Input
                 value={newUser.telefone}
                 onChange={(e) =>
@@ -984,10 +1032,10 @@ export const Usuarios = () => {
                 className="focus-visible:ring-violet-500"
                 placeholder="912345678"
               />
-              <p className="text-xs text-gray-500">Digite apenas os 9 dígitos (ex: 912345678)</p>
+              <p className="text-xs text-gray-500">Opcional</p>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-medium">Nascimento</Label>
+              <Label className="text-xs font-medium">Nascimento *</Label>
               <Input
                 type="date"
                 value={newUser.born}
@@ -997,7 +1045,7 @@ export const Usuarios = () => {
                 className="focus-visible:ring-violet-500"
               />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-2 col-span-2">
               <Label className="text-xs font-medium">Função *</Label>
               <Select
                 value={newUser.role}
@@ -1020,29 +1068,14 @@ export const Usuarios = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <Label className="text-xs font-medium">Estado *</Label>
-              <Select
-                value={newUser.user_status}
-                onValueChange={(v) =>
-                  setNewUser({ ...newUser, user_status: v as any })
-                }
-              >
-                <SelectTrigger className="focus:ring-violet-500">
-                  <SelectValue placeholder="Selecione o estado" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ACTIVO">Ativado</SelectItem>
-                  <SelectItem value="INACTIVO">Desativado</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
           </div>
-          <div className="mt-4 p-3 bg-green-50 rounded-lg">
-            <div className="flex items-center gap-2 text-sm text-green-700">
-              <Smartphone className="w-4 h-4" />
+          <div className="mt-4 p-3 bg-violet-50 rounded-lg border border-violet-100">
+            <div className="flex items-start gap-2 text-sm text-violet-700">
+              <Mail className="w-4 h-4 mt-0.5 shrink-0" />
               <span>
-                Uma senha será gerada automaticamente e enviada por SMS para o número informado.
+                Uma senha temporária será gerada e enviada para{" "}
+                <strong>{newUser.email || "o email informado"}</strong>. O
+                utilizador deverá alterá-la no primeiro acesso.
               </span>
             </div>
           </div>
@@ -1052,10 +1085,10 @@ export const Usuarios = () => {
             </AlertDialogCancel>
             <Button
               onClick={handleSaveNewUser}
-              disabled={isSendingSms}
+              disabled={isCreatingUser}
               className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700"
             >
-              {isSendingSms ? (
+              {isCreatingUser ? (
                 <>
                   <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
                   Enviando...

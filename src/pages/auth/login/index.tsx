@@ -74,6 +74,12 @@ export const Login = () => {
 
       login(mapUser(user), token);
 
+      if(user.must_change_password) {
+        toast.info("Defina sua nova senha para continuar.", { duration: 4000 });
+        navigate("/auth/change-password");
+        return;
+      }
+
       let rota = user.role === "ADMINISTRADOR" ? "/dashboard" : "/dashboard";
       navigate(rota);
 
