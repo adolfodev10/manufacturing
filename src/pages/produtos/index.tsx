@@ -69,7 +69,8 @@ import {
   User,
   RotateCcw,
   Hash,
-  ArrowRightLeft
+  ArrowRightLeft,
+  Upload
 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -88,6 +89,8 @@ import { ptBR } from "date-fns/locale";
 import { estoqueRoutes } from "@/modules/services/api/estoque";
 import { categoriasRoutes } from "@/modules/services/api/categorias";
 import { CategoriaSelect } from "@/components/categoria-select";
+import { ExportModal } from "@/components/import-export/ExportModal";
+import { ImportModal } from "@/components/import-export/ImportModal";
 
 function parseDate(date: string | Date | undefined): Date | null {
   if (!date) return null;
@@ -979,6 +982,8 @@ export const Produtos = () => {
   const [isRestocking, setIsRestocking] = useState(false);
   const [productToRestock, setProductToRestock] = useState<Product | null>(null);
 
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
 
   const {
     register,
@@ -1491,6 +1496,22 @@ export const Produtos = () => {
         </div>
         {role === "ADMINISTRADOR" && (
           <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setIsImportModalOpen(true)}
+              className="border-0 shadow-sm bg-white hover:bg-gray-50"
+            >
+              <Upload className="w-4 h-4 mr-2" />
+              Importar
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setIsExportModalOpen(true)}
+              className="border-0 shadow-sm bg-white hover:bg-gray-50"
+            >
+              <Download className="w-4 h-4 mr-2" />
+              Exportar
+            </Button>
             <Button
               variant="outline"
               onClick={() => setPrintModalOpen(true)}
@@ -2166,6 +2187,19 @@ export const Produtos = () => {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ExportModal
+        open={isExportModalOpen}
+        onClose={() => setIsExportModalOpen(false)}
+        entity="products"
+        totalRecords={getAllProducts?.length}
+      />
+
+      <ImportModal
+        open={isImportModalOpen}
+        onClose={() => setIsImportModalOpen(false)}
+        entity="products"
+      />
     </div>
   );
 };

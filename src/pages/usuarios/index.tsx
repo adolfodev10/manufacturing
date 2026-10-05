@@ -250,10 +250,8 @@ export const Usuarios = () => {
       const response = await userRoutes.createUser({
         name: newUser.name,
         email: newUser.email,
-        senha: newUser.senha,
         phone_number: newUser.telefone || undefined,
         born: new Date(newUser.born),
-        user_status: "ACTIVO",
         role: newUser.role || "OPERADOR",
       });
 
