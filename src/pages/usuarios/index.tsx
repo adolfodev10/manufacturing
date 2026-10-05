@@ -30,8 +30,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { userRoutes } from "@/modules/services/api/user";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Eye,
-  EyeOff,
   LoaderCircle,
   PencilIcon,
   Trash2Icon,
@@ -60,38 +58,41 @@ import { toast } from "sonner";
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { getAgeText } from "@/lib/getYearUser";
 
+type UserRole = "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
+type UserStatus = "ACTIVO" | "INATIVO" | "PENDENTE";
+
 interface IUser {
   id: string;
+  id_user?: string;
   name: string;
   email: string;
   born: string;
-  telefone: string;
+  telefone?: string;
   phone_number?: string;
-  role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
-  status: "ACTIVO" | "INACTIVO" | "PENDENTE";
-  user_status?: "ACTIVO" | "INACTIVO" | "PENDENTE";
-  senha?: string;
+  role: UserRole;
+  status?: UserStatus;
+  user_status?: UserStatus;
   must_change_password?: boolean;
 }
 
 export const Usuarios = () => {
   const { user: currentUser } = useAuthStore();
+
+  // ---------- estados ----------
   const [isAddUserOpen, setIsAddUserOpen] = useState(false);
   const [isEditModalUserOpen, setIsEditModalUserOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState<IUser | null>(null);
-  const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const [userToEdit, setUserToEdit] = useState<IUser | null>(null);
+  const [viewMode, setViewMode] = useState<"card" | "table">("card");
+
   const [editedName, setEditedName] = useState("");
   const [editedEmail, setEditedEmail] = useState("");
   const [editedBorn, setEditedBorn] = useState("");
-  const [editedRole, setEditedRole] = useState<
-    "ADMINISTRADOR" | "OPERADOR" | "GERENTE"
-  >("OPERADOR");
+  const [editedRole, setEditedRole] = useState<UserRole>("OPERADOR");
   const [editedTelefone, setEditedTelefone] = useState("");
-  const [editedStatus, setEditedStatus] = useState<
-    "ACTIVO" | "INACTIVO" | "PENDENTE" | ""
-  >("");
+  const [editedStatus, setEditedStatus] = useState<UserStatus | "">("");
+
   const [isCreatingUser, setIsCreatingUser] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isResending, setIsResending] = useState<string | null>(null);
@@ -101,34 +102,28 @@ export const Usuarios = () => {
     email: "",
     telefone: "",
     born: "",
-    role: "" as "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
-    senha: "",
+    role: "" as UserRole | "",
   });
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [visiblePasswords, setVisiblePasswords] = useState<
-    Record<string, boolean>
-  >({});
   const queryClient = useQueryClient();
   const search = searchParams.get("search") || "";
 
+  // ---------- permissões ----------
   const isAdmin = currentUser?.role === "ADMINISTRADOR";
   const isGerente = currentUser?.role === "GERENTE";
 
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setSearchParams(value ? { search: value } : {});
-  };
+  // ---------- helper: identificar se é o próprio user ----------
+  const currentUserId =
+    (currentUser as any)?.id_user ?? (currentUser as any)?.id ?? null;
 
-  const togglePasswordVisibility = (userId: string) => {
-    setVisiblePasswords((prev) => ({
-      ...prev,
-      [userId]: !prev[userId],
-    }));
-  };
+  const isSelf = (userId?: string | null) =>
+    !!userId && !!currentUserId && userId === currentUserId;
 
-  const handleAddUser = () => setIsAddUserOpen(true);
+  const getUserId = (user: IUser | any): string =>
+    user?.id ?? user?.id_user ?? "";
 
+  // ---------- queries ----------
   const { data: users, isLoading } = useQuery({
     queryKey: ["users"],
     queryFn: async () => {
@@ -142,6 +137,13 @@ export const Usuarios = () => {
     queryFn: fetchAccountTypes,
     staleTime: 30000,
   });
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSearchParams(value ? { search: value } : {});
+  };
+
+  const handleAddUser = () => setIsAddUserOpen(true);
 
   if (isLoading) {
     return (
@@ -158,39 +160,67 @@ export const Usuarios = () => {
         .includes(search.toLowerCase()),
     ) ?? [];
 
+  // ---------- editar ----------
   const handleEditUser = (user: IUser) => {
     if (!isAdmin) {
       toast.error("Apenas os administradores podem editar usuários!");
       return;
     }
     setUserToEdit(user);
-    setEditedName(user.name);
-    setEditedEmail(user.email);
-    setEditedBorn(user.born.split("T")[0]);
-    setEditedRole(user.role);
+    setEditedName(user.name ?? "");
+    setEditedEmail(user.email ?? "");
+    setEditedBorn(user.born ? user.born.split("T")[0] : "");
+    setEditedRole(user.role ?? "OPERADOR");
     setEditedTelefone(user.telefone || user.phone_number || "");
     setEditedStatus(user.status || user.user_status || "");
     setIsEditModalUserOpen(true);
   };
 
+  // ---------- eliminar: abrir modal ----------
   const handleDeleteClick = (user: IUser) => {
     if (!isAdmin) {
       toast.error("Apenas administradores podem eliminar usuários!");
       return;
     }
+
+    const userId = getUserId(user);
+
+    if (isSelf(userId)) {
+      toast.error("Você não pode eliminar a sua própria conta!");
+      return;
+    }
+
     setUserToDelete(user);
     setIsDeleteModalOpen(true);
   };
 
+  // ---------- eliminar: confirmar ----------
   const handleConfirmDelete = async () => {
     if (!userToDelete) return;
 
+    const userId = getUserId(userToDelete);
+
+    if (isSelf(userId)) {
+      toast.error("Não pode eliminar a sua própria conta!");
+      setIsDeleteModalOpen(false);
+      setUserToDelete(null);
+      return;
+    }
+
+    if (!userId) {
+      toast.error("ID do usuário inválido.");
+      setIsDeleteModalOpen(false);
+      setUserToDelete(null);
+      return;
+    }
+
     setIsDeleting(true);
     try {
-      await userRoutes.deleteUser(userToDelete.id);
+      await userRoutes.deleteUser(userId);
       toast.success(`Usuário ${userToDelete.name} eliminado com sucesso!`);
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
+      console.error("❌ Erro ao eliminar usuário:", error);
       toast.error("Erro ao apagar usuário.");
     } finally {
       setIsDeleting(false);
@@ -199,35 +229,61 @@ export const Usuarios = () => {
     }
   };
 
+  // ---------- salvar edição ----------
   const handleSaveEdit = async () => {
     if (!userToEdit) return;
     if (!isAdmin) {
       toast.error("Apenas administradores podem editar usuários!");
       return;
     }
+
+    const userId = getUserId(userToEdit);
+    if (!userId) {
+      toast.error("ID do usuário inválido.");
+      return;
+    }
+
+    // 🔒 Se está a editar-se a si próprio, não pode remover o próprio papel de admin
+    if (isSelf(userId) && editedRole !== "ADMINISTRADOR") {
+      toast.error(
+        "Não pode alterar o seu próprio perfil de administrador!",
+      );
+      return;
+    }
+
     try {
-      const validRoles = ["ADMINISTRADOR", "OPERADOR", "GERENTE"];
-      const roleToSend = validRoles.includes(editedRole)
+      const validRoles: UserRole[] = ["ADMINISTRADOR", "OPERADOR", "GERENTE"];
+      const roleToSend: UserRole = validRoles.includes(editedRole)
         ? editedRole
         : "OPERADOR";
 
-      await userRoutes.editUser(`${userToEdit.id}`, {
+      const validStatus: UserStatus[] = ["ACTIVO", "INATIVO", "PENDENTE"];
+      const statusToSend: UserStatus | undefined = validStatus.includes(
+        editedStatus as UserStatus,
+      )
+        ? (editedStatus as UserStatus)
+        : undefined;
+
+      await userRoutes.editUser(userId, {
         name: editedName,
         email: editedEmail,
-        born: editedBorn || "",
+        born: editedBorn ? new Date(editedBorn).toISOString() : "",
         role: roleToSend,
         phone_number: editedTelefone || "",
-        user_status: editedStatus as "ACTIVO" | "INACTIVO" | "PENDENTE",
-        avatar: "",
+        ...(statusToSend ? { user_status: statusToSend } : {}),
       });
+
       toast.success("Usuário atualizado com sucesso!");
       setIsEditModalUserOpen(false);
+      setUserToEdit(null);
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
+      console.error("❌ Erro ao editar usuário:", error);
       toast.error("Erro ao editar usuário!");
     }
   };
 
+  // ---------- criar ----------
   const handleSaveNewUser = async () => {
     if (!isAdmin) {
       toast.error("Apenas administradores podem criar novos usuários!");
@@ -252,7 +308,7 @@ export const Usuarios = () => {
         email: newUser.email,
         phone_number: newUser.telefone || undefined,
         born: new Date(newUser.born),
-        role: newUser.role || "OPERADOR",
+        role: (newUser.role || "OPERADOR") as UserRole,
       });
 
       if (response?.emailSent) {
@@ -273,8 +329,7 @@ export const Usuarios = () => {
         email: "",
         telefone: "",
         born: "",
-        role: "" as "ADMINISTRADOR" | "OPERADOR" | "GERENTE",
-        senha: "",
+        role: "",
       });
       queryClient.invalidateQueries({ queryKey: ["users"] });
     } catch (error) {
@@ -285,15 +340,22 @@ export const Usuarios = () => {
     }
   };
 
+  // ---------- reenviar convite ----------
   const handleResendInvite = async (user: IUser) => {
     if (!isAdmin) {
       toast.error("Apenas administradores podem reenviar convites!");
       return;
     }
 
-    setIsResending(user.id);
+    const userId = getUserId(user);
+    if (!userId) {
+      toast.error("ID do usuário inválido.");
+      return;
+    }
+
+    setIsResending(userId);
     try {
-      await userRoutes.resendInvite(user.id);
+      await userRoutes.resendInvite(userId);
       toast.success(`Convite reenviado para ${user.email}`);
     } catch (error) {
       toast.error("Erro ao reenviar convite.");
@@ -302,6 +364,7 @@ export const Usuarios = () => {
     }
   };
 
+  // ---------- helpers visuais ----------
   const getStatusBadge = (status: string) => {
     if (status === "ACTIVO") {
       return (
@@ -335,7 +398,8 @@ export const Usuarios = () => {
           Admin
         </Badge>
       );
-    } else if (role === "GERENTE") {
+    }
+    if (role === "GERENTE") {
       return (
         <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-0">
           <UserMinus className="w-3 h-3 mr-1" />
@@ -352,6 +416,7 @@ export const Usuarios = () => {
   };
 
   const getInitials = (name: string) => {
+    if (!name) return "??";
     return name
       .split(" ")
       .map((n) => n[0])
@@ -374,6 +439,7 @@ export const Usuarios = () => {
 
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+      {/* ---------- header ---------- */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
@@ -431,6 +497,7 @@ export const Usuarios = () => {
         </div>
       </div>
 
+      {/* ---------- cards de estatística ---------- */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="border-0 shadow-sm bg-gradient-to-br from-white to-violet-50">
           <CardContent className="p-4">
@@ -483,6 +550,7 @@ export const Usuarios = () => {
         </Card>
       </div>
 
+      {/* ---------- pesquisa ---------- */}
       <div className="relative">
         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
         <Input
@@ -493,6 +561,7 @@ export const Usuarios = () => {
         />
       </div>
 
+      {/* ---------- modo cartão ---------- */}
       {viewMode === "card" && (
         <>
           {filteredUsers.length === 0 ? (
@@ -504,11 +573,12 @@ export const Usuarios = () => {
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
               {filteredUsers.map((user: any, index: number) => {
-                const userId = user.id ?? user.id_user;
+                const userId = getUserId(user);
                 const status = user.user_status || user.status;
                 const isActive = status === "ACTIVO";
                 const isPending = status === "PENDENTE";
                 const userInitials = getInitials(user.name);
+                const self = isSelf(userId);
 
                 return (
                   <Card
@@ -551,6 +621,11 @@ export const Usuarios = () => {
                       <div className="text-center mb-3">
                         <h3 className="font-semibold text-gray-900 text-sm truncate">
                           {user.name}
+                          {self && (
+                            <span className="ml-1 text-[10px] text-violet-600 font-normal">
+                              (Você)
+                            </span>
+                          )}
                         </h3>
                         <p className="text-xs text-gray-500 truncate flex items-center justify-center gap-1 mt-0.5">
                           <AtSign className="w-3 h-3" />
@@ -591,7 +666,7 @@ export const Usuarios = () => {
                             <Button
                               onClick={() =>
                                 handleResendInvite({
-                                  id: user.id ?? user.id_user,
+                                  id: userId,
                                   name: user.name,
                                   email: user.email,
                                   born: user.born,
@@ -600,15 +675,13 @@ export const Usuarios = () => {
                                   status: status,
                                 })
                               }
-                              disabled={isResending === (user.id ?? user.id_user)}
+                              disabled={isResending === userId}
                               className="h-7 w-7 bg-transparent hover:bg-violet-100 shadow-none p-0"
                               title="Reenviar convite"
                             >
                               <RefreshCw
                                 className={`w-3.5 h-3.5 text-violet-600 ${
-                                  isResending === (user.id ?? user.id_user)
-                                    ? "animate-spin"
-                                    : ""
+                                  isResending === userId ? "animate-spin" : ""
                                 }`}
                               />
                             </Button>
@@ -616,7 +689,7 @@ export const Usuarios = () => {
                           <Button
                             onClick={() =>
                               handleEditUser({
-                                id: user.id ?? user.id_user,
+                                id: userId,
                                 name: user.name,
                                 email: user.email,
                                 born: user.born,
@@ -630,23 +703,25 @@ export const Usuarios = () => {
                           >
                             <PencilIcon className="w-3.5 h-3.5 text-yellow-600" />
                           </Button>
-                          <Button
-                            onClick={() =>
-                              handleDeleteClick({
-                                id: user.id ?? user.id_user,
-                                name: user.name,
-                                email: user.email,
-                                born: user.born,
-                                telefone: user.phone_number,
-                                role: user.role,
-                                status: status,
-                              })
-                            }
-                            className="h-7 w-7 bg-transparent hover:bg-red-100 shadow-none p-0"
-                            title="Eliminar"
-                          >
-                            <Trash2Icon className="w-3.5 h-3.5 text-red-600" />
-                          </Button>
+                          {!self && (
+                            <Button
+                              onClick={() =>
+                                handleDeleteClick({
+                                  id: userId,
+                                  name: user.name,
+                                  email: user.email,
+                                  born: user.born,
+                                  telefone: user.phone_number,
+                                  role: user.role,
+                                  status: status,
+                                })
+                              }
+                              className="h-7 w-7 bg-transparent hover:bg-red-100 shadow-none p-0"
+                              title="Eliminar"
+                            >
+                              <Trash2Icon className="w-3.5 h-3.5 text-red-600" />
+                            </Button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -658,6 +733,7 @@ export const Usuarios = () => {
         </>
       )}
 
+      {/* ---------- modo tabela ---------- */}
       {viewMode === "table" && (
         <Card className="border-0 shadow-lg overflow-hidden">
           <CardContent className="p-0">
@@ -679,9 +755,6 @@ export const Usuarios = () => {
                   <TableHead className="text-xs font-semibold text-gray-600">
                     Nascimento
                   </TableHead>
-                  <TableHead className="text-xs font-semibold text-gray-600">
-                    Senha
-                  </TableHead>
                   {isAdmin && (
                     <TableHead className="text-xs font-semibold text-gray-600 text-right">
                       Ações
@@ -693,7 +766,7 @@ export const Usuarios = () => {
                 {filteredUsers.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={isAdmin ? 7 : 6}
+                      colSpan={isAdmin ? 6 : 5}
                       className="text-center py-12"
                     >
                       <div className="flex flex-col items-center text-gray-500">
@@ -704,9 +777,10 @@ export const Usuarios = () => {
                   </TableRow>
                 ) : (
                   filteredUsers.map((user: any) => {
-                    const userId = user.id ?? user.id_user;
+                    const userId = getUserId(user);
                     const status = user.user_status || user.status;
                     const isPending = status === "PENDENTE";
+                    const self = isSelf(userId);
 
                     return (
                       <TableRow
@@ -723,7 +797,14 @@ export const Usuarios = () => {
                               {getInitials(user.name)}
                             </div>
                             <div>
-                              <p className="font-medium text-sm">{user.name}</p>
+                              <p className="font-medium text-sm">
+                                {user.name}
+                                {self && (
+                                  <span className="ml-1 text-[10px] text-violet-600 font-normal">
+                                    (Você)
+                                  </span>
+                                )}
+                              </p>
                               <p className="text-xs text-gray-500">
                                 {user.email}
                               </p>
@@ -744,25 +825,6 @@ export const Usuarios = () => {
                             {user.born
                               ? new Date(user.born).toLocaleDateString("pt-PT")
                               : "-"}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <code className="text-xs bg-gray-100 px-2 py-1 rounded font-mono">
-                              {visiblePasswords[userId]
-                                ? user.senha
-                                : "••••••••"}
-                            </code>
-                            <Button
-                              onClick={() => togglePasswordVisibility(userId)}
-                              className="w-6 h-6 bg-transparent hover:bg-gray-100 shadow-none p-0"
-                            >
-                              {visiblePasswords[userId] ? (
-                                <Eye className="w-3 h-3 text-gray-600" />
-                              ) : (
-                                <EyeOff className="w-3 h-3 text-gray-600" />
-                              )}
-                            </Button>
                           </div>
                         </TableCell>
                         {isAdmin && (
@@ -787,7 +849,9 @@ export const Usuarios = () => {
                                 >
                                   <RefreshCw
                                     className={`w-4 h-4 text-violet-600 ${
-                                      isResending === userId ? "animate-spin" : ""
+                                      isResending === userId
+                                        ? "animate-spin"
+                                        : ""
                                     }`}
                                   />
                                 </Button>
@@ -809,23 +873,25 @@ export const Usuarios = () => {
                               >
                                 <PencilIcon className="w-4 h-4 text-yellow-600" />
                               </Button>
-                              <Button
-                                onClick={() =>
-                                  handleDeleteClick({
-                                    id: userId,
-                                    name: user.name,
-                                    email: user.email,
-                                    born: user.born,
-                                    telefone: user.phone_number,
-                                    role: user.role,
-                                    status: status,
-                                  })
-                                }
-                                className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
-                                title="Eliminar"
-                              >
-                                <Trash2Icon className="w-4 h-4 text-red-600" />
-                              </Button>
+                              {!self && (
+                                <Button
+                                  onClick={() =>
+                                    handleDeleteClick({
+                                      id: userId,
+                                      name: user.name,
+                                      email: user.email,
+                                      born: user.born,
+                                      telefone: user.phone_number,
+                                      role: user.role,
+                                      status: status,
+                                    })
+                                  }
+                                  className="h-8 w-8 bg-transparent hover:bg-red-100 shadow-none p-0"
+                                  title="Eliminar"
+                                >
+                                  <Trash2Icon className="w-4 h-4 text-red-600" />
+                                </Button>
+                              )}
                             </div>
                           </TableCell>
                         )}
@@ -839,6 +905,7 @@ export const Usuarios = () => {
         </Card>
       )}
 
+      {/* ---------- modal eliminar ---------- */}
       <AlertDialog open={isDeleteModalOpen} onOpenChange={setIsDeleteModalOpen}>
         <AlertDialogContent className="max-w-md">
           <AlertDialogHeader>
@@ -885,6 +952,7 @@ export const Usuarios = () => {
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* ---------- modal editar ---------- */}
       <AlertDialog
         open={isEditModalUserOpen}
         onOpenChange={setIsEditModalUserOpen}
@@ -939,7 +1007,10 @@ export const Usuarios = () => {
               <Label className="text-xs font-medium">Função</Label>
               <Select
                 value={editedRole}
-                onValueChange={(v) => setEditedRole(v as any)}
+                onValueChange={(v) => setEditedRole(v as UserRole)}
+                disabled={
+                  !!userToEdit && isSelf(getUserId(userToEdit))
+                }
               >
                 <SelectTrigger className="focus:ring-violet-500">
                   <SelectValue placeholder="Selecione" />
@@ -952,19 +1023,24 @@ export const Usuarios = () => {
                   ))}
                 </SelectContent>
               </Select>
+              {!!userToEdit && isSelf(getUserId(userToEdit)) && (
+                <p className="text-xs text-amber-600">
+                  Não pode alterar a sua própria função.
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label className="text-xs font-medium">Status</Label>
               <Select
                 value={editedStatus}
-                onValueChange={(v) => setEditedStatus(v as any)}
+                onValueChange={(v) => setEditedStatus(v as UserStatus)}
               >
                 <SelectTrigger className="focus:ring-violet-500">
                   <SelectValue placeholder="Selecione" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ACTIVO">Ativado</SelectItem>
-                  <SelectItem value="INACTIVO">Desativado</SelectItem>
+                  <SelectItem value="INATIVO">Desativado</SelectItem>
                   <SelectItem value="PENDENTE">Pendente</SelectItem>
                 </SelectContent>
               </Select>
@@ -984,6 +1060,7 @@ export const Usuarios = () => {
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* ---------- modal adicionar ---------- */}
       <AlertDialog open={isAddUserOpen} onOpenChange={setIsAddUserOpen}>
         <AlertDialogContent className="max-w-lg">
           <AlertDialogHeader>
@@ -1048,7 +1125,7 @@ export const Usuarios = () => {
               <Select
                 value={newUser.role}
                 onValueChange={(v) =>
-                  setNewUser({ ...newUser, role: v as any })
+                  setNewUser({ ...newUser, role: v as UserRole })
                 }
               >
                 <SelectTrigger className="focus:ring-violet-500">
