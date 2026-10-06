@@ -148,7 +148,7 @@ export const Estoque = () => {
     resolver: zodResolver(schemas),
   });
 
-  const { data: estoque, isLoading } = useQuery({
+  const { data: estoque } = useQuery({
     queryKey: ["estoque"],
     queryFn: async () => {
       const response = await estoqueRoutes.getAll();
@@ -654,13 +654,6 @@ export const Estoque = () => {
     return <Badge className="bg-green-100 text-green-700">Normal</Badge>;
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-600" />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">

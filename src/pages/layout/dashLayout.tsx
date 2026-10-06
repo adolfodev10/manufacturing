@@ -42,7 +42,7 @@ export const DashLayout = () => {
             }`}
             onClick={(e) => e.stopPropagation()}
           >
-            <SideBar isMobile />
+            <SideBar />
           </div>
         </div>
       </div>
