@@ -1,15 +1,20 @@
 import { Logo } from "@/components/logo";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarHeader,
+} from "@/components/ui/sidebar";
 import { ElementSideBar } from "./element-side";
 
-interface SideBarProps {
-  isMobile?: boolean;
-}
-
-export const SideBar = ({ isMobile = false }: SideBarProps) => {
+export const SideBar = () => {
   return (
-    <div className={`h-screen  px-4 py-3 bg-gray-100 flex flex-col items-center gap-1 z-50${isMobile ? " text-black w-full" : "w-64 fixed text-black"}`}>
-      <Logo />
-      <ElementSideBar isHovered />
-    </div>
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="flex items-center justify-center p-4">
+        <Logo />
+      </SidebarHeader>
+      <SidebarContent>
+        <ElementSideBar />
+      </SidebarContent>
+    </Sidebar>
   );
 };

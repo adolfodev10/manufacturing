@@ -1,51 +1,23 @@
 import { Navbar } from "@/components/@home/navbar";
 import { SideBar } from "@/components/@home/sidebar";
-import { Menu } from "lucide-react";
-import { useState } from "react";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Outlet } from "react-router-dom";
 
 export const HomeLayout = () => {
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-
   return (
-    <div className="flex h-screen overflow-hidden">
-      <div className="hidden lg:block w-64">
-        <SideBar />
-      </div>
-
+    <SidebarProvider>
+      <SideBar />
       <div className="flex flex-col flex-1 overflow-hidden">
-        <div className="flex items-center justify-between p-3 z-50">
-          <Navbar />
-          <button
-            className="lg:hidden text-black"
-            onClick={() => setSidebarOpen(true)}
-          >
-            <Menu size={28} />
-          </button>
-        </div>
-
+        <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+          <div className="flex items-center gap-2 px-3">
+            <SidebarTrigger />
+            <Navbar />
+          </div>
+        </header>
         <main className="flex-1 p-4 overflow-auto">
           <Outlet />
         </main>
-
-        <div
-          className={`fixed inset-0 z-40 bg-black/50 transition-opacity lg:hidden 
-        ${sidebarOpen
-              ? "opacity-100 pointer-events-auto"
-              : "opacity-0 pointer-events-none"
-            }
-        `}
-          onClick={() => setSidebarOpen(false)}
-        >
-          <div
-            className={`relative h-full w-64 bg-gray-900 text-white transform transition-transform ${sidebarOpen ? "translate-x-0" : "-translate-x-full"
-              }`}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <SideBar isMobile />
-          </div>
-        </div>
       </div>
-    </div>
+    </SidebarProvider>
   );
 };

@@ -1,31 +1,52 @@
-import {  useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { elementAdmin, elementGerente, elementOperador } from "./element";
 import { useAuthStore } from "@/modules/services/store/auth-store";
+import {
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarMenu,
+  SidebarMenuButton,
+} from "@/components/ui/sidebar";
 
-interface ElementSideBarProps {
-  isHovered: boolean;
-}
-
-export const ElementSideBar: React.FC<ElementSideBarProps> = ({ isHovered }) => {
+export const ElementSideBar = () => {
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const location = useLocation();
+
   const role = (user?.role || "").toUpperCase();
-  const menu = role === "ADMINISTRADOR" ? elementAdmin : role === "OPERADOR" ? elementOperador : elementGerente;
+  const menu =
+    role === "ADMINISTRADOR"
+      ? elementAdmin
+      : role === "OPERADOR"
+        ? elementOperador
+        : elementGerente;
+
   return (
-    <div className="flex flex-col gap-20 w-full max-h-max justify-between overflow-auto">
-      <div className="flex flex-col gap-[2px] text-sm  w-full font-normal mt-8">
-        {menu.map((e) => {
-          const isActive = location.pathname === e.path;
-          return (
-            <div key={e.name} onClick={() => typeof e.path === "string" && navigate(e.path)} className={`${isActive ? "bg-black text-white" : "bg-transparent"} rounded-lg p-2 font-extralight flex  ${isHovered ? "gap-3" : "justify-center"} w-full text-[13px] cursor-pointer`} >
-              <span className="flex-shrink-0">{e.icon}</span>
-              {isHovered && <span className="flex truncate">{e.name}</span>}
-            </div>
-          );
-        })}
-    
-      </div>
-    </div>
+    <SidebarGroup>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {menu.map((item) => {
+            const isActive = location.pathname === item.path;
+            return (
+              <SidebarMenuButton
+                asChild
+                isActive={isActive}
+                tooltip={item.name}
+                className={
+                  isActive
+                    ? "bg-black text-white font-medium hover:bg-neutral-800 hover:text-white data-[active=true]:bg-black data-[active=true]:text-white"
+                    : ""
+                }
+              >
+                <button onClick={() => navigate(item.path)}>
+                  <item.icon />
+                  <span>{item.name}</span>
+                </button>
+              </SidebarMenuButton>
+            );
+          })}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
   );
 };
