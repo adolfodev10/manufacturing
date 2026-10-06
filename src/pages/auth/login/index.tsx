@@ -21,10 +21,9 @@ import Cookies from "js-cookie";
 import {
   Eye,
   EyeOff,
-  Shield,
   CheckCircle2,
   LoaderCircle,
-  ArrowRight
+  ArrowRight,
 } from "lucide-react";
 import { AlertDialogErrorMessage } from "@/components/alert-dialog";
 import { mapUser } from "@/lib/mapUser";
@@ -35,7 +34,6 @@ export const Login = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [isModalErrorOpen, setIsModalErrorOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
 
   const navigate = useNavigate();
 
@@ -49,7 +47,7 @@ export const Login = () => {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      document.querySelector('.login-container')?.classList.add('animate-in');
+      document.querySelector(".login-container")?.classList.add("animate-in");
     }, 100);
     return () => clearTimeout(timer);
   }, []);
@@ -74,15 +72,14 @@ export const Login = () => {
 
       login(mapUser(user), token);
 
-      if(user.must_change_password) {
+      if (user.must_change_password) {
         toast.info("Defina sua nova senha para continuar.", { duration: 4000 });
         navigate("/auth/change-password");
         return;
       }
 
-      let rota = user.role === "ADMINISTRADOR" ? "/dashboard" : "/dashboard";
+      let rota = "/home";
       navigate(rota);
-
     } catch (error: any) {
       if (error || error.response?.data?.error === "User not found") {
         toast.error("Credenciais inválidas! Tente novamente.");
@@ -100,161 +97,120 @@ export const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 relative overflow-hidden">
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-indigo-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-purple-100 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-pulse delay-1000" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-blue-50 rounded-full mix-blend-multiply filter blur-3xl opacity-20" />
-
-        <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-indigo-200 to-transparent" />
-        <div className="absolute bottom-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-indigo-200 to-transparent" />
+    <div className="login-container opacity-0 translate-y-3 transition-all duration-700 w-full max-w-[400px] py-10">
+      <div className="flex flex-col items-center mb-8">
+        <Logo />
+        <h1 className="mt-6 text-2xl font-semibold text-slate-900 tracking-tight">
+          Entrar na conta
+        </h1>
+        <p className="mt-1.5 text-sm text-slate-500">
+          Bem-vindo de volta. Introduz os teus dados.
+        </p>
       </div>
 
-      <div className="login-container w-full max-w-md transform transition-all duration-700 opacity-0 translate-y-8 animate-in">
-        <div className="relative bg-white/80 backdrop-blur-xl rounded-3xl shadow-2xl shadow-indigo-500/10 border border-white/20 p-8 md:p-10">
-          <div className="absolute -top-3 -right-3 bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-[10px] font-bold px-3 py-1 rounded-full shadow-lg shadow-indigo-500/30 flex items-center gap-1.5">
-            <Shield className="w-3 h-3" />
-            SEGURO
-          </div>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="text-sm font-medium text-slate-700">
+                  Email
+                </FormLabel>
+                <FormControl>
+                  <Input
+                    type="email"
+                    placeholder="nome@empresa.com"
+                    className="h-11 rounded-lg border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus-visible:border-slate-900 focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors duration-200"
+                    {...field}
+                    aria-label="Email"
+                    autoComplete="off"
+                    disabled={isLoading}
+                  />
+                </FormControl>
+                <FormMessage className="text-red-500 text-xs" />
+              </FormItem>
+            )}
+          />
 
-          <div className="text-center mb-8">
-            <div className="flex justify-center mb-4">
-              <div className="relative">
-                <div className="absolute -inset-1 " />
-                <div className="relative p-3 ">
-                  <Logo />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center justify-between">
+                  <FormLabel className="text-sm font-medium text-slate-700">
+                    Senha
+                  </FormLabel>
+                  <Link
+                    to="/auth/forgot-password"
+                    className="text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors duration-200"
+                  >
+                    Esqueceu?
+                  </Link>
                 </div>
-              </div>
-            </div>
+                <FormControl>
+                  <div className="relative">
+                    <Input
+                      type={showPassword ? "text" : "password"}
+                      placeholder="••••••••"
+                      className="h-11 pr-11 rounded-lg border-slate-200 bg-white text-slate-900 placeholder:text-slate-400 focus-visible:border-slate-900 focus-visible:ring-0 focus-visible:ring-offset-0 transition-colors duration-200"
+                      {...field}
+                      aria-label="Senha"
+                      autoComplete="off"
+                      disabled={isLoading}
+                    />
+                    <button
+                      type="button"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors duration-200"
+                      onClick={() => setShowPassword(!showPassword)}
+                      tabIndex={-1}
+                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
+                </FormControl>
+                <FormMessage className="text-red-500 text-xs" />
+              </FormItem>
+            )}
+          />
 
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-slate-800 to-slate-600 bg-clip-text text-transparent">
-              Bem-vindo de volta
-            </h1>
-            <p className="text-sm text-slate-500 mt-1.5">
-              Acesse sua conta para continuar
-            </p>
-          </div>
+          <AlertDialogErrorMessage
+            isOpen={isModalErrorOpen}
+            message={errorMessage}
+            onClose={handleCloseErrorModal}
+          />
 
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-slate-700 font-medium text-sm">
-                      Email
-                    </FormLabel>
-                    <FormControl>
-                      <div className="relative group">
-                        <Input
-                          type="email"
-                          placeholder="seu@email.com"
-                          className="h-11 pl-4 pr-4 border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-indigo-500/20 transition-all duration-200 rounded-xl placeholder:text-slate-400"
-                          {...field}
-                          aria-label="Email"
-                          autoComplete="off"
-                          disabled={isLoading}
-                          onFocus={() => setIsFocused(true)}
-                          onBlur={() => setIsFocused(false)}
-                        />
-                        <div className={`absolute inset-0 rounded-xl transition-all duration-300 pointer-events-none ${isFocused ? 'ring-2 ring-indigo-500/20 ring-offset-0' : ''}`} />
-                      </div>
-                    </FormControl>
-                    <FormMessage className="text-red-500 text-xs" />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="password"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="text-slate-700 font-medium text-sm">
-                      Senha
-                    </FormLabel>
-                    <FormControl>
-                      <div className="relative group">
-                        <Input
-                          type={showPassword ? "text" : "password"}
-                          placeholder="••••••••"
-                          className="h-11 pl-4 pr-12 border-slate-200 bg-slate-50/50 focus:bg-white focus:border-indigo-500 focus:ring-indigo-500/20 transition-all duration-200 rounded-xl placeholder:text-slate-400"
-                          {...field}
-                          aria-label="Senha"
-                          autoComplete="off"
-                          disabled={isLoading}
-                        />
-                        <button
-                          type="button"
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors duration-200"
-                          onClick={() => setShowPassword(!showPassword)}
-                          tabIndex={-1}
-                        >
-                          {showPassword ? (
-                            <EyeOff className="w-4 h-4" />
-                          ) : (
-                            <Eye className="w-4 h-4" />
-                          )}
-                        </button>
-                      </div>
-                    </FormControl>
-                    <FormMessage className="text-red-500 text-xs" />
-                  </FormItem>
-                )}
-              />
-
-              <AlertDialogErrorMessage
-                isOpen={isModalErrorOpen}
-                message={errorMessage}
-                onClose={handleCloseErrorModal}
-              />
-
-              <div className="flex justify-end">
-                <Link
-                  to="/auth/forgot-password"
-                  className="text-xs text-indigo-600 hover:text-indigo-700 hover:underline transition-colors duration-200 font-medium"
-                >
-                  Esqueceu sua senha?
-                </Link>
-              </div>
-
-              <Button
-                type="submit"
-                className="w-full h-11 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-semibold rounded-xl shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/40 transition-all duration-300 transform hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2"
-                disabled={isLoading}
-              >
-                {isLoading ? (
-                  <>
-                    <LoaderCircle className="w-5 h-5 animate-spin" />
-                    Entrando...
-                  </>
-                ) : (
-                  <>
-                    Entrar
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </Button>
-            </form>
-          </Form>
-        </div>
-      </div>
+          <Button
+            type="submit"
+            className="group w-full h-11 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium text-sm transition-all duration-200 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed"
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <>
+                <LoaderCircle className="w-4 h-4 animate-spin mr-2" />
+                Entrando...
+              </>
+            ) : (
+              <>
+                Entrar
+                <ArrowRight className="w-4 h-4 ml-2 transition-transform duration-200 group-hover:translate-x-0.5" />
+              </>
+            )}
+          </Button>
+        </form>
+      </Form>
 
       <style>{`
         .animate-in {
           opacity: 1 !important;
           transform: translateY(0) !important;
-        }
-        @keyframes pulse-slow {
-          0%, 100% { opacity: 0.3; }
-          50% { opacity: 0.6; }
-        }
-        .animate-pulse {
-          animation: pulse-slow 4s ease-in-out infinite;
-        }
-        .delay-1000 {
-          animation-delay: 1000ms;
         }
       `}</style>
     </div>

@@ -3,11 +3,11 @@ import Caixa from "@/pages/caixa";
 import CategoriasPage from "@/pages/categorias";
 import { Clientes } from "@/pages/clientes";
 import { Configuracoes } from "@/pages/configuracoes";
+import Dashboard from "@/pages/dashboard";
 import { Estoque } from "@/pages/estoque";
 import Faturas from "@/pages/faturas";
 import Formulas from "@/pages/formulas";
 import { Fornecedores } from "@/pages/fornecedores";
-import { Home } from "@/pages/home";
 import InventarioPage from "@/pages/inventario";
 import { HomeLayout } from "@/pages/layout/homeLayout";
 import { Logs } from "@/pages/logs";
@@ -29,7 +29,7 @@ export const HomesRoutes: IRouteProps = {
   children: [
     {
       path: "/home",
-      element: Home,
+      element: Dashboard,
       visibility: "private",
     },
     {
