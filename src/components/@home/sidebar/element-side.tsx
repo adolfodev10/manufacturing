@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { elementAdmin, elementGerente, elementOperador } from "./element";
 import { useAuthStore } from "@/modules/services/store/auth-store";
@@ -13,13 +14,13 @@ export const ElementSideBar = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const role = (user?.role || "").toUpperCase();
-  const menu =
-    role === "ADMINISTRADOR"
-      ? elementAdmin
-      : role === "OPERADOR"
-        ? elementOperador
-        : elementGerente;
+  const menu = useMemo(() => {
+    const role = user?.role?.toUpperCase();
+    if (role === "ADMINISTRADOR") return elementAdmin;
+    if (role === "OPERADOR") return elementOperador;
+    if (role === "GERENTE") return elementGerente;
+    return [];
+  }, [user?.role]);
 
   return (
     <SidebarGroup>
@@ -29,6 +30,7 @@ export const ElementSideBar = () => {
             const isActive = location.pathname === item.path;
             return (
               <SidebarMenuButton
+                key={item.path}
                 asChild
                 isActive={isActive}
                 tooltip={item.name}
