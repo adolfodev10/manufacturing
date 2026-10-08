@@ -34,6 +34,7 @@ export const Login = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [isModalErrorOpen, setIsModalErrorOpen] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   const navigate = useNavigate();
 
@@ -46,10 +47,8 @@ export const Login = () => {
   });
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      document.querySelector(".login-container")?.classList.add("animate-in");
-    }, 100);
-    return () => clearTimeout(timer);
+    const t = setTimeout(() => setMounted(true), 100);
+    return () => clearTimeout(t);
   }, []);
 
   const onSubmit = async (values: LoginSchema) => {
@@ -78,13 +77,14 @@ export const Login = () => {
         return;
       }
 
-      let rota = "/home";
-      navigate(rota);
+      navigate("/home");
     } catch (error: any) {
-      if (error || error.response?.data?.error === "User not found") {
+      if (error?.response?.data?.error === "User not found") {
         toast.error("Credenciais inválidas! Tente novamente.");
       }
-      setErrorMessage(error.response?.data?.message || "Erro ao fazer login");
+      setErrorMessage(
+        error?.response?.data?.message || "Erro ao fazer login"
+      );
       setIsModalErrorOpen(true);
     } finally {
       setIsLoading(false);
@@ -97,13 +97,17 @@ export const Login = () => {
   };
 
   return (
-    <div className="login-container opacity-0 translate-y-3 transition-all duration-700 w-full max-w-[400px] py-10">
+    <div
+      className={`w-full max-w-[400px] transition-all duration-700 ${
+        mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+      }`}
+    >
       <div className="flex flex-col items-center mb-8">
         <Logo />
-        <h1 className="mt-6 text-2xl font-semibold text-slate-900 tracking-tight">
+        <h1 className="mt-6 text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight text-center">
           Entrar na conta
         </h1>
-        <p className="mt-1.5 text-sm text-slate-500">
+        <p className="mt-1.5 text-sm text-slate-500 text-center">
           Bem-vindo de volta. Introduz os teus dados.
         </p>
       </div>
@@ -166,7 +170,9 @@ export const Login = () => {
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors duration-200"
                       onClick={() => setShowPassword(!showPassword)}
                       tabIndex={-1}
-                      aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                      aria-label={
+                        showPassword ? "Ocultar senha" : "Mostrar senha"
+                      }
                     >
                       {showPassword ? (
                         <EyeOff className="w-4 h-4" />
@@ -206,13 +212,6 @@ export const Login = () => {
           </Button>
         </form>
       </Form>
-
-      <style>{`
-        .animate-in {
-          opacity: 1 !important;
-          transform: translateY(0) !important;
-        }
-      `}</style>
     </div>
   );
 };
