@@ -1357,7 +1357,7 @@ export const Vendas = () => {
       );
     },
   });
-
+  
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => await clientRoutes.getAll(),

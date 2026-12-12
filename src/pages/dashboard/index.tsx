@@ -61,7 +61,7 @@ import { api } from "@/modules/services/api/axios";
 import { useNavigate } from "react-router-dom";
 import {
   Activity,
-  Award,
+  // Award,
   BarChart3,
   CreditCard,
   DollarSign,
@@ -813,51 +813,51 @@ const LowStockCard = ({
 
 /* ─────────────────────────── WELCOME ─────────────────────────── */
 
-const WelcomeCard = ({ user, role }: { user: any; role: UserRole }) => {
-  const getRoleMessage = () => {
-    const messages: Record<UserRole, string> = {
-      ADMINISTRADOR:
-        "Você tem acesso total ao sistema. Gerencie usuários, clientes, vendas e produção.",
-      GERENTE:
-        "Gerencie clientes, vendas, produção e acompanhe o estoque da fábrica.",
-      OPERADOR:
-        "Registre vendas, emita faturas e acompanhe suas atividades diárias.",
-    };
-    return messages[role] || "Bem-vindo ao sistema.";
-  };
+// const WelcomeCard = ({ user, role }: { user: any; role: UserRole }) => {
+//   const getRoleMessage = () => {
+//     const messages: Record<UserRole, string> = {
+//       ADMINISTRADOR:
+//         "Você tem acesso total ao sistema. Gerencie usuários, clientes, vendas e produção.",
+//       GERENTE:
+//         "Gerencie clientes, vendas, produção e acompanhe o estoque da fábrica.",
+//       OPERADOR:
+//         "Registre vendas, emita faturas e acompanhe suas atividades diárias.",
+//     };
+//     return messages[role] || "Bem-vindo ao sistema.";
+//   };
 
-  const getRoleIcon = () => {
-    const icons: Record<UserRole, React.ReactNode> = {
-      ADMINISTRADOR: <Award className="size-6" />,
-      GERENTE: <Factory className="size-6" />,
-      OPERADOR: <ShoppingCart className="size-6" />,
-    };
-    return icons[role] || <Activity className="size-6" />;
-  };
+//   const getRoleIcon = () => {
+//     const icons: Record<UserRole, React.ReactNode> = {
+//       ADMINISTRADOR: <Award className="size-6" />,
+//       GERENTE: <Factory className="size-6" />,
+//       OPERADOR: <ShoppingCart className="size-6" />,
+//     };
+//     return icons[role] || <Activity className="size-6" />;
+//   };
 
-  return (
-    <Card className="bg-muted/40">
-      <CardContent className="p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex-1 min-w-0">
-            <h2 className="text-xl md:text-2xl font-semibold truncate">
-              Olá, {user?.name || "Usuário"}!
-            </h2>
-            <p className="text-sm text-muted-foreground mt-1 truncate">
-              {user?.email || "sem email"}
-            </p>
-            <p className="text-sm text-muted-foreground mt-2">
-              {getRoleMessage()}
-            </p>
-          </div>
-          <div className="size-12 rounded-full bg-background flex items-center justify-center text-muted-foreground shrink-0">
-            {getRoleIcon()}
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-};
+//   return (
+//     <Card className="bg-muted/40">
+//       <CardContent className="p-6">
+//         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+//           <div className="flex-1 min-w-0">
+//             <h2 className="text-xl md:text-2xl font-semibold truncate">
+//               Olá, {user?.name || "Usuário"}!
+//             </h2>
+//             <p className="text-sm text-muted-foreground mt-1 truncate">
+//               {user?.email || "sem email"}
+//             </p>
+//             <p className="text-sm text-muted-foreground mt-2">
+//               {getRoleMessage()}
+//             </p>
+//           </div>
+//           <div className="size-12 rounded-full bg-background flex items-center justify-center text-muted-foreground shrink-0">
+//             {getRoleIcon()}
+//           </div>
+//         </div>
+//       </CardContent>
+//     </Card>
+//   );
+// };
 
 /* ─────────────────────────── PRODUCTION TODAY ─────────────────────────── */
 
@@ -1273,11 +1273,11 @@ export const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-background p-3 md:p-6 space-y-6">
-      <WelcomeCard user={user} role={userRole} />
+      {/* <WelcomeCard user={user} role={userRole} /> */}
 
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
             Dashboard
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">

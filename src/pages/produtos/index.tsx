@@ -1475,20 +1475,13 @@ export const Produtos = () => {
     );
   }, [productToRestock, estoqueData]);
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-violet-600" />
-      </div>
-    );
-  }
-
   return (
     <div className="space-y-6 p-6 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
             Produtos
+            {isLoading && <LoaderCircle className="w-4 h-4 animate-spin ml-2" />}
           </h1>
           <p className="text-sm text-gray-600 mt-1">
             Gerencie o estoque e produtos do sistema
@@ -2085,7 +2078,6 @@ export const Produtos = () => {
                   </p>
                 )}
               </div>
-
               <div className="space-y-2">
                 <Label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <DollarSign className="w-4 h-4 text-green-500" />
