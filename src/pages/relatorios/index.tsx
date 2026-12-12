@@ -681,7 +681,7 @@ export const Relatorios = () => {
         <div>
           <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent flex items-center gap-2">
             <BarChart3 className="w-7 h-7 text-violet-600" />
-            Relatórios e Análises
+            Relatórios
           </h1>
           <p className="text-sm text-gray-500 mt-1 flex items-center gap-2">
             <span className="inline-block w-2 h-2 rounded-full bg-green-500 animate-pulse" />
