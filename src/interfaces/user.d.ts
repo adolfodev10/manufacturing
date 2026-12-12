@@ -3,7 +3,7 @@ interface User {
     name: string;
     email: string;
     telefone: string;
-    avatar: string | null;
+    avatar?: string | null;
     data_nascimento: string;
     role: "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
     must_change_password: boolean;

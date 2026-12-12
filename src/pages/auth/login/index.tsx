@@ -17,7 +17,6 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import Cookies from "js-cookie";
 import {
   Eye,
   EyeOff,
@@ -67,17 +66,13 @@ export const Login = () => {
       const response = await authRoute.login(values);
       const { user, token } = response;
 
-      const expirationDate = new Date();
-      expirationDate.setDate(expirationDate.getDate() + 1);
-      Cookies.set("manufacturing-role", user.role);
-      Cookies.set("manufacturing-token", token, { expires: expirationDate });
+      // Única fonte de verdade: o auth-store define cookies + estado
+      login(mapUser(user), token);
 
       toast.success("Login realizado com sucesso!", {
         icon: <CheckCircle2 className="w-5 h-5 text-green-500" />,
         duration: 3000,
       });
-
-      login(mapUser(user), token);
 
       if (user.must_change_password) {
         toast.info("Defina sua nova senha para continuar.", { duration: 4000 });
@@ -140,7 +135,11 @@ export const Login = () => {
       </div>
 
       <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-4"
+          noValidate
+        >
           <FormField
             control={form.control}
             name="email"
@@ -231,7 +230,7 @@ export const Login = () => {
 
           <Button
             type="submit"
-            className="group w-full h-11 rounded-lg bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white font-medium text-sm shadow-lg shadow-violet-200 transition-all duration-200 active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2"
+            className="group w-full h-11 rounded-lg bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white font-medium text-sm shadow-lg shadow-violet-200 transition-all duration-200 motion-reduce:transition-none active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2"
             disabled={isLoading}
           >
             {isLoading ? (
