@@ -61,7 +61,6 @@ import { api } from "@/modules/services/api/axios";
 import { useNavigate } from "react-router-dom";
 import {
   Activity,
-  // Award,
   BarChart3,
   CreditCard,
   DollarSign,
@@ -86,6 +85,43 @@ import {
 } from "lucide-react";
 
 type UserRole = "ADMINISTRADOR" | "OPERADOR" | "GERENTE";
+
+/* ─────────────────────────── HELPERS ─────────────────────────── */
+
+const money = (v: number) =>
+  new Intl.NumberFormat("pt-AO", {
+    style: "currency",
+    currency: "AOA",
+    maximumFractionDigits: 0,
+  }).format(v || 0);
+
+const getRangeStart = (range: string): Date | null => {
+  const now = new Date();
+  switch (range) {
+    case "week": {
+      const d = new Date(now);
+      d.setDate(d.getDate() - 7);
+      return d;
+    }
+    case "month": {
+      const d = new Date(now);
+      d.setMonth(d.getMonth() - 1);
+      return d;
+    }
+    case "quarter": {
+      const d = new Date(now);
+      d.setMonth(d.getMonth() - 3);
+      return d;
+    }
+    case "year": {
+      const d = new Date(now);
+      d.setFullYear(d.getFullYear() - 1);
+      return d;
+    }
+    default:
+      return null;
+  }
+};
 
 /* ─────────────────────────── CHARTS ─────────────────────────── */
 
@@ -134,8 +170,11 @@ const DonutChart = ({
           paddingAngle={2}
           dataKey="value"
         >
-          {data.map((entry) => (
-            <Cell key={entry.name} fill={`var(--color-${entry.name})`} />
+          {data.map((entry, index) => (
+            <Cell
+              key={entry.name}
+              fill={COLORS[index % COLORS.length]}
+            />
           ))}
         </Pie>
         <ChartLegend content={<ChartLegendContent />} />
@@ -183,7 +222,7 @@ const StatCard = ({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-sm text-muted-foreground truncate">{title}</p>
-              <p className="text-2xl lg:text-3xl font-semibold mt-1 truncate tracking-tight">
+              <p className="text-xl lg:text-2xl font-semibold mt-1 truncate tracking-tight tabular-nums">
                 {typeof value === "number" ? value.toLocaleString() : value}
               </p>
               {trend && trendValue && (
@@ -214,6 +253,14 @@ const StatCard = ({
     </Card>
   );
 };
+
+/* ─────────────────────────── SECTION HEADER ─────────────────────────── */
+
+const SectionHeader = ({ title }: { title: string }) => (
+  <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pt-2">
+    {title}
+  </h2>
+);
 
 /* ─────────────────────────── ACTIVITY ─────────────────────────── */
 
@@ -281,9 +328,9 @@ const RecentActivityCard = ({
             </div>
           ) : (
             <div className="space-y-1">
-              {filteredActivities.slice(0, 8).map((activity, index) => (
+              {filteredActivities.slice(0, 8).map((activity) => (
                 <div
-                  key={index}
+                  key={activity.id}
                   className="flex items-start gap-3 p-2 rounded-lg hover:bg-accent transition-colors"
                 >
                   <div className="size-8 rounded-full bg-muted flex items-center justify-center shrink-0">
@@ -323,7 +370,6 @@ const SalesChart = ({
   loading?: boolean;
 }) => {
   const chartData = useMemo(() => {
-    if (!vendas?.length) return [];
     const last7Days = Array.from({ length: 7 }, (_, i) => {
       const date = new Date();
       date.setDate(date.getDate() - i);
@@ -331,7 +377,7 @@ const SalesChart = ({
     }).reverse();
 
     return last7Days.map((date) => {
-      const dayVendas = vendas.filter(
+      const dayVendas = (vendas || []).filter(
         (v) => (v.date_venda || v.created_at)?.toString().split("T")[0] === date
       );
       const total = dayVendas.reduce(
@@ -343,6 +389,8 @@ const SalesChart = ({
     });
   }, [vendas]);
 
+  const total = chartData.reduce((acc, d) => acc + d.valor, 0);
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -350,15 +398,13 @@ const SalesChart = ({
           <TrendingUp className="size-4 text-muted-foreground" />
           Vendas — Últimos 7 Dias
         </CardTitle>
+        <CardDescription className="text-xs">
+          Total no período: <strong>{money(total)}</strong>
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {loading ? (
           <Skeleton className="h-[250px] w-full" />
-        ) : chartData.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            <BarChart3 className="size-10 mx-auto mb-2 opacity-30" />
-            <p className="text-sm">Sem dados de vendas</p>
-          </div>
         ) : (
           <ChartContainer config={salesConfig} className="h-[250px] w-full">
             <LineChart data={chartData}>
@@ -368,13 +414,7 @@ const SalesChart = ({
               <ChartTooltip
                 content={
                   <ChartTooltipContent
-                    formatter={(value) =>
-                      new Intl.NumberFormat("pt-AO", {
-                        style: "currency",
-                        currency: "AOA",
-                        maximumFractionDigits: 0,
-                      }).format(value as number)
-                    }
+                    formatter={(value) => money(value as number)}
                   />
                 }
               />
@@ -407,7 +447,6 @@ const ProductionChart = ({
   loading?: boolean;
 }) => {
   const chartData = useMemo(() => {
-    if (!producoes?.length) return [];
     const last7Days = Array.from({ length: 7 }, (_, i) => {
       const date = new Date();
       date.setDate(date.getDate() - i);
@@ -415,7 +454,7 @@ const ProductionChart = ({
     }).reverse();
 
     return last7Days.map((date) => {
-      const dayProducoes = producoes.filter(
+      const dayProducoes = (producoes || []).filter(
         (p) => p.data_producao?.toString().split("T")[0] === date
       );
       return {
@@ -428,6 +467,8 @@ const ProductionChart = ({
     });
   }, [producoes]);
 
+  const total = chartData.reduce((acc, d) => acc + d.litros, 0);
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -435,15 +476,13 @@ const ProductionChart = ({
           <Factory className="size-4 text-muted-foreground" />
           Produção — Últimos 7 Dias
         </CardTitle>
+        <CardDescription className="text-xs">
+          Total no período: <strong>{total.toLocaleString()} L</strong>
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {loading ? (
           <Skeleton className="h-[250px] w-full" />
-        ) : chartData.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            <Factory className="size-10 mx-auto mb-2 opacity-30" />
-            <p className="text-sm">Sem dados de produção</p>
-          </div>
         ) : (
           <ChartContainer config={productionConfig} className="h-[250px] w-full">
             <BarChart data={chartData}>
@@ -511,6 +550,9 @@ const TopProductsChart = ({
           <ShoppingCart className="size-4 text-muted-foreground" />
           Top 5 Produtos Vendidos
         </CardTitle>
+        <CardDescription className="text-xs">
+          Por quantidade vendida
+        </CardDescription>
       </CardHeader>
       <CardContent>
         {loading ? (
@@ -528,15 +570,18 @@ const TopProductsChart = ({
               <YAxis
                 dataKey="name"
                 type="category"
-                width={100}
+                width={120}
                 tickLine={false}
                 axisLine={false}
                 fontSize={11}
               />
               <ChartTooltip content={<ChartTooltipContent />} />
               <Bar dataKey="value" radius={[0, 6, 6, 0]}>
-                {chartData.map((entry) => (
-                  <Cell key={entry.name} fill={`var(--color-${entry.name})`} />
+                {chartData.map((entry, index) => (
+                  <Cell
+                    key={entry.name}
+                    fill={COLORS[index % COLORS.length]}
+                  />
                 ))}
               </Bar>
             </BarChart>
@@ -603,12 +648,8 @@ const RecentSalesCard = ({
                     {venda.name_product}
                   </TableCell>
                   <TableCell className="text-center">{venda.quantity}</TableCell>
-                  <TableCell className="text-right font-medium">
-                    {new Intl.NumberFormat("pt-AO", {
-                      style: "currency",
-                      currency: "AOA",
-                      maximumFractionDigits: 0,
-                    }).format((venda.price || 0) * (venda.quantity || 1))}
+                  <TableCell className="text-right font-medium tabular-nums">
+                    {money((venda.price || 0) * (venda.quantity || 1))}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell text-muted-foreground">
                     {venda.date_venda
@@ -709,12 +750,8 @@ const RecentDividasCard = ({
                   <TableCell className="font-medium truncate max-w-[120px]">
                     {divida.clients?.name || "—"}
                   </TableCell>
-                  <TableCell className="text-right font-medium">
-                    {new Intl.NumberFormat("pt-AO", {
-                      style: "currency",
-                      currency: "AOA",
-                      maximumFractionDigits: 0,
-                    }).format(divida.price || 0)}
+                  <TableCell className="text-right font-medium tabular-nums">
+                    {money(divida.price || 0)}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">
                     {getStatusBadge(divida.approval)}
@@ -747,9 +784,11 @@ const LowStockCard = ({
 
   const lowStockProducts = useMemo(
     () =>
-      productsArray.filter(
-        (p) => Number(p.quantity) <= 5 && Number(p.quantity) > 0
-      ),
+      productsArray.filter((p) => {
+        const qty = Number(p.quantity);
+        const min = Number(p.stock_minimo ?? 5);
+        return qty > 0 && qty <= min;
+      }),
     [productsArray]
   );
   const outOfStockProducts = useMemo(
@@ -757,9 +796,7 @@ const LowStockCard = ({
     [productsArray]
   );
 
-  if (!loading && lowStockProducts.length === 0 && outOfStockProducts.length === 0) {
-    return null;
-  }
+  const hasAlerts = lowStockProducts.length > 0 || outOfStockProducts.length > 0;
 
   return (
     <Card>
@@ -770,94 +807,61 @@ const LowStockCard = ({
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
-        {lowStockProducts.length > 0 && (
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-2">
-              Estoque Baixo (≤ 5)
-            </p>
-            {lowStockProducts.slice(0, 3).map((product) => (
-              <div
-                key={product.id_product}
-                className="flex justify-between items-center py-2 border-b border-border last:border-0"
-              >
-                <span className="text-sm truncate max-w-[140px]">
-                  {product.name_product}
-                </span>
-                <Badge variant="secondary">{product.quantity} un.</Badge>
-              </div>
+        {loading ? (
+          <div className="space-y-2">
+            {[1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-8 w-full" />
             ))}
           </div>
-        )}
-        {outOfStockProducts.length > 0 && (
-          <div>
-            <p className="text-xs font-medium text-muted-foreground mb-2">
-              Produtos Esgotados
-            </p>
-            {outOfStockProducts.slice(0, 3).map((product) => (
-              <div
-                key={product.id_product}
-                className="flex justify-between items-center py-2 border-b border-border last:border-0"
-              >
-                <span className="text-sm truncate max-w-[140px]">
-                  {product.name_product}
-                </span>
-                <Badge variant="destructive">Esgotado</Badge>
-              </div>
-            ))}
+        ) : !hasAlerts ? (
+          <div className="text-center py-6 text-muted-foreground">
+            <CheckCircle2 className="size-10 mx-auto mb-2 text-emerald-500 opacity-70" />
+            <p className="text-sm">Stock em níveis normais</p>
           </div>
+        ) : (
+          <>
+            {lowStockProducts.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-muted-foreground mb-2">
+                  Estoque Baixo
+                </p>
+                {lowStockProducts.slice(0, 3).map((product) => (
+                  <div
+                    key={product.id_product}
+                    className="flex justify-between items-center py-2 border-b border-border last:border-0"
+                  >
+                    <span className="text-sm truncate max-w-[140px]">
+                      {product.name_product}
+                    </span>
+                    <Badge variant="secondary">{product.quantity} un.</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+            {outOfStockProducts.length > 0 && (
+              <div>
+                <p className="text-xs font-medium text-muted-foreground mb-2">
+                  Produtos Esgotados
+                </p>
+                {outOfStockProducts.slice(0, 3).map((product) => (
+                  <div
+                    key={product.id_product}
+                    className="flex justify-between items-center py-2 border-b border-border last:border-0"
+                  >
+                    <span className="text-sm truncate max-w-[140px]">
+                      {product.name_product}
+                    </span>
+                    <Badge variant="destructive">Esgotado</Badge>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
         )}
       </CardContent>
     </Card>
   );
 };
-
-/* ─────────────────────────── WELCOME ─────────────────────────── */
-
-// const WelcomeCard = ({ user, role }: { user: any; role: UserRole }) => {
-//   const getRoleMessage = () => {
-//     const messages: Record<UserRole, string> = {
-//       ADMINISTRADOR:
-//         "Você tem acesso total ao sistema. Gerencie usuários, clientes, vendas e produção.",
-//       GERENTE:
-//         "Gerencie clientes, vendas, produção e acompanhe o estoque da fábrica.",
-//       OPERADOR:
-//         "Registre vendas, emita faturas e acompanhe suas atividades diárias.",
-//     };
-//     return messages[role] || "Bem-vindo ao sistema.";
-//   };
-
-//   const getRoleIcon = () => {
-//     const icons: Record<UserRole, React.ReactNode> = {
-//       ADMINISTRADOR: <Award className="size-6" />,
-//       GERENTE: <Factory className="size-6" />,
-//       OPERADOR: <ShoppingCart className="size-6" />,
-//     };
-//     return icons[role] || <Activity className="size-6" />;
-//   };
-
-//   return (
-//     <Card className="bg-muted/40">
-//       <CardContent className="p-6">
-//         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-//           <div className="flex-1 min-w-0">
-//             <h2 className="text-xl md:text-2xl font-semibold truncate">
-//               Olá, {user?.name || "Usuário"}!
-//             </h2>
-//             <p className="text-sm text-muted-foreground mt-1 truncate">
-//               {user?.email || "sem email"}
-//             </p>
-//             <p className="text-sm text-muted-foreground mt-2">
-//               {getRoleMessage()}
-//             </p>
-//           </div>
-//           <div className="size-12 rounded-full bg-background flex items-center justify-center text-muted-foreground shrink-0">
-//             {getRoleIcon()}
-//           </div>
-//         </div>
-//       </CardContent>
-//     </Card>
-//   );
-// };
 
 /* ─────────────────────────── PRODUCTION TODAY ─────────────────────────── */
 
@@ -1042,7 +1046,7 @@ const RawMaterialsCard = ({
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0 ml-2">
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-xs text-muted-foreground tabular-nums">
                         {materia.quantidade_atual || 0} {materia.unidade || "KG"}
                       </span>
                       <Badge variant={status.variant}>{status.label}</Badge>
@@ -1128,18 +1132,36 @@ export const Dashboard = () => {
     },
   });
 
+  // Filtro por período (aplicado onde faz sentido)
+  const rangeStart = useMemo(() => getRangeStart(timeRange), [timeRange]);
+
+  const filteredVendas = useMemo(() => {
+    if (!rangeStart || !vendas) return vendas || [];
+    return vendas.filter((v: any) => {
+      const d = new Date(v.date_venda || v.created_at);
+      return !isNaN(d.getTime()) && d >= rangeStart;
+    });
+  }, [vendas, rangeStart]);
+
+  const filteredProducoes = useMemo(() => {
+    if (!rangeStart || !producoes) return producoes || [];
+    return producoes.filter((p: any) => {
+      const d = new Date(p.data_producao);
+      return !isNaN(d.getTime()) && d >= rangeStart;
+    });
+  }, [producoes, rangeStart]);
+
   const stats = useMemo(() => {
     const totalClients = clients?.length || 0;
     const totalDividas = dividas?.length || 0;
     const totalUsers = users?.length || 0;
-    const totalSales = vendas?.length || 0;
+    const totalSales = filteredVendas.length || 0;
 
-    const totalSalesValue =
-      vendas?.reduce(
-        (acc: number, venda: any) =>
-          acc + (venda.price || 0) * (venda.quantity || 1),
-        0
-      ) || 0;
+    const totalSalesValue = filteredVendas.reduce(
+      (acc: number, venda: any) =>
+        acc + (venda.price || 0) * (venda.quantity || 1),
+      0
+    );
 
     const paidDividas = dividas?.filter((d: any) => d.approval === "PAGAS") || [];
     const unpaidDividas =
@@ -1167,22 +1189,28 @@ export const Dashboard = () => {
       totalSalesValue,
       paidDividas: paidDividas.length,
       unpaidDividas: unpaidDividas.length,
-      totalProducoes: producoes?.length || 0,
+      totalProducoes: filteredProducoes.length || 0,
       totalLitrosHoje,
       totalMateriasPrimas: materiasPrimas?.length || 0,
     };
-  }, [clients, dividas, users, vendas, producoes, materiasPrimas]);
+  }, [clients, dividas, users, filteredVendas, producoes, materiasPrimas, filteredProducoes]);
 
+  // Atividades recentes — timestamps REAIS
   useEffect(() => {
     const newActivities: any[] = [];
 
     if (userRole === "OPERADOR" && vendas?.length > 0) {
       vendas.slice(-5).forEach((venda: any) => {
         newActivities.push({
+          id: `venda-${venda.id}`,
           tipo: "venda",
           descricao: `Venda: ${venda.quantity}x ${venda.name_product}`,
           usuario: user?.name || "Sistema",
-          timestamp: format(new Date(venda.date_venda || new Date()), "HH:mm"),
+          timestamp: format(
+            new Date(venda.date_venda || venda.created_at || new Date()),
+            "HH:mm"
+          ),
+          _rawDate: new Date(venda.date_venda || venda.created_at || new Date()),
         });
       });
     }
@@ -1190,45 +1218,54 @@ export const Dashboard = () => {
     if (userRole !== "OPERADOR") {
       if (clients?.length > 0) {
         clients.slice(-3).forEach((client: any) => {
+          const d = new Date(client.created_at || new Date());
           newActivities.push({
+            id: `cliente-${client.id_client || client.id}`,
             tipo: "cliente",
             descricao: `Novo cliente: ${client.name}`,
             usuario: "Sistema",
-            timestamp: format(new Date(), "HH:mm"),
+            timestamp: format(d, "HH:mm"),
+            _rawDate: d,
           });
         });
       }
 
       if (dividas && dividas.length > 0) {
         dividas.slice(-3).forEach((divida: any) => {
+          const d = new Date(divida.date || divida.created_at || new Date());
           newActivities.push({
+            id: `divida-${divida.id_divida || divida.id}`,
             tipo: divida.approval === "PAGAS" ? "pagamento" : "divida",
             descricao:
               divida.approval === "PAGAS"
                 ? `Pagamento de ${divida.clients?.name || "cliente"}`
                 : `Dívida de ${divida.clients?.name || "cliente"}`,
             usuario: "Sistema",
-            timestamp: format(new Date(divida.date || new Date()), "HH:mm"),
+            timestamp: format(d, "HH:mm"),
+            _rawDate: d,
           });
         });
       }
 
       if (producoes && producoes.length > 0) {
         producoes.slice(-3).forEach((prod: any) => {
+          const d = new Date(prod.data_producao || new Date());
           newActivities.push({
+            id: `producao-${prod.id}`,
             tipo: "producao",
             descricao: `Produção: ${prod.quantidade}L de ${
               prod.produto?.name_product || "bebida"
             }`,
             usuario: prod.responsavel?.name || "Sistema",
-            timestamp: format(new Date(prod.data_producao), "HH:mm"),
+            timestamp: format(d, "HH:mm"),
+            _rawDate: d,
           });
         });
       }
     }
 
     setActivities(
-      newActivities.sort((a, b) => b.timestamp.localeCompare(a.timestamp))
+      newActivities.sort((a, b) => b._rawDate.getTime() - a._rawDate.getTime())
     );
   }, [clients, dividas, vendas, producoes, userRole, user]);
 
@@ -1250,31 +1287,28 @@ export const Dashboard = () => {
     }
   };
 
-  const isLoading =
-    clientsLoading ||
-    dividasLoading ||
-    usersLoading ||
-    productsLoading ||
-    vendasLoading ||
-    productsEstoqueLoading;
+  const distributionData = useMemo(
+    () => [
+      { name: "Com dívidas", value: stats.unpaidDividas },
+      {
+        name: "Sem dívidas",
+        value: Math.max(0, stats.totalClients - stats.unpaidDividas),
+      },
+    ],
+    [stats.unpaidDividas, stats.totalClients]
+  );
 
-  const distributionData = [
-    { name: "Com dívidas", value: stats.unpaidDividas },
-    {
-      name: "Sem dívidas",
-      value: Math.max(0, stats.totalClients - stats.unpaidDividas),
-    },
-  ];
-
-  const statusData = [
-    { name: "Pagas", value: stats.paidDividas },
-    { name: "Não Pagas", value: stats.unpaidDividas },
-  ];
+  const statusData = useMemo(
+    () => [
+      { name: "Pagas", value: stats.paidDividas },
+      { name: "Não Pagas", value: stats.unpaidDividas },
+    ],
+    [stats.paidDividas, stats.unpaidDividas]
+  );
 
   return (
     <div className="min-h-screen bg-background p-3 md:p-6 space-y-6">
-      {/* <WelcomeCard user={user} role={userRole} /> */}
-
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">
@@ -1310,27 +1344,24 @@ export const Dashboard = () => {
         </div>
       </div>
 
-      {/* Stat cards — linha 1 */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+      {/* ─── COMERCIAL ─── */}
+      <SectionHeader title="Comercial" />
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
         {userRole !== "OPERADOR" && (
           <>
             <StatCard
               title="Dívidas"
               value={stats.totalDividas}
               icon={<DollarSign className="size-5" />}
-              color="orange"
-              loading={isLoading}
+              color="red"
+              loading={dividasLoading}
             />
             <StatCard
               title="Valor Vendido"
-              value={new Intl.NumberFormat("pt-AO", {
-                style: "currency",
-                currency: "AOA",
-                maximumFractionDigits: 0,
-              }).format(stats.totalSalesValue)}
+              value={money(stats.totalSalesValue)}
               icon={<Wallet className="size-5" />}
-              color="blue"
-              loading={isLoading}
+              color="green"
+              loading={vendasLoading}
             />
           </>
         )}
@@ -1339,10 +1370,8 @@ export const Dashboard = () => {
           title={userRole === "OPERADOR" ? "Minhas Vendas" : "Vendas"}
           value={stats.totalSales}
           icon={<ShoppingCart className="size-5" />}
-          trend="up"
-          trendValue="+8%"
           color="green"
-          loading={isLoading}
+          loading={vendasLoading}
         />
 
         {userRole === "ADMINISTRADOR" && (
@@ -1351,43 +1380,46 @@ export const Dashboard = () => {
             value={stats.totalUsers}
             icon={<Users className="size-5" />}
             color="violet"
-            loading={isLoading}
+            loading={usersLoading}
           />
         )}
       </div>
 
-      {/* Stat cards — linha 2 */}
+      {/* ─── PRODUÇÃO ─── */}
       {userRole !== "OPERADOR" && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-          <StatCard
-            title="Produções Hoje"
-            value={`${stats.totalLitrosHoje.toLocaleString()} L`}
-            icon={<Factory className="size-5" />}
-            color="blue"
-            loading={producoesLoading}
-          />
-          <StatCard
-            title="Total Produções"
-            value={stats.totalProducoes}
-            icon={<Beaker className="size-5" />}
-            color="violet"
-            loading={producoesLoading}
-          />
-          <StatCard
-            title="Matérias-Primas"
-            value={stats.totalMateriasPrimas}
-            icon={<Package className="size-5" />}
-            color="orange"
-            loading={materiasLoading}
-          />
-          <StatCard
-            title="Produtos em Estoque"
-            value={productsEstoque?.length || 0}
-            icon={<ShoppingCart className="size-5" />}
-            color="green"
-            loading={productsEstoqueLoading}
-          />
-        </div>
+        <>
+          <SectionHeader title="Produção" />
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
+            <StatCard
+              title="Produções Hoje"
+              value={`${stats.totalLitrosHoje.toLocaleString()} L`}
+              icon={<Factory className="size-5" />}
+              color="blue"
+              loading={producoesLoading}
+            />
+            <StatCard
+              title="Total Produções"
+              value={stats.totalProducoes}
+              icon={<Beaker className="size-5" />}
+              color="blue"
+              loading={producoesLoading}
+            />
+            <StatCard
+              title="Matérias-Primas"
+              value={stats.totalMateriasPrimas}
+              icon={<Package className="size-5" />}
+              color="orange"
+              loading={materiasLoading}
+            />
+            <StatCard
+              title="Produtos em Estoque"
+              value={productsEstoque?.length || 0}
+              icon={<ShoppingCart className="size-5" />}
+              color="orange"
+              loading={productsEstoqueLoading}
+            />
+          </div>
+        </>
       )}
 
       {/* Produção + Matérias */}
@@ -1427,20 +1459,20 @@ export const Dashboard = () => {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {isLoading ? (
+                {dividasLoading ? (
                   <Skeleton className="h-[180px] w-full" />
                 ) : (
                   <div className="space-y-4">
                     <DonutChart data={statusData} title="Status das Dívidas" />
                     <div className="grid grid-cols-2 gap-2">
                       <div className="text-center p-2 bg-muted rounded-lg">
-                        <p className="text-lg font-semibold text-emerald-600">
+                        <p className="text-lg font-semibold text-emerald-600 tabular-nums">
                           {stats.paidDividas}
                         </p>
                         <p className="text-xs text-muted-foreground">Pagas</p>
                       </div>
                       <div className="text-center p-2 bg-muted rounded-lg">
-                        <p className="text-lg font-semibold text-red-600">
+                        <p className="text-lg font-semibold text-red-600 tabular-nums">
                           {stats.unpaidDividas}
                         </p>
                         <p className="text-xs text-muted-foreground">
@@ -1464,7 +1496,7 @@ export const Dashboard = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
         <RecentActivityCard
           activities={activities}
-          loading={isLoading}
+          loading={clientsLoading || dividasLoading || vendasLoading || producoesLoading}
           role={userRole}
         />
 
@@ -1477,7 +1509,7 @@ export const Dashboard = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {isLoading ? (
+              {clientsLoading ? (
                 <Skeleton className="h-[200px] w-full" />
               ) : (
                 <DonutChart
@@ -1495,7 +1527,7 @@ export const Dashboard = () => {
         {userRole !== "OPERADOR" ? (
           <RecentDividasCard
             dividas={dividas || []}
-            loading={isLoading}
+            loading={dividasLoading}
             role={userRole}
           />
         ) : (
@@ -1524,7 +1556,7 @@ export const Dashboard = () => {
                   <p className="text-xs text-muted-foreground">
                     Taxa de pagamento
                   </p>
-                  <p className="text-lg font-semibold">
+                  <p className="text-lg font-semibold tabular-nums">
                     {stats.totalDividas > 0
                       ? Math.round(
                           (stats.paidDividas / stats.totalDividas) * 100
@@ -1546,14 +1578,10 @@ export const Dashboard = () => {
               </div>
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground">Ticket médio</p>
-                <p className="text-lg font-semibold truncate">
+                <p className="text-lg font-semibold truncate tabular-nums">
                   {stats.totalSales > 0
-                    ? new Intl.NumberFormat("pt-AO", {
-                        style: "currency",
-                        currency: "AOA",
-                        maximumFractionDigits: 0,
-                      }).format(stats.totalSalesValue / stats.totalSales)
-                    : "Kz 0"}
+                    ? money(stats.totalSalesValue / stats.totalSales)
+                    : money(0)}
                 </p>
               </div>
             </div>
