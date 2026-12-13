@@ -88,7 +88,7 @@ export const Login = () => {
         return;
       }
 
-      if(status === 403 && code === "PASSWORD_EXPIRED") {
+      if (status === 403 && code === "PASSWORD_EXPIRED") {
         toast.info("A tua senha expirou. Redefina a senha para continuar.", {
           duration: 5000,
         });
@@ -96,7 +96,7 @@ export const Login = () => {
         return;
       }
 
-      if(status === 401) {
+      if (status === 401) {
         setInlineError("Email ou senha incorretos.");
         return;
       }
