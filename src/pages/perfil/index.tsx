@@ -1,106 +1,58 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
     User, Mail, Phone, Building2, MapPin, Lock, Eye, EyeOff, Save,
-    ShieldCheck, Globe, Palette, Clock, Trash2,
-    CheckCircle2, AlertTriangle, Camera, KeyRound, LoaderCircle,
-    Pencil, X, FileText,
+    ShieldCheck, Trash2, AlertTriangle, Camera, KeyRound, LoaderCircle,
+    Pencil, X, FileText, BadgeCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { userRoutes } from "@/modules/services/api/user";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-const fmtDateTime = (iso: string | undefined) => {
-    if (!iso) return "—";
-    try {
-        return new Date(iso).toLocaleString("pt-PT", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-        });
-    } catch {
-        return iso;
-    }
-};
+const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 
 const initials = (name: string) =>
-    name
-        .split(" ")
-        .filter(Boolean)
-        .slice(0, 2)
-        .map((n) => n[0]?.toUpperCase())
-        .join("");
+    name.split(" ").filter(Boolean).slice(0, 2).map((n) => n[0]?.toUpperCase()).join("");
 
 const isValidEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const isValidPhone = (v: string) => /^\+?[\d\s-]{7,}$/.test(v);
 
-function SectionHeader({ icon, title, description }: { icon: React.ReactNode; title: string; description?: string }) {
-    return (
-        <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-xl bg-violet-100 text-violet-700">{icon}</div>
-            <div>
-                <h3 className="text-base font-semibold text-gray-900">{title}</h3>
-                {description && <p className="text-sm text-gray-500">{description}</p>}
-            </div>
-        </div>
-    );
-}
+const roleLabel: Record<string, string> = {
+    ADMINISTRADOR: "Administrador",
+    GERENTE: "Gerente",
+    OPERADOR: "Operador",
+};
 
-function FieldRow({ label, value, icon }: { label: string; value: string; icon?: React.ReactNode }) {
-    return (
-        <div className="flex items-center justify-between py-2.5 border-b last:border-0 border-gray-100">
-            <div className="flex items-center gap-2 text-sm text-gray-500">
-                {icon}
-                {label}
-            </div>
-            <span className="text-sm font-medium text-gray-900 text-right max-w-[60%] truncate">
-                {value || "—"}
-            </span>
-        </div>
-    );
-}
+const statusLabel: Record<string, { label: string; className: string }> = {
+    ACTIVO: { label: "Activo", className: "bg-emerald-100 text-emerald-700" },
+    PENDENTE: { label: "Pendente", className: "bg-amber-100 text-amber-700" },
+    INATIVO: { label: "Inactivo", className: "bg-rose-100 text-rose-700" },
+};
 
-function ProfileInput({ label, value, onChange, disabled, type = "text", icon }: {
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    disabled?: boolean;
-    type?: string;
-    icon?: React.ReactNode;
-}) {
+function Field({ label, icon, children }: { label: string; icon?: React.ReactNode; children: React.ReactNode }) {
     return (
-        <div>
-            <Label className="text-xs font-medium text-gray-500 flex items-center gap-1.5">
+        <div className="space-y-1.5">
+            <Label className="text-xs font-medium text-gray-600 flex items-center gap-1.5">
                 {icon}
                 {label}
             </Label>
-            <Input
-                type={type}
-                value={value}
-                disabled={disabled}
-                onChange={(e) => onChange(e.target.value)}
-                className="mt-1 disabled:bg-gray-50 disabled:text-gray-500"
-            />
+            {children}
         </div>
     );
 }
 
 function PasswordDialog({
-    open,
-    onClose,
-    onSubmit,
+    open, onClose, onSubmit,
 }: {
     open: boolean;
     onClose: () => void;
@@ -109,133 +61,61 @@ function PasswordDialog({
     const [current, setCurrent] = useState("");
     const [next, setNext] = useState("");
     const [confirm, setConfirm] = useState("");
-    const [showCurrent, setShowCurrent] = useState(false);
-    const [showNext, setShowNext] = useState(false);
+    const [show, setShow] = useState(false);
     const [busy, setBusy] = useState(false);
 
     const reset = () => {
-        setCurrent("");
-        setNext("");
-        setConfirm("");
-        setShowCurrent(false);
-        setShowNext(false);
-        setBusy(false);
+        setCurrent(""); setNext(""); setConfirm(""); setShow(false); setBusy(false);
     };
 
-    const handleClose = () => {
-        if (busy) return;
-        reset();
-        onClose();
-    };
+    const handleClose = () => { if (!busy) { reset(); onClose(); } };
 
     const handleSubmit = async () => {
         setBusy(true);
         const ok = await onSubmit({ current, next, confirm });
         setBusy(false);
-        if (ok) {
-            reset();
-            onClose();
-        }
+        if (ok) { reset(); onClose(); }
     };
-
-    const strength = useMemo(() => {
-        let s = 0;
-        if (next.length >= 8) s++;
-        if (/[A-Z]/.test(next)) s++;
-        if (/[a-z]/.test(next)) s++;
-        if (/\d/.test(next)) s++;
-        if (/[^A-Za-z0-9]/.test(next)) s++;
-        return s;
-    }, [next]);
-
-    const strengthLabel = ["Muito fraca", "Fraca", "Média", "Boa", "Forte", "Excelente"][strength];
-    const strengthColor = ["bg-rose-500", "bg-rose-500", "bg-amber-500", "bg-amber-500", "bg-emerald-500", "bg-emerald-600"][strength];
 
     return (
         <Dialog open={open} onOpenChange={(o) => !o && handleClose()}>
             <DialogContent className="max-w-md">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
-                        <KeyRound className="w-5 h-5 text-violet-600" />
+                        <KeyRound className="w-5 h-5 text-slate-700" />
                         Alterar palavra-passe
                     </DialogTitle>
                     <DialogDescription>
-                        Escolha uma palavra-passe forte e única para proteger a sua conta.
+                        Mínimo 8 caracteres, uma maiúscula e um número.
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-3 py-2">
-                    <div className="relative">
-                        <Label className="text-xs font-medium text-gray-500">Palavra-passe atual</Label>
-                        <Input
-                            type={showCurrent ? "text" : "password"}
-                            value={current}
-                            onChange={(e) => setCurrent(e.target.value)}
-                            className="mt-1 pr-10"
-                            placeholder="••••••••"
-                        />
-                        <button type="button" onClick={() => setShowCurrent((v) => !v)} className="absolute right-3 top-8 text-gray-400 hover:text-gray-600">
-                            {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                    </div>
-
-                    <div className="relative">
-                        <Label className="text-xs font-medium text-gray-500">Nova palavra-passe</Label>
-                        <Input
-                            type={showNext ? "text" : "password"}
-                            value={next}
-                            onChange={(e) => setNext(e.target.value)}
-                            className="mt-1 pr-10"
-                            placeholder="Mínimo 8 caracteres"
-                        />
-                        <button type="button" onClick={() => setShowNext((v) => !v)} className="absolute right-3 top-8 text-gray-400 hover:text-gray-600">
-                            {showNext ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                    </div>
-
-                    {next.length > 0 && (
-                        <div className="space-y-1">
-                            <div className="flex gap-1">
-                                {Array.from({ length: 5 }).map((_, i) => (
-                                    <div key={i} className={`h-1 flex-1 rounded-full ${i < strength ? strengthColor : "bg-gray-200"}`} />
-                                ))}
-                            </div>
-                            <p className="text-xs text-gray-500">
-                                Força: <span className="font-medium">{strengthLabel}</span>
-                            </p>
+                    <Field label="Palavra-passe actual">
+                        <div className="relative">
+                            <Input type={show ? "text" : "password"} value={current}
+                                onChange={(e) => setCurrent(e.target.value)} placeholder="••••••••" />
+                            <button type="button" onClick={() => setShow((v) => !v)}
+                                className="absolute right-2 top-2.5 text-gray-400 hover:text-gray-600">
+                                {show ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
                         </div>
-                    )}
+                    </Field>
 
-                    <div>
-                        <Label className="text-xs font-medium text-gray-500">Confirmar</Label>
-                        <Input
-                            type="password"
-                            value={confirm}
-                            onChange={(e) => setConfirm(e.target.value)}
-                            className="mt-1"
-                            placeholder="Repita a nova palavra-passe"
-                        />
-                    </div>
+                    <Field label="Nova palavra-passe">
+                        <Input type="password" value={next} onChange={(e) => setNext(e.target.value)}
+                            placeholder="Mínimo 8 caracteres" />
+                    </Field>
 
-                    <div className="rounded-lg bg-gray-50 border border-gray-100 p-3 text-xs text-gray-600">
-                        <p className="font-medium mb-1 text-gray-700">Requisitos:</p>
-                        <ul className="space-y-0.5">
-                            <li className={next.length >= 8 ? "text-emerald-600" : ""}>• Pelo menos 8 caracteres</li>
-                            <li className={/[A-Z]/.test(next) ? "text-emerald-600" : ""}>• Uma letra maiúscula</li>
-                            <li className={/\d/.test(next) ? "text-emerald-600" : ""}>• Um número</li>
-                        </ul>
-                    </div>
+                    <Field label="Confirmar nova palavra-passe">
+                        <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)}
+                            placeholder="Repita a nova palavra-passe" />
+                    </Field>
                 </div>
 
                 <DialogFooter className="gap-2">
-                    <Button variant="outline" onClick={handleClose} disabled={busy}>
-                        Cancelar
-                    </Button>
-                    <Button
-                        onClick={handleSubmit}
-                        disabled={busy}
-                        className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white"
-                    >
+                    <Button variant="outline" onClick={handleClose} disabled={busy}>Cancelar</Button>
+                    <Button onClick={handleSubmit} disabled={busy} className="bg-slate-900 hover:bg-slate-800 text-white">
                         {busy ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
                         Guardar
                     </Button>
@@ -246,11 +126,9 @@ function PasswordDialog({
 }
 
 export default function Perfil() {
-    const MAX_AVATAR_SIZE = 5 * 1024 * 1024; // 5 MB
     const queryClient = useQueryClient();
-    const { user } = useAuthStore();
+    const { user, setAvatar } = useAuthStore();
     const userId = user?.id_user ?? "";
-    const userRole = user?.role ?? "OPERADOR";
 
     const [isEditing, setIsEditing] = useState(false);
     const [draft, setDraft] = useState({
@@ -260,14 +138,11 @@ export default function Perfil() {
         nif: "",
         cargo: "",
         endereco: "",
-        cidade: "Luanda",
-        pais: "Angola",
-        bio: "",
     });
 
     const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-    const [activeTab, setActiveTab] = useState<"dados" | "seguranca" | "preferencias" | "atividade">("dados");
+    const [activeTab, setActiveTab] = useState<"dados" | "seguranca">("dados");
 
     const { data: userData } = useQuery({
         queryKey: ["user", userId],
@@ -288,88 +163,55 @@ export default function Perfil() {
                 nif: userData.nif ?? "",
                 cargo: userData.cargo ?? "",
                 endereco: userData.endereco ?? "",
-                cidade: userData.cidade ?? "Luanda",
-                pais: userData.pais ?? "Angola",
-                bio: userData.bio ?? "",
             });
         }
     }, [userData]);
 
     const updateProfile = useMutation({
-        mutationFn: async (payload: typeof draft) => {
-            return await userRoutes.editUser(userId, payload);
-        },
+        mutationFn: async (payload: typeof draft) => userRoutes.editUser(userId, payload),
         onSuccess: async () => {
-            toast.success("Perfil atualizado com sucesso!");
+            toast.success("Perfil actualizado");
             await queryClient.invalidateQueries({ queryKey: ["user", userId] });
             setIsEditing(false);
         },
         onError: (error: any) => {
-            const msg = error?.response?.data?.message || error?.response?.data?.error || "Erro ao guardar perfil";
-            toast.error(msg, { duration: 8000 });
+            toast.error(error?.response?.data?.error || "Erro ao guardar perfil");
         },
     });
 
     const changePassword = useMutation({
-        mutationFn: async (payload: { current: string; next: string }) => {
-            return await userRoutes.editUser(userId, payload);
-        },
+        mutationFn: async (payload: { current: string; next: string }) =>
+            userRoutes.editUser(userId, payload),
     });
 
     const deleteAccount = useMutation({
-        mutationFn: async () => {
-            return await userRoutes.deleteUser(userId);
-        },
+        mutationFn: async () => userRoutes.deleteUser(userId),
         onSuccess: () => {
-            toast.success("Conta eliminada.");
+            toast.success("Conta eliminada");
             window.location.href = "/login";
         },
-        onError: (error: any) => {
-            const msg = error?.response?.data?.message || "Erro ao eliminar conta";
-            toast.error(msg);
-        },
+        onError: (error: any) => toast.error(error?.response?.data?.error || "Erro ao eliminar conta"),
     });
 
     const handleSaveProfile = () => {
-        if (!draft.name.trim() || draft.name.trim().length < 3) {
-            toast.error("Nome demasiado curto");
-            return;
-        }
-        if (!isValidEmail(draft.email)) {
-            toast.error("Email inválido");
-            return;
-        }
-        if (draft.telefone && !isValidPhone(draft.telefone)) {
-            toast.error("Telefone inválido");
-            return;
-        }
+        if (draft.name.trim().length < 3) return toast.error("Nome demasiado curto");
+        if (!isValidEmail(draft.email)) return toast.error("Email inválido");
+        if (draft.telefone && !isValidPhone(draft.telefone)) return toast.error("Telefone inválido");
         updateProfile.mutate(draft);
     };
 
-    const handleChangePassword = async (p: { current: string; next: string; confirm: string }): Promise<boolean> => {
-        if (!p.current) {
-            toast.error("Informe a palavra-passe atual");
-            return false;
-        }
-        if (p.next.length < 8) {
-            toast.error("A nova palavra-passe deve ter pelo menos 8 caracteres");
-            return false;
-        }
-        if (!/[A-Z]/.test(p.next) || !/[0-9]/.test(p.next)) {
-            toast.error("A palavra-passe deve conter maiúscula e número");
-            return false;
-        }
-        if (p.next !== p.confirm) {
-            toast.error("As palavras-passe não coincidem");
-            return false;
-        }
+    const handleChangePassword = async (p: { current: string; next: string; confirm: string }) => {
+        if (!p.current) return toast.error("Informe a palavra-passe actual"), false;
+        if (p.next.length < 8) return toast.error("Mínimo 8 caracteres"), false;
+        if (!/[A-Z]/.test(p.next) || !/[0-9]/.test(p.next))
+            return toast.error("Deve conter maiúscula e número"), false;
+        if (p.next !== p.confirm) return toast.error("As palavras-passe não coincidem"), false;
         try {
             await changePassword.mutateAsync({ current: p.current, next: p.next });
-            toast.success("Palavra-passe alterada com sucesso");
+            toast.success("Palavra-passe alterada");
             return true;
         } catch (error: any) {
-            const msg = error?.response?.data?.message || "Erro ao alterar palavra-passe";
-            toast.error(msg);
+            toast.error(error?.response?.data?.error || "Erro ao alterar palavra-passe");
             return false;
         }
     };
@@ -377,225 +219,191 @@ export default function Perfil() {
     const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        if (file.size > MAX_AVATAR_SIZE) {
-            toast.error("A imagem deve ter menos de 5 MB");
-            return;
-        }
+        if (file.size > MAX_AVATAR_SIZE) return toast.error("Máximo 5 MB");
         const reader = new FileReader();
         reader.onload = async () => {
-            const base64 = reader.result as string;
             try {
-                await userRoutes.updateAvatar(base64);
-                toast.success("Avatar atualizado com sucesso!");
-                await queryClient.invalidateQueries({ queryKey: ["user", userId] });
-            }
-            catch (error: any) {
-                const msg = error?.response?.data?.message || "Erro ao atualizar avatar";
-                toast.error(msg);
+                await setAvatar(reader.result as string);
+                toast.success("Avatar actualizado");
+            } catch (error: any) {
+                toast.error(error?.response?.data?.error || "Erro ao actualizar avatar");
             }
         };
         reader.readAsDataURL(file);
     };
 
+    const status = userData?.user_status ?? "ACTIVO";
+    const statusCfg = statusLabel[status] ?? statusLabel.ACTIVO;
+
     return (
-        <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 p-4 md:p-6 space-y-6">
-            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl md:text-3xl font-bold bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent flex items-center gap-2">
-                        <User className="w-7 h-7 text-violet-600" />
-                        Meu Perfil
-                    </h1>
-                    <p className="text-sm text-gray-500 mt-1 flex items-center gap-2">
-                        <span className="inline-block w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                        Gerir os seus dados pessoais, segurança e preferências
-                    </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
+        <div className="min-h-screen bg-slate-50 p-4 md:p-8">
+            <div className="max-w-5xl mx-auto space-y-6">
+
+                {/* Header */}
+                <div className="flex items-center justify-between">
+                    <div>
+                        <h1 className="text-2xl font-semibold text-slate-900">Meu Perfil</h1>
+                        <p className="text-sm text-slate-500">Dados pessoais e segurança da conta</p>
+                    </div>
                     {!isEditing ? (
-                        <Button onClick={() => setIsEditing(true)} className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200">
-                            <Pencil className="w-4 h-4 mr-2" />
-                            Editar Perfil
+                        <Button onClick={() => setIsEditing(true)} className="bg-slate-900 hover:bg-slate-800 text-white">
+                            <Pencil className="w-4 h-4 mr-2" /> Editar
                         </Button>
                     ) : (
-                        <>
+                        <div className="flex gap-2">
                             <Button variant="outline" onClick={() => setIsEditing(false)} disabled={updateProfile.isPending}>
-                                <X className="w-4 h-4 mr-2" />
-                                Cancelar
+                                <X className="w-4 h-4 mr-2" /> Cancelar
                             </Button>
-                            <Button onClick={handleSaveProfile} disabled={updateProfile.isPending} className="bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-700 hover:to-purple-700 text-white shadow-lg shadow-violet-200">
-                                {updateProfile.isPending ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-                                {updateProfile.isPending ? "A guardar…" : "Guardar"}
+                            <Button onClick={handleSaveProfile} disabled={updateProfile.isPending}
+                                className="bg-slate-900 hover:bg-slate-800 text-white">
+                                {updateProfile.isPending
+                                    ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                                    : <Save className="w-4 h-4 mr-2" />}
+                                Guardar
                             </Button>
-                        </>
+                        </div>
                     )}
                 </div>
-            </div>
 
-            <Card className="border-0 shadow-lg overflow-hidden">
-                <div className="h-28 bg-gradient-to-r from-violet-600 via-purple-600 to-indigo-600" />
-                <CardContent className="pt-0">
-                    <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12">
+                {/* Identity card */}
+                <Card className="border-slate-200 shadow-sm">
+                    <CardContent className="p-6 flex items-center gap-5">
                         <div className="relative">
-                            <Avatar className="w-24 h-24 ring-4 ring-white shadow-lg">
-                                {userData?.avatar ? <AvatarImage src={userData.avatar} alt={draft.name} /> : null}
-                                <AvatarFallback className="bg-violet-100 text-violet-700 text-2xl font-bold">
-                                    {initials(draft.name) || "EK"}
+                            <Avatar className="h-20 w-20 ring-2 ring-slate-100">
+                                {userData?.avatar && <AvatarImage src={userData.avatar} alt={draft.name} />}
+                                <AvatarFallback className="bg-slate-100 text-slate-600 text-xl font-semibold">
+                                    {initials(draft.name) || "U"}
                                 </AvatarFallback>
                             </Avatar>
                             {isEditing && (
-                                <label className="absolute bottom-0 right-0 p-1.5 rounded-full bg-white shadow-md cursor-pointer hover:bg-gray-50 transition">
-                                    <Camera className="w-4 h-4 text-violet-600" />
+                                <label className="absolute -bottom-1 -right-1 p-1.5 rounded-full bg-slate-900 text-white cursor-pointer hover:bg-slate-800 transition">
+                                    <Camera className="w-3.5 h-3.5" />
                                     <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
                                 </label>
                             )}
                         </div>
-                        <div className="flex-1 pb-2">
-                            <h2 className="text-xl font-bold text-gray-900">{draft.name}</h2>
-                            <p className="text-sm text-gray-500 flex items-center gap-2">
-                                <Mail className="w-3.5 h-3.5" />
-                                {draft.email}
+
+                        <div className="flex-1 min-w-0">
+                            <h2 className="text-lg font-semibold text-slate-900 truncate">{draft.name}</h2>
+                            <p className="text-sm text-slate-500 flex items-center gap-1.5 truncate">
+                                <Mail className="w-3.5 h-3.5 shrink-0" /> {draft.email}
                             </p>
-                            <div className="flex flex-wrap gap-2 mt-2">
-                                <Badge className="bg-violet-100 text-violet-700 border-0">{userRole}</Badge>
-                                <Badge className="bg-emerald-100 text-emerald-700 border-0">
-                                    <CheckCircle2 className="w-3 h-3 mr-1" />
-                                    Conta verificada
+                            <div className="flex flex-wrap gap-1.5 mt-2">
+                                <Badge variant="outline" className="text-xs border-slate-300 text-slate-700">
+                                    <BadgeCheck className="w-3 h-3 mr-1" />
+                                    {roleLabel[user?.role ?? "OPERADOR"]}
+                                </Badge>
+                                <Badge className={`text-xs border-0 ${statusCfg.className}`}>
+                                    {statusCfg.label}
                                 </Badge>
                             </div>
                         </div>
-                        <div className="pb-2 text-right hidden sm:block">
-                            <p className="text-xs text-gray-400">Membro desde</p>
-                            <p className="text-sm font-medium text-gray-700">
-                                {fmtDateTime((user as any)?.created_at).split(",")[0]}
-                            </p>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
+                    </CardContent>
+                </Card>
 
-            <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
-                <TabsList className="grid grid-cols-4 w-full max-w-2xl bg-white border shadow-sm rounded-xl p-1">
-                    <TabsTrigger value="dados" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
-                        <User className="w-4 h-4 mr-2" /> Dados
-                    </TabsTrigger>
-                    <TabsTrigger value="seguranca" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
-                        <ShieldCheck className="w-4 h-4 mr-2" /> Segurança
-                    </TabsTrigger>
-                    <TabsTrigger value="preferencias" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
-                        <Palette className="w-4 h-4 mr-2" /> Preferências
-                    </TabsTrigger>
-                    <TabsTrigger value="atividade" className="rounded-lg data-[state=active]:bg-violet-600 data-[state=active]:text-white">
-                        <Clock className="w-4 h-4 mr-2" /> Atividade
-                    </TabsTrigger>
-                </TabsList>
+                {/* Tabs */}
+                <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
+                    <TabsList className="bg-white border border-slate-200">
+                        <TabsTrigger value="dados" className="data-[state=active]:bg-slate-900 data-[state=active]:text-white">
+                            <User className="w-4 h-4 mr-2" /> Dados
+                        </TabsTrigger>
+                        <TabsTrigger value="seguranca" className="data-[state=active]:bg-slate-900 data-[state=active]:text-white">
+                            <ShieldCheck className="w-4 h-4 mr-2" /> Segurança
+                        </TabsTrigger>
+                    </TabsList>
 
-                <TabsContent value="dados" className="mt-4 space-y-4">
-                    <Card className="border-0 shadow-lg">
-                        <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
-                            <SectionHeader icon={<User className="w-5 h-5" />} title="Informação Pessoal" description="Estes dados são usados nas faturas e relatórios." />
-                        </CardHeader>
-                        <CardContent className="p-6 space-y-4">
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                <ProfileInput label="Nome completo" icon={<User className="w-3.5 h-3.5" />} value={draft.name} disabled={!isEditing} onChange={(v) => setDraft((d) => ({ ...d, name: v }))} />
-                                <ProfileInput label="Email" icon={<Mail className="w-3.5 h-3.5" />} type="email" value={draft.email} disabled={!isEditing} onChange={(v) => setDraft((d) => ({ ...d, email: v }))} />
-                                <ProfileInput label="Telefone" icon={<Phone className="w-3.5 h-3.5" />} value={draft.telefone} disabled={!isEditing} onChange={(v) => setDraft((d) => ({ ...d, telefone: v }))} />
-                                <ProfileInput label="NIF" icon={<Building2 className="w-3.5 h-3.5" />} value={draft.nif} disabled={!isEditing} onChange={(v) => setDraft((d) => ({ ...d, nif: v }))} />
-                                <ProfileInput label="Cargo" icon={<FileText className="w-3.5 h-3.5" />} value={draft.cargo} disabled={!isEditing} onChange={(v) => setDraft((d) => ({ ...d, cargo: v }))} />
-                                <ProfileInput label="Endereço" icon={<MapPin className="w-3.5 h-3.5" />} value={draft.endereco} disabled={!isEditing} onChange={(v) => setDraft((d) => ({ ...d, endereco: v }))} />
-                                <ProfileInput label="Cidade" value={draft.cidade} disabled={!isEditing} onChange={(v) => setDraft((d) => ({ ...d, cidade: v }))} />
-                                <ProfileInput label="País" value={draft.pais} disabled={!isEditing} onChange={(v) => setDraft((d) => ({ ...d, pais: v }))} />
-                            </div>
+                    <TabsContent value="dados" className="mt-4">
+                        <Card className="border-slate-200 shadow-sm">
+                            <CardHeader className="border-b border-slate-100">
+                                <CardTitle className="text-base font-semibold text-slate-900">
+                                    Informação pessoal
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <Field label="Nome completo" icon={<User className="w-3.5 h-3.5" />}>
+                                    <Input value={draft.name} disabled={!isEditing}
+                                        onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} />
+                                </Field>
+                                <Field label="Email" icon={<Mail className="w-3.5 h-3.5" />}>
+                                    <Input type="email" value={draft.email} disabled={!isEditing}
+                                        onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))} />
+                                </Field>
+                                <Field label="Telefone" icon={<Phone className="w-3.5 h-3.5" />}>
+                                    <Input value={draft.telefone} disabled={!isEditing}
+                                        onChange={(e) => setDraft((d) => ({ ...d, telefone: e.target.value }))} />
+                                </Field>
+                                <Field label="NIF" icon={<Building2 className="w-3.5 h-3.5" />}>
+                                    <Input value={draft.nif} disabled={!isEditing}
+                                        onChange={(e) => setDraft((d) => ({ ...d, nif: e.target.value }))} />
+                                </Field>
+                                <Field label="Cargo" icon={<FileText className="w-3.5 h-3.5" />}>
+                                    <Input value={draft.cargo} disabled={!isEditing}
+                                        onChange={(e) => setDraft((d) => ({ ...d, cargo: e.target.value }))} />
+                                </Field>
+                                <Field label="Endereço" icon={<MapPin className="w-3.5 h-3.5" />}>
+                                    <Input value={draft.endereco} disabled={!isEditing}
+                                        onChange={(e) => setDraft((d) => ({ ...d, endereco: e.target.value }))} />
+                                </Field>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
 
-                            <div>
-                                <Label className="text-xs font-medium text-gray-500">Biografia</Label>
-                                <textarea
-                                    disabled={!isEditing}
-                                    value={draft.bio}
-                                    onChange={(e) => setDraft((d) => ({ ...d, bio: e.target.value }))}
-                                    placeholder="Uma breve descrição sobre você…"
-                                    rows={3}
-                                    className="mt-1 w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 disabled:bg-gray-50 disabled:text-gray-500 resize-none"
-                                />
-                            </div>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-
-                <TabsContent value="seguranca" className="mt-4 space-y-4">
-                    <Card className="border-0 shadow-lg">
-                        <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
-                            <SectionHeader icon={<Lock className="w-5 h-5" />} title="Palavra-passe" description="Recomendamos alterar a palavra-passe a cada 90 dias." />
-                        </CardHeader>
-                        <CardContent className="p-6 space-y-4">
-                            <FieldRow label="Última alteração" value={fmtDateTime((user as any)?.updated_at)} icon={<KeyRound className="w-3.5 h-3.5" />} />
-                            <div className="flex flex-wrap gap-2 pt-2">
-                                <Button variant="outline" className="border-violet-200 text-violet-700 hover:bg-violet-50" onClick={() => setPasswordDialogOpen(true)}>
+                    <TabsContent value="seguranca" className="mt-4 space-y-4">
+                        <Card className="border-slate-200 shadow-sm">
+                            <CardHeader className="border-b border-slate-100">
+                                <CardTitle className="text-base font-semibold text-slate-900 flex items-center gap-2">
+                                    <Lock className="w-4 h-4" /> Palavra-passe
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="p-6">
+                                <Button variant="outline" onClick={() => setPasswordDialogOpen(true)}>
                                     <KeyRound className="w-4 h-4 mr-2" /> Alterar palavra-passe
                                 </Button>
-                            </div>
-                        </CardContent>
-                    </Card>
+                            </CardContent>
+                        </Card>
 
-                    <Card className="border-0 shadow-lg border-l-4 border-l-rose-500">
-                        <CardHeader>
-                            <SectionHeader icon={<AlertTriangle className="w-5 h-5 text-rose-600" />} title="Zona de Perigo" description="Ações irreversíveis relacionadas com a sua conta." />
-                        </CardHeader>
-                        <CardContent className="p-6 pt-0">
-                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-xl bg-rose-50/60 border border-rose-100 p-4">
+                        <Card className="border-rose-200 shadow-sm">
+                            <CardHeader className="border-b border-rose-100">
+                                <CardTitle className="text-base font-semibold text-rose-700 flex items-center gap-2">
+                                    <AlertTriangle className="w-4 h-4" /> Zona de perigo
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="p-6 flex items-center justify-between gap-4">
                                 <div>
-                                    <p className="text-sm font-medium text-rose-900">Eliminar conta</p>
-                                    <p className="text-xs text-rose-600">Todos os dados, histórico e preferências serão removidos permanentemente.</p>
+                                    <p className="text-sm font-medium text-slate-900">Eliminar conta</p>
+                                    <p className="text-xs text-slate-500">Esta acção é permanente e irreversível.</p>
                                 </div>
-                                <Button variant="outline" onClick={() => setDeleteDialogOpen(true)} className="border-rose-300 text-rose-700 hover:bg-rose-100">
+                                <Button variant="outline" onClick={() => setDeleteDialogOpen(true)}
+                                    className="border-rose-300 text-rose-700 hover:bg-rose-50">
                                     <Trash2 className="w-4 h-4 mr-2" /> Eliminar
                                 </Button>
-                            </div>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                </Tabs>
 
-                <TabsContent value="preferencias" className="mt-4 space-y-4">
-                    <Card className="border-0 shadow-lg">
-                        <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
-                            <SectionHeader icon={<Globe className="w-5 h-5" />} title="Idioma e Aparência" />
-                        </CardHeader>
-                        <CardContent className="p-6 space-y-4">
-                            <p className="text-sm text-gray-500">As preferências serão guardadas no backend quando este endpoint estiver disponível.</p>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
+                <PasswordDialog open={passwordDialogOpen} onClose={() => setPasswordDialogOpen(false)}
+                    onSubmit={handleChangePassword} />
 
-                <TabsContent value="atividade" className="mt-4 space-y-4">
-                    <Card className="border-0 shadow-lg">
-                        <CardHeader className="bg-gradient-to-r from-violet-50 to-purple-50 border-b">
-                            <SectionHeader icon={<Clock className="w-5 h-5" />} title="Atividade Recente" description="Últimas ações registadas na sua conta." />
-                        </CardHeader>
-                        <CardContent className="p-6">
-                            <p className="text-sm text-gray-500">O histórico de atividade será carregado quando o endpoint de logs estiver disponível.</p>
-                        </CardContent>
-                    </Card>
-                </TabsContent>
-            </Tabs>
-
-            <PasswordDialog open={passwordDialogOpen} onClose={() => setPasswordDialogOpen(false)} onSubmit={handleChangePassword} />
-
-            <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-                <DialogContent className="max-w-md">
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2 text-rose-700">
-                            <AlertTriangle className="w-5 h-5" /> Eliminar conta
-                        </DialogTitle>
-                        <DialogDescription>Esta ação é permanente e não pode ser desfeita.</DialogDescription>
-                    </DialogHeader>
-                    <DialogFooter className="gap-2">
-                        <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>Cancelar</Button>
-                        <Button onClick={() => deleteAccount.mutate()} disabled={deleteAccount.isPending} className="bg-rose-600 hover:bg-rose-700 text-white">
-                            {deleteAccount.isPending ? <LoaderCircle className="w-4 h-4 mr-2 animate-spin" /> : <Trash2 className="w-4 h-4 mr-2" />}
-                            Eliminar definitivamente
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+                <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+                    <DialogContent className="max-w-md">
+                        <DialogHeader>
+                            <DialogTitle className="flex items-center gap-2 text-rose-700">
+                                <AlertTriangle className="w-5 h-5" /> Eliminar conta
+                            </DialogTitle>
+                            <DialogDescription>Esta acção é permanente e não pode ser desfeita.</DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter className="gap-2">
+                            <Button variant="outline" onClick={() => setDeleteDialogOpen(false)}>Cancelar</Button>
+                            <Button onClick={() => deleteAccount.mutate()} disabled={deleteAccount.isPending}
+                                className="bg-rose-600 hover:bg-rose-700 text-white">
+                                {deleteAccount.isPending && <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />}
+                                Eliminar definitivamente
+                            </Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
+            </div>
         </div>
     );
 }

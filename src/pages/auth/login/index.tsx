@@ -66,7 +66,6 @@ export const Login = () => {
       const response = await authRoute.login(values);
       const { user, token } = response;
 
-      // Única fonte de verdade: o auth-store define cookies + estado
       login(mapUser(user), token);
 
       toast.success("Login realizado com sucesso!", {
@@ -74,31 +73,34 @@ export const Login = () => {
         duration: 3000,
       });
 
-      if (user.must_change_password) {
-        toast.info("Defina sua nova senha para continuar.", { duration: 4000 });
-        navigate("/auth/change-password");
-        return;
-      }
 
       navigate("/home");
     } catch (error: any) {
       const status = error?.response?.status;
+      const code = error?.response?.data?.code;
       const apiMessage =
         error?.response?.data?.error ||
         error?.response?.data?.message ||
         "";
 
-      // 401 / 403 → erro inline (credenciais / conta inativa)
-      if (status === 401 || status === 403) {
-        setInlineError(
-          status === 403
-            ? "Conta desativada. Contacte o administrador."
-            : "Email ou senha incorretos."
-        );
+      if (status === 403 && code === "ACCOUNT_DISABLED") {
+        setInlineError("Conta desativada. Contacte o administrador.");
         return;
       }
 
-      // Outros erros (500, rede, timeout) → modal
+      if(status === 403 && code === "PASSWORD_EXPIRED") {
+        toast.info("A tua senha expirou. Redefina a senha para continuar.", {
+          duration: 5000,
+        });
+        navigate("/auth/forgot-password");
+        return;
+      }
+
+      if(status === 401) {
+        setInlineError("Email ou senha incorretos.");
+        return;
+      }
+
       setErrorMessage(apiMessage || "Erro ao fazer login. Tente novamente.");
       setIsModalErrorOpen(true);
     } finally {
@@ -113,11 +115,9 @@ export const Login = () => {
 
   return (
     <div
-      className={`w-full max-w-[400px] transition-all duration-700 motion-reduce:transition-none ${
-        mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
-      }`}
+      className={`w-full max-w-[400px] transition-all duration-700 motion-reduce:transition-none ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-3"
+        }`}
     >
-      {/* Identidade */}
       <div className="flex flex-col items-center mb-8">
         <Logo size="lg" />
         <h1 className="mt-6 text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight text-center">
