@@ -1357,7 +1357,7 @@ export const Vendas = () => {
       );
     },
   });
-  
+
   const { data: clients = [] } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => await clientRoutes.getAll(),
@@ -1559,7 +1559,6 @@ export const Vendas = () => {
   };
 
   const handleFinalizeSale = async () => {
-    // ---------- Validações locais ----------
     if (!caixaAberto) {
       toast.error("Abra o caixa antes de finalizar a venda.");
       setAbrirCaixaOpen(true);
@@ -1693,15 +1692,13 @@ export const Vendas = () => {
         const newQuantity = Number(item.product.quantity) - item.quantity;
 
         await productRoutes.updateProduct(item.product.id_product, {
-          ...item.product,
           quantity: newQuantity.toString(),
           estado: newQuantity === 0 ? "VENDIDO" : "VENDENDO",
-          category: item.product.category ?? "Sem categoria",
-          created_at: new Date(item.product.created_at as any).toISOString() as any,
           updated_at: new Date().toISOString(),
-          date_validate: item.product.date_validate as any,
-          name_product: item.product.name_product,
-          price: item.product.price,
+          category: item.product.category || "Sem categoria",
+          created_at: item.product.created_at || new Date().toISOString(),
+          price: item.product.price || "0",
+          date_validate: new Date()
         });
 
         await vendaRoutes.createVenda({
