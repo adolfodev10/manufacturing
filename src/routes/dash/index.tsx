@@ -1,4 +1,4 @@
-import { Dashboard } from "@/pages/dashboard";
+import Dashboard from "@/pages/dashboard";
 import { DashLayout } from "@/pages/layout/dashLayout";
 
 export const DashRoutes: IRouteProps = {
