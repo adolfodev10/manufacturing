@@ -28,7 +28,7 @@ export const Navbar = () => {
   const { user, logout } = useAuthStore();
   const navigate = useNavigate();
   const [logoutOpenModal, setLogoutModalOpen] = useState(false);
-  const { avatarUrl } = useUserAvatar();
+  const { avatarUrl, isLoading } = useUserAvatar();
 
   const getUserInitials = () => {
     if (!user?.name) return "U";
@@ -69,14 +69,18 @@ export const Navbar = () => {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="relative h-8 w-8 rounded-full p-0">
-                <Avatar className="h-8 w-8">
-                  {avatarUrl ? (
-                    <AvatarImage src={avatarUrl} alt={user?.name || "Avatar"} />
-                  ) : null}
-                  <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
-                    {getUserInitials()}
-                  </AvatarFallback>
-                </Avatar>
+                {isLoading ? (
+                  <div className="h-full w-full rounded-full bg-slate-200 animate-pulse" />
+                ) : (
+                  <Avatar className="h-8 w-8">
+                    {avatarUrl ? (
+                      <AvatarImage src={avatarUrl} alt={user?.name || "Avatar"} />
+                    ) : null}
+                    <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
+                      {getUserInitials()}
+                    </AvatarFallback>
+                  </Avatar>
+                )}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">

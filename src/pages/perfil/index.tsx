@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 
 import { useAuthStore } from "@/modules/services/store/auth-store";
 import { userRoutes } from "@/modules/services/api/user";
+import { api } from "@/modules/services/api/axios";
 
 const MAX_AVATAR_SIZE = 5 * 1024 * 1024;
 
@@ -144,12 +145,11 @@ export default function Perfil() {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<"dados" | "seguranca">("dados");
 
-    const { data: userData } = useQuery({
-        queryKey: ["user", userId],
+    const { data: userData, isLoading } = useQuery({
+        queryKey: ["user-info", userId],
         queryFn: async () => {
-            const response = await userRoutes.getAllUser();
-            const list = Array.isArray(response) ? response : response?.users ?? [];
-            return list.find((u: any) => u.id_user === userId) ?? null;
+            const { data } = await api.get("/auth/user-info");
+            return data.user;
         },
         enabled: !!userId,
     });
@@ -270,10 +270,16 @@ export default function Perfil() {
                     <CardContent className="p-6 flex items-center gap-5">
                         <div className="relative">
                             <Avatar className="h-20 w-20 ring-2 ring-slate-100">
-                                {userData?.avatar && <AvatarImage src={userData.avatar} alt={draft.name} />}
-                                <AvatarFallback className="bg-slate-100 text-slate-600 text-xl font-semibold">
-                                    {initials(draft.name) || "U"}
-                                </AvatarFallback>
+                                {isLoading ? null : userData?.avatar ? (
+                                    <AvatarImage src={userData.avatar} alt={draft.name} />
+                                ) : null}
+                                {isLoading ? (
+                                    <div className="h-full w-full rounded-full bg-slate-200 animate-pulse" />
+                                ) : (
+                                    <AvatarFallback className="bg-slate-100 text-slate-600 text-xl font-semibold">
+                                        {initials(draft.name) || "U"}
+                                    </AvatarFallback>
+                                )}
                             </Avatar>
                             {isEditing && (
                                 <label className="absolute -bottom-1 -right-1 p-1.5 rounded-full bg-slate-900 text-white cursor-pointer hover:bg-slate-800 transition">

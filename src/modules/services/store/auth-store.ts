@@ -75,6 +75,6 @@ export const useAuthStore = create<AuthState>()((set, get) => ({
   setAvatar: async (avatar) => {
     await api.patch("/auth/avatar", { avatar });
     get().updateAvatar(avatar);
-    queryClient.invalidateQueries({ queryKey: ["user"] });
+    queryClient.invalidateQueries({ queryKey: ["user-info"] });
   },
 }));
