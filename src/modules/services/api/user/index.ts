@@ -40,5 +40,10 @@ class UserRoutes {
         const { data } = await api.post(`/user/resendInvite/${id}`);
         return data;
     }
+
+    async updateAvatar(avatar: string) {
+        const { data } = await api.patch(`/auth/avatar`, { avatar });
+        return data;
+    }
 }
 export const userRoutes = new UserRoutes();

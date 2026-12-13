@@ -262,7 +262,6 @@ export default function Perfil() {
         cidade: "Luanda",
         pais: "Angola",
         bio: "",
-        avatarUrl: "",
     });
 
     const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
@@ -291,7 +290,6 @@ export default function Perfil() {
                 cidade: userData.cidade ?? "Luanda",
                 pais: userData.pais ?? "Angola",
                 bio: userData.bio ?? "",
-                avatarUrl: userData.avatarUrl ?? "",
             });
         }
     }, [userData]);
@@ -378,15 +376,22 @@ export default function Perfil() {
     const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        if (file.size > 2 * 1024 * 1024) {
-            toast.error("A imagem deve ter menos de 2 MB");
+        if (file.size > 1 * 1024 * 1024) {
+            toast.error("A imagem deve ter menos de 1 MB");
             return;
         }
         const reader = new FileReader();
-        reader.onload = () => {
-            const url = reader.result as string;
-            setDraft((d) => ({ ...d, avatarUrl: url }));
-            toast.info("Avatar pré-carregado. Clique em Guardar para confirmar.");
+        reader.onload = async () => {
+            const base64 = reader.result as string;
+            try {
+                await userRoutes.updateAvatar(base64);
+                toast.success("Avatar atualizado com sucesso!");
+                await queryClient.invalidateQueries({ queryKey: ["user", userId] });
+            }
+            catch (error: any) {
+                const msg = error?.response?.data?.message || "Erro ao atualizar avatar";
+                toast.error(msg);
+            }
         };
         reader.readAsDataURL(file);
     };
@@ -431,7 +436,7 @@ export default function Perfil() {
                     <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-12">
                         <div className="relative">
                             <Avatar className="w-24 h-24 ring-4 ring-white shadow-lg">
-                                {draft.avatarUrl ? <AvatarImage src={draft.avatarUrl} alt={draft.name} /> : null}
+                                {userData?.avatar ? <AvatarImage src={userData.avatar} alt={draft.name} /> : null}
                                 <AvatarFallback className="bg-violet-100 text-violet-700 text-2xl font-bold">
                                     {initials(draft.name) || "EK"}
                                 </AvatarFallback>
