@@ -246,6 +246,7 @@ function PasswordDialog({
 }
 
 export default function Perfil() {
+    const MAX_AVATAR_SIZE = 5 * 1024 * 1024; // 5 MB
     const queryClient = useQueryClient();
     const { user } = useAuthStore();
     const userId = user?.id_user ?? "";
@@ -376,8 +377,8 @@ export default function Perfil() {
     const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        if (file.size > 1 * 1024 * 1024) {
-            toast.error("A imagem deve ter menos de 1 MB");
+        if (file.size > MAX_AVATAR_SIZE) {
+            toast.error("A imagem deve ter menos de 5 MB");
             return;
         }
         const reader = new FileReader();
