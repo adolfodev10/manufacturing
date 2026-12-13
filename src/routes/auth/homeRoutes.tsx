@@ -28,7 +28,7 @@ export const HomesRoutes: IRouteProps = {
   visibility: "private",
   children: [
     {
-      path: "/home",
+      path: "",
       element: Dashboard,
       visibility: "private",
     },

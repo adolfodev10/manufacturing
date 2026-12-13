@@ -20,7 +20,6 @@ import { toast } from "sonner";
 import {
   Eye,
   EyeOff,
-  CheckCircle2,
   LoaderCircle,
   ArrowRight,
   AlertCircle,
@@ -68,12 +67,7 @@ export const Login = () => {
 
       login(mapUser(user), token);
 
-      toast.success("Login realizado com sucesso!", {
-        icon: <CheckCircle2 className="w-5 h-5 text-green-500" />,
-        duration: 3000,
-      });
-
-
+      toast.success("Login realizado com sucesso!");
       navigate("/home");
     } catch (error: any) {
       const status = error?.response?.status;

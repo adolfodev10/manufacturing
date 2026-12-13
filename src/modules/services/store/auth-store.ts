@@ -32,7 +32,9 @@ const setUserCookie = (user: User | null) => {
     Cookies.remove(USER_COOKIE);
     return;
   }
-  Cookies.set(USER_COOKIE, JSON.stringify(user), {
+  const { avatar, ...userWithoutAvatar } = user;
+
+  Cookies.set(USER_COOKIE, JSON.stringify(userWithoutAvatar), {
     expires: COOKIES_EXPIRE_DAYS,
     sameSite: "lax",
   });
