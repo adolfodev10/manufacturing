@@ -1122,7 +1122,7 @@ export const Faturas = () => {
         dataVencimento: f.dataVencimento ? new Date(f.dataVencimento) : undefined,
 
         cliente: {
-          nome: f.clienteNome ?? f.cliente?.nome ?? "Consumidor Final",
+          nome: f.clienteNome ?? f.cliente?.nome,
           nif: f.clienteNIF ?? f.cliente?.nif,
           endereco: f.clienteEndereco ?? f.cliente?.endereco,
           telefone: f.clienteTelefone ?? f.cliente?.telefone,
