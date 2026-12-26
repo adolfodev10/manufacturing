@@ -1,3 +1,5 @@
+import { string } from "zod";
+
 interface IVenda {
   id: string;
   name_product?: string;
@@ -44,4 +46,7 @@ interface IVendaToCreate {
     tpa: number;
     total: number;
   };
+  armazem_id: string;
+  caixa_id: string;
+  cliente_id: string;
 }

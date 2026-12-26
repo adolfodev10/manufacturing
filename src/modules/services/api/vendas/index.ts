@@ -1,3 +1,4 @@
+import { IVenda, IVendaToCreate } from "@/interfaces/routes/venda";
 import { api } from "../axios";
 
 class VendaRoutes {

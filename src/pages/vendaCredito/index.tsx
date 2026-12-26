@@ -74,7 +74,8 @@ import {
   type AgtDocumento,
 } from "@/modules/services/api/agt";
 import { createFatura } from "@/modules/services/api/fatura";
-
+import { ArmazemResponse, armazemRoutes } from "@/modules/services/api/armazem";
+import { caixaRoutes } from "@/modules/services/api/caixa";
 
 interface FaturaItem {
   codigo?: string;
@@ -143,7 +144,6 @@ interface IClient {
   endereco?: string;
 }
 
-
 const formatCurrency = (value: number): string => {
   return value.toLocaleString("pt-PT", {
     style: "currency",
@@ -166,7 +166,6 @@ const EMPRESA_INFO = {
   regimeIVA: "Regime Normal",
   codigoEstabelecimento: "001",
 };
-
 
 const ModalAberturaCaixa = ({
   open,
@@ -452,15 +451,15 @@ const VisualizarFatura = ({
         <table><thead><tr><th>Código</th><th>Descrição</th><th class="text-center">Qt</th>
         <th class="text-right">Preço Unit</th><th class="text-right">Valor</th><th class="text-right">IVA</th><th class="text-right">Total</th></tr></thead>
         <tbody>${faturaData.itens
-        .map(
-          (
-            item,
-          ) => `<tr><td>${item.codigo || "-"}</td><td>${item.descricao}</td>
+          .map(
+            (
+              item,
+            ) => `<tr><td>${item.codigo || "-"}</td><td>${item.descricao}</td>
         <td class="text-center">${item.quantidade}</td><td class="text-right">${formatCurrency(item.precoUnitario)}</td>
         <td class="text-right">${formatCurrency(item.valor)}</td><td class="text-right">${formatCurrency(item.imposto)}</td>
         <td class="text-right">${formatCurrency(item.total)}</td></tr>`,
-        )
-        .join("")}</tbody></table>
+          )
+          .join("")}</tbody></table>
         <div class="totals"><div class="totals-box"><div class="totals-row"><span>Subtotal</span><span>${formatCurrency(faturaData.totais.semImpostos)}</span></div>
         <div class="totals-row"><span>IVA (14%)</span><span>${formatCurrency(faturaData.totais.impostos)}</span></div>
         <div class="totals-row totals-final"><span>TOTAL</span><span>${formatCurrency(faturaData.totais.totalPagar)}</span></div></div></div>
@@ -795,12 +794,12 @@ export const VendaCredito = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
 
+  const userId = user?.user?.id_user || user?.user?.email || "";
+
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<IProduct | null>(null);
 
-  const [caixaAberto, setCaixaAberto] = useState(false);
   const [showCaixaModal, setShowCaixaModal] = useState(false);
-
   const [showFecharCaixaModal, setShowFecharCaixaModal] = useState(false);
   const [resumoCaixa, setResumoCaixa] = useState({
     valorInicial: 0,
@@ -811,6 +810,21 @@ export const VendaCredito = () => {
     totalFaturas: 0,
     saldoFinal: 0,
   });
+
+  const [selectedArmazem, setSelectedArmazem] = useState<ArmazemResponse | null>(null);
+
+  const { data: armazens = [] } = useQuery<ArmazemResponse[]>({
+    queryKey: ["armazens"],
+    queryFn: async () => await armazemRoutes.getAll(),
+  });
+
+  const armazem_id = selectedArmazem?.id ?? null;
+
+  useEffect(() => {
+    if (!selectedArmazem && armazens.length === 1) {
+      setSelectedArmazem(armazens[0]);
+    }
+  }, [armazens, selectedArmazem]);
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -839,9 +853,14 @@ export const VendaCredito = () => {
     queryFn: async () => productRoutes.getAll(),
   });
 
-  // useEffect(() => {
-  //   verificarStatusCaixa();
-  // }, []);
+  const { data: caixaAberta } = useQuery({
+    queryKey: ["caixa-aberto", userId],
+    queryFn: () => caixaRoutes.getAberto(String(userId)),
+    enabled: !!userId,
+  });
+
+  const caixaAberto = caixaAberta?.status === "ABERTA";
+  const caixa_id = caixaAberta?.id;
 
   const prepararFechamentoCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
@@ -945,25 +964,9 @@ export const VendaCredito = () => {
     caixaData.resumoFinal = resumoCaixa;
     localStorage.setItem(caixaKey, JSON.stringify(caixaData));
 
-    setCaixaAberto(false);
     setShowFecharCaixaModal(false);
     toast.success("Caixa fechado com sucesso! Até a próxima.");
   };
-
-  // const verificarStatusCaixa = () => {
-  //   const userId = user?.user?.id_user || user?.user?.email;
-  //   const dataHoje = new Date().toLocaleDateString("pt-PT");
-
-  //   const caixaKey = `caixa-${userId}-${dataHoje}`;
-  //   const caixaData = localStorage.getItem(caixaKey);
-
-  //   if (caixaData) {
-  //     const caixa = JSON.parse(caixaData);
-  //     setCaixaAberto(caixa.aberto === true);
-  //   } else {
-  //     setCaixaAberto(false);
-  //   }
-  // };
 
   const handleAbrirCaixa = (valorInicial: number) => {
     const userId = user?.user?.id_user || user?.user?.email;
@@ -979,7 +982,6 @@ export const VendaCredito = () => {
     };
 
     localStorage.setItem(caixaKey, JSON.stringify(caixaData));
-    setCaixaAberto(true);
     setShowCaixaModal(false);
     toast.success("Caixa aberto com sucesso! Pode começar a vender.");
   };
@@ -1087,16 +1089,30 @@ export const VendaCredito = () => {
   };
 
   const handleFinalizeSale = async () => {
+    if (!armazem_id) {
+      toast.error("Selecione um armazém antes de finalizar a venda.");
+      return;
+    }
+    if (!caixa_id) {
+      toast.error("Abra o caixa antes de finalizar a venda.");
+      return;
+    }
+
     const totalPaid = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
 
     if (totalPaid < totalWithIVA) {
-      toast.info(`Valor Insuficiente! Falta : ${formatCurrency(totalWithIVA - totalPaid)}`, { duration: 5000 });
+      toast.info(
+        `Valor Insuficiente! Falta : ${formatCurrency(totalWithIVA - totalPaid)}`,
+        { duration: 5000 },
+      );
       return;
     }
 
     if (totalPaid > totalWithIVA) {
       const troco = totalPaid - totalWithIVA;
-      toast.info(`Troco a devolver: ${formatCurrency(troco)}`, { duration: 5000 });
+      toast.info(`Troco a devolver: ${formatCurrency(troco)}`, {
+        duration: 5000,
+      });
       return;
     }
     if (!paymentSplits.CACHE && !paymentSplits.TPA) {
@@ -1150,8 +1166,12 @@ export const VendaCredito = () => {
         });
 
         await vendaRoutes.createVenda({
+          id_user: userId!,
+          armazem_id: armazem_id,
+          caixa_id: caixa_id,
+          cliente_id: clientToUse.id_client,
           name_product: p.name_product,
-          category: p.category ?? "Sem categoria",
+          category: p.category ?? "Sem acategoria",
           methodPayment: methodPayment as any,
           date_validate: new Date(),
           price: p.price,
@@ -1557,6 +1577,31 @@ export const VendaCredito = () => {
               </div>
             </CardHeader>
             <CardContent className="p-6 space-y-6">
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Box className="w-4 h-4 text-violet-600" />
+                  Armazém <span className="text-red-500">*</span>
+                </label>
+                <Select
+                  value={selectedArmazem?.id || ""}
+                  onValueChange={(value) => {
+                    const a = armazens.find((x) => x.id === value);
+                    setSelectedArmazem(a || null);
+                  }}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um armazém" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {armazens.map((a) => (
+                      <SelectItem key={a.id} value={a.id}>
+                        {a.nome || a.name || a.descricao || a.id}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
               <div className="space-y-3">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-violet-600" />
@@ -1572,10 +1617,21 @@ export const VendaCredito = () => {
                     <div className="flex items-center gap-2">
                       <Input
                         type="text"
-                        value={paymentSplits.CACHE === 0 ? "" : paymentSplits.CACHE.toString()}
+                        value={
+                          paymentSplits.CACHE === 0
+                            ? ""
+                            : paymentSplits.CACHE.toString()
+                        }
                         onChange={(e) => {
-                          const rawValue = e.target.value.replace(/[^\d.,]/g, "");
-                          if (rawValue === "" || rawValue === "." || rawValue === ",") {
+                          const rawValue = e.target.value.replace(
+                            /[^\d.,]/g,
+                            "",
+                          );
+                          if (
+                            rawValue === "" ||
+                            rawValue === "." ||
+                            rawValue === ","
+                          ) {
                             setPaymentSplits((prev) => ({ ...prev, CACHE: 0 }));
                             return;
                           }
@@ -1616,11 +1672,22 @@ export const VendaCredito = () => {
                     <div className="flex items-center gap-2">
                       <Input
                         type="text"
-                        value={paymentSplits.TPA === 0 ? "" : paymentSplits.TPA.toString()}
+                        value={
+                          paymentSplits.TPA === 0
+                            ? ""
+                            : paymentSplits.TPA.toString()
+                        }
                         onChange={(e) => {
-                          const rawValue = e.target.value.replace(/[^\d.,]/g, "");
+                          const rawValue = e.target.value.replace(
+                            /[^\d.,]/g,
+                            "",
+                          );
 
-                          if (rawValue === "" || rawValue === "." || rawValue === ",") {
+                          if (
+                            rawValue === "" ||
+                            rawValue === "." ||
+                            rawValue === ","
+                          ) {
                             setPaymentSplits((prev) => ({ ...prev, TPA: 0 }));
                             return;
                           }
@@ -1656,21 +1723,34 @@ export const VendaCredito = () => {
                   <div className="flex-1">
                     <div className="text-sm text-gray-600">Total Pago:</div>
                     <div className="font-semibold">
-                      {formatCurrency((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0))}
+                      {formatCurrency(
+                        (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0),
+                      )}
                     </div>
                   </div>
                   <div className="flex-1">
                     <div className="text-sm text-gray-600">Diferença:</div>
-                    <div className={`font-semibold ${(paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) === totalWithIVA
-                      ? "text-green-600"
-                      : (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) > totalWithIVA
-                        ? "text-blue-600"
-                        : "text-red-600"
-                      }`}>
+                    <div
+                      className={`font-semibold ${
+                        (paymentSplits.CACHE || 0) +
+                          (paymentSplits.TPA || 0) ===
+                        totalWithIVA
+                          ? "text-green-600"
+                          : (paymentSplits.CACHE || 0) +
+                                (paymentSplits.TPA || 0) >
+                              totalWithIVA
+                            ? "text-blue-600"
+                            : "text-red-600"
+                      }`}
+                    >
                       {(() => {
-                        const diferenca = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) - totalWithIVA;
+                        const diferenca =
+                          (paymentSplits.CACHE || 0) +
+                          (paymentSplits.TPA || 0) -
+                          totalWithIVA;
                         if (diferenca === 0) return "Exato ✓";
-                        if (diferenca > 0) return `Troco: ${formatCurrency(diferenca)}`;
+                        if (diferenca > 0)
+                          return `Troco: ${formatCurrency(diferenca)}`;
                         return `Falta: ${formatCurrency(Math.abs(diferenca))}`;
                       })()}
                     </div>
@@ -1882,8 +1962,8 @@ export const VendaCredito = () => {
                           <p className="font-semibold text-violet-600">
                             {formatCurrency(
                               parseFloat(p.price) *
-                              (saleQuantities[p.id_product] || 1) *
-                              1.14,
+                                (saleQuantities[p.id_product] || 1) *
+                                1.14,
                             )}
                           </p>
                         </div>
@@ -1931,7 +2011,9 @@ export const VendaCredito = () => {
                 <Button
                   className="bg-gradient-to-r from-green-600 to-emerald-600"
                   onClick={handleFinalizeSale}
-                  disabled={(paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) < totalWithIVA
+                  disabled={
+                    (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0) <
+                    totalWithIVA
                   }
                 >
                   <Check className="w-4 h-4 mr-2" />
