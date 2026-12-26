@@ -51,7 +51,6 @@ import {
   ArrowRight,
   BadgePercent,
   Copy,
-  Unlock,
   AlertCircle,
   Calculator,
   Wallet,
@@ -180,11 +179,11 @@ const normalizeFatura = (raw: any): FaturaData => ({
   dataVencimento: raw.dataVencimento ? new Date(raw.dataVencimento) : undefined,
   descontoInfo: raw.descontoInfo
     ? {
-      ...raw.descontoInfo,
-      dataAutorizacao: raw.descontoInfo.dataAutorizacao
-        ? new Date(raw.descontoInfo.dataAutorizacao)
-        : undefined,
-    }
+        ...raw.descontoInfo,
+        dataAutorizacao: raw.descontoInfo.dataAutorizacao
+          ? new Date(raw.descontoInfo.dataAutorizacao)
+          : undefined,
+      }
     : undefined,
 });
 
@@ -209,16 +208,7 @@ const ROTULOS_VIAS = [
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-// /**
-//  * Base URL da API.
-//  * Ajusta a variável de ambiente conforme o teu projeto.
-//  */
-// const API_BASE_URL =
-//   (import.meta as any)?.env?.VITE_API_URL ||
-//   (import.meta as any)?.env?.VITE_API_BASE_URL ||
-//   "http://localhost:3300";
-
-// /* ===================== MODAL VIAS ===================== */
+/* ===================== MODAL VIAS ===================== */
 
 const ModalEscolhaVias = ({
   open,
@@ -253,10 +243,11 @@ const ModalEscolhaVias = ({
               key={n}
               type="button"
               onClick={() => setVias(n)}
-              className={`flex flex-col items-center justify-center rounded-lg border-2 p-3 transition ${vias === n
-                ? "border-violet-600 bg-violet-50 text-violet-700"
-                : "border-gray-200 hover:border-violet-300 hover:bg-violet-50/50"
-                }`}
+              className={`flex flex-col items-center justify-center rounded-lg border-2 p-3 transition ${
+                vias === n
+                  ? "border-violet-600 bg-violet-50 text-violet-700"
+                  : "border-gray-200 hover:border-violet-300 hover:bg-violet-50/50"
+              }`}
             >
               <span className="text-2xl font-bold">{n}</span>
               <span className="text-[10px] uppercase tracking-wider mt-1">
@@ -435,7 +426,7 @@ const VisualizarFatura = ({
 
       try {
         await (printWindow.document as any).fonts?.ready;
-      } catch { }
+      } catch {}
 
       await new Promise((r) => setTimeout(r, 250));
 
@@ -509,7 +500,8 @@ const VisualizarFatura = ({
       const milhares = Math.floor((inteiro % 1_000_000) / 1000);
       const restoFinal = inteiro % 1000;
       if (milhoes > 0) {
-        resultado += milhoes === 1 ? "Um milhão" : `${escreverGrupo(milhoes)} milhões`;
+        resultado +=
+          milhoes === 1 ? "Um milhão" : `${escreverGrupo(milhoes)} milhões`;
       }
       if (milhares > 0) {
         if (resultado) resultado += " ";
@@ -561,8 +553,8 @@ const VisualizarFatura = ({
         </thead>
         <tbody>
           ${faturaData.itens
-        .map(
-          (item) => `
+            .map(
+              (item) => `
             <tr>
               <td class="desc">${item.descricao}</td>
               <td class="qtd">${item.quantidade}</td>
@@ -571,8 +563,8 @@ const VisualizarFatura = ({
               <td class="total">${formatCurrency(item.total)}</td>
             </tr>
           `,
-        )
-        .join("")}
+            )
+            .join("")}
         </tbody>
       </table>
 
@@ -612,7 +604,6 @@ const VisualizarFatura = ({
 
       <div class="qr-box">
         ${qrCodeUrl ? `<img src="${qrCodeUrl}" alt="QR" class="qr-img" />` : ""}
-        ${qrCodeUrl ? `<img src="${qrCodeUrl}" alt="QR" class="qr-img" />` : ""}
         <div class="qr-label">Consulte a autenticidade em www.agt.minfin.gov.ao</div>
       </div>
     </div>
@@ -636,18 +627,12 @@ const VisualizarFatura = ({
 <style>
   @page { size: 80mm auto; margin: 0; }
   *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-  @page { size: 80mm auto; margin: 0; }
-  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
-    width: 80mm; background: #fff; color: #000;
     width: 80mm; background: #fff; color: #000;
     font-family: "Courier New", "Lucida Console", monospace;
     font-size: 10pt; line-height: 1.3;
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
-    font-size: 10pt; line-height: 1.3;
-    -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
-  .page { width: 80mm; padding: 2mm 3mm 4mm; page-break-inside: avoid; break-inside: avoid; }
   .page { width: 80mm; padding: 2mm 3mm 4mm; page-break-inside: avoid; break-inside: avoid; }
   .via-label {
     text-align: center; font-weight: 700; font-size: 11pt;
@@ -662,14 +647,7 @@ const VisualizarFatura = ({
   .header { text-align: center; margin-bottom: 2mm; }
   .company-name { font-size: 12pt; font-weight: 700; margin-bottom: 1mm; text-transform: uppercase; }
   .company-line { font-size: 8pt; line-height: 1.35; }
-  .header { text-align: center; margin-bottom: 2mm; }
-  .company-name { font-size: 12pt; font-weight: 700; margin-bottom: 1mm; text-transform: uppercase; }
-  .company-line { font-size: 8pt; line-height: 1.35; }
   .doc-header {
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 11pt; font-weight: 700;
-    border-top: 1px dashed #000; border-bottom: 1px dashed #000;
-    padding: 1mm 0; margin: 2mm 0 1mm;
     display: flex; justify-content: space-between; align-items: center;
     font-size: 11pt; font-weight: 700;
     border-top: 1px dashed #000; border-bottom: 1px dashed #000;
@@ -678,17 +656,13 @@ const VisualizarFatura = ({
   .doc-num { font-size: 10pt; }
   .doc-title { font-size: 11pt; }
   .doc-date { text-align: center; font-size: 8pt; margin-bottom: 2mm; }
-  .doc-date { text-align: center; font-size: 8pt; margin-bottom: 2mm; }
   .cliente-box {
     border: 1px dashed #000; padding: 1.5mm 2mm;
     margin-bottom: 2mm; font-size: 9pt; line-height: 1.35;
   }
   .cliente-box strong { font-weight: 700; }
   table.items { width: 100%; border-collapse: collapse; margin: 1.5mm 0; font-size: 8pt; }
-  table.items { width: 100%; border-collapse: collapse; margin: 1.5mm 0; font-size: 8pt; }
   table.items thead th {
-    font-weight: 700; text-align: center; padding: 1mm 0.3mm;
-    border-top: 1px solid #000; border-bottom: 1px solid #000;
     font-weight: 700; text-align: center; padding: 1mm 0.3mm;
     border-top: 1px solid #000; border-bottom: 1px solid #000;
   }
@@ -713,7 +687,6 @@ const VisualizarFatura = ({
     padding-top: 1mm; border-top: 1px dashed #000;
   }
   .pgto-box { font-size: 9pt; padding: 1mm 0; margin: 1mm 0; }
-  .pgto-box { font-size: 9pt; padding: 1mm 0; margin: 1mm 0; }
   .pgto-box div { padding: 0.3mm 0; }
   .extenso {
     font-size: 8pt; font-style: italic; margin: 2mm 0;
@@ -734,7 +707,6 @@ const VisualizarFatura = ({
 <body>${viasHtml}</body>
 </html>`;
   };
-
 
   const renderFaturaBody = () => {
     const subtotal = faturaData.totais.semImpostos;
@@ -772,9 +744,13 @@ const VisualizarFatura = ({
         </div>
 
         <div className="cliente-box-preview">
-          <div><strong>Cliente:</strong> {faturaData.cliente.nome}</div>
+          <div>
+            <strong>Cliente:</strong> {faturaData.cliente.nome}
+          </div>
           {faturaData.cliente.nif && (
-            <div><strong>NIF:</strong> {faturaData.cliente.nif}</div>
+            <div>
+              <strong>NIF:</strong> {faturaData.cliente.nif}
+            </div>
           )}
         </div>
 
@@ -793,7 +769,9 @@ const VisualizarFatura = ({
               <tr key={idx}>
                 <td className="desc-preview">{item.descricao}</td>
                 <td className="qtd-preview">{item.quantidade}</td>
-                <td className="preco-preview">{formatCurrency(item.precoUnitario)}</td>
+                <td className="preco-preview">
+                  {formatCurrency(item.precoUnitario)}
+                </td>
                 <td className="iva-preview">{item.taxaIVA ?? 14}%</td>
                 <td className="total-preview">{formatCurrency(item.total)}</td>
               </tr>
@@ -821,8 +799,12 @@ const VisualizarFatura = ({
         </div>
 
         <div className="pgto-box-preview">
-          <div><strong>Pagamento:</strong> {formaPagamentoLabel}</div>
-          <div><strong>Valor:</strong> {formatCurrency(total)}</div>
+          <div>
+            <strong>Pagamento:</strong> {formaPagamentoLabel}
+          </div>
+          <div>
+            <strong>Valor:</strong> {formatCurrency(total)}
+          </div>
         </div>
 
         <div className="footer-legal-preview">
@@ -863,7 +845,6 @@ const VisualizarFatura = ({
   border: 1px dashed #000; padding: 1.5mm 2mm;
   margin-bottom: 2mm; font-size: 9pt; line-height: 1.35;
 }
-table.items-preview { width: 100%; border-collapse: collapse; margin: 1.5mm 0; font-size: 8pt; }
 table.items-preview { width: 100%; border-collapse: collapse; margin: 1.5mm 0; font-size: 8pt; }
 table.items-preview thead th {
   font-weight: 700; text-align: center; padding: 1mm 0.3mm;
@@ -1181,7 +1162,6 @@ export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
 
-  /* --- Resolve userId --- */
   const resolveUserId = (): string | null => {
     const authUserId = user?.user?.id_user;
     if (authUserId) return String(authUserId);
@@ -1217,7 +1197,7 @@ export const Vendas = () => {
             parsed?.id_user ||
             parsed?.id;
           if (id) return String(id);
-        } catch { }
+        } catch {}
       }
     }
     return null;
@@ -1225,7 +1205,6 @@ export const Vendas = () => {
 
   const userId = resolveUserId();
 
-  /* --- Estados --- */
   const [discountReason, setDiscountReason] = useState("");
   const [discountType, setDiscountType] = useState<"PERCENTUAL" | "VALOR">(
     "PERCENTUAL",
@@ -1251,7 +1230,13 @@ export const Vendas = () => {
 
   const [paymentSplits, setPaymentSplits] = useState({ CACHE: 0, TPA: 0 });
   const [isNewClient, setIsNewClient] = useState(false);
-  const [newClientData, setNewClientData] = useState({ name: "" });
+  const [newClientData, setNewClientData] = useState({
+    name: "",
+    nif: "",
+    telefone: "",
+    endereco: "",
+    email: "",
+  });
   const [customerSearch, setCustomerSearch] = useState("");
   const [currentFaturaData, setCurrentFaturaData] = useState<FaturaData | null>(null);
 
@@ -1259,14 +1244,12 @@ export const Vendas = () => {
   const [valorInicial, setValorInicial] = useState<string>("");
   const [observacaoCaixa, setObservacaoCaixa] = useState<string>("");
 
-  /* --- Constantes de desconto --- */
   const MAX_DISCOUNT_PERCENT_OPERATOR = 10;
   const MAX_DISCOUNT_PERCENT_MANAGER = 50;
   const MAX_DISCOUNT_VALUE_OPERATOR = 5000;
   const MAX_DISCOUNT_VALUE_MANAGER = 50000;
 
-  /* --- Queries --- */
-  const { data: clients = [] } = useQuery({
+  const { data: clients = [], refetch: refetchClients } = useQuery({
     queryKey: ["clients"],
     queryFn: async () => await clientRoutes.getAll(),
   });
@@ -1276,7 +1259,6 @@ export const Vendas = () => {
     queryFn: async () => await productRoutes.getAll(),
   });
 
-  /* --- Query: armazéns --- */
   const {
     data: armazens = [],
     isLoading: loadingArmazens,
@@ -1288,9 +1270,7 @@ export const Vendas = () => {
     retry: 1,
   });
 
-  const {
-    data: caixaAberta,
-  } = useQuery({
+  const { data: caixaAberta } = useQuery({
     queryKey: ["caixa-aberto", userId],
     queryFn: () => caixaRoutes.getAberto(String(userId)),
     enabled: !!userId,
@@ -1299,17 +1279,14 @@ export const Vendas = () => {
   const caixaAberto = caixaAberta?.status === "ABERTA";
   const caixa_id = caixaAberta?.id;
 
-  /* --- armazem_id vem do selector --- */
   const armazem_id = selectedArmazem?.id ?? null;
 
-  /* --- Pré-selecionar o primeiro armazém se só existir 1 --- */
   useEffect(() => {
     if (!selectedArmazem && (armazens as IArmazem[]).length === 1) {
       setSelectedArmazem((armazens as IArmazem[])[0]);
     }
   }, [armazens, selectedArmazem]);
 
-  /* --- Mutation: Abrir caixa --- */
   const abrirCaixaMutation = useMutation({
     mutationFn: async (payload: {
       operador: string;
@@ -1360,7 +1337,6 @@ export const Vendas = () => {
     });
   };
 
-  /* --- Cálculos derivados --- */
   const totalCartValue = useMemo(
     () =>
       round2(
@@ -1399,7 +1375,6 @@ export const Vendas = () => {
     [products, searchTerm],
   );
 
-  /* --- Validações / acções --- */
   const checkDiscountLimits = () => {
     const userRole = user?.user?.role || "OPERADOR";
     const isManager = userRole === "GERENTE" || userRole === "ADMINISTRADOR";
@@ -1434,7 +1409,6 @@ export const Vendas = () => {
   };
 
   const handleDeleteClick = (product: IProduct) => {
-
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -1548,7 +1522,6 @@ export const Vendas = () => {
     return "Não definido";
   };
 
-  /* --- Finalizar venda --- */
   const handleFinalizeSale = async () => {
     if (!caixaAberto || !caixa_id) {
       toast.error("Abra o caixa antes de finalizar a venda.");
@@ -1556,7 +1529,6 @@ export const Vendas = () => {
       return;
     }
 
-    // ✅ Validar armazém selecionado
     if (!armazem_id) {
       toast.error("Selecione um armazém antes de finalizar a venda.", {
         duration: 6000,
@@ -1606,25 +1578,35 @@ export const Vendas = () => {
       return;
     }
 
-    let clientToUse = selectedClient;
-    if (isNewClient) {
-      if (!newClientData.name) {
-        toast.error("Nome é obrigatório para novo cliente!");
-        return;
-      }
-      clientToUse = {
-        id_client: `new_${Date.now()}`,
-        name: newClientData.name,
-        nif: "Não informado",
-        endereco: "Não informado",
-      };
-    }
-    if (!clientToUse) {
-      toast.error("Selecione um cliente!");
-      return;
-    }
+    let clientToUse: IClient | null = selectedClient;
 
     try {
+      // Se for novo cliente, cria primeiro na base de dados
+      if (isNewClient) {
+        if (!newClientData.name.trim()) {
+          toast.error("Nome é obrigatório para novo cliente!");
+          return;
+        }
+
+        const novoCliente = await clientRoutes.createClient({
+          name: newClientData.name.trim(),
+          telefone: newClientData.telefone?.trim() || undefined,
+        });
+
+        if (!novoCliente?.id_client) {
+          toast.error("Erro ao criar novo cliente.");
+          return;
+        }
+
+        clientToUse = novoCliente;
+        await refetchClients();
+      }
+
+      if (!clientToUse || !clientToUse.id_client) {
+        toast.error("Selecione um cliente registado ou crie um novo.");
+        return;
+      }
+
       const methodPayment = getFormaPagamento();
 
       const itensPayload = cartItems.map((item) => {
@@ -1684,7 +1666,7 @@ export const Vendas = () => {
 
       const faturaBackend = resposta.data;
 
-      // Atualiza stock + cria venda
+      // Atualiza stock (subtrai apenas a quantidade vendida, mantém validade original)
       for (const item of cartItems) {
         const newQuantity = Number(item.product.quantity) - item.quantity;
 
@@ -1695,7 +1677,9 @@ export const Vendas = () => {
           category: item.product.category || "Sem categoria",
           created_at: item.product.created_at || new Date().toISOString(),
           price: item.product.price || "0",
-          date_validate: item.product.date_validate ?? new Date(item.product.created_at ?? Date.now()), // 👈 manter a validade original
+          date_validate:
+            item.product.date_validate ??
+            new Date(item.product.created_at ?? Date.now()),
         });
 
         await vendaRoutes.createVenda({
@@ -1710,8 +1694,8 @@ export const Vendas = () => {
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
           id: item.product.id_product,
-          client_name: clientToUse?.name || "Consumidor Final",
-          client_nif: clientToUse?.nif || "999999999",
+          client_name: clientToUse.name,
+          client_nif: clientToUse.nif,
           payment_details: {
             cache: paymentSplits.CACHE || 0,
             tpa: paymentSplits.TPA || 0,
@@ -1719,8 +1703,8 @@ export const Vendas = () => {
           },
           id_user: userId!,
           caixa_id: caixa_id,
-          armazem_id: armazem_id,           // ✅ vem do selector
-          cliente_id: clientToUse.id_client, // ✅ id_client do Prisma
+          armazem_id: armazem_id,
+          cliente_id: clientToUse.id_client, // sempre ID real da BD
         } as any);
       }
 
@@ -1785,9 +1769,15 @@ export const Vendas = () => {
       clearCart();
       setPaymentSplits({ CACHE: 0, TPA: 0 });
       setSelectedClient(null);
-      setSelectedArmazem(null);   // ✅ reset
+      setSelectedArmazem(null);
       setIsNewClient(false);
-      setNewClientData({ name: "" });
+      setNewClientData({
+        name: "",
+        nif: "",
+        telefone: "",
+        endereco: "",
+        email: "",
+      });
 
       if (totalPaid > totalCartWithIVA + 0.01) {
         const troco = totalPaid - totalCartWithIVA;
@@ -1799,13 +1789,12 @@ export const Vendas = () => {
       console.error("[venda] Erro ao emitir fatura:", err);
       toast.error(
         err?.response?.data?.message ||
-        "Erro ao emitir fatura. Nada foi registado.",
+          "Erro ao emitir fatura. Nada foi registado.",
         { duration: 8000 },
       );
     }
   };
 
-  /* --- Render --- */
   if (loadingProducts) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -1979,19 +1968,19 @@ export const Vendas = () => {
                     disabled={
                       selectedProduct
                         ? cartItems.some(
-                          (item) =>
-                            item.product.id_product ===
-                            selectedProduct.id_product,
-                        )
+                            (item) =>
+                              item.product.id_product ===
+                              selectedProduct.id_product,
+                          )
                         : false
                     }
                   >
                     <ShoppingCart className="w-3 h-3 mr-1" />
                     {selectedProduct &&
-                      cartItems.some(
-                        (item) =>
-                          item.product.id_product === selectedProduct.id_product,
-                      )
+                    cartItems.some(
+                      (item) =>
+                        item.product.id_product === selectedProduct.id_product,
+                    )
                       ? "Adicionado"
                       : "Adicionar"}
                   </Button>
@@ -2183,14 +2172,14 @@ export const Vendas = () => {
                           <span className="font-semibold text-violet-600 text-xs md:text-sm">
                             {formatCurrency(
                               parseFloat(item.product.price) *
-                              item.quantity *
-                              1.14 -
-                              (applyDiscount && discountType === "PERCENTUAL"
-                                ? parseFloat(item.product.price) *
                                 item.quantity *
-                                1.14 *
-                                (discountValue / 100)
-                                : 0),
+                                1.14 -
+                                (applyDiscount && discountType === "PERCENTUAL"
+                                  ? parseFloat(item.product.price) *
+                                    item.quantity *
+                                    1.14 *
+                                    (discountValue / 100)
+                                  : 0),
                             )}
                           </span>
                         </div>
@@ -2284,7 +2273,7 @@ export const Vendas = () => {
               </div>
             </CardHeader>
             <CardContent className="p-4 md:p-6 space-y-4 md:space-y-6">
-              {/* Armazém (NOVO) */}
+              {/* Armazém */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Box className="w-4 h-4 text-violet-600" />
@@ -2347,11 +2336,11 @@ export const Vendas = () => {
                 )}
               </div>
 
-              {/* Cliente */}
+              {/* Cliente (sem Consumidor Final) */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Users className="w-4 h-4 text-violet-600" />
-                  Cliente
+                  Cliente <span className="text-red-500">*</span>
                 </label>
                 {!isNewClient ? (
                   <Select
@@ -2360,13 +2349,6 @@ export const Vendas = () => {
                       if (value === "new") {
                         setIsNewClient(true);
                         setSelectedClient(null);
-                      } else if (value === "999") {
-                        setSelectedClient({
-                          id_client: "999",
-                          name: "Consumidor Final",
-                          nif: "999999999",
-                          endereco: "Não informado",
-                        });
                       } else {
                         const client = clients.find(
                           (c: IClient) => c.id_client === value,
@@ -2376,7 +2358,7 @@ export const Vendas = () => {
                     }}
                   >
                     <SelectTrigger className="h-9 md:h-10">
-                      <SelectValue placeholder="Selecione um cliente" />
+                      <SelectValue placeholder="Selecione um cliente registado" />
                     </SelectTrigger>
                     <SelectContent>
                       <div className="p-2">
@@ -2413,13 +2395,6 @@ export const Vendas = () => {
                           Novo Cliente
                         </div>
                       </SelectItem>
-                      <SelectItem value="999">
-                        <div className="flex items-center gap-2">
-                          <User className="w-4 h-4" />
-                          Consumidor Final{" "}
-                          <span className="text-xs text-gray-500">(999999999)</span>
-                        </div>
-                      </SelectItem>
                     </SelectContent>
                   </Select>
                 ) : (
@@ -2427,35 +2402,59 @@ export const Vendas = () => {
                     <CardContent className="p-4 space-y-3">
                       <div className="flex items-center justify-between">
                         <h4 className="font-medium text-violet-800 text-sm">
-                          Novo Cliente
+                          Novo Cliente (será guardado na base de dados)
                         </h4>
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => {
                             setIsNewClient(false);
-                            setNewClientData({ name: "" });
+                            setNewClientData({
+                              name: "",
+                              nif: "",
+                              telefone: "",
+                              endereco: "",
+                              email: "",
+                            });
                           }}
                           className="text-violet-600 h-8 w-8 p-0"
                         >
                           <X className="w-4 h-4" />
                         </Button>
                       </div>
-                      <div>
-                        <label className="text-xs text-gray-600 mb-1 block">
-                          Nome do Cliente *
-                        </label>
-                        <Input
-                          value={newClientData.name}
-                          onChange={(e) =>
-                            setNewClientData((prev) => ({
-                              ...prev,
-                              name: e.target.value,
-                            }))
-                          }
-                          placeholder="Nome completo"
-                          className="h-9"
-                        />
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-xs text-gray-600 mb-1 block">
+                            Nome do Cliente *
+                          </label>
+                          <Input
+                            value={newClientData.name}
+                            onChange={(e) =>
+                              setNewClientData((prev) => ({
+                                ...prev,
+                                name: e.target.value,
+                              }))
+                            }
+                            placeholder="Nome completo"
+                            className="h-9"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-xs text-gray-600 mb-1 block">
+                            Telefone (opcional)
+                          </label>
+                          <Input
+                            value={newClientData.telefone}
+                            onChange={(e) =>
+                              setNewClientData((prev) => ({
+                                ...prev,
+                                telefone: e.target.value,
+                              }))
+                            }
+                            placeholder="+244..."
+                            className="h-9"
+                          />
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
@@ -2485,8 +2484,8 @@ export const Vendas = () => {
                       <span className="font-medium text-sm">
                         {formatCurrency(
                           parseFloat(item.product.price) *
-                          item.quantity *
-                          1.14,
+                            item.quantity *
+                            1.14,
                         )}
                       </span>
                     </div>
@@ -2621,17 +2620,18 @@ export const Vendas = () => {
                     <div className="text-xs text-gray-500">
                       Limite máximo:{" "}
                       {discountType === "PERCENTUAL"
-                        ? `${user?.user?.role === "GERENTE" ||
-                          user?.user?.role === "ADMINISTRADOR"
-                          ? "50%"
-                          : "10%"
-                        }`
-                        : formatCurrency(
-                          user?.user?.role === "GERENTE" ||
+                        ? `${
+                            user?.user?.role === "GERENTE" ||
                             user?.user?.role === "ADMINISTRADOR"
-                            ? 50000
-                            : 5000,
-                        )}
+                              ? "50%"
+                              : "10%"
+                          }`
+                        : formatCurrency(
+                            user?.user?.role === "GERENTE" ||
+                              user?.user?.role === "ADMINISTRADOR"
+                              ? 50000
+                              : 5000,
+                          )}
                     </div>
                   </div>
                 )}
@@ -2741,15 +2741,16 @@ export const Vendas = () => {
                         : "Falta"}
                     </div>
                     <div
-                      className={`font-semibold text-sm ${totalPaid >= totalCartWithIVA
-                        ? "text-green-600"
-                        : "text-red-600"
-                        }`}
+                      className={`font-semibold text-sm ${
+                        totalPaid >= totalCartWithIVA
+                          ? "text-green-600"
+                          : "text-red-600"
+                      }`}
                     >
                       {totalPaid >= totalCartWithIVA - 0.01
                         ? formatCurrency(
-                          Math.max(0, totalPaid - totalCartWithIVA),
-                        )
+                            Math.max(0, totalPaid - totalCartWithIVA),
+                          )
                         : formatCurrency(totalCartWithIVA - totalPaid)}
                     </div>
                   </div>
@@ -2832,6 +2833,7 @@ export const Vendas = () => {
                     isSubmitting ||
                     cartItems.length === 0 ||
                     !armazem_id ||
+                    (!isNewClient && !selectedClient) ||
                     (paymentSplits.CACHE === 0 && paymentSplits.TPA === 0) ||
                     totalPaid < totalCartWithIVA - 0.01
                   }
@@ -2914,7 +2916,6 @@ export const Vendas = () => {
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 mb-4">
               <Wallet className="w-6 h-6 text-amber-600" />
             </div>
-            <DialogTitle className="text-center text-xl">Abrir Caixa</DialogTitle>
             <DialogTitle className="text-center text-xl">Abrir Caixa</DialogTitle>
             <DialogDescription className="text-center">
               Informe o valor inicial em caixa para iniciar o turno.
@@ -3014,7 +3015,7 @@ export const Vendas = () => {
                 </>
               ) : (
                 <>
-                  <Unlock className="w-4 h-4 mr-2" />
+                  <Check className="w-4 h-4 mr-2" />
                   Abrir Caixa
                 </>
               )}
@@ -3025,5 +3026,3 @@ export const Vendas = () => {
     </div>
   );
 };
-
-export default Vendas;

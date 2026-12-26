@@ -1024,13 +1024,7 @@ export const VendaCredito = () => {
 
   const generateFaturaData = (cliente: IClient): FaturaData => {
     const invoiceNumber = getNextInvoiceNumber();
-    const clienteInfo = cliente || {
-      id_client: "999",
-      name: "Consumidor Final",
-      nif: "999999999",
-      endereco: "Não informado",
-    };
-
+    const clienteInfo = cliente;
     const totalPago = (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0);
 
     const itens: FaturaItem[] = selectedProducts.map((p) => {
@@ -1161,8 +1155,8 @@ export const VendaCredito = () => {
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
           id: p.id_product,
-          client_name: clientToUse?.name || "Consumidor Final",
-          client_nif: clientToUse?.nif || "999999999",
+          client_name: clientToUse?.name,
+          client_nif: clientToUse?.nif,
           payment_details: {
             cache: paymentSplits.CACHE || 0,
             tpa: paymentSplits.TPA || 0,
@@ -1690,13 +1684,6 @@ export const VendaCredito = () => {
                       if (value === "new") {
                         setIsNewClient(true);
                         setSelectedClient(null);
-                      } else if (value === "999") {
-                        setSelectedClient({
-                          id_client: "999",
-                          name: "Consumidor Final",
-                          nif: "999999999",
-                          endereco: "Não informado",
-                        });
                       } else {
                         const client = clients.find(
                           (c: IClient) => c.id_client === value,
@@ -1749,15 +1736,6 @@ export const VendaCredito = () => {
                         <div className="flex items-center gap-2">
                           <PlusCircle className="w-4 h-4" />
                           Novo Cliente
-                        </div>
-                      </SelectItem>
-                      <SelectItem value="999">
-                        <div className="flex items-center gap-2">
-                          <User className="w-4 h-4" />
-                          Consumidor Final{" "}
-                          <span className="text-xs text-gray-500">
-                            (999999999)
-                          </span>
                         </div>
                       </SelectItem>
                     </SelectContent>
