@@ -254,8 +254,8 @@ const ModalEscolhaVias = ({
               type="button"
               onClick={() => setVias(n)}
               className={`flex flex-col items-center justify-center rounded-lg border-2 p-3 transition ${vias === n
-                  ? "border-violet-600 bg-violet-50 text-violet-700"
-                  : "border-gray-200 hover:border-violet-300 hover:bg-violet-50/50"
+                ? "border-violet-600 bg-violet-50 text-violet-700"
+                : "border-gray-200 hover:border-violet-300 hover:bg-violet-50/50"
                 }`}
             >
               <span className="text-2xl font-bold">{n}</span>
@@ -1391,12 +1391,11 @@ export const Vendas = () => {
 
   const availableProducts = useMemo(
     () =>
-      products
-        ?.filter((p: IProduct) => Number(p.quantity) > 0)
-        ?.filter((p: IProduct) => new Date(p.date_validate as any) >= new Date())
-        ?.filter((p: IProduct) =>
-          p?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase()),
-        ) ?? [],
+      products?.filter((p: IProduct) =>
+        searchTerm
+          ? p?.name_product?.toLowerCase().includes(searchTerm.toLowerCase())
+          : true,
+      ) ?? [],
     [products, searchTerm],
   );
 
@@ -1696,7 +1695,7 @@ export const Vendas = () => {
           category: item.product.category || "Sem categoria",
           created_at: item.product.created_at || new Date().toISOString(),
           price: item.product.price || "0",
-          date_validate: new Date(),
+          date_validate: item.product.date_validate as any, // ✅ manter a validade original
         });
 
         await vendaRoutes.createVenda({
@@ -2743,8 +2742,8 @@ export const Vendas = () => {
                     </div>
                     <div
                       className={`font-semibold text-sm ${totalPaid >= totalCartWithIVA
-                          ? "text-green-600"
-                          : "text-red-600"
+                        ? "text-green-600"
+                        : "text-red-600"
                         }`}
                     >
                       {totalPaid >= totalCartWithIVA - 0.01
@@ -2838,11 +2837,6 @@ export const Vendas = () => {
                   }
                   size="sm"
                 >
-                  {isSubmitting ? (
-                    <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
-                  ) : (
-                    <Check className="w-4 h-4 mr-2" />
-                  )}
                   {isSubmitting ? (
                     <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
                   ) : (
