@@ -503,7 +503,7 @@ export default function Dashboard() {
     return (
       <div className="p-4 md:p-6 space-y-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">Dashboard</h1>
           <p className="text-sm text-slate-500">{format(new Date(), "EEEE, d 'de' MMMM", { locale: ptBR })}</p>
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -516,13 +516,12 @@ export default function Dashboard() {
     );
   }
 
-  /* ─── ADMIN / GERENTE: versão com gráficos ─── */
   return (
     <div className="min-h-screen bg-slate-50 p-4 md:p-6 space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900">Dashboard</h1>
+          <h1 className="text-2xl font-bold bg-gradient-to-r from-violet-600 to-purple-600 bg-clip-text text-transparent">Dashboard</h1>
           <p className="text-sm text-slate-500">{format(new Date(), "EEEE, d 'de' MMMM 'de' yyyy", { locale: ptBR })}</p>
         </div>
         <div className="flex items-center gap-2">
