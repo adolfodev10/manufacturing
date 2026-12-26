@@ -56,7 +56,7 @@ import {
   Calculator,
   Wallet,
 } from "lucide-react";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import {
@@ -75,6 +75,10 @@ import { emitirFatura, faturaRoutes } from "@/modules/services/api/fatura";
 import { caixaRoutes } from "@/modules/services/api/caixa";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { armazemRoutes } from "@/modules/services/api/armazem";
+import type { ArmazemResponse } from "@/modules/services/api/armazem";
+
+/* ===================== TIPOS ===================== */
 
 interface CartItem {
   product: IProduct;
@@ -155,13 +159,17 @@ interface IClient {
   endereco?: string;
 }
 
+type IArmazem = ArmazemResponse;
+
+/* ===================== HELPERS ===================== */
+
 const formatCurrency = (value: number): string =>
   value?.toLocaleString("pt-PT", {
     style: "currency",
     currency: "AOA",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  });
+  }) ?? "0,00 Kz";
 
 const formatDate = (date: Date): string =>
   format(new Date(date), "dd/MM/yyyy - HH:mm", { locale: pt });
@@ -172,11 +180,11 @@ const normalizeFatura = (raw: any): FaturaData => ({
   dataVencimento: raw.dataVencimento ? new Date(raw.dataVencimento) : undefined,
   descontoInfo: raw.descontoInfo
     ? {
-      ...raw.descontoInfo,
-      dataAutorizacao: raw.descontoInfo.dataAutorizacao
-        ? new Date(raw.descontoInfo.dataAutorizacao)
-        : undefined,
-    }
+        ...raw.descontoInfo,
+        dataAutorizacao: raw.descontoInfo.dataAutorizacao
+          ? new Date(raw.descontoInfo.dataAutorizacao)
+          : undefined,
+      }
     : undefined,
 });
 
@@ -199,6 +207,18 @@ const ROTULOS_VIAS = [
   "QUINTUPLICADO",
 ] as const;
 
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Base URL da API.
+ * Ajusta a variável de ambiente conforme o teu projeto.
+ */
+const API_BASE_URL =
+  (import.meta as any)?.env?.VITE_API_URL ||
+  (import.meta as any)?.env?.VITE_API_BASE_URL ||
+  "http://localhost:3300";
+
+/* ===================== MODAL VIAS ===================== */
 
 const ModalEscolhaVias = ({
   open,
@@ -220,9 +240,7 @@ const ModalEscolhaVias = ({
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-violet-100 mb-4">
             <Copy className="w-6 h-6 text-violet-600" />
           </div>
-          <DialogTitle className="text-center text-xl">
-            Quantas vias?
-          </DialogTitle>
+          <DialogTitle className="text-center text-xl">Quantas vias?</DialogTitle>
           <DialogDescription className="text-center">
             Fatura <strong>{faturaNumero}</strong>
             <br />
@@ -236,10 +254,11 @@ const ModalEscolhaVias = ({
               key={n}
               type="button"
               onClick={() => setVias(n)}
-              className={`flex flex-col items-center justify-center rounded-lg border-2 p-3 transition ${vias === n
-                ? "border-violet-600 bg-violet-50 text-violet-700"
-                : "border-gray-200 hover:border-violet-300 hover:bg-violet-50/50"
-                }`}
+              className={`flex flex-col items-center justify-center rounded-lg border-2 p-3 transition ${
+                vias === n
+                  ? "border-violet-600 bg-violet-50 text-violet-700"
+                  : "border-gray-200 hover:border-violet-300 hover:bg-violet-50/50"
+              }`}
             >
               <span className="text-2xl font-bold">{n}</span>
               <span className="text-[10px] uppercase tracking-wider mt-1">
@@ -277,6 +296,8 @@ const ModalEscolhaVias = ({
     </Dialog>
   );
 };
+
+/* ===================== VISUALIZAR FATURA ===================== */
 
 const VisualizarFatura = ({
   open,
@@ -416,8 +437,7 @@ const VisualizarFatura = ({
 
       try {
         await (printWindow.document as any).fonts?.ready;
-      } catch {
-      }
+      } catch {}
 
       await new Promise((r) => setTimeout(r, 250));
 
@@ -546,8 +566,8 @@ const VisualizarFatura = ({
         </thead>
         <tbody>
           ${faturaData.itens
-        .map(
-          (item) => `
+            .map(
+              (item) => `
             <tr>
               <td class="desc">${item.descricao}</td>
               <td class="qtd">${item.quantidade}</td>
@@ -556,8 +576,8 @@ const VisualizarFatura = ({
               <td class="total">${formatCurrency(item.total)}</td>
             </tr>
           `,
-        )
-        .join("")}
+            )
+            .join("")}
         </tbody>
       </table>
 
@@ -596,9 +616,7 @@ const VisualizarFatura = ({
       </div>
 
       <div class="qr-box">
-        ${qrCodeUrl
-        ? `<img src="${qrCodeUrl}" alt="QR" class="qr-img" />`
-        : ""}
+        ${qrCodeUrl ? `<img src="${qrCodeUrl}" alt="QR" class="qr-img" />` : ""}
         <div class="qr-label">Consulte a autenticidade em www.agt.minfin.gov.ao</div>
       </div>
     </div>
@@ -613,7 +631,6 @@ const VisualizarFatura = ({
     `;
     }).join("");
 
-
     return `<!DOCTYPE html>
 <html lang="pt">
 <head>
@@ -621,188 +638,78 @@ const VisualizarFatura = ({
 <meta name="viewport" content="width=80mm">
 <title>Fatura ${faturaData.numero}</title>
 <style>
-  @page {
-    size: 80mm auto;
-    margin: 0;
-  }
-
-  *, *::before, *::after {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-  }
-
+  @page { size: 80mm auto; margin: 0; }
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
-    width: 80mm;
-    background: #fff;
-    color: #000;
+    width: 80mm; background: #fff; color: #000;
     font-family: "Courier New", "Lucida Console", monospace;
-    font-size: 10pt;
-    line-height: 1.3;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    font-size: 10pt; line-height: 1.3;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
-
-  .page {
-    width: 80mm;
-    padding: 2mm 3mm 4mm;
-    page-break-inside: avoid;
-    break-inside: avoid;
-  }
-
+  .page { width: 80mm; padding: 2mm 3mm 4mm; page-break-inside: avoid; break-inside: avoid; }
   .via-label {
-    text-align: center;
-    font-weight: 700;
-    font-size: 11pt;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    border-top: 2px solid #000;
-    border-bottom: 2px solid #000;
-    padding: 1mm 0;
-    margin-bottom: 2mm;
+    text-align: center; font-weight: 700; font-size: 11pt;
+    letter-spacing: 2px; text-transform: uppercase;
+    border-top: 2px solid #000; border-bottom: 2px solid #000;
+    padding: 1mm 0; margin-bottom: 2mm;
   }
-
   .cut-line {
-    text-align: center;
-    font-size: 9pt;
-    letter-spacing: 3px;
-    margin: 4mm 0;
-    page-break-after: always;
-    break-after: page;
+    text-align: center; font-size: 9pt; letter-spacing: 3px;
+    margin: 4mm 0; page-break-after: always; break-after: page;
   }
-
-  .header {
-    text-align: center;
-    margin-bottom: 2mm;
-  }
-  .company-name {
-    font-size: 12pt;
-    font-weight: 700;
-    margin-bottom: 1mm;
-    text-transform: uppercase;
-  }
-  .company-line {
-    font-size: 8pt;
-    line-height: 1.35;
-  }
-
+  .header { text-align: center; margin-bottom: 2mm; }
+  .company-name { font-size: 12pt; font-weight: 700; margin-bottom: 1mm; text-transform: uppercase; }
+  .company-line { font-size: 8pt; line-height: 1.35; }
   .doc-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11pt;
-    font-weight: 700;
-    border-top: 1px dashed #000;
-    border-bottom: 1px dashed #000;
-    padding: 1mm 0;
-    margin: 2mm 0 1mm;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11pt; font-weight: 700;
+    border-top: 1px dashed #000; border-bottom: 1px dashed #000;
+    padding: 1mm 0; margin: 2mm 0 1mm;
   }
   .doc-num { font-size: 10pt; }
   .doc-title { font-size: 11pt; }
-  .doc-date {
-    text-align: center;
-    font-size: 8pt;
-    margin-bottom: 2mm;
-  }
-
+  .doc-date { text-align: center; font-size: 8pt; margin-bottom: 2mm; }
   .cliente-box {
-    border: 1px dashed #000;
-    padding: 1.5mm 2mm;
-    margin-bottom: 2mm;
-    font-size: 9pt;
-    line-height: 1.35;
+    border: 1px dashed #000; padding: 1.5mm 2mm;
+    margin-bottom: 2mm; font-size: 9pt; line-height: 1.35;
   }
   .cliente-box strong { font-weight: 700; }
-
-  table.items {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 1.5mm 0;
-    font-size: 8pt;
-  }
+  table.items { width: 100%; border-collapse: collapse; margin: 1.5mm 0; font-size: 8pt; }
   table.items thead th {
-    font-weight: 700;
-    text-align: center;
-    padding: 1mm 0.3mm;
-    border-top: 1px solid #000;
-    border-bottom: 1px solid #000;
+    font-weight: 700; text-align: center; padding: 1mm 0.3mm;
+    border-top: 1px solid #000; border-bottom: 1px solid #000;
   }
   table.items thead .col-desc { width: 40%; text-align: left; padding-left: 1mm; }
   table.items thead .col-qtd  { width: 10%; }
   table.items thead .col-preco{ width: 20%; }
   table.items thead .col-iva  { width: 10%; }
   table.items thead .col-total{ width: 20%; }
-
-  table.items tbody td {
-    padding: 0.8mm 0.3mm;
-    font-size: 8pt;
-    vertical-align: top;
-  }
+  table.items tbody td { padding: 0.8mm 0.3mm; font-size: 8pt; vertical-align: top; }
   table.items tbody .desc { text-align: left; padding-left: 1mm; }
   table.items tbody .qtd  { text-align: center; }
   table.items tbody .preco{ text-align: right; }
   table.items tbody .iva  { text-align: center; }
   table.items tbody .total{ text-align: right; font-weight: 700; }
-
   .totais-box {
-    border-top: 1px solid #000;
-    border-bottom: 1px solid #000;
-    padding: 1.5mm 0;
-    margin: 2mm 0;
-    font-size: 9pt;
+    border-top: 1px solid #000; border-bottom: 1px solid #000;
+    padding: 1.5mm 0; margin: 2mm 0; font-size: 9pt;
   }
-  .totais-row {
-    display: flex;
-    justify-content: space-between;
-    padding: 0.4mm 0;
-  }
+  .totais-row { display: flex; justify-content: space-between; padding: 0.4mm 0; }
   .totais-row.total {
-    font-weight: 700;
-    font-size: 12pt;
-    margin-top: 1mm;
-    padding-top: 1mm;
-    border-top: 1px dashed #000;
+    font-weight: 700; font-size: 12pt; margin-top: 1mm;
+    padding-top: 1mm; border-top: 1px dashed #000;
   }
-
-  .pgto-box {
-    font-size: 9pt;
-    padding: 1mm 0;
-    margin: 1mm 0;
-  }
+  .pgto-box { font-size: 9pt; padding: 1mm 0; margin: 1mm 0; }
   .pgto-box div { padding: 0.3mm 0; }
-
   .extenso {
-    font-size: 8pt;
-    font-style: italic;
-    margin: 2mm 0;
-    line-height: 1.35;
-    padding: 1mm 0;
-    border-bottom: 1px dashed #000;
+    font-size: 8pt; font-style: italic; margin: 2mm 0;
+    line-height: 1.35; padding: 1mm 0; border-bottom: 1px dashed #000;
   }
   .extenso strong { font-style: normal; font-weight: 700; }
-
-  .footer-legal {
-    font-size: 7.5pt;
-    text-align: center;
-    margin-top: 2mm;
-    line-height: 1.4;
-  }
-
-  .qr-box {
-    text-align: center;
-    margin-top: 3mm;
-  }
-  .qr-img {
-    width: 28mm;
-    height: 28mm;
-    image-rendering: pixelated;
-  }
-  .qr-label {
-    font-size: 6.5pt;
-    margin-top: 1mm;
-    color: #333;
-  }
-
+  .footer-legal { font-size: 7.5pt; text-align: center; margin-top: 2mm; line-height: 1.4; }
+  .qr-box { text-align: center; margin-top: 3mm; }
+  .qr-img { width: 28mm; height: 28mm; image-rendering: pixelated; }
+  .qr-label { font-size: 6.5pt; margin-top: 1mm; color: #333; }
   @media print {
     html, body { width: 80mm; }
     .page { padding: 1mm 2mm 3mm; }
@@ -815,6 +722,7 @@ const VisualizarFatura = ({
 </body>
 </html>`;
   };
+
   const renderFaturaBody = () => {
     const subtotal = faturaData.totais.semImpostos;
     const iva = faturaData.totais.impostos;
@@ -939,7 +847,6 @@ const VisualizarFatura = ({
 .header-preview { text-align: center; margin-bottom: 2mm; }
 .company-name-preview { font-size: 12pt; font-weight: 700; margin-bottom: 1mm; text-transform: uppercase; }
 .company-line-preview { font-size: 8pt; line-height: 1.35; }
-
 .doc-header-preview {
   display: flex; justify-content: space-between; align-items: center;
   font-size: 11pt; font-weight: 700;
@@ -949,16 +856,11 @@ const VisualizarFatura = ({
 .doc-num-preview { font-size: 10pt; }
 .doc-title-preview { font-size: 11pt; }
 .doc-date-preview { text-align: center; font-size: 8pt; margin-bottom: 2mm; }
-
 .cliente-box-preview {
   border: 1px dashed #000; padding: 1.5mm 2mm;
   margin-bottom: 2mm; font-size: 9pt; line-height: 1.35;
 }
-
-table.items-preview {
-  width: 100%; border-collapse: collapse;
-  margin: 1.5mm 0; font-size: 8pt;
-}
+table.items-preview { width: 100%; border-collapse: collapse; margin: 1.5mm 0; font-size: 8pt; }
 table.items-preview thead th {
   font-weight: 700; text-align: center; padding: 1mm 0.3mm;
   border-top: 1px solid #000; border-bottom: 1px solid #000;
@@ -974,7 +876,6 @@ table.items-preview tbody td { padding: 0.8mm 0.3mm; font-size: 8pt; vertical-al
 .preco-preview{ text-align: right; }
 .iva-preview  { text-align: center; }
 .total-preview{ text-align: right; font-weight: 700; }
-
 .totais-box-preview {
   border-top: 1px solid #000; border-bottom: 1px solid #000;
   padding: 1.5mm 0; margin: 2mm 0; font-size: 9pt;
@@ -984,14 +885,11 @@ table.items-preview tbody td { padding: 0.8mm 0.3mm; font-size: 8pt; vertical-al
   font-weight: 700; font-size: 12pt; margin-top: 1mm; padding-top: 1mm;
   border-top: 1px dashed #000;
 }
-
 .pgto-box-preview { font-size: 9pt; padding: 1mm 0; margin: 1mm 0; }
 .pgto-box-preview div { padding: 0.3mm 0; }
-
 .footer-legal-preview {
   font-size: 7.5pt; text-align: center; margin-top: 2mm; line-height: 1.4;
 }
-
 .qr-box-preview { text-align: center; margin-top: 3mm; }
 .qr-img-preview { width: 28mm; height: 28mm; image-rendering: pixelated; }
 .qr-label-preview { font-size: 6.5pt; margin-top: 1mm; color: #333; }
@@ -1028,9 +926,11 @@ table.items-preview tbody td { padding: 0.8mm 0.3mm; font-size: 8pt; vertical-al
               <Button
                 onClick={() => setViasModalOpen(true)}
                 disabled={isPrinting || faturaData.statusAGT !== "ENVIADO"}
-                title={faturaData.statusAGT !== "ENVIADO"
-                  ? "Só é possível imprimir após confirmação da AGT"
-                  : "Imprimir"}
+                title={
+                  faturaData.statusAGT !== "ENVIADO"
+                    ? "Só é possível imprimir após confirmação da AGT"
+                    : "Imprimir"
+                }
                 className="bg-violet-600 hover:bg-violet-700"
               >
                 {isPrinting ? (
@@ -1046,12 +946,16 @@ table.items-preview tbody td { padding: 0.8mm 0.3mm; font-size: 8pt; vertical-al
               </Button>
             </div>
           </div>
+
           {faturaData.statusAGT !== "ENVIADO" && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-3 mx-6 mt-4 flex items-start gap-2">
               <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
               <div className="text-sm text-red-700">
                 <strong>Fatura não confirmada pela AGT</strong>
-                <p>Não imprima nem entregue ao cliente até que o estado seja "Enviado".</p>
+                <p>
+                  Não imprima nem entregue ao cliente até que o estado seja
+                  "Enviado".
+                </p>
               </div>
             </div>
           )}
@@ -1085,6 +989,8 @@ table.items-preview tbody td { padding: 0.8mm 0.3mm; font-size: 8pt; vertical-al
     </>
   );
 };
+
+/* ===================== HISTÓRICO FATURAS ===================== */
 
 const HistoricoFaturas = ({
   onSelectFatura,
@@ -1215,9 +1121,13 @@ const HistoricoFaturas = ({
                             Pendente AGT
                           </Badge>
                         ) : fatura.status === "EMITIDA" ? (
-                          <Badge className="bg-blue-100 text-blue-700 border-0">Emitida</Badge>
+                          <Badge className="bg-blue-100 text-blue-700 border-0">
+                            Emitida
+                          </Badge>
                         ) : fatura.status === "PAGA" ? (
-                          <Badge className="bg-green-100 text-green-700 border-0">Paga</Badge>
+                          <Badge className="bg-green-100 text-green-700 border-0">
+                            Paga
+                          </Badge>
                         ) : (
                           <Badge className="bg-gray-100 text-gray-700 border-0">
                             {fatura.status || "—"}
@@ -1264,17 +1174,58 @@ const HistoricoFaturas = ({
   );
 };
 
+/* ===================== COMPONENTE PRINCIPAL ===================== */
+
 export const Vendas = () => {
   const user = useAuthStore();
   const queryClient = useQueryClient();
 
+  /* --- Resolve userId --- */
+  const resolveUserId = (): string | null => {
+    const authUserId = user?.user?.id_user;
+    if (authUserId) return String(authUserId);
+
+    const localStorageUserId = localStorage.getItem("userId");
+    if (localStorageUserId) {
+      try {
+        const parsedUser = JSON.parse(localStorageUserId);
+        if (parsedUser?.user?.id_user) return String(parsedUser.user.id_user);
+        if (parsedUser?.user?.id) return String(parsedUser.user.id);
+        if (parsedUser?.id_user) return String(parsedUser.id_user);
+        if (parsedUser?.id) return String(parsedUser.id);
+      } catch (e) {
+        console.error("Erro ao parsear localStorage: ", e);
+      }
+    }
+
+    const possibleKeys = [
+      "auth",
+      "token",
+      "auth-storage",
+      "user-storage",
+      "persist:auth",
+    ];
+    for (const key of possibleKeys) {
+      const value = localStorage.getItem(key);
+      if (value) {
+        try {
+          const parsed = JSON.parse(value);
+          const id =
+            parsed?.user?.id_user ||
+            parsed?.user?.id ||
+            parsed?.id_user ||
+            parsed?.id;
+          if (id) return String(id);
+        } catch {}
+      }
+    }
+    return null;
+  };
+
+  const userId = resolveUserId();
+
+  /* --- Estados --- */
   const [discountReason, setDiscountReason] = useState("");
-
-  const MAX_DISCOUNT_PERCENT_OPERATOR = 10;
-  const MAX_DISCOUNT_PERCENT_MANAGER = 50;
-  const MAX_DISCOUNT_VALUE_OPERATOR = 5000;
-  const MAX_DISCOUNT_VALUE_MANAGER = 50000;
-
   const [discountType, setDiscountType] = useState<"PERCENTUAL" | "VALOR">(
     "PERCENTUAL",
   );
@@ -1284,10 +1235,10 @@ export const Vendas = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [productToDelete, setProductToDelete] = useState<IProduct | null>(null);
 
-
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<IClient | null>(null);
+  const [selectedArmazem, setSelectedArmazem] = useState<IArmazem | null>(null);
   const [visualizerOpen, setVisualizerOpen] = useState(false);
   const [historicoOpen, setHistoricoOpen] = useState(false);
 
@@ -1307,6 +1258,85 @@ export const Vendas = () => {
   const [abrirCaixaOpen, setAbrirCaixaOpen] = useState(false);
   const [valorInicial, setValorInicial] = useState<string>("");
   const [observacaoCaixa, setObservacaoCaixa] = useState<string>("");
+
+  /* --- Constantes de desconto --- */
+  const MAX_DISCOUNT_PERCENT_OPERATOR = 10;
+  const MAX_DISCOUNT_PERCENT_MANAGER = 50;
+  const MAX_DISCOUNT_VALUE_OPERATOR = 5000;
+  const MAX_DISCOUNT_VALUE_MANAGER = 50000;
+
+  /* --- Queries --- */
+  const { data: clients = [] } = useQuery({
+    queryKey: ["clients"],
+    queryFn: async () => await clientRoutes.getAll(),
+  });
+
+  const { data: products = [], isLoading: loadingProducts } = useQuery({
+    queryKey: ["produtos-vendidos"],
+    queryFn: async () => await productRoutes.getAll(),
+  });
+
+  /* --- Query: armazéns --- */
+  const {
+    data: armazens = [],
+    isLoading: loadingArmazens,
+    error: armazensError,
+  } = useQuery<IArmazem[]>({
+    queryKey: ["armazens"],
+    queryFn: async () => await armazemRoutes.getAll(),
+    staleTime: 1000 * 60 * 5,
+    retry: 1,
+  });
+
+  const {
+    data: caixaAberta,
+    isLoading: isLoadingCaixa,
+    refetch: refetchCaixa,
+  } = useQuery({
+    queryKey: ["caixa-aberto", userId],
+    queryFn: () => caixaRoutes.getAberto(String(userId)),
+    enabled: !!userId,
+  });
+
+  const caixaAberto = caixaAberta?.status === "ABERTA";
+  const caixa_id = caixaAberta?.id;
+
+  /* --- armazem_id vem do selector --- */
+  const armazem_id = selectedArmazem?.id ?? null;
+
+  /* --- Pré-selecionar o primeiro armazém se só existir 1 --- */
+  useEffect(() => {
+    if (!selectedArmazem && (armazens as IArmazem[]).length === 1) {
+      setSelectedArmazem((armazens as IArmazem[])[0]);
+    }
+  }, [armazens, selectedArmazem]);
+
+  /* --- Mutation: Abrir caixa --- */
+  const abrirCaixaMutation = useMutation({
+    mutationFn: async (payload: {
+      operador: string;
+      operador_id: string;
+      valorInicial: number;
+      observacoes?: string;
+    }) => {
+      return caixaRoutes.abrir(payload);
+    },
+    onSuccess: (caixa) => {
+      toast.success("Caixa aberta com sucesso!");
+      setAbrirCaixaOpen(false);
+      setValorInicial("");
+      setObservacaoCaixa("");
+
+      queryClient.setQueryData(["caixa-aberto", userId], caixa);
+      queryClient.invalidateQueries({ queryKey: ["caixas"] });
+    },
+    onError: (err: any) => {
+      console.error(err);
+      toast.error(
+        err?.response?.data?.message || "Não foi possível abrir a caixa.",
+      );
+    },
+  });
 
   const handleAbrirCaixa = () => {
     if (!userId) {
@@ -1332,93 +1362,47 @@ export const Vendas = () => {
     });
   };
 
-  const abrirCaixaMutation = useMutation({
-    mutationFn: async (payload: {
-      operador: string;
-      operador_id: string;
-      valorInicial: number;
-      observacoes?: string;
-    }) => {
-      const res = await caixaRoutes.abrir(payload as any);
-      return res;
-    },
-    onSuccess: () => {
-      toast.success("Caixa aberto com sucesso!");
-      setAbrirCaixaOpen(false);
-      setValorInicial("");
-      setObservacaoCaixa("");
-      queryClient.invalidateQueries({ queryKey: ["caixa-aberto", userId] });
-      queryClient.invalidateQueries({ queryKey: ["caixas"] });
-    },
-    onError: (err: any) => {
-      console.error(err);
-      toast.error(
-        err?.response?.data?.message || "Não foi possível abrir o caixa.",
-      );
-    },
-  });
+  /* --- Cálculos derivados --- */
+  const totalCartValue = useMemo(
+    () =>
+      round2(
+        cartItems.reduce(
+          (sum, item) =>
+            sum + parseFloat(item.product.price || "0") * item.quantity,
+          0,
+        ),
+      ),
+    [cartItems],
+  );
 
-  const { data: clients = [] } = useQuery({
-    queryKey: ["clients"],
-    queryFn: async () => await clientRoutes.getAll(),
-  });
-
-
-  const { data: products = [], isLoading: loadingProducts } = useQuery({
-    queryKey: ["produtos-vendidos"],
-    queryFn: async () => await productRoutes.getAll(),
-  });
-
-  const getUserId = () => {
-    const authUserId = user?.user?.id_user;
-    if (authUserId) return authUserId;
-
-    const localStorageUserId = localStorage.getItem("userId");
-    if (localStorageUserId) {
-      try {
-        const parsedUser = JSON.parse(localStorageUserId);
-        if (parsedUser?.user?.id_user) return parsedUser.user.id_user;
-        if (parsedUser?.user?.id) return parsedUser.user.id;
-        if (parsedUser?.id_user) return parsedUser.id_user;
-        if (parsedUser?.id) return parsedUser.id;
-      } catch (e) {
-        console.error("Erro ao parsear localStorage: ", e);
-      }
+  const discountAmount = useMemo(() => {
+    if (!applyDiscount || discountValue <= 0) return 0;
+    if (discountType === "PERCENTUAL") {
+      return round2(totalCartValue * (discountValue / 100));
     }
+    return round2(Math.min(discountValue, totalCartValue));
+  }, [applyDiscount, discountType, discountValue, totalCartValue]);
 
-    const possibleKeys = [
-      "auth",
-      "token",
-      "auth-storage",
-      "user-storage",
-      "persist:auth",
-    ];
-    for (const key of possibleKeys) {
-      const value = localStorage.getItem(key);
-      if (value) {
-        try {
-          const parsed = JSON.parse(value);
-          const id =
-            parsed?.user?.id_user ||
-            parsed?.user?.id ||
-            parsed?.id_user ||
-            parsed?.id;
-          if (id) return id;
-        } catch { }
-      }
-    }
-    return null;
-  };
-  const userId = getUserId();
+  const totalAfterDiscount = round2(
+    Math.max(0, totalCartValue - discountAmount),
+  );
+  const totalCartWithIVA = round2(totalAfterDiscount * 1.14);
+  const totalPaid = round2(
+    (paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0),
+  );
 
-  const { data: caixaAberto } = useQuery({
-    queryKey: ["caixa-aberto", userId],
-    queryFn: async () => caixaRoutes.getAberto(String(userId)),
-    enabled: !!userId,
-    refetchOnWindowFocus: true,
-    staleTime: 1000 * 10,
-  });
+  const availableProducts = useMemo(
+    () =>
+      products
+        ?.filter((p: IProduct) => Number(p.quantity) > 0)
+        ?.filter((p: IProduct) => new Date(p.date_validate as any) >= new Date())
+        ?.filter((p: IProduct) =>
+          p?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase()),
+        ) ?? [],
+    [products, searchTerm],
+  );
 
+  /* --- Validações / acções --- */
   const checkDiscountLimits = () => {
     const userRole = user?.user?.role || "OPERADOR";
     const isManager = userRole === "GERENTE" || userRole === "ADMINISTRADOR";
@@ -1428,7 +1412,9 @@ export const Vendas = () => {
         ? MAX_DISCOUNT_PERCENT_MANAGER
         : MAX_DISCOUNT_PERCENT_OPERATOR;
       if (discountValue > maxPercent) {
-        toast.error(`Desconto máximo permitido para ${userRole}: ${maxPercent}%`);
+        toast.error(
+          `Desconto máximo permitido para ${userRole}: ${maxPercent}%`,
+        );
         return false;
       }
     } else {
@@ -1558,10 +1544,19 @@ export const Vendas = () => {
     return "Não definido";
   };
 
+  /* --- Finalizar venda --- */
   const handleFinalizeSale = async () => {
-    if (!caixaAberto) {
+    if (!caixaAberto || !caixa_id) {
       toast.error("Abra o caixa antes de finalizar a venda.");
       setAbrirCaixaOpen(true);
+      return;
+    }
+
+    // ✅ Validar armazém selecionado
+    if (!armazem_id) {
+      toast.error("Selecione um armazém antes de finalizar a venda.", {
+        duration: 6000,
+      });
       return;
     }
 
@@ -1625,11 +1620,9 @@ export const Vendas = () => {
       return;
     }
 
-    // ---------- Chama o backend ----------
     try {
       const methodPayment = getFormaPagamento();
 
-      // Monta itens para o backend
       const itensPayload = cartItems.map((item) => {
         const precoUnitario = parseFloat(item.product.price || "0");
         const valorBruto = precoUnitario * item.quantity;
@@ -1687,7 +1680,7 @@ export const Vendas = () => {
 
       const faturaBackend = resposta.data;
 
-      // Atualiza stock + cria venda (uma vez por item)
+      // Atualiza stock + cria venda
       for (const item of cartItems) {
         const newQuantity = Number(item.product.quantity) - item.quantity;
 
@@ -1698,7 +1691,7 @@ export const Vendas = () => {
           category: item.product.category || "Sem categoria",
           created_at: item.product.created_at || new Date().toISOString(),
           price: item.product.price || "0",
-          date_validate: new Date()
+          date_validate: new Date(),
         });
 
         await vendaRoutes.createVenda({
@@ -1720,11 +1713,13 @@ export const Vendas = () => {
             tpa: paymentSplits.TPA || 0,
             total: totalPaid,
           },
-          id_user: userId,
+          id_user: userId!,
+          caixa_id: caixa_id,
+          armazem_id: armazem_id,           // ✅ vem do selector
+          cliente_id: clientToUse.id_client, // ✅ id_client do Prisma
         } as any);
       }
 
-      // Monta fatura para o modal
       const faturaData: FaturaData = {
         id: faturaBackend.id_fatura,
         numero: faturaBackend.numero,
@@ -1775,7 +1770,9 @@ export const Vendas = () => {
       queryClient.invalidateQueries({ queryKey: ["faturas", String(userId)] });
       queryClient.invalidateQueries({ queryKey: ["caixa-aberto", userId] });
       if (caixaAberto) {
-        queryClient.invalidateQueries({ queryKey: ["caixa-resumo", caixaAberto.id] });
+        queryClient.invalidateQueries({
+          queryKey: ["caixa-resumo", caixa_id],
+        });
       }
       queryClient.invalidateQueries({ queryKey: ["caixas"] });
 
@@ -1784,6 +1781,7 @@ export const Vendas = () => {
       clearCart();
       setPaymentSplits({ CACHE: 0, TPA: 0 });
       setSelectedClient(null);
+      setSelectedArmazem(null);   // ✅ reset
       setIsNewClient(false);
       setNewClientData({ name: "" });
 
@@ -1796,40 +1794,14 @@ export const Vendas = () => {
     } catch (err: any) {
       console.error("[venda] Erro ao emitir fatura:", err);
       toast.error(
-        err?.response?.data?.message || "Erro ao emitir fatura. Nada foi registado.",
+        err?.response?.data?.message ||
+          "Erro ao emitir fatura. Nada foi registado.",
         { duration: 8000 },
       );
     }
   };
 
-  const round2 = (n: number) => Math.round(n * 100) / 100;
-
-  const totalCartValue = round2(cartItems.reduce(
-    (sum, item) => sum + parseFloat(item.product.price || "0") * item.quantity,
-    0,
-  ),
-  );
-
-  const calculateDiscount = () => {
-    if (!applyDiscount || discountValue <= 0) return 0;
-    if (discountType === "PERCENTUAL") {
-      return totalCartValue * (discountValue / 100);
-    }
-    return Math.min(discountValue, totalCartValue);
-  };
-
-  const discountAmount = round2(calculateDiscount());
-  const totalAfterDiscount = round2(Math.max(0, totalCartValue - discountAmount));
-  const totalCartWithIVA = round2(totalAfterDiscount * 1.14);
-  const totalPaid = round2((paymentSplits.CACHE || 0) + (paymentSplits.TPA || 0));
-
-  const availableProducts = products
-    ?.filter((p: IProduct) => Number(p.quantity) > 0)
-    ?.filter((p: IProduct) => new Date(p.date_validate as any) >= new Date())
-    ?.filter((p: IProduct) =>
-      p?.name_product?.toLowerCase().includes(searchTerm?.toLowerCase()),
-    );
-
+  /* --- Render --- */
   if (loadingProducts) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -1854,7 +1826,11 @@ export const Vendas = () => {
                 </p>
               </div>
             </div>
-            <Button onClick={() => setAbrirCaixaOpen(true)} className="bg-yellow-600 hover:bg-yellow-700" size="sm">
+            <Button
+              onClick={() => setAbrirCaixaOpen(true)}
+              className="bg-yellow-600 hover:bg-yellow-700"
+              size="sm"
+            >
               Abrir Caixa Agora
             </Button>
           </CardContent>
@@ -2003,19 +1979,19 @@ export const Vendas = () => {
                     disabled={
                       selectedProduct
                         ? cartItems.some(
-                          (item) =>
-                            item.product.id_product ===
-                            selectedProduct.id_product,
-                        )
+                            (item) =>
+                              item.product.id_product ===
+                              selectedProduct.id_product,
+                          )
                         : false
                     }
                   >
                     <ShoppingCart className="w-3 h-3 mr-1" />
                     {selectedProduct &&
-                      cartItems.some(
-                        (item) =>
-                          item.product.id_product === selectedProduct.id_product,
-                      )
+                    cartItems.some(
+                      (item) =>
+                        item.product.id_product === selectedProduct.id_product,
+                    )
                       ? "Adicionado"
                       : "Adicionar"}
                   </Button>
@@ -2218,14 +2194,14 @@ export const Vendas = () => {
                           <span className="font-semibold text-violet-600 text-xs md:text-sm">
                             {formatCurrency(
                               parseFloat(item.product.price) *
-                              item.quantity *
-                              1.14 -
-                              (applyDiscount
-                                ? parseFloat(item.product.price) *
                                 item.quantity *
-                                1.14 *
-                                (discountValue / 100)
-                                : 0),
+                                1.14 -
+                                (applyDiscount && discountType === "PERCENTUAL"
+                                  ? parseFloat(item.product.price) *
+                                    item.quantity *
+                                    1.14 *
+                                    (discountValue / 100)
+                                  : 0),
                             )}
                           </span>
                         </div>
@@ -2300,6 +2276,7 @@ export const Vendas = () => {
         </div>
       </div>
 
+      {/* Modal Finalizar Venda */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
           <Card className="w-full max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -2320,6 +2297,70 @@ export const Vendas = () => {
               </div>
             </CardHeader>
             <CardContent className="p-4 md:p-6 space-y-4 md:space-y-6">
+              {/* Armazém (NOVO) */}
+              <div className="space-y-2">
+                <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+                  <Box className="w-4 h-4 text-violet-600" />
+                  Armazém <span className="text-red-500">*</span>
+                </label>
+
+                {loadingArmazens ? (
+                  <div className="flex items-center gap-2 h-10 px-3 border rounded-md bg-gray-50 text-sm text-gray-500">
+                    <LoaderCircle className="w-4 h-4 animate-spin" />
+                    A carregar armazéns…
+                  </div>
+                ) : armazensError ? (
+                  <div className="flex items-center gap-2 h-10 px-3 border border-red-200 rounded-md bg-red-50 text-sm text-red-700">
+                    <AlertCircle className="w-4 h-4" />
+                    Não foi possível carregar os armazéns.
+                  </div>
+                ) : (armazens as IArmazem[]).length === 0 ? (
+                  <div className="flex items-center gap-2 h-10 px-3 border border-orange-200 rounded-md bg-orange-50 text-sm text-orange-700">
+                    <AlertCircle className="w-4 h-4" />
+                    Nenhum armazém configurado. Contacte o administrador.
+                  </div>
+                ) : (
+                  <Select
+                    value={selectedArmazem?.id || ""}
+                    onValueChange={(value) => {
+                      const armazem = (armazens as IArmazem[]).find(
+                        (a) => a.id === value,
+                      );
+                      setSelectedArmazem(armazem || null);
+                    }}
+                  >
+                    <SelectTrigger className="h-9 md:h-10">
+                      <SelectValue placeholder="Selecione um armazém" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(armazens as IArmazem[]).map((a) => (
+                        <SelectItem key={a.id} value={a.id}>
+                          <div className="flex items-center gap-2">
+                            <Box className="w-4 h-4 text-violet-600" />
+                            <span className="text-sm">
+                              {a.nome || a.name || a.descricao || a.id}
+                            </span>
+                          </div>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+
+                {selectedArmazem && (
+                  <p className="text-xs text-gray-500">
+                    Armazém selecionado:{" "}
+                    <strong>
+                      {selectedArmazem.nome ||
+                        selectedArmazem.name ||
+                        selectedArmazem.descricao ||
+                        selectedArmazem.id}
+                    </strong>
+                  </p>
+                )}
+              </div>
+
+              {/* Cliente */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Users className="w-4 h-4 text-violet-600" />
@@ -2444,6 +2485,7 @@ export const Vendas = () => {
                 )}
               </div>
 
+              {/* Itens */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <Package className="w-4 h-4 text-violet-600" />
@@ -2466,8 +2508,8 @@ export const Vendas = () => {
                       <span className="font-medium text-sm">
                         {formatCurrency(
                           parseFloat(item.product.price) *
-                          item.quantity *
-                          1.14,
+                            item.quantity *
+                            1.14,
                         )}
                       </span>
                     </div>
@@ -2475,6 +2517,7 @@ export const Vendas = () => {
                 </div>
               </div>
 
+              {/* Desconto */}
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <BadgePercent className="w-4 h-4 text-orange-600" />
@@ -2487,7 +2530,10 @@ export const Vendas = () => {
                     checked={applyDiscount}
                     onChange={(e) => {
                       setApplyDiscount(e.target.checked);
-                      if (!e.target.checked) setDiscountValue(0);
+                      if (!e.target.checked) {
+                        setDiscountValue(0);
+                        setDiscountReason("");
+                      }
                     }}
                     className="w-4 h-4"
                   />
@@ -2546,9 +2592,14 @@ export const Vendas = () => {
                       <Input
                         type="text"
                         inputMode="decimal"
-                        value={discountValue === 0 ? "" : discountValue.toString()}
+                        value={
+                          discountValue === 0 ? "" : discountValue.toString()
+                        }
                         onChange={(e) => {
-                          const rawValue = e.target.value.replace(/[^\d.,]/g, "");
+                          const rawValue = e.target.value.replace(
+                            /[^\d.,]/g,
+                            "",
+                          );
                           if (
                             rawValue === "" ||
                             rawValue === "." ||
@@ -2606,22 +2657,24 @@ export const Vendas = () => {
                     <div className="text-xs text-gray-500">
                       Limite máximo:{" "}
                       {discountType === "PERCENTUAL"
-                        ? `${user?.user?.role === "GERENTE" ||
-                          user?.user?.role === "ADMINISTRADOR"
-                          ? "50%"
-                          : "10%"
-                        }`
-                        : formatCurrency(
-                          user?.user?.role === "GERENTE" ||
+                        ? `${
+                            user?.user?.role === "GERENTE" ||
                             user?.user?.role === "ADMINISTRADOR"
-                            ? 50000
-                            : 5000,
-                        )}
+                              ? "50%"
+                              : "10%"
+                          }`
+                        : formatCurrency(
+                            user?.user?.role === "GERENTE" ||
+                              user?.user?.role === "ADMINISTRADOR"
+                              ? 50000
+                              : 5000,
+                          )}
                     </div>
                   </div>
                 )}
               </div>
 
+              {/* Pagamento */}
               <div className="space-y-3">
                 <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
                   <CreditCard className="w-4 h-4 text-violet-600" />
@@ -2643,7 +2696,10 @@ export const Vendas = () => {
                           : paymentSplits.CACHE.toString()
                       }
                       onChange={(e) => {
-                        const rawValue = e.target.value.replace(/[^\d.,]/g, "");
+                        const rawValue = e.target.value.replace(
+                          /[^\d.,]/g,
+                          "",
+                        );
                         if (
                           rawValue === "" ||
                           rawValue === "." ||
@@ -2685,7 +2741,10 @@ export const Vendas = () => {
                           : paymentSplits.TPA.toString()
                       }
                       onChange={(e) => {
-                        const rawValue = e.target.value.replace(/[^\d.,]/g, "");
+                        const rawValue = e.target.value.replace(
+                          /[^\d.,]/g,
+                          "",
+                        );
                         if (
                           rawValue === "" ||
                           rawValue === "." ||
@@ -2703,7 +2762,10 @@ export const Vendas = () => {
                         const cleanValue = parts.join(".");
                         const numValue = parseFloat(cleanValue);
                         if (isNaN(numValue)) return;
-                        setPaymentSplits((prev) => ({ ...prev, TPA: numValue }));
+                        setPaymentSplits((prev) => ({
+                          ...prev,
+                          TPA: numValue,
+                        }));
                       }}
                       className="w-full h-9 text-right font-mono"
                       placeholder="0,00"
@@ -2720,16 +2782,21 @@ export const Vendas = () => {
                   </div>
                   <div>
                     <div className="text-xs text-gray-600">
-                      {totalPaid >= totalCartWithIVA - 0.01 ? "Troco" : "Falta"}
+                      {totalPaid >= totalCartWithIVA - 0.01
+                        ? "Troco"
+                        : "Falta"}
                     </div>
                     <div
-                      className={`font-semibold text-sm ${totalPaid >= totalCartWithIVA
-                        ? "text-green-600"
-                        : "text-red-600"
-                        }`}
+                      className={`font-semibold text-sm ${
+                        totalPaid >= totalCartWithIVA
+                          ? "text-green-600"
+                          : "text-red-600"
+                      }`}
                     >
                       {totalPaid >= totalCartWithIVA - 0.01
-                        ? formatCurrency(Math.max(0, totalPaid - totalCartWithIVA))
+                        ? formatCurrency(
+                            Math.max(0, totalPaid - totalCartWithIVA),
+                          )
                         : formatCurrency(totalCartWithIVA - totalPaid)}
                     </div>
                   </div>
@@ -2742,6 +2809,7 @@ export const Vendas = () => {
                 </div>
               </div>
 
+              {/* Resumo */}
               <Card className="bg-gradient-to-r from-gray-50 to-gray-100 border-0">
                 <CardContent className="p-3 md:p-4">
                   <h3 className="font-medium text-sm mb-2 flex items-center gap-2">
@@ -2771,7 +2839,9 @@ export const Vendas = () => {
                       </div>
                     )}
                     <div className="flex justify-between">
-                      <span className="text-gray-600">Subtotal com desconto</span>
+                      <span className="text-gray-600">
+                        Subtotal com desconto
+                      </span>
                       <span className="font-medium">
                         {formatCurrency(totalAfterDiscount)}
                       </span>
@@ -2809,25 +2879,24 @@ export const Vendas = () => {
                     setIsSubmitting(true);
                     try {
                       await handleFinalizeSale();
-                    }
-                    finally {
+                    } finally {
                       setIsSubmitting(false);
                     }
                   }}
                   disabled={
                     isSubmitting ||
                     cartItems.length === 0 ||
+                    !armazem_id ||
                     (paymentSplits.CACHE === 0 && paymentSplits.TPA === 0) ||
                     totalPaid < totalCartWithIVA - 0.01
                   }
                   size="sm"
                 >
-                  {
-                    isSubmitting ? (
-                      <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
-                    ) : (
-                      <Check className="w-4 h-4 mr-2" />
-                    )}
+                  {isSubmitting ? (
+                    <LoaderCircle className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Check className="w-4 h-4 mr-2" />
+                  )}
                   Emitir Fatura
                 </Button>
               </div>
@@ -2836,6 +2905,7 @@ export const Vendas = () => {
         </div>
       )}
 
+      {/* Histórico */}
       <Dialog open={historicoOpen} onOpenChange={setHistoricoOpen}>
         <DialogContent className="max-w-5xl min-h-[80vh] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -2848,7 +2918,7 @@ export const Vendas = () => {
             </DialogDescription>
           </DialogHeader>
           <HistoricoFaturas
-            operadorId={String(getUserId() ?? "")}
+            operadorId={String(userId ?? "")}
             operadorNome={user?.user?.name || "Operador"}
             onSelectFatura={(fatura) => {
               setCurrentFaturaData(fatura);
@@ -2859,6 +2929,7 @@ export const Vendas = () => {
         </DialogContent>
       </Dialog>
 
+      {/* Visualizar fatura */}
       {currentFaturaData && (
         <VisualizarFatura
           open={visualizerOpen}
@@ -2871,7 +2942,7 @@ export const Vendas = () => {
         />
       )}
 
-
+      {/* Confirmar eliminação */}
       {productToDelete && (
         <ConfirmDeleteModal
           open={deleteModalOpen}
@@ -2886,18 +2957,19 @@ export const Vendas = () => {
         />
       )}
 
+      {/* Abrir caixa */}
       <Dialog
         open={abrirCaixaOpen}
-        onOpenChange={(o) => !abrirCaixaMutation.isPending && setAbrirCaixaOpen(o)}
+        onOpenChange={(o) =>
+          !abrirCaixaMutation.isPending && setAbrirCaixaOpen(o)
+        }
       >
         <DialogContent className="max-w-md">
           <DialogHeader>
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 mb-4">
               <Wallet className="w-6 h-6 text-amber-600" />
             </div>
-            <DialogTitle className="text-center text-xl">
-              Abrir Caixa
-            </DialogTitle>
+            <DialogTitle className="text-center text-xl">Abrir Caixa</DialogTitle>
             <DialogDescription className="text-center">
               Informe o valor inicial em caixa para iniciar o turno.
               <br />
