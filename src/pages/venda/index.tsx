@@ -1691,7 +1691,7 @@ export const Vendas = () => {
           category: item.product.category || "Sem categoria",
           created_at: item.product.created_at || new Date().toISOString(),
           price: item.product.price || "0",
-          date_validate: new Date(),
+          date_validate: item.product.date_validate ?? new Date(item.product.created_at ?? Date.now()), // 👈 manter a validade original
         });
 
         await vendaRoutes.createVenda({
