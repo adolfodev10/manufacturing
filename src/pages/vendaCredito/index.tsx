@@ -839,9 +839,9 @@ export const VendaCredito = () => {
     queryFn: async () => productRoutes.getAll(),
   });
 
-  useEffect(() => {
-    verificarStatusCaixa();
-  }, []);
+  // useEffect(() => {
+  //   verificarStatusCaixa();
+  // }, []);
 
   const prepararFechamentoCaixa = () => {
     const userId = user?.user?.id_user || user?.user?.email;
@@ -950,20 +950,20 @@ export const VendaCredito = () => {
     toast.success("Caixa fechado com sucesso! Até a próxima.");
   };
 
-  const verificarStatusCaixa = () => {
-    const userId = user?.user?.id_user || user?.user?.email;
-    const dataHoje = new Date().toLocaleDateString("pt-PT");
+  // const verificarStatusCaixa = () => {
+  //   const userId = user?.user?.id_user || user?.user?.email;
+  //   const dataHoje = new Date().toLocaleDateString("pt-PT");
 
-    const caixaKey = `caixa-${userId}-${dataHoje}`;
-    const caixaData = localStorage.getItem(caixaKey);
+  //   const caixaKey = `caixa-${userId}-${dataHoje}`;
+  //   const caixaData = localStorage.getItem(caixaKey);
 
-    if (caixaData) {
-      const caixa = JSON.parse(caixaData);
-      setCaixaAberto(caixa.aberto === true);
-    } else {
-      setCaixaAberto(false);
-    }
-  };
+  //   if (caixaData) {
+  //     const caixa = JSON.parse(caixaData);
+  //     setCaixaAberto(caixa.aberto === true);
+  //   } else {
+  //     setCaixaAberto(false);
+  //   }
+  // };
 
   const handleAbrirCaixa = (valorInicial: number) => {
     const userId = user?.user?.id_user || user?.user?.email;
