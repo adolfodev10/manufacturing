@@ -1145,9 +1145,9 @@ export const Produtos = () => {
     setProductToEdit(p);
     setValue("id_product", p.id_product);
     setValue("name", p.name_product);
-    setValue("price", p.price);
-    setValue("preco_compra", p.preco_compra ?? "0");
-    setValue("quantity", p.quantity);
+    setValue("price", String(p.price));
+    setValue("preco_compra", String(p.preco_compra ?? "0"));
+    setValue("quantity", String(p.quantity));
     setValue("category", p.category);
     setValue("categoriaId", p.categoriaId ?? "");
     setValue(
